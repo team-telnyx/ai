@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `send-sms --idempotency-key` and `send-group-mms --idempotency-key` make message sends safe to retry (#550).
+
 ### Changed
 
 - Bundles Telnyx Go CLI v0.40.0 (was v0.32.0), with its pinned `checksums.txt` digest. Install refreshes an older bundled binary, and a `telnyx` on `PATH` older than v0.40.0 no longer stops the download.
