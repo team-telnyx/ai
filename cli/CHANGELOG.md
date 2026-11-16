@@ -4,6 +4,7 @@
 
 ### Added
 
+- Agent Gateway commands: create, list, get and delete gateways, list their models, and manage their APIs and MCP servers (#617).
 - `tts` takes `--voice-speed`, `--response-format` and `--sampling-rate` for Telnyx voices (#553).
 - `create-ai-assistant` and `update-ai-assistant` take `--insight-model` and `--pii-redaction` (#552).
 - `send-sms --idempotency-key` and `send-group-mms --idempotency-key` make message sends safe to retry (#550).
