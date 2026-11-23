@@ -4,6 +4,7 @@
 
 ### Added
 
+- Voice clone commands: list, create, update, delete, upload and download a sample (#637).
 - AI assistant evaluation tests, test suites and version controls, and AI conversation message inspection (#622).
 - AI memory commands: namespaces, profile ingest, remember, recall and summary, and write-operation status (#621).
 - AI collection lifecycle: create, get, list, update and delete RAG collections and manage their sources (#620).
