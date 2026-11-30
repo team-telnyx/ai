@@ -139,6 +139,7 @@ const COMMAND_BOOLEAN_FLAGS = new Map<string, Set<string>>([
     "mms-transcoding", "mobile-only", "smart-encoding",
   ])],
   ["update-portout-status", new Set(["host-messaging"])],
+  ["whatsapp-templates", new Set(["get", "update", "delete"])],
 ]);
 
 export function isBooleanFlag(command: string, key: string): boolean {
@@ -153,6 +154,9 @@ const VALUE_REJECTING_BOOLEAN_FLAGS = new Set<string>([
   "clear-tool-ids",
   "clear-a2a-agents",
   "submit",
+  "get",
+  "update",
+  "delete",
 ]);
 
 // These action booleans support agent-friendly `--flag true|false` syntax.
