@@ -336,6 +336,52 @@ export function supportsActorMetrics(): boolean {
   }
 }
 
+/** Detect the released CPU sandbox lifecycle from its create command's own help. */
+export function supportsCpuSandboxes(): boolean {
+  try {
+    const out = runEdge(["sandbox-cpu", "create", "--help"]);
+    return /\bsandbox-cpu\s+create\b/i.test(out) &&
+      ["image", "template", "region", "no-wait"].every((flag) =>
+        new RegExp(`--${flag}\\b`, "i").test(out)
+      );
+  } catch {
+    return false;
+  }
+}
+
+/** Detect CPU template build/start log reads and build-log following directly. */
+export function supportsCpuTemplateLogs(): boolean {
+  try {
+    const out = runEdge(["sandbox-cpu", "template", "logs", "--help"]);
+    return /\bsandbox-cpu\s+template\s+logs\s+<id\|name>(?:\s|\[|$)/i.test(out) &&
+      /--source\b[^\r\n]*\bbuild\b[^\r\n]*\bstart\b/i.test(out) &&
+      /--follow\b/i.test(out) && /--region\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
+/** Detect the released GPU sandbox create surface without inferring it from CPU sandboxes. */
+export function supportsGpuSandboxes(): boolean {
+  try {
+    const out = runEdge(["sandbox-gpu", "create", "--help"]);
+    return /\bsandbox-gpu\s+create\b/i.test(out) &&
+      ["image", "gpu", "wait"].every((flag) => new RegExp(`--${flag}\\b`, "i").test(out));
+  } catch {
+    return false;
+  }
+}
+
+/** Detect caller-supplied GPU-create idempotency separately from basic GPU support. */
+export function supportsGpuSandboxIdempotency(): boolean {
+  try {
+    const out = runEdge(["sandbox-gpu", "create", "--help"]);
+    return /\bsandbox-gpu\s+create\b/i.test(out) && /--idempotency-key\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
 export type EdgeAuthStatus = {
   authenticated: boolean;
   mode: "api_key" | "oauth" | "none" | "unknown";

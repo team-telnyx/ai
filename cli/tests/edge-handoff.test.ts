@@ -67,6 +67,19 @@ type FakeEdgeOptions = {
   customDomainCertFlag?: boolean;
   customDomainKeyFlag?: boolean;
   customDomainDeleteYes?: boolean;
+  cpuSandboxes?: boolean;
+  cpuSandboxTemplate?: boolean;
+  cpuSandboxRegion?: boolean;
+  cpuSandboxNoWait?: boolean;
+  cpuTemplateLogs?: boolean;
+  cpuTemplateLogsSource?: boolean;
+  cpuTemplateLogsFollow?: boolean;
+  cpuTemplateLogsRegion?: boolean;
+  gpuSandboxes?: boolean;
+  gpuSandboxImage?: boolean;
+  gpuSandboxGpu?: boolean;
+  gpuSandboxWait?: boolean;
+  gpuSandboxIdempotency?: boolean;
   argLog?: boolean;
 };
 
@@ -128,6 +141,19 @@ function withFakeEdgeCli(options: FakeEdgeOptions | AuthMode = "api_key") {
   const customDomainCertFlag = config.customDomainCertFlag ?? true;
   const customDomainKeyFlag = config.customDomainKeyFlag ?? true;
   const customDomainDeleteYes = config.customDomainDeleteYes ?? true;
+  const cpuSandboxes = config.cpuSandboxes ?? true;
+  const cpuSandboxTemplate = config.cpuSandboxTemplate ?? true;
+  const cpuSandboxRegion = config.cpuSandboxRegion ?? true;
+  const cpuSandboxNoWait = config.cpuSandboxNoWait ?? true;
+  const cpuTemplateLogs = config.cpuTemplateLogs ?? true;
+  const cpuTemplateLogsSource = config.cpuTemplateLogsSource ?? true;
+  const cpuTemplateLogsFollow = config.cpuTemplateLogsFollow ?? true;
+  const cpuTemplateLogsRegion = config.cpuTemplateLogsRegion ?? true;
+  const gpuSandboxes = config.gpuSandboxes ?? true;
+  const gpuSandboxImage = config.gpuSandboxImage ?? true;
+  const gpuSandboxGpu = config.gpuSandboxGpu ?? true;
+  const gpuSandboxWait = config.gpuSandboxWait ?? true;
+  const gpuSandboxIdempotency = config.gpuSandboxIdempotency ?? true;
   const tempDir = mkdtempSync(join(tmpdir(), "telnyx-edge-fake-"));
   const binDir = join(tempDir, "bin");
   const argsLog = join(tempDir, "args.jsonl");
@@ -313,6 +339,30 @@ if (args[0] === 'actors' && args[1] === 'metrics' && args.includes('--help')) {
   process.stderr.write('unknown command "metrics"\\n');
   process.exit(1);
 }
+if (args[0] === 'sandbox-cpu' && args[1] === 'create' && args.includes('--help')) {
+  if (${cpuSandboxes}) {
+    console.log(['Create a sandbox and wait until it runs', 'Usage: telnyx-edge sandbox-cpu create [flags] [-- COMMAND [ARG...]]', ...(${cpuSandboxTemplate} ? ['      --image string  Container image reference', '      --template string  Template id or name to start from'] : ['      --image string  Container image reference']), ...(${cpuSandboxRegion} ? ['      --region string  Region to run in'] : []), ...(${cpuSandboxNoWait} ? ['      --no-wait  Return as soon as it is created'] : [])].join('\\n'));
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "sandbox-cpu"\\n');
+  process.exit(1);
+}
+if (args[0] === 'sandbox-cpu' && args[1] === 'template' && args[2] === 'logs' && args.includes('--help')) {
+  if (${cpuTemplateLogs}) {
+    console.log(['Read template build logs or start-command output', 'Usage: telnyx-edge sandbox-cpu template logs <id|name>', ...(${cpuTemplateLogsSource} ? ['      --source string  build image logs or start command output'] : []), ...(${cpuTemplateLogsFollow} ? ['  -f, --follow  Follow the build log'] : []), ...(${cpuTemplateLogsRegion} ? ['      --region string  Region, e.g. us-east-2'] : [])].join('\\n'));
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "template"\\n');
+  process.exit(1);
+}
+if (args[0] === 'sandbox-gpu' && args[1] === 'create' && args.includes('--help')) {
+  if (${gpuSandboxes}) {
+    console.log(['Start a sandbox', 'Usage: telnyx-edge sandbox-gpu create --image <ref> --gpu <TYPE[:COUNT]> [flags]', ...(${gpuSandboxImage} ? ['      --image string  Container image (required)'] : []), ...(${gpuSandboxGpu} ? ['      --gpu string  GPUs as TYPE[:COUNT] (required)'] : []), ...(${gpuSandboxWait} ? ['      --wait  Wait until it is running'] : []), ...(${gpuSandboxIdempotency} ? ['      --idempotency-key string  Key that makes a retried request safe'] : [])].join('\\n'));
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "sandbox-gpu"\\n');
+  process.exit(1);
+}
 if (args.length === 1 && args[0] === '--help') {
   console.log(['Telnyx Edge CLI v0.5.0', '', 'Available Commands:', '  actors      Manage StatefulActor types', '  inspect     Show function details', '  auth        Authentication commands', '  ship        Ship a function', '  storage     Manage storage'].join('\\n'));
   process.exit(0);
@@ -436,6 +486,10 @@ describe("CLI — Edge Compute handoff", () => {
     assert.equal(data.sql_database_export_supported, true);
     assert.equal(data.sql_stdin_import_supported, true);
     assert.equal(data.custom_domains_supported, true);
+    assert.equal(data.cpu_sandboxes_supported, true);
+    assert.equal(data.cpu_template_logs_supported, true);
+    assert.equal(data.gpu_sandboxes_supported, true);
+    assert.equal(data.gpu_sandbox_idempotency_supported, true);
   });
 
   it("edge-doctor stays unready when root status exits zero but reports a failed check", () => {
@@ -539,6 +593,43 @@ describe("CLI — Edge Compute handoff", () => {
       ["actors", "metrics", "--help"],
     ]) {
       assert.ok(calls.some((args) => JSON.stringify(args) === JSON.stringify(expected)), `missing probe ${expected.join(" ")}`);
+    }
+  });
+
+  it("detects released CPU/GPU sandbox surfaces from their own help and keeps them optional", () => {
+    const positive = withFakeEdgeCli({ auth: "api_key", argLog: true });
+    const available = JSON.parse(run(["edge-doctor", "--json"], positive.env));
+    assert.equal(available.ready, true);
+    assert.equal(available.cpu_sandboxes_supported, true);
+    assert.equal(available.cpu_template_logs_supported, true);
+    assert.equal(available.gpu_sandboxes_supported, true);
+    assert.equal(available.gpu_sandbox_idempotency_supported, true);
+    assert.ok(available.checks.some((check: { name: string; ok: boolean }) => check.name === "CPU sandboxes" && check.ok));
+    assert.ok(available.checks.some((check: { name: string; ok: boolean }) => check.name === "CPU template logs" && check.ok));
+    assert.ok(available.next_steps.some((step: string) => step.includes("sandbox-cpu create --image docker.io/library/python:3.13-slim")));
+    assert.ok(available.next_steps.some((step: string) => step.includes("sandbox-cpu template logs <id-or-name> --source build")));
+    assert.ok(available.next_steps.some((step: string) => step.includes("sandbox-gpu create --image <ref> --gpu <TYPE[:COUNT]> --wait")));
+    assert.ok(available.next_steps.some((step: string) => step.includes("--idempotency-key <key>")));
+    const calls = readFileSync(positive.argsLog, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    for (const expected of [
+      ["sandbox-cpu", "create", "--help"],
+      ["sandbox-cpu", "template", "logs", "--help"],
+      ["sandbox-gpu", "create", "--help"],
+    ]) {
+      assert.ok(calls.some((args) => JSON.stringify(args) === JSON.stringify(expected)), `missing probe ${expected.join(" ")}`);
+    }
+
+    for (const [config, capability] of [
+      [{ cpuSandboxNoWait: false }, "cpu_sandboxes_supported"],
+      [{ cpuTemplateLogsSource: false }, "cpu_template_logs_supported"],
+      [{ cpuTemplateLogsFollow: false }, "cpu_template_logs_supported"],
+      [{ gpuSandboxWait: false }, "gpu_sandboxes_supported"],
+      [{ gpuSandboxIdempotency: false }, "gpu_sandbox_idempotency_supported"],
+    ] as const) {
+      const fake = withFakeEdgeCli({ auth: "api_key", ...config });
+      const data = JSON.parse(run(["edge-doctor", "--json"], fake.env));
+      assert.equal(data.ready, true, "sandbox freshness capabilities must not block core handoffs");
+      assert.equal(data[capability], false, `partial help must not report ${capability} as supported`);
     }
   });
 
