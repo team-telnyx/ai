@@ -1,8 +1,9 @@
 /**
- * telnyx-agent whatsapp-templates — List or create WhatsApp message templates.
+ * telnyx-agent whatsapp-templates — Manage WhatsApp message templates.
  *
  * Default (list) mode lists templates for a WABA, optionally filtered by status.
- * Create mode (--create) submits a new template for approval.
+ * Create mode (--create) submits a new template for approval. Retrieve, update,
+ * and delete modes operate on one template selected by --template-id.
  *
  * Direct REST (AIF-326): the pinned Go CLI (v0.21.0) built a doubled URL path
  * `/v2/v2/whatsapp/message_templates`, so every whatsapp resource-listing/create
@@ -43,25 +44,39 @@ interface WhatsappTemplateCreateResult {
   status: string;
 }
 
+interface WhatsappTemplateResult {
+  template_id: string;
+  template: Record<string, unknown>;
+}
+
+interface WhatsappTemplateDeleteResult {
+  template_id: string;
+  deleted: true;
+}
+
+type TemplateMode = "create" | "get" | "update" | "delete" | "list";
+
+const EXPLICIT_MODES: Exclude<TemplateMode, "list">[] = ["create", "get", "update", "delete"];
+
 export async function whatsappTemplatesCommand(flags: Record<string, string | boolean>): Promise<void> {
   const jsonOutput = flags.json === true;
   const wabaId = flags["waba-id"] as string;
-  const create = flags.create === true;
   const name = flags.name as string;
   const language = (flags.language as string) || "en_US";
   const category = flags.category as string;
   const component = flags.component as string;
   const status = flags.status as string;
+  const mode = templateMode(flags, jsonOutput);
 
   // --waba-id is only required for create (see header note on the list-filter
   // live bug). List mode works without it.
-  if (create && !wabaId) {
+  if (mode === "create" && !wabaId) {
     printError("--waba-id is required for --create");
     process.exit(1);
   }
 
   try {
-    if (create) {
+    if (mode === "create") {
       // Create mode
       if (!name || !category || !component) {
         printError(
@@ -72,19 +87,7 @@ export async function whatsappTemplatesCommand(flags: Record<string, string | bo
       // Validate and expand the component JSON
       // Go CLI v0.21: --component is Flag[[]map[string]any] — requestflag appends one map
       // per --component occurrence. A JSON array as a single value is rejected.
-      let components: Array<Record<string, unknown>>;
-      try {
-        const parsed = JSON.parse(component);
-        if (!Array.isArray(parsed)) {
-          // Single object — wrap in array
-          components = [parsed];
-        } else {
-          components = parsed;
-        }
-      } catch {
-        printError("--component must be valid JSON");
-        process.exit(1);
-      }
+      const components = parseComponents(component);
 
       const client = new TelnyxClient();
       const res = await client.post("/whatsapp/message_templates", {
@@ -94,7 +97,7 @@ export async function whatsappTemplatesCommand(flags: Record<string, string | bo
         category,
         components,
       });
-      const data = (res.data ?? res) as Record<string, unknown>;
+      const data = responseData(res);
       const templateId = String(data.id ?? "");
 
       const result: WhatsappTemplateCreateResult = {
@@ -118,12 +121,46 @@ export async function whatsappTemplatesCommand(flags: Record<string, string | bo
           Status: String(data.status ?? "PENDING"),
         });
       }
+    } else if (mode === "get") {
+      const templateId = requiredTemplateId(flags, jsonOutput);
+      const client = new TelnyxClient();
+      const res = await client.get(templatePath(templateId));
+      presentTemplate("WhatsApp template retrieved!", templateId, responseData(res), jsonOutput);
+    } else if (mode === "update") {
+      const templateId = requiredTemplateId(flags, jsonOutput);
+      if (!category && !component) {
+        printError("Update mode requires at least one of --category or --component (JSON array)");
+        process.exit(1);
+      }
+
+      const body: Record<string, unknown> = {};
+      if (category) body.category = category;
+      if (component) body.components = parseComponents(component);
+
+      const client = new TelnyxClient();
+      const res = await client.patch(templatePath(templateId), body);
+      presentTemplate("WhatsApp template updated!", templateId, responseData(res), jsonOutput);
+    } else if (mode === "delete") {
+      const templateId = requiredTemplateId(flags, jsonOutput);
+      if (flags.confirm !== true) {
+        printError("--confirm is required to delete a WhatsApp template");
+        process.exit(1);
+      }
+
+      const client = new TelnyxClient();
+      await client.delete(templatePath(templateId));
+      const result: WhatsappTemplateDeleteResult = { template_id: templateId, deleted: true };
+      if (jsonOutput) {
+        outputJson(result);
+      } else {
+        printSuccess("WhatsApp template deleted!", { "Template ID": templateId, Deleted: true });
+      }
     } else {
       // List mode (default) — GET /v2/whatsapp/message_templates.
       // Do NOT send filter[waba_id]: the API returns waba_id: null on records so
       // that server-side filter matches nothing (always-empty bug). We fetch
       // unfiltered and, only if the caller passed --waba-id AND the records
-      // actually carry a matching waba_id, we narrow client-side.
+      // actually carry waba_id, we narrow client-side.
       const client = new TelnyxClient();
       const params: Record<string, unknown> = {};
       if (status) params["filter[status]"] = status;
@@ -177,6 +214,86 @@ export async function whatsappTemplatesCommand(flags: Record<string, string | bo
       printError(errorMsg(err));
     }
     process.exit(1);
+  }
+}
+
+function templateMode(flags: Record<string, string | boolean>, jsonOutput: boolean): TemplateMode {
+  for (const mode of EXPLICIT_MODES) {
+    if (flags[mode] !== undefined && flags[mode] !== true) {
+      if (jsonOutput) {
+        outputJson({ error: `--${mode} must be provided without a value` });
+      } else {
+        printError(`--${mode} must be provided without a value`);
+      }
+      process.exit(1);
+    }
+  }
+
+  const selected = EXPLICIT_MODES.filter((mode) => flags[mode] === true);
+  if (selected.length > 1) {
+    const message = `--${selected.join(", --")} are mutually exclusive; choose one mode`;
+    if (jsonOutput) {
+      outputJson({ error: message });
+    } else {
+      printError(message);
+    }
+    process.exit(1);
+  }
+  return selected[0] ?? "list";
+}
+
+function requiredTemplateId(flags: Record<string, string | boolean>, jsonOutput: boolean): string {
+  const templateId = flags["template-id"];
+  if (typeof templateId !== "string" || !templateId) {
+    if (jsonOutput) {
+      outputJson({ error: "--template-id is required for this mode" });
+    } else {
+      printError("--template-id is required for this mode");
+    }
+    process.exit(1);
+  }
+  return templateId as string;
+}
+
+function templatePath(templateId: string): string {
+  return `/whatsapp/message_templates/${encodeURIComponent(templateId)}`;
+}
+
+function parseComponents(component: string): Array<Record<string, unknown>> {
+  try {
+    const parsed = JSON.parse(component);
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    printError("--component must be valid JSON");
+    process.exit(1);
+    return [];
+  }
+}
+
+function responseData(response: Record<string, unknown>): Record<string, unknown> {
+  const data = response.data ?? response;
+  return data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
+}
+
+function presentTemplate(
+  title: string,
+  templateId: string,
+  template: Record<string, unknown>,
+  jsonOutput: boolean,
+): void {
+  const result: WhatsappTemplateResult = {
+    template_id: typeof template.id === "string" ? template.id : templateId,
+    template,
+  };
+  if (jsonOutput) {
+    outputJson(result);
+  } else {
+    printSuccess(title, {
+      "Template ID": result.template_id,
+      Name: typeof template.name === "string" ? template.name : "—",
+      Category: typeof template.category === "string" ? template.category : "—",
+      Status: typeof template.status === "string" ? template.status : "—",
+    });
   }
 }
 

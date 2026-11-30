@@ -239,7 +239,7 @@ Commands:
   tts-voices        List available TTS voices (optionally filter by provider)
   setup-whatsapp    Zero to WhatsApp: list WABA, buy number, verify, set profile
   whatsapp-send     Send a WhatsApp message (text, template, media, or rich payload)
-  whatsapp-templates List or create WhatsApp message templates
+  whatsapp-templates List, create, retrieve, update, or delete WhatsApp message templates
   send-sms          Send SMS/MMS from a number, alphanumeric sender, or number pool
   send-sms          Send an SMS or MMS message (--media-url sends MMS)
   email-send        Send or schedule an outbound email
@@ -614,10 +614,14 @@ WhatsApp Flags:
   --biz-opaque-callback-data <text> Custom data returned with status updates
   --messaging-profile-id Messaging profile id (whatsapp-send)
   --webhook-url     Message status webhook URL (whatsapp-send)
-  --create          Switch to create mode (whatsapp-templates)
+  --create          Create mode (whatsapp-templates; mutually exclusive with --get/--update/--delete)
+  --get             Retrieve one template (whatsapp-templates; requires --template-id)
+  --update          Update one template (whatsapp-templates; requires --template-id and --category or --component)
+  --delete          Delete one template (whatsapp-templates; requires --template-id and bare --confirm)
+  --template-id     Template ID (whatsapp-templates get, update, delete)
   --name            Template name (whatsapp-templates, create)
   --language        Template language, default en_US (whatsapp-templates, create)
-  --component       Template components as a JSON array string (whatsapp-templates, create)
+  --component       Template components as a JSON array string (whatsapp-templates, create or update)
   --status          Filter templates by status: APPROVED|PENDING|REJECTED (whatsapp-templates, list)
 Voice Call Flags:
   --connection-id   Voice connection ID (call-dial, list-active-calls — required)
@@ -1044,6 +1048,9 @@ Examples:
   telnyx-agent whatsapp-send --from +155****1111 --to +155****2222 --image '{"link":"https://example.com/photo.jpg","caption":"Hello"}'
   telnyx-agent whatsapp-templates --waba-id <id> --json
   telnyx-agent whatsapp-templates --waba-id <id> --create --name promo --category MARKETING --component '[]'
+  telnyx-agent whatsapp-templates --get --template-id <template-id> --json
+  telnyx-agent whatsapp-templates --update --template-id <template-id> --category UTILITY --component '[{"type":"BODY","text":"Updated"}]'
+  telnyx-agent whatsapp-templates --delete --template-id <template-id> --confirm
   telnyx-agent send-sms --from +131****0000 --to +131****0001 --text "Hello!"
   telnyx-agent send-sms --messaging-profile-id <id> --to +131****0001 --text "From the pool"
   telnyx-agent send-sms --from MyCompany --messaging-profile-id <id> --to +131****0001 --text "Hello!"
@@ -1373,7 +1380,7 @@ const KNOWN_FLAGS = new Set<string>([
   "country", "country-code", "country-code-in", "crawl-timeout", "create", "created-after", "created-at", "created-before", "currency", "custom-code",
   "customer-group-reference", "customer-name", "customer-reference", "daily-spend-limit",
   "daily-spend-limit-enabled", "deepfake-detection", "depth", "description", "direction",
-  "destination-version-id", "destinations", "digits", "dimensions", "disable-cache",
+  "destination-version-id", "destinations", "delete", "digits", "dimensions", "disable-cache",
   "display-name", "document", "document-id", "document-type", "dtmf-detection", "duration-minutes",
   "dynamic-variables", "dynamic-variables-webhook-timeout-ms", "dynamic-variables-webhook-url",
   "email", "emergency-address-id", "enable-messaging", "enabled", "encoding-format", "end-time", "ends-with", "enhancement-prompt", "event-id",
@@ -1381,7 +1388,7 @@ const KNOWN_FLAGS = new Set<string>([
   "file", "file-base64", "file-path", "file-url", "filename", "filename-contains", "filter", "filter-sim-card-group-id", "flag", "foc-after", "foc-before", "foc-date",
   "foc-datetime-requested", "force", "fork-rx", "fork-stream-type", "fork-tx", "format",
   "forward-of-message-id", "fqdn", "freshness", "from", "from-date", "from-dir", "from-display-name",
-  "from-name", "greeting", "group-id", "guided-choice", "guided-json", "headers",
+  "from-name", "get", "greeting", "group-id", "guided-choice", "guided-json", "headers",
   "health-webhook-url", "help", "help-message", "hold-audio-url", "hold-media-name", "host-messaging", "html",
   "html-body", "iccid", "id", "idempotency-key", "ignore-suppression", "image",
   "in-reply-to-message-id", "inbox-id", "include-domain", "include-participants", "inserted-at",
@@ -1414,7 +1421,7 @@ const KNOWN_FLAGS = new Set<string>([
   "test-id", "text", "text-body", "text-type", "thinking", "time-limit-secs", "timeout",
   "timeout-millis", "timeout-secs", "to", "to-date", "tool", "tool-choice", "tool-id", "tool-ids", "top-k",
   "top-p", "tool-call", "tool-call-id", "tracking-settings", "transaction-type", "transcription", "transcription-language",
-  "transcription-model", "trigger-response", "ttl", "tx", "type", "url", "url-shortener-settings",
+  "transcription-model", "trigger-response", "ttl", "tx", "type", "update", "url", "url-shortener-settings",
   "support-key", "usecase", "user", "v1-secret", "verification-id", "verify-profile-id", "version",
   "version-name", "vertical", "video", "voice", "waba-id", "wait-seconds", "wallet-key", "webhook",
   "webhook-api-version", "webhook-failover-url", "webhook-url", "webhook-url-method",
