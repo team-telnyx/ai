@@ -14,8 +14,12 @@ import {
   supportsActorInstances,
   supportsApiKeyAuth,
   supportsCustomDomains,
+  supportsCpuSandboxes,
+  supportsCpuTemplateLogs,
   supportsDeployments,
   supportsFunctionMetrics,
+  supportsGpuSandboxes,
+  supportsGpuSandboxIdempotency,
   supportsInspect,
   supportsInvocationLogs,
   supportsKvKeyManagement,
@@ -71,6 +75,10 @@ interface EdgeDoctorResult {
   sql_database_export_supported: boolean;
   sql_stdin_import_supported: boolean;
   custom_domains_supported: boolean;
+  cpu_sandboxes_supported: boolean;
+  cpu_template_logs_supported: boolean;
+  gpu_sandboxes_supported: boolean;
+  gpu_sandbox_idempotency_supported: boolean;
   checks: Array<{ name: string; ok: boolean; detail: string }>;
   next_steps: string[];
 }
@@ -109,6 +117,10 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
   let sqlDatabaseExportSupported = false;
   let sqlStdinImportSupported = false;
   let customDomainsSupported = false;
+  let cpuSandboxesSupported = false;
+  let cpuTemplateLogsSupported = false;
+  let gpuSandboxesSupported = false;
+  let gpuSandboxIdempotencySupported = false;
 
   try {
     getEdgeHelp();
@@ -153,6 +165,10 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     sqlDatabaseExportSupported = supportsSqlDatabaseExport();
     sqlStdinImportSupported = supportsSqlStdinImport();
     customDomainsSupported = supportsCustomDomains();
+    cpuSandboxesSupported = supportsCpuSandboxes();
+    cpuTemplateLogsSupported = supportsCpuTemplateLogs();
+    gpuSandboxesSupported = supportsGpuSandboxes();
+    gpuSandboxIdempotencySupported = supportsGpuSandboxIdempotency();
 
     checks.push({
       name: "API-key auth supported",
@@ -326,6 +342,34 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
         ? "domains add/verify/list/delete and cert upload are available with non-interactive deletion"
         : "custom-domain help surfaces did not advertise the complete lifecycle, certificate paths, and delete --yes",
     });
+    checks.push({
+      name: "CPU sandboxes",
+      ok: cpuSandboxesSupported,
+      detail: cpuSandboxesSupported
+        ? "sandbox-cpu create supports image/template sources, region selection, and --no-wait"
+        : "sandbox-cpu create --help did not advertise image/template sources, --region, and --no-wait",
+    });
+    checks.push({
+      name: "CPU template logs",
+      ok: cpuTemplateLogsSupported,
+      detail: cpuTemplateLogsSupported
+        ? "sandbox-cpu template logs supports build/start sources, --follow, and --region"
+        : "sandbox-cpu template logs --help did not advertise build/start sources, --follow, and --region",
+    });
+    checks.push({
+      name: "GPU sandboxes",
+      ok: gpuSandboxesSupported,
+      detail: gpuSandboxesSupported
+        ? "sandbox-gpu create supports --image, --gpu, and --wait"
+        : "sandbox-gpu create --help did not advertise --image, --gpu, and --wait",
+    });
+    checks.push({
+      name: "GPU sandbox idempotency",
+      ok: gpuSandboxIdempotencySupported,
+      detail: gpuSandboxIdempotencySupported
+        ? "sandbox-gpu create accepts --idempotency-key for retries across runs"
+        : "sandbox-gpu create --help did not advertise --idempotency-key",
+    });
 
     try {
       const status = getEdgeAuthStatus();
@@ -466,6 +510,18 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     if (customDomainsSupported) {
       nextSteps.push("Route a hostname with: telnyx-edge domains add <hostname> <function-id>, then follow the DNS verification and TLS certificate workflow.");
     }
+    if (cpuSandboxesSupported) {
+      nextSteps.push("Run a CPU sandbox with: telnyx-edge sandbox-cpu create --image docker.io/library/python:3.13-slim --name job -- sleep infinity");
+    }
+    if (cpuTemplateLogsSupported) {
+      nextSteps.push("Read CPU template build output with: telnyx-edge sandbox-cpu template logs <id-or-name> --source build");
+    }
+    if (gpuSandboxesSupported) {
+      nextSteps.push("Run a GPU sandbox with: telnyx-edge sandbox-gpu create --image <ref> --gpu <TYPE[:COUNT]> --wait");
+    }
+    if (gpuSandboxIdempotencySupported) {
+      nextSteps.push("Make GPU sandbox retries safe across runs with: telnyx-edge sandbox-gpu create --image <ref> --gpu <TYPE[:COUNT]> --idempotency-key <key>");
+    }
     const missingOptional = [
       !shipStatusSupported && "ship status <function> --logs diagnostics",
       !runtimeLogsSupported && "runtime logs",
@@ -486,6 +542,10 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
       !sqlStdinImportSupported && "SQL standard-input import",
       !customDomainsSupported && "custom domains",
       !actorMetricsSupported && "actor metrics",
+      !cpuSandboxesSupported && "CPU sandboxes",
+      !cpuTemplateLogsSupported && "CPU template logs",
+      !gpuSandboxesSupported && "GPU sandboxes",
+      !gpuSandboxIdempotencySupported && "GPU sandbox idempotency",
     ].filter((value): value is string => Boolean(value));
     if (missingOptional.length > 0) {
       nextSteps.push(`Optional capabilities not detected; upgrade telnyx-edge if needed: ${missingOptional.join(", ")}.`);
@@ -525,6 +585,10 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     sql_database_export_supported: sqlDatabaseExportSupported,
     sql_stdin_import_supported: sqlStdinImportSupported,
     custom_domains_supported: customDomainsSupported,
+    cpu_sandboxes_supported: cpuSandboxesSupported,
+    cpu_template_logs_supported: cpuTemplateLogsSupported,
+    gpu_sandboxes_supported: gpuSandboxesSupported,
+    gpu_sandbox_idempotency_supported: gpuSandboxIdempotencySupported,
     checks,
     next_steps: nextSteps,
   };

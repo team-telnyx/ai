@@ -421,6 +421,20 @@ describe("Edge Compute v0.5.2 guide regression", () => {
     assert.match(guide, /telnyx-edge deployments my-function --json/);
     assert.match(guide, /build failure has no revision and cannot be a rollback target/);
   });
+
+  it("documents the released v0.7.3 CPU and GPU sandbox surfaces", () => {
+    assert.match(guide, /### CPU and GPU sandboxes \(v0\.7\.3\)/);
+    assert.match(guide, /sandbox-cpu create --image docker\.io\/library\/python:3\.13-slim.*--region us-east-2/s);
+    assert.match(guide, /sandbox-cpu (?:list|get job|pause job|resume job|terminate job --yes)/);
+    assert.match(guide, /sandbox-cpu logs job --follow/);
+    assert.match(guide, /sandbox-cpu metrics job/);
+    assert.match(guide, /sandbox-cpu template logs py --source build --region us-east-2/);
+    assert.match(guide, /sandbox-cpu template logs py --source start --region us-east-2/);
+    assert.match(guide, /sandbox-cpu template logs py --follow --region us-east-2/);
+    assert.match(guide, /sandbox-gpu create --image vllm\/vllm-openai:v0\.19\.0 --gpu B300:8 --idempotency-key <key> --wait/);
+    assert.match(guide, /sandboxes_not_whitelisted/);
+    assert.match(guide, /enabled per account/);
+  });
 });
 
 describe("AI assistant guide contract regression", () => {

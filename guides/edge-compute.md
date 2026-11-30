@@ -1,27 +1,20 @@
 # Edge Compute
 Use Telnyx Edge Compute for low-latency HTTP execution, webhook ingress, MCP servers, and small AI-adjacent transforms on Telnyx edge infrastructure.
-
 ## Ownership and repository context
 `team-telnyx/ai` is the orchestration and guidance layer. It does **not** implement the Edge Compute lifecycle. The dedicated surfaces are:
-
 - source examples and product documentation: [`team-telnyx/edge-compute`](https://github.com/team-telnyx/edge-compute)
 - installable lifecycle tool: `telnyx-edge`
 - AI workflow and handoff guidance: `team-telnyx/ai` and `telnyx-agent`
-
 Commands such as `ship`, `inspect`, `reset-func`, secrets, bindings, storage, revisions, rollback, and actors belong to `telnyx-edge`.
-
 The example paths in this guide, such as `examples/ts/mcp-server`, are paths **inside an `edge-compute` checkout**. They do not exist in a normal `team-telnyx/ai` checkout. Clone the source repository first, or use the repository-aware `telnyx-agent setup-edge-*` output.
-
 ```bash
 git clone --depth 1 https://github.com/team-telnyx/edge-compute.git
 # Source examples are under ./edge-compute/examples/
 ```
-
 ## Prerequisites and readiness
 1. Download the latest CLI from the [Edge Compute releases page](https://github.com/team-telnyx/edge-compute/releases). SQL databases require CLI v0.3.0 or newer.
 2. Authenticate interactively or with an API key stored by the CLI.
 3. Run the root status diagnostic. Unlike `auth status`, this validates configuration, credentials, and API connectivity.
-
 ```bash
 telnyx-edge --version
 # Interactive OAuth
@@ -33,39 +26,27 @@ telnyx-edge auth api-key set "$TELNYX_API_KEY"
 telnyx-edge auth status
 telnyx-edge status
 ```
-
 `telnyx-agent edge-doctor --json` reports readiness only when all three conditions hold: `telnyx-edge` is installed, `auth status` is positively recognized as authenticated, and root `telnyx-edge status` reports that all checks passed. It probes command help surfaces instead of inferring capabilities from a version number.
-
 ```bash
 telnyx-agent edge-doctor --json
 ```
-
 ## Function names
 Names must be 1–64 characters, contain only alphanumeric characters and dashes, and have no leading or trailing dash. Examples: `my-mcp-server`, `webhook-v2`, `report7`.
-
 ## Quick Start
 Use one of the repository-aware handoff commands below for a complete clone, build, secrets, deploy, and inspect sequence. The expanded manual flows show exactly what each helper emits.
 ### Classic Node lockfile prerequisite
 Before shipping a classic Node function whose `package.json` declares dependencies, ensure the function directory contains either `package-lock.json` or `npm-shrinkwrap.json`. These are the accepted npm lockfile forms; without one, `telnyx-edge ship` fails before upload.
-
 Run `npm install` in the function directory to create `package-lock.json`. The MCP manual flow below already does this before building and shipping.
-
 ## Secure MCP server handoff
 The TypeScript MCP example requires two distinct secrets:
-
 - `TELNYX_API_KEY`: credential used by MCP tools for upstream Telnyx API calls
 - `SHARED_SECRET`: inbound bearer token required on MCP requests
-
 Do not use the Telnyx API key as the inbound endpoint bearer token. Do not commit either value. The example rejects MCP requests when `SHARED_SECRET` is absent.
-
 The helper emits `source_repo`, `source_path`, capability booleans, and an executable clone/build/secret/ship/inspect flow:
-
 ```bash
 telnyx-agent setup-edge-mcp --name my-mcp-server --json
 ```
-
 Equivalent manual flow:
-
 ```bash
 export TELNYX_API_KEY='***'
 export SHARED_SECRET="$(openssl rand -hex 32)"
@@ -82,7 +63,6 @@ telnyx-edge secrets add SHARED_SECRET "$SHARED_SECRET"
 telnyx-edge ship
 telnyx-edge inspect my-mcp-server
 ```
-
 Configure the MCP client with the inspected invoke URL and the **shared secret**, not the Telnyx API key:
 
 ```json
@@ -108,18 +88,13 @@ curl -X POST "https://<your-edge-endpoint>/" \
   -H "Authorization: Bearer $EDGE_MCP_TOKEN" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke-test","version":"1.0.0"}}}'
 ```
-
 Health-check endpoints remain unauthenticated for platform probes; MCP traffic requires the bearer token.
-
 ## Secure webhook handoff
 The JavaScript webhook example supports HMAC-SHA256 verification through `WEBHOOK_SECRET`. Production ingress should set it and configure the producer with the same key. Sign the exact request bytes and send `x-webhook-signature: sha256=<hex>`.
-
 ```bash
 telnyx-agent setup-edge-webhook --name my-webhook --json
 ```
-
 Equivalent manual flow:
-
 ```bash
 export WEBHOOK_SECRET="$(openssl rand -hex 32)"
 EDGE_COMPUTE_SRC="$(mktemp -d)/edge-compute"
@@ -201,6 +176,31 @@ In v0.5.3, `logs <function> --tail` streams newly arriving runtime and invocatio
 ```bash
 telnyx-edge logs my-function --since 10m --last 200; telnyx-edge logs my-function --json
 ```
+### CPU and GPU sandboxes (v0.7.3)
+`telnyx-edge sandbox-cpu` and `sandbox-gpu` are separate products. The CPU surface creates isolated containers from an image or template; it can list, inspect, pause, resume, and terminate them.
+```bash
+telnyx-edge sandbox-cpu create --image docker.io/library/python:3.13-slim --name job --region us-east-2 -- sleep infinity
+telnyx-edge sandbox-cpu list
+telnyx-edge sandbox-cpu get job
+telnyx-edge sandbox-cpu logs job --follow
+telnyx-edge sandbox-cpu metrics job
+telnyx-edge sandbox-cpu pause job
+telnyx-edge sandbox-cpu resume job
+telnyx-edge sandbox-cpu terminate job --yes
+```
+Use `sandbox-cpu logs` for the main-process output and `metrics` for regional CPU, memory, network, and workspace-allocation data. Always terminate a sandbox that is no longer needed.
+
+Templates can be region-qualified. `--source build` (the default) reads image-build lines; `--source start` reads start-command output. `--follow` follows build output only, until the template is ready or fails.
+```bash
+telnyx-edge sandbox-cpu template logs py --source build --region us-east-2
+telnyx-edge sandbox-cpu template logs py --source start --region us-east-2
+telnyx-edge sandbox-cpu template logs py --follow --region us-east-2
+```
+Create a GPU sandbox with a container image, a GPU `TYPE[:COUNT]`, and `--wait`; supply a stable idempotency key when retrying across command runs:
+```bash
+telnyx-edge sandbox-gpu create --image vllm/vllm-openai:v0.19.0 --gpu B300:8 --idempotency-key <key> --wait
+```
+GPU sandbox access is enabled per account. A `sandboxes_not_whitelisted` response means no key in that account has access; contact Telnyx support to request it.
 ### Custom domains (v0.5.0)
 
 `domains add` prints the DNS TXT record needed for ownership verification. After publishing it, complete the workflow and use `--yes` for destructive teardown:
