@@ -88,30 +88,6 @@
 | `shared_cost` | object |
 | `toll_free` | object |
 
-**Returned by:** List customer service records, Create a customer service record, Get a customer service record
-
-| Field | Type |
-|-------|------|
-| `created_at` | date-time |
-| `error_message` | string \| null |
-| `id` | uuid |
-| `phone_number` | string |
-| `record_type` | string |
-| `result` | object \| null |
-| `status` | enum: pending, completed, failed |
-| `updated_at` | date-time |
-| `webhook_url` | string |
-
-**Returned by:** Verify CSR phone number coverage
-
-| Field | Type |
-|-------|------|
-| `additional_data_required` | array[string] |
-| `has_csr_coverage` | boolean |
-| `phone_number` | string |
-| `reason` | string |
-| `record_type` | string |
-
 **Returned by:** List inexplicit number orders, Create an inexplicit number order, Retrieve an inexplicit number order
 
 | Field | Type |
@@ -281,6 +257,30 @@
 | `status` | enum: pending, success, failed, expired |
 | `updated_at` | date-time |
 | `user_id` | uuid |
+
+**Returned by:** List customer service records, Create a customer service record, Get a customer service record
+
+| Field | Type |
+|-------|------|
+| `created_at` | date-time |
+| `error_message` | string \| null |
+| `id` | uuid |
+| `phone_number` | string |
+| `record_type` | string |
+| `result` | object \| null |
+| `status` | enum: pending, completed, failed |
+| `updated_at` | date-time |
+| `webhook_url` | string |
+
+**Returned by:** Verify CSR phone number coverage
+
+| Field | Type |
+|-------|------|
+| `additional_data_required` | array[string] |
+| `has_csr_coverage` | boolean |
+| `phone_number` | string |
+| `reason` | string |
+| `record_type` | string |
 
 **Returned by:** Create a sub number orders report, Retrieve a sub number orders report, Create a sub number orders report, Retrieve a sub number orders report
 
