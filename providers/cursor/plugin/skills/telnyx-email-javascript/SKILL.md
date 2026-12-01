@@ -58,9 +58,8 @@ try {
     console.log(`429: ${error.message}`); // read the code before retrying (see below)
   } else if (error instanceof Telnyx.APIError) {
     console.log(`API error ${error.status}: ${error.message}`);
-  } else {
-    throw error;
   }
+  throw error; // log, then let the caller see the failure
 }
 ```
 
@@ -165,18 +164,19 @@ await client.emailMessages.create({
 ### Schedule, reschedule, or cancel
 
 ```javascript
+const inHours = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const { data } = await client.emailMessages.create({
   from: 'reminders@example.com',
   to: ['customer@example.net'],
   subject: 'Your appointment is tomorrow',
   text_body: 'See you at 10:00.',
-  scheduled_at: '2030-01-15T09:00:00Z',
+  scheduled_at: inHours(24), // always build the time at run time: a past time sends at once
 });
 if (data.status !== 'scheduled') {
   throw new Error(`Expected a scheduled email, got ${data.status}`); // past times send at once
 }
 
-await client.emailMessages.updateSchedule(data.id, { scheduled_at: '2030-01-15T10:00:00Z' });
+await client.emailMessages.updateSchedule(data.id, { scheduled_at: inHours(25) });
 await client.emailMessages.deleteSchedule(data.id); // status becomes "cancelled"
 ```
 
@@ -222,7 +222,7 @@ const { data: message } = await client.emailMessages.retrieve(messageId);
 console.log(message.status);
 
 for await (const event of client.emailMessages.retrieveEvents(messageId)) {
-  console.log(event.occurred_at, event.event_type);
+  console.log(event.occurred_at, event.type);
 }
 ```
 

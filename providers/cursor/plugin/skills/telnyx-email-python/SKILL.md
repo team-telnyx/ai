@@ -54,16 +54,22 @@ try:
     print(response.data.id, response.data.status)
 except telnyx.AuthenticationError:
     print("Invalid API key")
+    raise  # log, then let the caller see the failure
 except telnyx.PermissionDeniedError as e:
     print(f"403: {e.message}")  # sender domain not ready, or account level (see below)
+    raise  # log, then let the caller see the failure
 except telnyx.UnprocessableEntityError as e:
     print(f"422: {e.message}")  # validation or template rendering
+    raise  # log, then let the caller see the failure
 except telnyx.RateLimitError as e:
     print(f"429: {e.message}")  # read the code before retrying (see below)
+    raise  # log, then let the caller see the failure
 except telnyx.APIStatusError as e:
     print(f"API error {e.status_code}: {e.message}")
+    raise  # log, then let the caller see the failure
 except telnyx.APIConnectionError:
     print("Network error")
+    raise  # log, then let the caller see the failure
 ```
 
 Common errors: `401` invalid credentials, `403` sender-domain eligibility or
@@ -168,17 +174,22 @@ client.email_messages.create(
 ### Schedule, reschedule, or cancel
 
 ```python
+from datetime import datetime, timedelta, timezone
+
+def in_hours(h):
+    return (datetime.now(timezone.utc) + timedelta(hours=h)).isoformat()
+
 response = client.email_messages.create(
     from_="reminders@example.com",
     to=["customer@example.net"],
     subject="Your appointment is tomorrow",
     text_body="See you at 10:00.",
-    scheduled_at="2030-01-15T09:00:00Z",
+    scheduled_at=in_hours(24),  # always build the time at run time: a past time sends at once
 )
 if response.data.status != "scheduled":
     raise RuntimeError(f"Expected a scheduled email, got {response.data.status}")  # past times send at once
 
-client.email_messages.update_schedule(response.data.id, scheduled_at="2030-01-15T10:00:00Z")
+client.email_messages.update_schedule(response.data.id, scheduled_at=in_hours(25))
 client.email_messages.delete_schedule(response.data.id)  # status becomes "cancelled"
 ```
 
@@ -228,7 +239,7 @@ message = client.email_messages.retrieve(message_id)
 print(message.data.status)
 
 for event in client.email_messages.retrieve_events(message_id):
-    print(event.occurred_at, event.event_type)
+    print(event.occurred_at, event.type)
 ```
 
 ### Set up a sending domain
