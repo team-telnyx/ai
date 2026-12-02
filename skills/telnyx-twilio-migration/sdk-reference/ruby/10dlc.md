@@ -303,11 +303,11 @@ puts(phone_number_campaign)
 
 Primary response fields:
 - `phone_number_campaign.assignmentStatus`
+- `phone_number_campaign.attNumberMappingStatus`
 - `phone_number_campaign.brandId`
 - `phone_number_campaign.campaignId`
 - `phone_number_campaign.createdAt`
 - `phone_number_campaign.failureReasons`
-- `phone_number_campaign.nonTmobileNumberMappingStatus`
 
 ### Get campaign
 

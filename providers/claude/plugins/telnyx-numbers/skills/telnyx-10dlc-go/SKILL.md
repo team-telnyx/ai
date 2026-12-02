@@ -341,11 +341,11 @@ Create or provision an additional resource when the core tasks do not cover this
 
 Primary response fields:
 - `phoneNumberCampaign.AssignmentStatus`
+- `phoneNumberCampaign.AttNumberMappingStatus`
 - `phoneNumberCampaign.BrandID`
 - `phoneNumberCampaign.CampaignID`
 - `phoneNumberCampaign.CreatedAt`
 - `phoneNumberCampaign.FailureReasons`
-- `phoneNumberCampaign.NonTmobileNumberMappingStatus`
 
 ### Get campaign
 

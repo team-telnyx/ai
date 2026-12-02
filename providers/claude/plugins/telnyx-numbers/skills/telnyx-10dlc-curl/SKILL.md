@@ -300,11 +300,11 @@ curl \
 
 Primary response fields:
 - `.data.assignmentStatus`
+- `.data.attNumberMappingStatus`
 - `.data.brandId`
 - `.data.campaignId`
 - `.data.createdAt`
 - `.data.failureReasons`
-- `.data.nonTmobileNumberMappingStatus`
 
 ### Get campaign
 

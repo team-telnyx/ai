@@ -303,11 +303,11 @@ console.log(phoneNumberCampaign.campaignId);
 
 Primary response fields:
 - `phoneNumberCampaign.assignmentStatus`
+- `phoneNumberCampaign.attNumberMappingStatus`
 - `phoneNumberCampaign.brandId`
 - `phoneNumberCampaign.campaignId`
 - `phoneNumberCampaign.createdAt`
 - `phoneNumberCampaign.failureReasons`
-- `phoneNumberCampaign.nonTmobileNumberMappingStatus`
 
 ### Get campaign
 

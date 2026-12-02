@@ -9,11 +9,11 @@
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.98.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.98.0")
 ```
 
 ## Setup
@@ -339,11 +339,11 @@ PhoneNumberCampaign phoneNumberCampaign = client.messaging10dlc().phoneNumberCam
 
 Primary response fields:
 - `phoneNumberCampaign.assignmentStatus`
+- `phoneNumberCampaign.attNumberMappingStatus`
 - `phoneNumberCampaign.brandId`
 - `phoneNumberCampaign.campaignId`
 - `phoneNumberCampaign.createdAt`
 - `phoneNumberCampaign.failureReasons`
-- `phoneNumberCampaign.nonTmobileNumberMappingStatus`
 
 ### Get campaign
 

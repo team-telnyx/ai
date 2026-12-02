@@ -299,11 +299,11 @@ print(phone_number_campaign.campaign_id)
 
 Primary response fields:
 - `phone_number_campaign.assignment_status`
+- `phone_number_campaign.att_number_mapping_status`
 - `phone_number_campaign.brand_id`
 - `phone_number_campaign.campaign_id`
 - `phone_number_campaign.created_at`
 - `phone_number_campaign.failure_reasons`
-- `phone_number_campaign.non_tmobile_number_mapping_status`
 
 ### Get campaign
 
