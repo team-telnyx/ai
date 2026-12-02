@@ -522,12 +522,7 @@ def audit_protocol_version(
         f"{handshake_method} failed for {protocol_version}",
     )
     result = handshake["result"]
-    capabilities = result.get("capabilities")
-    require(isinstance(capabilities, dict), "server capabilities must be an object")
-    # This isolated server has no resources or resource templates. Reject the
-    # capability itself, even an empty/false/null value, in both protocol eras.
-    require("resources" not in capabilities,
-            "isolated connector must not advertise resource capabilities")
+    check_server_capabilities(result.get("capabilities"))
     if modern:
         expected_modern = [
             version
@@ -597,6 +592,19 @@ def run_audit(url: str, token: str) -> None:
         "Hosted five-tool OAuth metadata audit: OK "
         f"({len(protocol_versions)} protocol versions; no tools were called)"
     )
+
+
+def check_server_capabilities(capabilities: Any) -> None:
+    require(isinstance(capabilities, dict), "server capabilities must be an object")
+    # Clients only call tools/list when the server advertises the tools
+    # capability, so a server that answers tools/list without advertising it
+    # would pass a direct call but show no tools in a clean install.
+    require(isinstance(capabilities.get("tools"), dict),
+            "server must advertise the tools capability as an object")
+    # This isolated server has no resources or resource templates. Reject the
+    # capability itself, even an empty/false/null value, in both protocol eras.
+    require("resources" not in capabilities,
+            "isolated connector must not advertise resource capabilities")
 
 
 def self_test() -> None:
@@ -940,6 +948,16 @@ def self_test() -> None:
         assert str(error).startswith("unsupported JSON Schema dialect for get_call_status")
     else:
         raise AssertionError("behavior-changing JSON Schema dialect drift must fail the audit")
+
+    check_server_capabilities({"tools": {"listChanged": True}})
+    check_server_capabilities({"tools": {}})
+    for bad in ({}, {"tools": False}, {"tools": None}, {"tools": True}):
+        try:
+            check_server_capabilities(bad)
+        except AuditError as error:
+            assert str(error) == "server must advertise the tools capability as an object"
+        else:
+            raise AssertionError(f"capabilities {bad!r} must fail the release audit")
 
     redirect_hits: list[str | None] = []
 
