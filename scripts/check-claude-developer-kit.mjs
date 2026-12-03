@@ -25,6 +25,11 @@ const contractPath = path.join(
 );
 
 const connectorUrl = "https://api.telnyx.com/v2/ai/mcp";
+// SHA-256 of submission/telnyx-developer-kit/connector-contract.json, hard-coded on purpose: any edit to
+// the contract must also update this line, so a contract change is always a visible, reviewed diff.
+// The contract documents the reviewed five-tool preview.7 proposal. It is NOT enforced at runtime: the
+// plugin points at the live connector, which serves 1.0.0-preview.8 (docs search, account reads and write
+// tools). The kit's guidance describes preview.8 and gates every write on explicit user approval.
 const contractSha256 = "f14d578ce1f36f339ee9c506009f678b49dace1fda6dee288f131f91082e2fad";
 const expectedSkills = [
   "telnyx-kit-architecture-patterns",
@@ -34,6 +39,7 @@ const expectedSkills = [
   "telnyx-kit-quickstart",
   "telnyx-kit-twilio-switch",
 ];
+// The five tools of the preview.7 contract file (documentation only, see above).
 const expectedTools = [
   "list_api_endpoints",
   "get_api_endpoint_schema",
@@ -56,11 +62,14 @@ async function assertNoSymlinks(directory) {
 
 async function main() {
   const manifest = await readJson(manifestPath);
-  assert.match(manifest.description, /five/);
-  assert.doesNotMatch(manifest.description, /Number Lookup|six-tool/);
+  // The manifest must describe the live connector honestly: writes exist and need approval.
+  assert.doesNotMatch(manifest.description, /five|read-only|Number Lookup|six-tool/);
+  assert.match(manifest.description, /preview\.8/);
+  assert.match(manifest.description, /approval/);
   assert.equal(manifest.name, "telnyx-developer-kit");
-  assert.deepEqual(Object.keys(manifest.mcpServers ?? {}), ["telnyx"]);
-  assert.deepEqual(manifest.mcpServers.telnyx, {
+  // Not "telnyx": the telnyx-ai plugin already registers a server under that name.
+  assert.deepEqual(Object.keys(manifest.mcpServers ?? {}), ["telnyx-developer-kit"]);
+  assert.deepEqual(manifest.mcpServers["telnyx-developer-kit"], {
     type: "http",
     url: connectorUrl,
   });
@@ -83,6 +92,8 @@ async function main() {
   }
   assert.doesNotMatch(builder, /\binvoke_api_endpoint\b/);
   assert.match(builder, /Number Lookup is unavailable/i);
+  assert.match(builder, /explicit yes/, "builder must gate connector writes on approval");
+  assert.doesNotMatch(builder, /read-only operations/);
   assert.doesNotMatch(builder, /confirm_billable_lookup:\s*true/);
 
   const contractBytes = await readFile(contractPath);
@@ -135,7 +146,9 @@ async function main() {
     assert.doesNotMatch(navigator, /lookup_phone_number/, `${label} removed hosted lookup tool`);
     assert.doesNotMatch(guardrails, /confirm_billable_lookup/, `${label} removed lookup parameter`);
     assert.match(navigator, /Number Lookup is not available through this connector/);
-    assert.match(navigator, /catalog covers only three reviewed endpoints/);
+    assert.doesNotMatch(navigator, /three reviewed endpoints|three-endpoint/, `${label} stale five-tool catalog claim`);
+    assert.match(navigator, /Every write needs the user's explicit yes first/, `${label} write approval`);
+    assert.match(guardrails, /## Connector writes need the user's explicit yes/, `${label} write approval section`);
     assert.match(navigator, /Messaging, TeXML, Verify and Numbers require separate API documentation/);
     assert.match(guardrails, /even with approval/);
     assert.match(
@@ -177,7 +190,8 @@ async function main() {
   assert.equal(entries.length, 1, "marketplace must contain exactly one developer-kit entry");
   assert.equal(entries[0].source, "./providers/claude/plugins/telnyx-developer-kit");
   assert.equal(entries[0].version, manifest.version);
-  assert.match(entries[0].description, /five-tool/);
+  assert.doesNotMatch(entries[0].description, /five-tool/);
+  assert.match(entries[0].description, /approval-gated writes/);
   assert.doesNotMatch(entries[0].description, /Number Lookup|six-tool/);
 
   await assertNoSymlinks(pluginRoot);

@@ -133,10 +133,12 @@ results by webhook. Before writing handlers:
 - Verify Ed25519 signatures before processing (`telnyx-kit-guardrails`).
 - API v2 event webhooks are JSON under `data.event_type` and `data.payload.*`.
   Return `200` fast, enqueue work, and dedupe on `data.id`.
-- Configure authenticated TeXML callbacks as POST with flat
-  `application/x-www-form-urlencoded` PascalCase fields. Verify the exact raw
-  form body before parsing, and reject GET before trusting callback fields:
-  the signature covers `timestamp|raw_body`, not query parameters.
+- TeXML callbacks are flat `application/x-www-form-urlencoded` PascalCase
+  fields. If they are signed, configure authenticated TeXML callbacks as POST,
+  verify the exact raw form body before parsing,
+  and reject GET before trusting callback fields: the signature covers
+  `timestamp|raw_body`, not query parameters. The TeXML docs do not document Ed25519 for form callbacks;
+  see `telnyx-kit-guardrails`.
   Instruction URLs must return TeXML promptly; callback routes
   should dedupe on TeXML identifiers rather than looking for `data.id`.
 

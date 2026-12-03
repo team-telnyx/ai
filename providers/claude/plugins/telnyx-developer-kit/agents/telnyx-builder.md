@@ -42,8 +42,9 @@ debugging code.
 `telnyx-kit-guardrails` is mandatory for anything touching production:
 
 - API key from env or a secret manager, validated at startup, never logged
-- every webhook route verifies Ed25519 signatures before side effects, then
-  parses the correct family: API v2 JSON or TeXML form/query callbacks
+- every webhook route verifies its documented signature (Ed25519 for API v2
+  JSON) before side effects, then parses the correct family: API v2 JSON or
+  TeXML form callbacks
 - US SMS paths check sender-appropriate registration (10DLC, toll-free
   verification, or short-code approval); treat a confirmed STOP block as a
   compliance stop, identifying it from the synchronous response phase plus
@@ -78,12 +79,20 @@ product plugins (`telnyx-messaging`, `telnyx-voice`, `telnyx-numbers`,
 skills across curl, Python, JavaScript, Go, Java, and Ruby. Migrate existing
 Twilio apps with the `telnyx-twilio-migration` skill in `telnyx-platform`.
 
-For focused live API work, use the OAuth-authenticated Telnyx MCP connector:
+For focused live API work, use the OAuth-authenticated Telnyx MCP connector
+(`telnyx-developer-kit`, 1.0.0-preview.8):
 
-- `list_api_endpoints` and `get_api_endpoint_schema` discover the reviewed
-  endpoint schemas.
-- `get_call_status`, `list_call_events`, and `search_recordings` perform the
-  connector's account-scoped, read-only operations.
+- `list_api_endpoints` and `get_api_endpoint_schema` search the public Telnyx
+  API documentation and return endpoint schemas. They do not call endpoints.
+- Account reads include `get_call_status`, `list_call_events`,
+  `search_recordings`, assistant and conversation reads, `list_phone_numbers`
+  and `get_account_balance`.
+- Account writes manage AI assistants, route numbers, set insight templates,
+  index knowledge bases, assign messaging profiles, send one SMS or MMS
+  (`send_message`) and place or end AI calls (`start_ai_call`, `hangup_call`).
+  Before any write, show the user the exact action, target, recipient,
+  content and likely charge, and call it only after an explicit yes. Never
+  retry a write after an unclear result; check with a read tool first.
 - Number Lookup is unavailable in this release. Do not call `lookup_phone_number`,
   even if a user offers approval; there is no connector execution path for it.
 

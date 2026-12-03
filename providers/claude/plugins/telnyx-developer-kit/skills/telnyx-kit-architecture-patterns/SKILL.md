@@ -102,9 +102,11 @@ For API v2 JSON event webhooks (including Messaging and Call Control):
 
 TeXML instruction requests and status callbacks are a separate wire format:
 
-- Configure authenticated callbacks as POST. They carry flat, PascalCase form
-  fields as `application/x-www-form-urlencoded`; verify the exact raw body
-  before decoding the form. Do not parse these as JSON or read `data.*`.
+- They carry flat, PascalCase form fields as
+  `application/x-www-form-urlencoded`. Do not parse these as JSON or read
+  `data.*`. The TeXML docs do not document Ed25519 for form callbacks; if
+  yours are signed, configure authenticated callbacks as POST and verify the
+  exact raw body before decoding the form (see telnyx-kit-guardrails).
 - Reject GET on authenticated callback routes. The signature covers
   `timestamp|raw_body`, not the query string, so query fields are not bound to
   an otherwise valid empty-body signature.

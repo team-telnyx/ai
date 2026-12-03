@@ -255,7 +255,7 @@ top-level tree contains review-only material:
 
 | Path | Purpose |
 | --- | --- |
-| [`submission/`](submission/telnyx-developer-kit/connector-contract.json) | Reviewer-facing Telnyx Developer Kit handoff material, including the pinned five-tool connector contract; it is not part of the distributable plugin archive. |
+| [`submission/`](submission/telnyx-developer-kit/connector-contract.json) | Reviewer-facing Telnyx Developer Kit handoff material, including the reviewed five-tool preview.7 connector contract (the live connector is now preview.8 with write tools, so this file documents the earlier contract and is not enforced at runtime); it is not part of the distributable plugin archive. |
 
 ## Maintainers
 
