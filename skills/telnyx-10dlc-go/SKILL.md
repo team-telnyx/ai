@@ -341,11 +341,11 @@ Create or provision an additional resource when the core tasks do not cover this
 
 Primary response fields:
 - `phoneNumberCampaign.AssignmentStatus`
+- `phoneNumberCampaign.AttNumberMappingStatus`
 - `phoneNumberCampaign.BrandID`
 - `phoneNumberCampaign.CampaignID`
 - `phoneNumberCampaign.CreatedAt`
 - `phoneNumberCampaign.FailureReasons`
-- `phoneNumberCampaign.NonTmobileNumberMappingStatus`
 
 ### Get campaign
 
@@ -433,7 +433,6 @@ Before using any operation below, read [the optional-parameters section](referen
 | Get Brand SMS OTP Status | `client.Messaging10dlc.Brand.GetSMSOtpByReference()` | `GET /10dlc/brand/smsOtp/{referenceId}` | Fetch the current state before updating, deleting, or making control-flow decisions. | `ReferenceId` |
 | Update Brand | `client.Messaging10dlc.Brand.Update()` | `PUT /10dlc/brand/{brandId}` | Inspect the current state of an existing brand registration. | `EntityType`, `DisplayName`, `Country`, `Email`, +2 more |
 | Delete Brand | `client.Messaging10dlc.Brand.Delete()` | `DELETE /10dlc/brand/{brandId}` | Inspect the current state of an existing brand registration. | `BrandId` |
-| Resend brand 2FA email | `client.Messaging10dlc.Brand.Resend2faEmail()` | `POST /10dlc/brand/{brandId}/2faEmail` | Create or provision an additional resource when the core tasks do not cover this flow. | `BrandId` |
 | List External Vettings | `client.Messaging10dlc.Brand.ExternalVetting.List()` | `GET /10dlc/brand/{brandId}/externalVetting` | Fetch the current state before updating, deleting, or making control-flow decisions. | `BrandId` |
 | Order Brand External Vetting | `client.Messaging10dlc.Brand.ExternalVetting.Order()` | `POST /10dlc/brand/{brandId}/externalVetting` | Create or provision an additional resource when the core tasks do not cover this flow. | `EvpId`, `VettingClass`, `BrandId` |
 | Import External Vetting Record | `client.Messaging10dlc.Brand.ExternalVetting.Imports()` | `PUT /10dlc/brand/{brandId}/externalVetting` | Modify an existing resource without recreating it. | `EvpId`, `VettingId`, `BrandId` |

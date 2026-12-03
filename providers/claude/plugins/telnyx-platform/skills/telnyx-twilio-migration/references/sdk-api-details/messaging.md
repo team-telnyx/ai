@@ -18,12 +18,13 @@
 | `record_type` | enum: alphanumeric_sender_id |
 | `us_long_code_fallback` | string |
 
-**Returned by:** Send a message, Send a message using an alphanumeric sender ID, Retrieve group MMS messages, Send a group MMS message, Send a long code message, Send a message using number pool, Schedule a message, Send a short code message
+**Returned by:** Send a message, Send a message using an alphanumeric sender ID, Retrieve group MMS messages, Send a group MMS message, Send a long code message, Send a message using number pool, Send a short code message
 
 | Field | Type |
 |-------|------|
 | `body` | object |
 | `cc` | array[object] |
+| `child_message_id` | uuid |
 | `completed_at` | date-time |
 | `cost` | object \| null |
 | `cost_breakdown` | object \| null |
@@ -36,6 +37,7 @@
 | `messaging_profile_id` | string |
 | `num_chars` | integer |
 | `organization_id` | uuid |
+| `parent_message_id` | uuid |
 | `parts` | integer |
 | `received_at` | date-time |
 | `record_type` | enum: message |
@@ -163,6 +165,7 @@
 | `features` | object \| null |
 | `health_webhook_url` | url |
 | `id` | uuid |
+| `mm7_metadata` | object \| null |
 | `mms_fall_back_to_sms` | boolean |
 | `mms_transcoding` | boolean |
 | `mobile_only` | boolean |
@@ -204,6 +207,46 @@
 | `organization_id` | string |
 | `record_type` | enum: alphanumeric_sender_id |
 | `us_long_code_fallback` | string |
+
+**Returned by:** Send a message, Send a message using an alphanumeric sender ID, Retrieve group MMS messages, Send a group MMS message, Send a long code message, Send a message using number pool, Schedule a message, Send a short code message
+
+| Field | Type |
+|-------|------|
+| `body` | object |
+| `cc` | array[object] |
+| `child_message_id` | uuid |
+| `completed_at` | date-time |
+| `cost` | object \| null |
+| `cost_breakdown` | object \| null |
+| `direction` | enum: outbound |
+| `encoding` | string |
+| `errors` | array[object] |
+| `from` | object |
+| `id` | uuid |
+| `media` | array[object] |
+| `messaging_profile_id` | string |
+| `num_chars` | integer |
+| `organization_id` | uuid |
+| `parent_message_id` | uuid |
+| `parts` | integer |
+| `received_at` | date-time |
+| `record_type` | enum: message |
+| `sent_at` | date-time |
+| `smart_encoding_applied` | boolean |
+| `subject` | string \| null |
+| `tags` | array[string] |
+| `tcr_campaign_billable` | boolean |
+| `tcr_campaign_id` | string \| null |
+| `tcr_campaign_registered` | string \| null |
+| `template_id` | string |
+| `template_name` | string |
+| `text` | string |
+| `to` | array[object] |
+| `type` | enum: SMS, MMS, RCS, WHATSAPP |
+| `valid_until` | date-time |
+| `wait_seconds` | float |
+| `webhook_failover_url` | url |
+| `webhook_url` | url |
 
 **Returned by:** Send a message using an alphanumeric sender ID
 
@@ -338,6 +381,8 @@
 | `data.payload.wait_seconds` | float | Seconds the message is queued due to rate limiting before being sent to the carrier. |
 | `data.payload.template_id` | string | Telnyx ID of the WhatsApp template used by the message, when known. |
 | `data.payload.template_name` | string | Name of the WhatsApp template used by the message. |
+| `data.payload.parent_message_id` | uuid | Identifies the original request's message when server-side SMS chunking (`auto_chunk_long_messages` on the messaging ... |
+| `data.payload.child_message_id` | uuid | Identifies the next chunk when server-side SMS chunking (`auto_chunk_long_messages` on the messaging profile) split t... |
 | `meta.attempt` | integer | Number of attempts to deliver the webhook event. |
 | `meta.delivered_to` | url | The webhook URL the event was delivered to. |
 

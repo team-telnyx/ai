@@ -203,6 +203,7 @@
 | `created_at` | date-time |
 | `id` | string |
 | `name` | string |
+| `store_fields_as_variables` | array \| null |
 | `type` | string |
 | `url` | string |
 
@@ -234,7 +235,7 @@
 | `external_llm` | object |  |
 | `fallback_config` | object |  |
 | `voice_settings` | object |  |
-| `avatar_settings` | object | **Beta:** Optional avatar configuration for supported realtime browser conver... |
+| `avatar_settings` | object | Optional avatar configuration for supported realtime browser conversations. |
 | `transcription` | object |  |
 | `telephony_settings` | object |  |
 | `messaging_settings` | object |  |
@@ -316,7 +317,7 @@
 | `external_llm` | object |  |
 | `fallback_config` | object |  |
 | `voice_settings` | object |  |
-| `avatar_settings` | object | **Beta:** Replaces the assistant's avatar configuration. |
+| `avatar_settings` | object | Replaces the assistant's avatar configuration. |
 | `transcription` | object |  |
 | `telephony_settings` | object |  |
 | `messaging_settings` | object |  |
@@ -423,7 +424,7 @@
 | `external_llm` | object |  |
 | `fallback_config` | object |  |
 | `voice_settings` | object |  |
-| `avatar_settings` | object | **Beta:** Replaces the assistant's avatar configuration. |
+| `avatar_settings` | object | Replaces the assistant's avatar configuration. |
 | `transcription` | object |  |
 | `telephony_settings` | object |  |
 | `messaging_settings` | object |  |
@@ -450,6 +451,7 @@
 |-----------|------|-------------|
 | `api_key_ref` | string |  |
 | `allowed_tools` | array[string] |  |
+| `store_fields_as_variables` | array[object] | Store fields of this server's tool results as dynamic variables, like a webho... |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
 
 ### Update MCP Server — `client.ai.mcpServers.update()`
@@ -463,6 +465,7 @@
 | `api_key_ref` | string |  |
 | `allowed_tools` | array[string] |  |
 | `created_at` | string (date-time) |  |
+| `store_fields_as_variables` | array[object] | Store fields of this server's tool results as dynamic variables, like a webho... |
 
 ### Create Tool — `client.ai.tools.create()`
 
