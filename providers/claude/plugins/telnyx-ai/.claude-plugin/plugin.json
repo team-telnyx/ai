@@ -1,12 +1,13 @@
 {
   "name": "telnyx-ai",
   "description": "Telnyx AI \u2014 LLM inference, chat completions, embeddings, AI assistants, Meeting Bot, conversation insights",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "author": {
     "name": "Telnyx",
     "url": "https://telnyx.com"
   },
   "homepage": "https://developers.telnyx.com",
+  "privacyPolicyUrl": "https://telnyx.com/privacy-policy",
   "repository": "https://github.com/team-telnyx/ai",
   "license": "MIT",
   "keywords": [
