@@ -16,11 +16,11 @@ metadata:
 ## Installation
 
 ```bash
-npm install telnyx
+npm install 'telnyx@^7.31.0'
 ```
 
-The Email API is available from `telnyx` 7.x. Method names below are from the
-SDK source (`client.emailMessages`, `client.emailDomains`).
+Use 7.31.0 or later: older 7.x releases lack `updateSchedule` and the batch
+limit. Method names below are from the SDK source (`client.emailMessages`, `client.emailDomains`).
 
 ## Setup
 
@@ -65,12 +65,15 @@ try {
 
 Common errors: `401` invalid credentials, `403` sender-domain eligibility or
 verification failure, `404` not found, `413` body larger than 8,000,000 bytes,
-and `422` validation or template-rendering failure.
+and `422` validation or template-rendering failure. A failed template lookup
+(not found, wrong account) returns `400`, and so does a template with a
+missing or empty subject.
 
-- **403 with code `10007` on a Trial account:** the email quickstart says Trial
-  accounts can send only to the account owner's verified email address, even
-  with a custom domain. Tell the user to upgrade the account at
-  https://telnyx.com/upgrade to send to other recipients.
+- **403 with code `10007`:** this usually means the sending domain isn't ready
+  (unverified, suspended, degraded, or missing DKIM). Check the domain first.
+  On a Trial account it can also mean the recipient isn't your verified
+  address: Trial accounts send only to the owner's verified email, so upgrade
+  at https://telnyx.com/upgrade to send to others.
 - **429 is not always "slow down":** it can be a reputation suspension or a
   daily policy limit. Read the error code and detail before retrying.
 
@@ -94,13 +97,17 @@ and `422` validation or template-rendering failure.
 
 ## Operational Caveats
 
-- **Scheduling is fail-open:** if `scheduled_at` is invalid or in the past, the
-  API sends immediately. Check that the response `status` is `scheduled`.
+- **Invalid or past `scheduled_at` is rejected:** a single send returns 422,
+  and in a batch the item is reported in the 207 `errors`. As an extra
+  safeguard, check that the response `status` is `scheduled`.
 - **Batch returns 207 Multi-Status** even when every item succeeds. Read
   `errors` for per-item failures.
 - **Batch size:** the SDK (7.31, from the API spec of Nov 2026) documents up to
   1,000 messages per batch. The older curl Email skill states 1–50. If a large
   batch is rejected, split it and retry the parts.
+- **Batch sandbox wins:** the batch-level `sandbox_mode` overwrites every
+  item's setting. An item with `sandbox_mode` true inside a non-sandbox batch
+  is a real send.
 - **Idempotency:** pass `'Idempotency-Key'` on `create` and `batch` for safe
   retries. Reuse a key only for the identical request.
 - **Sandbox:** `sandbox_mode: true` delivers nothing and is not billed, but still
@@ -163,17 +170,17 @@ await client.emailMessages.create({
 
 ### Schedule, reschedule, or cancel
 
-```javascript
-const inHours = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
+```typescript
+const inHours = (h: number): string => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const { data } = await client.emailMessages.create({
   from: 'reminders@example.com',
   to: ['customer@example.net'],
   subject: 'Your appointment is tomorrow',
   text_body: 'See you at 10:00.',
-  scheduled_at: inHours(24), // always build the time at run time: a past time sends at once
+  scheduled_at: inHours(24), // build the time at run time: a past time is rejected
 });
 if (data.status !== 'scheduled') {
-  throw new Error(`Expected a scheduled email, got ${data.status}`); // past times send at once
+  throw new Error(`Expected a scheduled email, got ${data.status}`);
 }
 
 await client.emailMessages.updateSchedule(data.id, { scheduled_at: inHours(25) });
@@ -199,7 +206,7 @@ const result = await client.emailMessages.batch({
 });
 
 // 207 Multi-Status: check per-item errors even when the call succeeds.
-for (const err of result.errors) console.log(err.index, err.code);
+for (const err of result.errors) console.log(err.index, err.code, err.message);
 ```
 
 ### Test without sending

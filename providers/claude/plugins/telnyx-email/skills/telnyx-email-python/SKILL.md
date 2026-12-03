@@ -16,10 +16,11 @@ metadata:
 ## Installation
 
 ```bash
-pip install telnyx
+pip install 'telnyx>=4.191.0'
 ```
 
-Method names below are from the SDK source (`client.email_messages`,
+Use 4.191.0 or later: older releases lack `update_schedule` and the batch
+limit. Method names below are from the SDK source (`client.email_messages`,
 `client.email_domains`).
 
 ## Setup
@@ -74,12 +75,15 @@ except telnyx.APIConnectionError:
 
 Common errors: `401` invalid credentials, `403` sender-domain eligibility or
 verification failure, `404` not found, `413` body larger than 8,000,000 bytes,
-and `422` validation or template-rendering failure.
+and `422` validation or template-rendering failure. A failed template lookup
+(not found, wrong account) returns `400`, and so does a template with a
+missing or empty subject.
 
-- **403 with code `10007` on a Trial account:** the email quickstart says Trial
-  accounts can send only to the account owner's verified email address, even
-  with a custom domain. Tell the user to upgrade the account at
-  https://telnyx.com/upgrade to send to other recipients.
+- **403 with code `10007`:** this usually means the sending domain isn't ready
+  (unverified, suspended, degraded, or missing DKIM). Check the domain first.
+  On a Trial account it can also mean the recipient isn't your verified
+  address: Trial accounts send only to the owner's verified email, so upgrade
+  at https://telnyx.com/upgrade to send to others.
 - **429 is not always "slow down":** it can be a reputation suspension or a
   daily policy limit. Read the error code and detail before retrying.
 
@@ -104,13 +108,17 @@ and `422` validation or template-rendering failure.
 
 ## Operational Caveats
 
-- **Scheduling is fail-open:** if `scheduled_at` is invalid or in the past, the
-  API sends immediately. Check that the response `status` is `"scheduled"`.
+- **Invalid or past `scheduled_at` is rejected:** a single send returns 422,
+  and in a batch the item is reported in the 207 `errors`. As an extra
+  safeguard, check that the response `status` is `"scheduled"`.
 - **Batch returns 207 Multi-Status** even when every item succeeds. Read
   `errors` for per-item failures.
 - **Batch size:** the SDK (from the API spec of Nov 2026) documents up to 1,000
   messages per batch. The older curl Email skill states 1–50. If a large batch
   is rejected, split it and retry the parts.
+- **Batch sandbox wins:** the batch-level `sandbox_mode` overwrites every
+  item's setting. An item with `sandbox_mode=True` inside a non-sandbox batch
+  is a real send.
 - **Idempotency:** pass `idempotency_key=` on `create` and `batch` for safe
   retries. Reuse a key only for the identical request.
 - **Sandbox:** `sandbox_mode=True` delivers nothing and is not billed, but still
@@ -176,7 +184,7 @@ client.email_messages.create(
 ```python
 from datetime import datetime, timedelta, timezone
 
-def in_hours(h):
+def in_hours(h: float) -> str:
     return (datetime.now(timezone.utc) + timedelta(hours=h)).isoformat()
 
 response = client.email_messages.create(
@@ -184,10 +192,10 @@ response = client.email_messages.create(
     to=["customer@example.net"],
     subject="Your appointment is tomorrow",
     text_body="See you at 10:00.",
-    scheduled_at=in_hours(24),  # always build the time at run time: a past time sends at once
+    scheduled_at=in_hours(24),  # build the time at run time: a past time is rejected
 )
 if response.data.status != "scheduled":
-    raise RuntimeError(f"Expected a scheduled email, got {response.data.status}")  # past times send at once
+    raise RuntimeError(f"Expected a scheduled email, got {response.data.status}")
 
 client.email_messages.update_schedule(response.data.id, scheduled_at=in_hours(25))
 client.email_messages.delete_schedule(response.data.id)  # status becomes "cancelled"
@@ -216,7 +224,7 @@ result = client.email_messages.batch(
 
 # 207 Multi-Status: check per-item errors even when the call succeeds.
 for err in result.errors:
-    print(err.index, err.code)
+    print(err.index, err.code, err.message)
 ```
 
 ### Test without sending
