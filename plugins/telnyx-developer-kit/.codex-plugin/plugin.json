@@ -1,7 +1,7 @@
 {
   "name": "telnyx-developer-kit",
-  "version": "0.1.0",
-  "description": "Build and debug Telnyx integrations with four focused skills and an OAuth-authenticated hosted MCP connector exposing five reviewed tools for a bounded Call Control and recording catalog and account reads.",
+  "version": "0.2.0",
+  "description": "Build and debug Telnyx integrations with four focused skills and the OAuth-authenticated hosted Telnyx MCP connector (1.0.0-preview.8): public API docs search, account reads, and write tools that manage AI assistants, route numbers, send SMS/MMS and place or end AI calls. The skills require the user's explicit approval before every write.",
   "author": {
     "name": "Telnyx",
     "url": "https://telnyx.com"
@@ -15,20 +15,16 @@
     "messaging",
     "voice",
     "call-control",
-    "texml",
+    "ai-assistants",
     "webrtc",
-    "verify",
-    "numbers",
-    "10dlc",
-    "twilio-migration",
-    "twilio-alternative"
+    "numbers"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Telnyx Developer Kit",
     "shortDescription": "Build and debug with Telnyx",
-    "longDescription": "Plan, build, review, and debug communications applications with Telnyx. Four bundled skills cover product selection, architecture, production guardrails, and troubleshooting. The OAuth-authenticated hosted MCP connector exposes exactly five focused tools: discovery and schema inspection for three reviewed endpoints, plus account-scoped call status, call events, and recording search. Other products require separate API documentation and integrations.",
+    "longDescription": "Plan, build, review, and debug communications applications with Telnyx. Four bundled skills cover product selection, architecture, production guardrails, and troubleshooting. The OAuth-authenticated hosted MCP connector (1.0.0-preview.8) searches the public Telnyx API documentation, reads account data (calls, recordings, assistants, conversations, numbers, balance), and has write tools that manage AI assistants, route numbers, send one SMS or MMS, and place or end AI calls. The guardrails skill requires the user's explicit approval before every write.",
     "developerName": "Telnyx",
     "category": "Developer Tools",
     "capabilities": [
@@ -36,7 +32,7 @@
       "Design communications architectures",
       "Review security and compliance guardrails",
       "Debug messaging and voice integrations",
-      "Inspect reviewed Telnyx API and account data through OAuth"
+      "Read and, with approval, change Telnyx account resources through OAuth"
     ],
     "websiteURL": "https://developers.telnyx.com",
     "privacyPolicyURL": "https://telnyx.com/privacy-policy",

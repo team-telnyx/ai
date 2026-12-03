@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "telnyx": {
+    "telnyx-developer-kit": {
       "type": "http",
       "url": "https://api.telnyx.com/v2/ai/mcp"
     }

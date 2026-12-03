@@ -274,7 +274,7 @@ top-level trees support plugin discovery and review:
 | Path | Purpose |
 | --- | --- |
 | [`.agents/`](.agents/plugins/marketplace.json) | Agent-client marketplace metadata that maps `telnyx-developer-kit` to its local plugin source. |
-| [`submission/`](submission/telnyx-developer-kit/README.md) | Reviewer-facing Telnyx Developer Kit handoff material, including review cases, annotation justifications, the pinned five-tool connector contract, release notes, and readiness gates; it is not part of the distributable plugin archive. |
+| [`submission/`](submission/telnyx-developer-kit/README.md) | Reviewer-facing Telnyx Developer Kit handoff material, including review cases, annotation justifications, the documented preview.7 connector contract (the live connector is preview.8), release notes, and readiness gates; it is not part of the distributable plugin archive. |
 
 ## Maintainers
 

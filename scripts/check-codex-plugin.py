@@ -21,6 +21,11 @@ CONTRACT = SUBMISSION / "connector-contract.json"
 WORKFLOW = ROOT / ".github" / "workflows" / "telnyx-developer-kit-review.yml"
 
 CONNECTOR_URL = "https://api.telnyx.com/v2/ai/mcp"
+# Not "telnyx": the Claude telnyx-ai plugin already registers a server under that name.
+SERVER_KEY = "telnyx-developer-kit"
+# SHA-256 of connector-contract.json, hard-coded so any contract edit is a visible, reviewed diff. The contract
+# documents the reviewed five-tool preview.7 proposal and is not enforced at runtime: the live connector
+# serves 1.0.0-preview.8 (docs search, account reads, write tools), and the kit gates every write on approval.
 CONTRACT_SHA256 = "f14d578ce1f36f339ee9c506009f678b49dace1fda6dee288f131f91082e2fad"
 ICON_SHA256 = "de304ddafa033ec73d619b27123f6891262f726919046d37b1f989ad47160599"
 SKILLS = {
@@ -29,6 +34,7 @@ SKILLS = {
     "telnyx-kit-guardrails",
     "telnyx-kit-product-navigator",
 }
+# The five tools of the preview.7 contract file (documentation only, see above).
 TOOLS = {
     "list_api_endpoints",
     "get_api_endpoint_schema",
@@ -77,12 +83,14 @@ def digest(path: Path) -> str:
 def validate_plugin() -> None:
     manifest = load_json(MANIFEST)
     for description in (manifest.get("description", ""), manifest.get("interface", {}).get("longDescription", "")):
-        require("five" in description and "Number Lookup" not in description,
-                "manifest descriptions must advertise the five-tool catalog without Number Lookup")
+        require("preview.8" in description and "approval" in description,
+                "manifest descriptions must name the live preview.8 connector and the write approval rule")
+        require("five" not in description and "Number Lookup" not in description,
+                "manifest descriptions must not claim a five-tool connector or Number Lookup")
     require(manifest.get("name") == PLUGIN.name, "manifest name must match plugin directory")
     require(manifest.get("mcpServers") == "./.mcp.json", "manifest must reference ./.mcp.json")
     require(manifest.get("skills") == "./skills/", "manifest must reference ./skills/")
-    require("apps" not in manifest, "the five-tool connector must not bundle MCP Apps")
+    require("apps" not in manifest, "the developer kit must not bundle MCP Apps")
     require("hooks" not in manifest, "unsupported hooks field must not be present")
     require(re.fullmatch(r"\d+\.\d+\.\d+", manifest.get("version", "")) is not None,
             "plugin version must be strict semver")
@@ -96,7 +104,7 @@ def validate_plugin() -> None:
             "Telnyx icon bytes changed without review")
 
     mcp = load_json(MCP_CONFIG)
-    require(mcp == {"mcpServers": {"telnyx": {"type": "http", "url": CONNECTOR_URL}}},
+    require(mcp == {"mcpServers": {SERVER_KEY: {"type": "http", "url": CONNECTOR_URL}}},
             "MCP config must contain only the OAuth connector")
 
     skill_names = {item.name for item in (PLUGIN / "skills").iterdir() if item.is_dir()}
@@ -158,11 +166,31 @@ def validate_contract() -> None:
                 for case in cases["negative"]), "review cases must reject deferred lookup")
 
 
+def claude_kit_plugin() -> str:
+    """The Claude plugin that receives the telnyx-kit-* skills, read from the routing in sync-skills.sh.
+
+    Today the kit skills fall through to the catch-all (telnyx-platform). After #646 they route to
+    telnyx-developer-kit. Reading the routing keeps this check right in both cases.
+    """
+    try:
+        text = (ROOT / "scripts" / "sync-skills.sh").read_text()
+    except OSError as error:
+        raise ValidationError(f"cannot read scripts/sync-skills.sh: {error}") from error
+    catch_all = None
+    for plugin, prefixes, flag in re.findall(r'^\s*"([^"|]+)\|([^"|]*)\|([01])"', text, flags=re.MULTILINE):
+        if any(prefix and "telnyx-kit-architecture-patterns".startswith(prefix) for prefix in prefixes.split(",")):
+            return plugin
+        if flag == "1":
+            catch_all = plugin
+    require(catch_all is not None, "sync-skills.sh routes the kit skills to no Claude plugin")
+    return catch_all
+
+
 def validate_messaging_error_guidance() -> None:
     guidance_roots = {
         "canonical": ROOT / "skills",
         "codex": ROOT / "plugins" / "telnyx-developer-kit" / "skills",
-        "claude": ROOT / "providers" / "claude" / "plugins" / "telnyx-platform" / "skills",
+        "claude": ROOT / "providers" / "claude" / "plugins" / claude_kit_plugin() / "skills",
         "cursor": ROOT / "providers" / "cursor" / "plugin" / "skills",
     }
     stale_guidance = {
@@ -185,8 +213,12 @@ def validate_messaging_error_guidance() -> None:
                 f"{label} guardrails must not teach the removed lookup parameter")
         require("Number Lookup is not available through this connector" in navigator,
                 f"{label} navigator must disclose hosted lookup unavailability")
-        require("catalog covers only three reviewed endpoints" in navigator,
-                f"{label} navigator must disclose the bounded catalog")
+        require("three reviewed endpoints" not in navigator and "three-endpoint" not in navigator,
+                f"{label} navigator must not claim the old three-endpoint catalog")
+        require("Every write needs the user's explicit yes first" in navigator,
+                f"{label} navigator must gate connector writes on approval")
+        require("## Connector writes need the user's explicit yes" in guardrails,
+                f"{label} guardrails must carry the connector write approval rule")
         require("Messaging, TeXML, Verify and Numbers require separate API documentation" in navigator,
                 f"{label} navigator must route unsupported products outside the connector catalog")
         require("even with approval" in guardrails,
@@ -221,7 +253,8 @@ def validate_text_and_workflow() -> None:
     for name in LEGACY_NAMES:
         require(re.search(rf"\b{re.escape(name)}\b", combined) is None,
                 f"legacy tool or app name remains: {name}")
-    require(re.search(r"(?:sk|KEY)[-_][A-Za-z0-9]{20,}", combined) is None,
+    # Telnyx API keys look like KEY0... with no separator; OpenAI-style keys use sk- or sk_.
+    require(re.search(r"\b(?:sk[-_]|KEY[-_]?)[A-Za-z0-9]{20,}", combined) is None,
             "possible credential material found")
 
     workflow = WORKFLOW.read_text()
@@ -244,7 +277,7 @@ def main() -> int:
         validate_contract()
         validate_messaging_error_guidance()
         validate_text_and_workflow()
-    except (ValidationError, KeyError, StopIteration) as error:
+    except (ValidationError, KeyError, StopIteration, OSError) as error:
         print(f"Developer Kit validation failed: {error}", file=sys.stderr)
         return 1
     print("Codex developer-kit package: OK")

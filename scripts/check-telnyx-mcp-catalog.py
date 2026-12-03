@@ -53,6 +53,12 @@ class AuditError(RuntimeError):
     pass
 
 
+def self_check(condition: bool, message: str) -> None:
+    """Explicit self-test check. Unlike a bare assert, it still runs under python -O."""
+    if not condition:
+        raise AssertionError(message)
+
+
 class NoAuthenticatedRedirects(urllib.request.HTTPRedirectHandler):
     """Never forward an OAuth token through an HTTP redirect."""
 
@@ -608,8 +614,8 @@ def check_server_capabilities(capabilities: Any) -> None:
 
 
 def self_test() -> None:
-    assert metadata_url(DEFAULT_URL) == "https://api.telnyx.com/.well-known/oauth-protected-resource/v2/ai/mcp"
-    assert parse_body("application/json", b'{"jsonrpc":"2.0","id":1,"result":{}}')["id"] == 1
+    self_check(metadata_url(DEFAULT_URL) == "https://api.telnyx.com/.well-known/oauth-protected-resource/v2/ai/mcp", 'self-test failed: metadata_url(DEFAULT_URL) == "https://api.telnyx.com/.well-k')
+    self_check(parse_body("application/json", b'{"jsonrpc":"2.0","id":1,"result":{}}')["id"] == 1, 'self-test failed: parse_body("application/json", b\'{"jsonrpc":"2.0","id":1,"re')
 
     class StreamingResponse:
         headers = {"Content-Type": "text/event-stream"}
@@ -633,7 +639,7 @@ def self_test() -> None:
         def set_audit_read_timeout(self, _: float) -> None:
             return
 
-    assert read_rpc_response(StreamingResponse(), 2)["id"] == 2
+    self_check(read_rpc_response(StreamingResponse(), 2)["id"] == 2, 'self-test failed: read_rpc_response(StreamingResponse(), 2)["id"] == 2')
 
     class OversizedMultilineEvent:
         lines = iter([b"data:\n"] * 12 + [b"\n"])
@@ -644,7 +650,7 @@ def self_test() -> None:
     try:
         next(iter_sse_data(OversizedMultilineEvent(), max_event_bytes=10))
     except AuditError as error:
-        assert str(error) == "SSE event exceeded 10 bytes"
+        self_check(str(error) == "SSE event exceeded 10 bytes", 'self-test failed: str(error) == "SSE event exceeded 10 bytes"')
     else:
         raise AssertionError("joined SSE data-line separators must count toward the size limit")
 
@@ -663,10 +669,10 @@ def self_test() -> None:
     try:
         next(iter_sse_data(incomplete, deadline=10.0, clock=lambda: next(ticks)))
     except AuditError as error:
-        assert str(error) == "SSE response exceeded its wall-clock deadline"
+        self_check(str(error) == "SSE response exceeded its wall-clock deadline", 'self-test failed: str(error) == "SSE response exceeded its wall-clock deadline')
     else:
         raise AssertionError("an unfinished SSE event must not extend the absolute deadline")
-    assert incomplete.timeouts == [10.0]
+    self_check(incomplete.timeouts == [10.0], 'self-test failed: incomplete.timeouts == [10.0]')
 
     contract = json.loads(CONTRACT_PATH.read_text())
     observed: list[tuple[str, str, str | None]] = []
@@ -853,7 +859,7 @@ def self_test() -> None:
     EXPECTED_ISSUERS[test_url] = "https://apidev.telnyx.com"
     try:
         run_audit(test_url, "test-token")
-        assert observed == [
+        self_check(observed == [
             ("2026-07-28", "server/discover", None),
             ("2026-07-28", "tools/list", None),
             ("2026-07-28", "tools/list", "page-2"),
@@ -861,13 +867,13 @@ def self_test() -> None:
             ("2025-11-25", "notifications/initialized", None),
             ("2025-11-25", "tools/list", None),
             ("2025-11-25", "tools/list", "page-2"),
-        ]
+        ], "observed protocol calls drifted")
         Handler.pagination_mode = "repeat"
         Handler.initialized_sessions.clear()
         try:
             run_audit(test_url, "test-token")
         except AuditError as error:
-            assert str(error) == "tools/list repeated cursor 'page-2'"
+            self_check(str(error) == "tools/list repeated cursor 'page-2'", 'self-test failed: str(error) == "tools/list repeated cursor \'page-2\'"')
         else:
             raise AssertionError("a repeated tools/list cursor must fail closed")
     finally:
@@ -899,7 +905,7 @@ def self_test() -> None:
     try:
         validate_tool_catalog(valid_tools, duplicate_schema_contract)
     except AuditError as error:
-        assert str(error) == "contract defines more than one input schema for a tool"
+        self_check(str(error) == "contract defines more than one input schema for a tool", 'self-test failed: str(error) == "contract defines more than one input schema f')
     else:
         raise AssertionError("duplicate input-schema ownership must fail the release audit")
 
@@ -913,7 +919,7 @@ def self_test() -> None:
     try:
         validate_tool_catalog(valid_tools, missing_schema_contract)
     except AuditError as error:
-        assert str(error) == "contract must pin exactly one input schema for every tool"
+        self_check(str(error) == "contract must pin exactly one input schema for every tool", 'self-test failed: str(error) == "contract must pin exactly one input schema fo')
     else:
         raise AssertionError("missing input-schema ownership must fail the release audit")
 
@@ -923,7 +929,7 @@ def self_test() -> None:
     try:
         validate_tool_catalog(drifted_tools, contract)
     except AuditError as error:
-        assert str(error) == "input schema drifted for get_call_status"
+        self_check(str(error) == "input schema drifted for get_call_status", 'self-test failed: str(error) == "input schema drifted for get_call_status"')
     else:
         raise AssertionError("execution-tool schema drift must fail the release audit")
 
@@ -935,7 +941,7 @@ def self_test() -> None:
     try:
         validate_tool_catalog(discovery_drift, contract)
     except AuditError as error:
-        assert str(error) == "input schema drifted for list_api_endpoints"
+        self_check(str(error) == "input schema drifted for list_api_endpoints", 'self-test failed: str(error) == "input schema drifted for list_api_endpoints"')
     else:
         raise AssertionError("discovery-tool schema drift must fail the release audit")
 
@@ -945,7 +951,7 @@ def self_test() -> None:
     try:
         validate_tool_catalog(dialect_drift, contract)
     except AuditError as error:
-        assert str(error).startswith("unsupported JSON Schema dialect for get_call_status")
+        self_check(str(error).startswith("unsupported JSON Schema dialect for get_call_status"), 'self-test failed: str(error).startswith("unsupported JSON Schema dialect for g')
     else:
         raise AssertionError("behavior-changing JSON Schema dialect drift must fail the audit")
 
@@ -955,7 +961,7 @@ def self_test() -> None:
         try:
             check_server_capabilities(bad)
         except AuditError as error:
-            assert str(error) == "server must advertise the tools capability as an object"
+            self_check(str(error) == "server must advertise the tools capability as an object", 'self-test failed: str(error) == "server must advertise the tools capability as')
         else:
             raise AssertionError(f"capabilities {bad!r} must fail the release audit")
 
@@ -1001,7 +1007,7 @@ def self_test() -> None:
                 "2026-07-28",
             )
         except AuditError as error:
-            assert "refused HTTP redirect 302" in str(error)
+            self_check("refused HTTP redirect 302" in str(error), 'self-test failed: "refused HTTP redirect 302" in str(error)')
         else:
             raise AssertionError("authenticated redirects must fail closed")
     finally:
@@ -1011,7 +1017,7 @@ def self_test() -> None:
         target.server_close()
         source_thread.join(timeout=5)
         target_thread.join(timeout=5)
-    assert redirect_hits == []
+    self_check(redirect_hits == [], 'self-test failed: redirect_hits == []')
     print("Hosted MCP audit self-test: OK")
 
 

@@ -20,16 +20,20 @@ Answer three questions, then jump to the row that matches.
 ## Continue in your client
 
 - **Codex or Claude with the Telnyx Developer Kit installed**: Use the
-  installed OAuth-authenticated `telnyx` MCP connector. Call
-  `list_api_endpoints` to discover the relevant supported operation, then call
-  `get_api_endpoint_schema` for that endpoint before writing a request. The
-  catalog covers only three reviewed endpoints: call status, call events and
-  recording search. It is not a catalog of the entire Telnyx API.
-  Those two catalog tools cannot execute the represented endpoints. Account
-  access is limited to `get_call_status`, `list_call_events`,
-  `search_recordings`. Number Lookup is not available through this connector,
-  even with approval; there is no catch-all executor or MCP App. Do not ask
-  for or accept a Telnyx API key in chat.
+  installed OAuth-authenticated `telnyx-developer-kit` MCP connector
+  (1.0.0-preview.8). Call `list_api_endpoints` to search the public Telnyx API
+  documentation, then call `get_api_endpoint_schema` for that endpoint before
+  writing a request. The catalog covers the public Telnyx API. The two catalog
+  tools only read documentation; they cannot call the endpoints.
+  After sign-in, the connector also has account tools: reads (calls,
+  recordings, assistants, conversations, insights, numbers, apps, messaging
+  settings, balance, models, voices) and writes (manage AI assistants and
+  their tests, route numbers, set insight templates, index knowledge bases,
+  assign messaging profiles, send one SMS or MMS, place and end AI calls).
+  Every write needs the user's explicit yes first (`telnyx-kit-guardrails`).
+  Number Lookup is not available through this connector, even with approval;
+  there is no catch-all executor or MCP App. Do not ask for or accept a
+  Telnyx API key in chat.
 - **Claude with only a product plugin installed**: Use matching
   `telnyx-<product>-*` skills from that installation. Product plugins do not
   imply that the separate Developer Kit MCP is installed. If a needed skill is
@@ -86,9 +90,9 @@ Answer three questions, then jump to the row that matches.
 - **Coming from Twilio**: product names map non-obviously (Messaging Service
   → messaging profile, TwiML App → TeXML Application, Verify Service →
   Verify profile). Messaging, TeXML, Verify and Numbers require separate API documentation
-  or matching installed product skills; do not search for them in this connector's
-  three-endpoint catalog or infer that a missing search result means the product is
-  unsupported by Telnyx. In any client, use `telnyx-twilio-migration` only when it is already
+  or matching installed product skills. The connector's catalog can find their
+  public endpoints, but never infer that a missing search result means the
+  product is unsupported by Telnyx. In any client, use `telnyx-twilio-migration` only when it is already
   installed or the user explicitly chooses its companion package. Treat any
   separate migration package as an explicit user choice, not an automatic
   dependency.
