@@ -44,6 +44,27 @@ new MCP server into Claude. Do not infer account access from a code example.
 
 ## Data and support
 
+### Credential recipients
+
+Send a Telnyx-issued API key only to `https://api.telnyx.com`. OpenAI-compatible
+Telnyx inference uses a Telnyx key, not an OpenAI key. When using an OpenAI SDK
+against Telnyx, explicitly supply `TELNYX_API_KEY` as its `api_key`/`apiKey`
+and set the documented Telnyx base URL. Do not rely on the SDK's default
+`OPENAI_API_KEY` or fall back to any other provider's credential.
+
+The optional Anam avatar integration requires an Anam-issued key supplied
+specifically for this plugin as `TELNYX_MEETING_BOT_ANAM_API_KEY` through the
+user's backend secret store. Telnyx receives this Anam key in the HTTPS request
+to `https://api.telnyx.com/v2/meeting_sessions` and uses it to authenticate the
+requested avatar with Anam. Explain this transfer and obtain explicit user
+authorization first. Never automatically reuse `ANAM_API_KEY`, read a
+credentials file, or forward the whole environment. Stop if the dedicated
+value is missing or empty. Do not log the key or include it in process arguments.
+Ordinary meetings do not need this integration or its key.
+
+Do not replace a user's browser opener, editor, or password prompt to capture
+credentials. Never put credentials in meeting URLs, transcripts, or artifacts.
+
 Authorized connector operations send requests to Telnyx and can read or change
 account resources. Meeting operations can process meeting links, participants,
 transcripts, recordings, and generated artifacts. Read the relevant tool schema
@@ -55,6 +76,6 @@ and confirm the intended action before sending sensitive data.
 
 ## Release notes
 
-Declared the hosted Meeting Bot connector already used by the bundled guide
-and added plugin-specific setup and privacy information. No skills or server
+Clarified credential recipients, made the optional avatar credential explicitly
+opt-in, and added the privacy-policy address to the manifest. No server
 implementations were changed.
