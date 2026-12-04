@@ -68,7 +68,7 @@ architecture, guardrail, and debugging skills with the hosted Telnyx MCP server:
 ```bash
 codex plugin marketplace add team-telnyx/ai
 codex plugin add telnyx-developer-kit@telnyx
-codex mcp login telnyx
+codex mcp login telnyx-developer-kit
 ```
 
 The plugin registers the isolated `https://api.telnyx.com/v2/ai/mcp` endpoint.
