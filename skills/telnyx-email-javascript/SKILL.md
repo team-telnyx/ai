@@ -170,8 +170,9 @@ await client.emailMessages.create({
 
 ### Schedule, reschedule, or cancel
 
-```typescript
-const inHours = (h: number): string => new Date(Date.now() + h * 3600 * 1000).toISOString();
+```javascript
+/** @param {number} h @returns {string} */
+const inHours = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const { data } = await client.emailMessages.create({
   from: 'reminders@example.com',
   to: ['customer@example.net'],
