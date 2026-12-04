@@ -338,38 +338,6 @@ Primary response fields:
 - `response.data.direction`
 - `response.data.text`
 
-### Schedule a message
-
-Queue a message for future delivery instead of sending immediately.
-
-`client.messages.schedule()` — `POST /messages/schedule`
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `to` | string (E.164) | Yes | Receiving address (+E.164 formatted phone number or short co... |
-| `messaging_profile_id` | string (UUID) | No | Unique identifier for a messaging profile. |
-| `media_urls` | array[string] | No | A list of media URLs. |
-| `webhook_url` | string (URL) | No | The URL where webhooks related to this message will be sent. |
-| ... | | | +8 optional params in the Optional Parameters section below and the shared SDK API Details reference |
-
-```python
-response = client.messages.schedule(
-    to="+18445550001",
-    from_="+18005550101",
-    text="Appointment reminder",
-    send_at="2027-01-15T15:00:00Z",
-)
-print(response.data)
-```
-
-Primary response fields:
-- `response.data.id`
-- `response.data.to`
-- `response.data.from`
-- `response.data.type`
-- `response.data.direction`
-- `response.data.text`
-
 ### Send a WhatsApp message
 
 Send WhatsApp traffic instead of SMS/MMS.
@@ -403,6 +371,26 @@ Primary response fields:
 - `response.data.direction`
 - `response.data.body`
 
+### Retrieve a message
+
+Fetch the current state before updating, deleting, or making control-flow decisions.
+
+`client.messages.retrieve()` — `GET /messages/{id}`
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | string (UUID) | Yes | The id of the message |
+
+```python
+message = client.messages.retrieve(
+    "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+)
+print(message.data)
+```
+
+Primary response fields:
+- `message.data`
+
 ---
 
 ## Additional Operations
@@ -412,7 +400,6 @@ Before using any operation below, read the Optional Parameters section below and
 
 | Operation | SDK method | Endpoint | Use when | Required params |
 |-----------|------------|----------|----------|-----------------|
-| Retrieve a message | `client.messages.retrieve()` | `GET /messages/{id}` | Fetch the current state before updating, deleting, or making control-flow decisions. | `id` |
 | Cancel a scheduled message | `client.messages.cancel_scheduled()` | `DELETE /messages/{id}` | Remove, detach, or clean up an existing resource. | `id` |
 | List alphanumeric sender IDs | `client.alphanumeric_sender_ids.list()` | `GET /alphanumeric_sender_ids` | Inspect available resources or choose an existing resource before mutating it. | None |
 | Create an alphanumeric sender ID | `client.alphanumeric_sender_ids.create()` | `POST /alphanumeric_sender_ids` | Create or provision an additional resource when the core tasks do not cover this flow. | `alphanumeric_sender_id`, `messaging_profile_id` |
@@ -467,7 +454,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `webhook_failover_url` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `use_profile_webhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `type_` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `auto_detect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `auto_detect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `send_at` | string (date-time) | ISO 8601 formatted date indicating when to send the message - accurate up til... |
 | `encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
@@ -504,7 +491,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `webhook_failover_url` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `use_profile_webhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `type_` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `auto_detect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `auto_detect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
 
@@ -519,25 +506,9 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `webhook_failover_url` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `use_profile_webhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `type_` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `auto_detect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `auto_detect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
-
-### Schedule a message — `client.messages.schedule()`
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `from_` | string (E.164) | Sending address (+E.164 formatted phone number, alphanumeric sender ID, or sh... |
-| `messaging_profile_id` | string (UUID) | Unique identifier for a messaging profile. |
-| `text` | string | Message body (i.e., content) as a non-empty string. |
-| `subject` | string | Subject of multimedia message |
-| `media_urls` | array[string] | A list of media URLs. |
-| `webhook_url` | string (URL) | The URL where webhooks related to this message will be sent. |
-| `webhook_failover_url` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
-| `use_profile_webhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
-| `type_` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `auto_detect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
-| `send_at` | string (date-time) | ISO 8601 formatted date indicating when to send the message - accurate up til... |
 
 ### Send a short code message — `client.messages.send_short_code()`
 
@@ -550,7 +521,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `webhook_failover_url` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `use_profile_webhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `type_` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `auto_detect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `auto_detect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
 
@@ -575,10 +546,10 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `resp_text` | string |  |
+| `resp_text` | string | Reply sent to the sender when the rule matches. |
 
 ### Update Auto-Response Setting — `client.messaging_profiles.autoresp_configs.update()`
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `resp_text` | string |  |
+| `resp_text` | string | Reply sent to the sender when the rule matches. |

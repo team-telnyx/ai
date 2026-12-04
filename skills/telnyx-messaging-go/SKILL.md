@@ -376,41 +376,6 @@ Primary response fields:
 - `response.Data.Direction`
 - `response.Data.Text`
 
-### Schedule a message
-
-Queue a message for future delivery instead of sending immediately.
-
-`client.Messages.Schedule()` — `POST /messages/schedule`
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `To` | string (E.164) | Yes | Receiving address (+E.164 formatted phone number or short co... |
-| `MessagingProfileId` | string (UUID) | No | Unique identifier for a messaging profile. |
-| `MediaUrls` | array[string] | No | A list of media URLs. |
-| `WebhookUrl` | string (URL) | No | The URL where webhooks related to this message will be sent. |
-| ... | | | +8 optional params in [references/api-details.md](references/api-details.md) |
-
-```go
-	response, err := client.Messages.Schedule(context.Background(), telnyx.MessageScheduleParams{
-		To: "+18445550001",
-		From: "+18005550101",
-		Text: "Appointment reminder",
-		SendAt: "2027-01-15T15:00:00Z",
-	})
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%+v\n", response.Data)
-```
-
-Primary response fields:
-- `response.Data.ID`
-- `response.Data.To`
-- `response.Data.From`
-- `response.Data.Type`
-- `response.Data.Direction`
-- `response.Data.Text`
-
 ### Send a WhatsApp message
 
 Send WhatsApp traffic instead of SMS/MMS.
@@ -450,6 +415,27 @@ Primary response fields:
 - `response.Data.Direction`
 - `response.Data.Body`
 
+### Retrieve a message
+
+Fetch the current state before updating, deleting, or making control-flow decisions.
+
+`client.Messages.Get()` — `GET /messages/{id}`
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `Id` | string (UUID) | Yes | The id of the message |
+
+```go
+	message, err := client.Messages.Get(context.Background(), "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", message.Data)
+```
+
+Primary response fields:
+- `message.Data`
+
 ---
 
 ## Additional Operations
@@ -459,7 +445,6 @@ Before using any operation below, read [the optional-parameters section](referen
 
 | Operation | SDK method | Endpoint | Use when | Required params |
 |-----------|------------|----------|----------|-----------------|
-| Retrieve a message | `client.Messages.Get()` | `GET /messages/{id}` | Fetch the current state before updating, deleting, or making control-flow decisions. | `Id` |
 | Cancel a scheduled message | `client.Messages.CancelScheduled()` | `DELETE /messages/{id}` | Remove, detach, or clean up an existing resource. | `Id` |
 | List alphanumeric sender IDs | `client.AlphanumericSenderIDs.List()` | `GET /alphanumeric_sender_ids` | Inspect available resources or choose an existing resource before mutating it. | None |
 | Create an alphanumeric sender ID | `client.AlphanumericSenderIDs.New()` | `POST /alphanumeric_sender_ids` | Create or provision an additional resource when the core tasks do not cover this flow. | `AlphanumericSenderId`, `MessagingProfileId` |

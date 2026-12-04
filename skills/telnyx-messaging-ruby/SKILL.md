@@ -335,33 +335,6 @@ Primary response fields:
 - `response.data.direction`
 - `response.data.text`
 
-### Schedule a message
-
-Queue a message for future delivery instead of sending immediately.
-
-`client.messages.schedule()` — `POST /messages/schedule`
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `to` | string (E.164) | Yes | Receiving address (+E.164 formatted phone number or short co... |
-| `messaging_profile_id` | string (UUID) | No | Unique identifier for a messaging profile. |
-| `media_urls` | array[string] | No | A list of media URLs. |
-| `webhook_url` | string (URL) | No | The URL where webhooks related to this message will be sent. |
-| ... | | | +8 optional params in [references/api-details.md](references/api-details.md) |
-
-```ruby
-response = client.messages.schedule(to: "+18445550001", from: "+18005550101", text: "Appointment reminder", send_at: "2027-01-15T15:00:00Z")
-puts(response)
-```
-
-Primary response fields:
-- `response.data.id`
-- `response.data.to`
-- `response.data.from`
-- `response.data.type`
-- `response.data.direction`
-- `response.data.text`
-
 ### Send a WhatsApp message
 
 Send WhatsApp traffic instead of SMS/MMS.
@@ -392,6 +365,25 @@ Primary response fields:
 - `response.data.direction`
 - `response.data.body`
 
+### Retrieve a message
+
+Fetch the current state before updating, deleting, or making control-flow decisions.
+
+`client.messages.retrieve()` — `GET /messages/{id}`
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | string (UUID) | Yes | The id of the message |
+
+```ruby
+message = client.messages.retrieve("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e")
+
+puts(message)
+```
+
+Primary response fields:
+- `message.data`
+
 ---
 
 ## Additional Operations
@@ -401,7 +393,6 @@ Before using any operation below, read [the optional-parameters section](referen
 
 | Operation | SDK method | Endpoint | Use when | Required params |
 |-----------|------------|----------|----------|-----------------|
-| Retrieve a message | `client.messages.retrieve()` | `GET /messages/{id}` | Fetch the current state before updating, deleting, or making control-flow decisions. | `id` |
 | Cancel a scheduled message | `client.messages.cancel_scheduled()` | `DELETE /messages/{id}` | Remove, detach, or clean up an existing resource. | `id` |
 | List alphanumeric sender IDs | `client.alphanumeric_sender_ids.list()` | `GET /alphanumeric_sender_ids` | Inspect available resources or choose an existing resource before mutating it. | None |
 | Create an alphanumeric sender ID | `client.alphanumeric_sender_ids.create()` | `POST /alphanumeric_sender_ids` | Create or provision an additional resource when the core tasks do not cover this flow. | `alphanumeric_sender_id`, `messaging_profile_id` |
