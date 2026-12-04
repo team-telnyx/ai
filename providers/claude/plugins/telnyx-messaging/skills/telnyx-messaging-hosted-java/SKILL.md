@@ -22,11 +22,11 @@ metadata:
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.99.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.99.0")
 ```
 
 ## Setup
@@ -524,26 +524,6 @@ import com.telnyx.sdk.models.messagingtollfree.verification.requests.RequestDele
 
 client.messagingTollfree().verification().requests().delete("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e");
 ```
-
-## Get Verification Request Status History
-
-Get the history of status changes for a verification request. Returns a paginated list of historical status changes including the reason for each change and when it occurred.
-
-`GET /messaging_tollfree/verification/requests/{id}/status_history`
-
-```java
-import com.telnyx.sdk.models.messagingtollfree.verification.requests.RequestRetrieveStatusHistoryParams;
-import com.telnyx.sdk.models.messagingtollfree.verification.requests.RequestRetrieveStatusHistoryResponse;
-
-RequestRetrieveStatusHistoryParams params = RequestRetrieveStatusHistoryParams.builder()
-    .id("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e")
-    .pageNumber(1L)
-    .pageSize(1L)
-    .build();
-RequestRetrieveStatusHistoryResponse response = client.messagingTollfree().verification().requests().retrieveStatusHistory(params);
-```
-
-Returns: `records` (array[object]), `total_records` (integer)
 
 ## List messaging URL domains
 
