@@ -21,11 +21,11 @@ metadata:
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.99.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.99.0")
 ```
 
 ## Setup
@@ -874,27 +874,6 @@ import com.telnyx.sdk.models.siprecconnectors.SiprecConnectorRetrieveParams;
 import com.telnyx.sdk.models.siprecconnectors.SiprecConnectorRetrieveResponse;
 
 SiprecConnectorRetrieveResponse siprecConnector = client.siprecConnectors().retrieve("connector_name");
-```
-
-Returns: `app_subdomain` (string), `created_at` (string), `host` (string), `name` (string), `port` (integer), `record_type` (string), `updated_at` (string)
-
-## Update a SIPREC connector
-
-Updates a stored SIPREC connector configuration.
-
-`PUT /siprec_connectors/{connector_name}`
-
-```java
-import com.telnyx.sdk.models.siprecconnectors.SiprecConnectorUpdateParams;
-import com.telnyx.sdk.models.siprecconnectors.SiprecConnectorUpdateResponse;
-
-SiprecConnectorUpdateParams params = SiprecConnectorUpdateParams.builder()
-    .connectorName("connector_name")
-    .host("siprec.telnyx.com")
-    .name("my-siprec-connector")
-    .port(5060L)
-    .build();
-SiprecConnectorUpdateResponse siprecConnector = client.siprecConnectors().update(params);
 ```
 
 Returns: `app_subdomain` (string), `created_at` (string), `host` (string), `name` (string), `port` (integer), `record_type` (string), `updated_at` (string)

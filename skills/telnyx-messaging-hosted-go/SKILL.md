@@ -556,29 +556,6 @@ A request may only be deleted when when the request is in the "rejected" state. 
 	}
 ```
 
-## Get Verification Request Status History
-
-Get the history of status changes for a verification request. Returns a paginated list of historical status changes including the reason for each change and when it occurred.
-
-`GET /messaging_tollfree/verification/requests/{id}/status_history`
-
-```go
-	response, err := client.MessagingTollfree.Verification.Requests.GetStatusHistory(
-		context.Background(),
-		"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
-		telnyx.MessagingTollfreeVerificationRequestGetStatusHistoryParams{
-			PageNumber: 1,
-			PageSize:   1,
-		},
-	)
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%+v\n", response.Records)
-```
-
-Returns: `records` (array[object]), `total_records` (integer)
-
 ## List messaging URL domains
 
 Returns the URL domains available to the authenticated account for message URL shortening.
