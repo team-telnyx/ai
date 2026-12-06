@@ -363,41 +363,6 @@ Primary response fields:
 - `response.Data.Direction`
 - `response.Data.Text`
 
-### Schedule a message
-
-Queue a message for future delivery instead of sending immediately.
-
-`client.Messages.Schedule()` — `POST /messages/schedule`
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `To` | string (E.164) | Yes | Receiving address (+E.164 formatted phone number or short co... |
-| `MessagingProfileId` | string (UUID) | No | Unique identifier for a messaging profile. |
-| `MediaUrls` | array[string] | No | A list of media URLs. |
-| `WebhookUrl` | string (URL) | No | The URL where webhooks related to this message will be sent. |
-| ... | | | +8 optional params in the Optional Parameters section below and the shared SDK API Details reference |
-
-```go
-	response, err := client.Messages.Schedule(context.Background(), telnyx.MessageScheduleParams{
-		To: "+18445550001",
-		From: "+18005550101",
-		Text: "Appointment reminder",
-		SendAt: "2027-01-15T15:00:00Z",
-	})
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%+v\n", response.Data)
-```
-
-Primary response fields:
-- `response.Data.ID`
-- `response.Data.To`
-- `response.Data.From`
-- `response.Data.Type`
-- `response.Data.Direction`
-- `response.Data.Text`
-
 ### Send a WhatsApp message
 
 Send WhatsApp traffic instead of SMS/MMS.
@@ -437,6 +402,27 @@ Primary response fields:
 - `response.Data.Direction`
 - `response.Data.Body`
 
+### Retrieve a message
+
+Fetch the current state before updating, deleting, or making control-flow decisions.
+
+`client.Messages.Get()` — `GET /messages/{id}`
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `Id` | string (UUID) | Yes | The id of the message |
+
+```go
+	message, err := client.Messages.Get(context.Background(), "182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", message.Data)
+```
+
+Primary response fields:
+- `message.Data`
+
 ---
 
 ## Additional Operations
@@ -446,7 +432,6 @@ Before using any operation below, read the Optional Parameters section below and
 
 | Operation | SDK method | Endpoint | Use when | Required params |
 |-----------|------------|----------|----------|-----------------|
-| Retrieve a message | `client.Messages.Get()` | `GET /messages/{id}` | Fetch the current state before updating, deleting, or making control-flow decisions. | `Id` |
 | Cancel a scheduled message | `client.Messages.CancelScheduled()` | `DELETE /messages/{id}` | Remove, detach, or clean up an existing resource. | `Id` |
 | List alphanumeric sender IDs | `client.AlphanumericSenderIDs.List()` | `GET /alphanumeric_sender_ids` | Inspect available resources or choose an existing resource before mutating it. | None |
 | Create an alphanumeric sender ID | `client.AlphanumericSenderIDs.New()` | `POST /alphanumeric_sender_ids` | Create or provision an additional resource when the core tasks do not cover this flow. | `AlphanumericSenderId`, `MessagingProfileId` |
@@ -501,7 +486,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `WebhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `UseProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `Type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `AutoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `AutoDetect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `SendAt` | string (date-time) | ISO 8601 formatted date indicating when to send the message - accurate up til... |
 | `Encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
@@ -538,7 +523,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `WebhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `UseProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `Type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `AutoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `AutoDetect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `Encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
 
@@ -553,25 +538,9 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `WebhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `UseProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `Type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `AutoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `AutoDetect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `Encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
-
-### Schedule a message — `client.Messages.Schedule()`
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `From` | string (E.164) | Sending address (+E.164 formatted phone number, alphanumeric sender ID, or sh... |
-| `MessagingProfileId` | string (UUID) | Unique identifier for a messaging profile. |
-| `Text` | string | Message body (i.e., content) as a non-empty string. |
-| `Subject` | string | Subject of multimedia message |
-| `MediaUrls` | array[string] | A list of media URLs. |
-| `WebhookUrl` | string (URL) | The URL where webhooks related to this message will be sent. |
-| `WebhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
-| `UseProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
-| `Type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `AutoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
-| `SendAt` | string (date-time) | ISO 8601 formatted date indicating when to send the message - accurate up til... |
 
 ### Send a short code message — `client.Messages.SendShortCode()`
 
@@ -584,7 +553,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `WebhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `UseProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `Type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `AutoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `AutoDetect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `Encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
 
@@ -609,10 +578,10 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `RespText` | string |  |
+| `RespText` | string | Reply sent to the sender when the rule matches. |
 
 ### Update Auto-Response Setting — `client.MessagingProfiles.AutorespConfigs.Update()`
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `RespText` | string |  |
+| `RespText` | string | Reply sent to the sender when the rule matches. |

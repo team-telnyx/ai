@@ -200,6 +200,7 @@
 | `created_at` | date-time |
 | `id` | string |
 | `name` | string |
+| `store_fields_as_variables` | array \| null |
 | `type` | string |
 | `url` | string |
 

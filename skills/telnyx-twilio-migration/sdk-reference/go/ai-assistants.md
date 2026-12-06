@@ -504,7 +504,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `ExternalLlm` | object |  |
 | `FallbackConfig` | object |  |
 | `VoiceSettings` | object |  |
-| `AvatarSettings` | object | **Beta:** Optional avatar configuration for supported realtime browser conver... |
+| `AvatarSettings` | object | Optional avatar configuration for supported realtime browser conversations. |
 | `Transcription` | object |  |
 | `TelephonySettings` | object |  |
 | `MessagingSettings` | object |  |
@@ -586,7 +586,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `ExternalLlm` | object |  |
 | `FallbackConfig` | object |  |
 | `VoiceSettings` | object |  |
-| `AvatarSettings` | object | **Beta:** Replaces the assistant's avatar configuration. |
+| `AvatarSettings` | object | Replaces the assistant's avatar configuration. |
 | `Transcription` | object |  |
 | `TelephonySettings` | object |  |
 | `MessagingSettings` | object |  |
@@ -693,7 +693,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `ExternalLlm` | object |  |
 | `FallbackConfig` | object |  |
 | `VoiceSettings` | object |  |
-| `AvatarSettings` | object | **Beta:** Replaces the assistant's avatar configuration. |
+| `AvatarSettings` | object | Replaces the assistant's avatar configuration. |
 | `Transcription` | object |  |
 | `TelephonySettings` | object |  |
 | `MessagingSettings` | object |  |
@@ -720,6 +720,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 |-----------|------|-------------|
 | `ApiKeyRef` | string |  |
 | `AllowedTools` | array[string] |  |
+| `StoreFieldsAsVariables` | array[object] | Store fields of this server's tool results as dynamic variables, like a webho... |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
 
 ### Update MCP Server — `client.AI.McpServers.Update()`
@@ -733,6 +734,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `ApiKeyRef` | string |  |
 | `AllowedTools` | array[string] |  |
 | `CreatedAt` | string (date-time) |  |
+| `StoreFieldsAsVariables` | array[object] | Store fields of this server's tool results as dynamic variables, like a webho... |
 
 ### Create Tool — `client.AI.Tools.New()`
 
