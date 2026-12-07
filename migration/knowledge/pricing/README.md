@@ -24,6 +24,7 @@ rates:
 
 Rules:
 
+- For Telnyx, use https://telnyx.com/pricing.md (the canonical rate table linked from https://telnyx.com/llms.txt) as the primary source. Where it lists several options for one service (for example several speech-to-text engines or AMD tiers), use the cheaper published option and name the alternatives in `notes`.
 - Only the rate keys below. Omit a key the vendor doesn't sell or doesn't publish; never guess.
 - `price` is a number in `currency` per the unit in the key name. Use the lowest published pay-as-you-go tier, not volume or committed discounts.
 - Every rate cites the page it came from. Note billing increments (per second vs per minute), what is excluded (carrier fees, platform fees), and conditions.
