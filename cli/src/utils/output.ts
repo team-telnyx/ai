@@ -148,6 +148,7 @@ const COMMAND_BOOLEAN_FLAGS = new Map<string, Set<string>>([
   ["create-agent-gateway-mcp-server", new Set(["open-to-every-key"])],
   ["update-agent-gateway-mcp-server", new Set(["open-to-every-key"])],
   ["whatsapp-templates", new Set(["get", "update", "delete"])],
+  ["create-ai-sandbox", new Set(["block-network"])],
 ]);
 
 export function isBooleanFlag(command: string, key: string): boolean {
