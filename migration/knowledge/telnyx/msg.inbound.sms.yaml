@@ -1,0 +1,70 @@
+flow: msg.inbound.sms
+verified_on: 2026-12-07
+recommended:
+  product: Messaging webhooks (message.received) with replies sent through client.messages.send
+  why: "Inbound SMS/MMS arrive as a signed JSON message.received event on the messaging profile's webhook URL. Telnyx has no markup reply (no TwiML <Message> equivalent), so replies are API calls. Standard opt-out and opt-in keywords are handled automatically at the profile level."
+alternatives:
+  - product: Messaging profile auto-response configs (Advanced Opt-In/Out)
+    when: "The competitor app only answered keywords (STOP/HELP/custom) with fixed text; configure keyword auto-responses on the profile instead of code."
+  - product: AI Assistant messaging
+    when: "Inbound texts should be handled by a conversational assistant."
+docs:
+  - https://developers.telnyx.com/docs/messaging/messages/receive-message
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out
+  - https://developers.telnyx.com/docs/messaging/messages/send-receive-mms
+skills:
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+  - telnyx-messaging-profiles-python
+  - telnyx-messaging-profiles-javascript
+examples:
+  - path: receive-sms-webhook-python
+    description: "Flask endpoint receiving inbound SMS with client.webhooks.unwrap verification."
+  - path: receive-sms-webhook-nodejs
+    description: "Express endpoint receiving inbound SMS; acknowledges quickly."
+  - path: sms-auto-reply-bot-python
+    description: "Auto-replies to inbound texts with client.messages.send."
+  - path: receive-mms-webhook-python
+    description: "Receives MMS and downloads media."
+  - path: sms-opt-out-management-python
+    description: "Handles STOP/UNSUBSCRIBE replies via verified webhooks and keeps an opt-out log."
+setup_steps:
+  - "Set webhook_url (and webhook_failover_url) on the messaging profile the numbers are assigned to."
+  - "Optional: configure custom opt-in/opt-out keywords and auto-responses on the profile."
+snippets:
+  python: |
+    @app.post("/webhooks/messaging")
+    def inbound():
+        event = client.webhooks.unwrap(request.get_data(as_text=True), headers=dict(request.headers))
+        if event.data.event_type == "message.received":
+            p = event.data.payload
+            client.messages.send(
+                from_=p.to[0].phone_number,   # reply from the number that was texted
+                to=p.from_.phone_number,
+                text=f"Got it: {p.text}",
+            )
+        return "", 200
+  javascript: |
+    app.post('/webhooks/messaging', express.text({ type: 'application/json' }), async (req, res) => {
+      const event = client.webhooks.unwrap(req.body, { headers: req.headers });
+      res.sendStatus(200); // ack fast, then process
+      if (event.data.event_type === 'message.received') {
+        const p = event.data.payload;
+        await client.messages.send({
+          from: p.to[0].phone_number, // reply from the number that was texted
+          to: p.from.phone_number,
+          text: `Got it: ${p.text}`,
+        });
+      }
+    });
+gotchas:
+  - "A TwiML-style <Response><Message> reply does nothing on Telnyx; replace it with an API send."
+  - "Return 2xx within 10 seconds; do slow work after acknowledging. The same messaging webhook URL also receives delivery events, so filter on event_type."
+  - "Default opt-out keywords (STOP, STOPALL, STOP ALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, OPTOUT, OPT-OUT) create a block rule; START and UNSTOP remove it. Block rules apply to every number on the messaging profile."
+  - "Code that maintained its own STOP list can keep it, but must not re-send to blocked recipients; Telnyx rejects those with error 40300."
+  - "Inbound MMS media URLs are in the payload's media array; the docs download them with the API key as a Bearer header."
+open_questions:
+  - "Whether Telnyx sends an automatic HELP reply by default (vs only STOP/START handling) was not confirmed on the opt-in/out page excerpt read."
+  - "Python typed-event attribute for the sender (p.from_) is inferred from SDK naming conventions; verify against a real payload."
+  - "Retention period for inbound MMS media URLs was not found."

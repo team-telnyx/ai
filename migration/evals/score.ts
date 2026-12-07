@@ -1,0 +1,93 @@
+import type { FlowInstance, FlowsDoc } from '../src/flows.js';
+
+export interface SetScore {
+  expected: number;
+  found: number;
+  matched: number;
+  precision: number;
+  recall: number;
+  missing: string[];
+  extra: string[];
+}
+
+export function scoreSet(expected: string[], found: string[]): SetScore {
+  const wanted = new Set(expected);
+  const got = new Set(found);
+  const matched = [...wanted].filter((x) => got.has(x));
+  return {
+    expected: wanted.size,
+    found: got.size,
+    matched: matched.length,
+    precision: got.size === 0 ? (wanted.size === 0 ? 1 : 0) : matched.length / got.size,
+    recall: wanted.size === 0 ? 1 : matched.length / wanted.size,
+    missing: [...wanted].filter((x) => !got.has(x)).sort(),
+    extra: [...got].filter((x) => !wanted.has(x)).sort(),
+  };
+}
+
+export interface ClassificationScore extends SetScore {
+  f1: number;
+  /** Share of golden parameters the classifier recorded (with the same value when the golden value is literal). */
+  parameterRecall: number;
+}
+
+function label(flow: FlowInstance): string {
+  return `${flow.competitor}:${flow.flow}@${flow.locations.map((l) => l.path).join('+')}`;
+}
+
+function sharesPath(a: FlowInstance, b: FlowInstance): boolean {
+  const paths = new Set(a.locations.map((l) => l.path));
+  return b.locations.some((l) => paths.has(l.path));
+}
+
+function normalizeKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+}
+
+/**
+ * Scores a classifier's flows.json against the golden one. A candidate flow
+ * matches a golden flow when competitor and flow type agree and they share a
+ * file. Each golden flow matches at most one candidate.
+ */
+export function scoreClassification(golden: FlowsDoc, candidate: FlowsDoc): ClassificationScore {
+  const unused = [...candidate.flows];
+  const pairs: [FlowInstance, FlowInstance][] = [];
+  const missing: string[] = [];
+  for (const g of golden.flows) {
+    const index = unused.findIndex((c) => c.flow === g.flow && c.competitor === g.competitor && sharesPath(g, c));
+    if (index === -1) {
+      missing.push(label(g));
+      continue;
+    }
+    pairs.push([g, unused[index]]);
+    unused.splice(index, 1);
+  }
+  const precision = candidate.flows.length === 0 ? 0 : pairs.length / candidate.flows.length;
+  const recall = golden.flows.length === 0 ? 1 : pairs.length / golden.flows.length;
+  let expectedParams = 0;
+  let foundParams = 0;
+  for (const [g, c] of pairs) {
+    const candidateParams = new Map(Object.entries(c.parameters ?? {}).map(([k, v]) => [normalizeKey(k), v]));
+    for (const [key, value] of Object.entries(g.parameters ?? {})) {
+      expectedParams += 1;
+      const normalized = normalizeKey(key);
+      if (!candidateParams.has(normalized)) continue;
+      if (value === null || sameValue(value, candidateParams.get(normalized))) foundParams += 1;
+    }
+  }
+  return {
+    expected: golden.flows.length,
+    found: candidate.flows.length,
+    matched: pairs.length,
+    precision,
+    recall,
+    f1: precision + recall === 0 ? 0 : (2 * precision * recall) / (precision + recall),
+    parameterRecall: expectedParams === 0 ? 1 : foundParams / expectedParams,
+    missing: missing.sort(),
+    extra: unused.map(label).sort(),
+  };
+}

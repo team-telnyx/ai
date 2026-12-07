@@ -15,6 +15,8 @@ This repo is the one-stop shop for AI Agents and AI-first developers building wi
   
 - [Agent CLI](#agent-cli) - provision and build on Telnyx infrastructure in a single command.
 
+- [Migration Planner](#migration-planner) - generate a tailored migration plan and shareable cost report from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs that your own coding agent carries out.
+
 - [Model Context Protocol (MCP)](#model-context-protocol-mcp) - use Telnyx's generic API MCP proxy or app-layer MCP Apps.
 
 - [Guides](#guides) - step-by-step tutorials for common workflows
@@ -209,6 +211,17 @@ telnyx-agent status            # Account health overview
 Every command supports `--json` for machine-readable output.
 
 See [Agent CLI](/cli)
+
+## Migration Planner
+
+Plan a migration from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` scans your codebase locally, your coding agent classifies each communications flow, and the CLI generates a task-by-task prompt for that agent plus a migration guide for your team. Your code never leaves your machine.
+
+```sh
+npx @telnyx/migrate scan     # find provider usage, write the classify prompt
+npx @telnyx/migrate plan     # build AGENT_PROMPT.md and MIGRATION_GUIDE.md/.html
+```
+
+See [Migration Planner](/migration) and the [`telnyx-migration` skill](/skills/telnyx-migration/SKILL.md).
 
 
 ## Model Context Protocol (MCP)

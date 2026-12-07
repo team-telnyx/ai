@@ -1,0 +1,320 @@
+competitor: bandwidth
+product: messaging
+display_name: Bandwidth Messaging API v2
+docs: https://dev.bandwidth.com/docs/messaging/
+verified_on: 2026-12-07
+sources:
+  - https://dev.bandwidth.com/docs/messaging/
+  - https://dev.bandwidth.com/docs/messaging/webhooks/
+  - https://dev.bandwidth.com/docs/account/applications/
+  - https://dev.bandwidth.com/docs/messaging/campaign-management/
+  - https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+  - https://developers.telnyx.com/api-reference/messages/send-a-message
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/toll-free-verification
+  - https://developers.telnyx.com/docs/messaging/10dlc/isv-reseller-onboarding
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  # ------------------------------------------------------------------ send
+  - flow: msg.outbound.sms
+    constructs:
+      - kind: rest
+        name: "POST https://messaging.bandwidth.com/api/v2/users/{accountId}/messages"
+        docs: https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+        example:
+          language: javascript
+          code: |
+            import { MessagesApi, Configuration } from 'bandwidth-sdk';
+            const config = new Configuration({ clientId: process.env.BW_CLIENT_ID,
+                                               clientSecret: process.env.BW_CLIENT_SECRET });
+            await new MessagesApi(config).createMessage(process.env.BW_ACCOUNT_ID, {
+              applicationId: process.env.BW_MESSAGING_APPLICATION_ID,
+              to: ['+15554443333'], from: process.env.BW_NUMBER, text: 'Hello',
+            });
+      - kind: rest
+        name: "Media API: PUT/GET/DELETE /users/{accountId}/media/{mediaId}, GET /users/{accountId}/media"
+        docs: https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+      - kind: config
+        name: "Messaging-V2 application (InboundCallbackUrl, OutboundCallbackUrl) linked to Locations"
+        docs: https://dev.bandwidth.com/docs/account/applications/
+    parameters:
+      - competitor: applicationId
+        telnyx: "Messaging messaging_profile_id"
+        notes: "Required on every Bandwidth send. On Telnyx it is required only for number-pool or alphanumeric sends; otherwise the profile of the 'from' number applies."
+        difference: null
+      - competitor: to (array of E.164, unique)
+        telnyx: "Messaging to (single string); group MMS via POST /v2/messages/group_mms"
+        notes: "Bandwidth sends a group message when 'to' has several numbers and emits one messageId per recipient in callbacks."
+        difference: "Loop one request per recipient for 1:1 sends, or call the group MMS endpoint for true group threads."
+      - competitor: from
+        telnyx: "Messaging from"
+        notes: "Both accept E.164 numbers or an alphanumeric sender ID (Bandwidth: up to 11 chars, at least one letter)."
+        difference: null
+      - competitor: text
+        telnyx: "Messaging text"
+        notes: "Bandwidth max 2048 characters. Telnyx auto_detect=true rejects over-long bodies (error 40328 above 765 GSM-7 / 670 UCS-2 chars)."
+        difference: null
+      - competitor: media (array of URLs, each up to 4096 chars)
+        telnyx: "Messaging media_urls"
+        notes: "Telnyx: total media size must be under 1 MB. Bandwidth media API uploads up to 3.75 MB, stored 48 h, readable only with Bandwidth credentials."
+        difference: "Media hosted on the Bandwidth media API is not reachable by Telnyx; re-host it on public or signed URLs and keep total size under 1 MB."
+      - competitor: tag
+        telnyx: null
+        notes: "Bandwidth tag (max 1024 chars) is echoed in callbacks. Telnyx webhook payloads carry a 'tags' array, but no tag field was found on the send-message request."
+        difference: null
+      - competitor: priority (default | high)
+        telnyx: null
+        notes: "No send priority on Telnyx /v2/messages."
+        difference: null
+      - competitor: expiration (RFC-3339)
+        telnyx: null
+        notes: "Telnyx payloads show valid_until, but no expiration field was found on the send-message request. Scheduled send (Telnyx-only): Telnyx: Messaging send_at; POST /v2/messages/schedule. Bandwidth has no scheduled send; listed for completeness."
+        difference: null
+      - competitor: "Application OutboundCallbackUrl / OutboundCallbackCreds"
+        telnyx: "Messaging profile webhook_url / webhook_failover_url; per-message webhook_url"
+        notes: "Bandwidth status callbacks go only to the application's URL. Telnyx allows a per-message override (use_profile_webhooks)."
+        difference: null
+      - competitor: "id"
+        telnyx: "Response: data.id"
+        notes: "Send response: HTTP 202 Accepted with the message id."
+        difference: null
+    gaps:
+      - feature: "Media larger than 1 MB total"
+        severity: workaround
+        workaround: "Resize or compress media before sending."
+      - feature: "Message priority and expiration on send"
+        severity: workaround
+        workaround: "Drop priority; enforce expiry in the application before sending."
+      - feature: "Bandwidth-hosted media URLs (authenticated)"
+        severity: workaround
+        workaround: "Upload media to public storage, signed URLs, or Telnyx media storage."
+
+  # ------------------------------------------------------------------ inbound
+  - flow: msg.inbound.sms
+    constructs:
+      - kind: webhook
+        name: "message-received callback (JSON array) to the application's InboundCallbackUrl"
+        docs: https://dev.bandwidth.com/docs/messaging/webhooks/
+        example:
+          language: javascript
+          code: |
+            app.post('/bw/messages', (req, res) => {
+              for (const ev of req.body) {           // Bandwidth posts an array
+                if (ev.type === 'message-received') handle(ev.message.from, ev.message.text);
+              }
+              res.sendStatus(200);
+            });
+    parameters:
+      - competitor: "body"
+        telnyx: "body is one JSON object {data, meta}"
+        notes: "The callback body is a JSON array of events."
+        difference: "Stop iterating; read req.body.data."
+      - competitor: type
+        telnyx: "data.event_type"
+        notes: "message-received becomes message.received."
+        difference: null
+      - competitor: message.id
+        telnyx: "data.payload.id"
+        notes: null
+        difference: null
+      - competitor: message.from
+        telnyx: "data.payload.from.phone_number"
+        notes: "Telnyx 'from' is an object with carrier and line_type."
+        difference: null
+      - competitor: message.to (array of strings)
+        telnyx: "data.payload.to[].phone_number"
+        notes: null
+        difference: null
+      - competitor: message.text
+        telnyx: "data.payload.text"
+        notes: null
+        difference: null
+      - competitor: message.media (array of URL strings)
+        telnyx: "data.payload.media[].url (with content_type, size)"
+        notes: "Bandwidth inbound media URLs must be downloaded with Bandwidth credentials."
+        difference: null
+      - competitor: message.applicationId
+        telnyx: "data.payload.messaging_profile_id"
+        notes: null
+        difference: null
+      - competitor: message.owner
+        telnyx: null
+        notes: "Use data.payload.to[].phone_number."
+        difference: null
+      - competitor: message.segmentCount
+        telnyx: "data.payload.parts"
+        notes: null
+        difference: null
+      - competitor: message.direction (in | out)
+        telnyx: "data.payload.direction (inbound | outbound)"
+        notes: null
+        difference: null
+      - competitor: message.tag
+        telnyx: "data.payload.tags"
+        notes: null
+        difference: null
+      - competitor: message.channel (SMS | MMS | RBM)
+        telnyx: "data.payload.type"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Callback retries for 24 h until 2xx (10 s timeout)"
+        severity: workaround
+        workaround: "Telnyx: 2xx within 10 s; failover URL then one immediate retry. Telnyx retries far less; make the handler highly available and idempotent."
+
+  # ------------------------------------------------------------------ status
+  - flow: msg.status
+    constructs:
+      - kind: webhook
+        name: "message-sending / message-sent / message-delivered / message-failed callbacks"
+        docs: https://dev.bandwidth.com/docs/messaging/webhooks/
+    parameters:
+      - competitor: message-sending
+        telnyx: null
+        notes: "Bandwidth sends it for MMS only, before terminal events."
+        difference: null
+      - competitor: message-sent
+        telnyx: "message.sent"
+        notes: null
+        difference: null
+      - competitor: message-delivered
+        telnyx: "message.finalized with data.payload.to[].status = delivered"
+        notes: "Bandwidth sends exactly one of delivered or failed per outbound message. MMS and group delivery receipts are beta on Bandwidth and must be enabled."
+        difference: "Branch on to[].status inside message.finalized instead of the event type."
+      - competitor: message-failed
+        telnyx: "message.finalized with to[].status = sending_failed | delivery_failed"
+        notes: "Telnyx also has delivery_unconfirmed."
+        difference: "Treat delivery_unconfirmed explicitly."
+      - competitor: errorCode
+        telnyx: "data.payload.errors[]"
+        notes: "Error code catalogues differ; remap any code-specific logic."
+        difference: null
+      - competitor: description
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: carrierName
+        telnyx: "data.payload.to[].carrier"
+        notes: null
+        difference: null
+      - competitor: message-read / session-started (RBM)
+        telnyx: null
+        notes: "RCS Business Messaging; see unmapped."
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------------ compliance
+  - flow: msg.compliance
+    constructs:
+      - kind: rest
+        name: "10DLC Campaign Management API (https://api.bandwidth.com/api/account/{accountId}/campaignManagement/)"
+        docs: https://dev.bandwidth.com/docs/messaging/campaign-management/
+      - kind: config
+        name: "Campaign imports (campaigns registered by your own CSP, shared to Bandwidth)"
+        docs: https://dev.bandwidth.com/docs/messaging/campaign-management/imports
+    parameters:
+      - competitor: "brand / campaign"
+        telnyx: "POST /v2/10dlc/brand, POST /v2/10dlc/campaignBuilder"
+        notes: "Brand and campaign registration through the Bandwidth CSP portal or API. Endpoint paths and fields of the Bandwidth brand/campaign APIs were not reviewed (the guides are split into sub-pages)."
+        difference: null
+      - competitor: "Imported campaigns (registered by another CSP)"
+        telnyx: "Shared campaigns: GET /v2/10dlc/partner_campaigns, POST /v2/10dlc/campaign/acceptSharing/{campaignId}"
+        notes: "Telnyx documents an ISV/reseller model where campaigns registered with an upstream CSP are shared to Telnyx."
+        difference: null
+      - competitor: "campaignId"
+        telnyx: "POST /v2/10dlc/phone_number_campaigns {phoneNumber, campaignId}"
+        notes: "Number-to-campaign assignment. Bandwidth assignment mechanism (tnOptions or campaign API) was not confirmed."
+        difference: null
+    gaps:
+      - feature: "Moving an existing 10DLC campaign from Bandwidth to Telnyx"
+        severity: blocker
+        workaround: "Must be resolved before cutover: either share the campaign to Telnyx from its CSP or register a new brand/campaign on Telnyx. Messages from unregistered numbers will be filtered."
+
+  - flow: msg.compliance
+    constructs:
+      - kind: rest
+        name: "POST https://api.bandwidth.com/api/v2/accounts/{accountId}/tollFreeVerification"
+        docs: https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+      - kind: rest
+        name: "TFV status webhooks (/tollFreeVerification/webhooks/subscriptions)"
+        docs: https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+    parameters:
+      - competitor: businessAddress.name
+        telnyx: "businessName"
+        notes: "Telnyx endpoint: POST /v2/messaging_tollfree/verification/requests."
+        difference: null
+      - competitor: businessAddress.url
+        telnyx: "corporateWebsite"
+        notes: null
+        difference: null
+      - competitor: businessAddress.addr1 / addr2 / city / state / zip
+        telnyx: "businessAddr1 / businessAddr2 / businessCity / businessState / businessZip"
+        notes: "Telnyx businessState is the full state name, not the 2-letter code."
+        difference: "Expand state abbreviations."
+      - competitor: businessContact.firstName / lastName / email / phoneNumber
+        telnyx: "businessContactFirstName / businessContactLastName / businessContactEmail / businessContactPhone"
+        notes: null
+        difference: null
+      - competitor: messageVolume (integer, min 10)
+        telnyx: "messageVolume"
+        notes: "Telnyx type and allowed values not checked."
+        difference: null
+      - competitor: phoneNumbers (1-10)
+        telnyx: "phoneNumbers"
+        notes: "Element format on Telnyx not checked."
+        difference: null
+      - competitor: useCase / useCaseSummary / productionMessageContent
+        telnyx: "useCase / useCaseSummary / productionMessageContent"
+        notes: "Use-case enum values were not compared."
+        difference: null
+      - competitor: optInWorkflow.description / optInWorkflow.imageUrls / optInWorkflow.confirmationResponse
+        telnyx: "optInWorkflow / optInWorkflowImageURLs / optInConfirmationResponse"
+        notes: "optInWorkflowImageURLs is required on Telnyx."
+        difference: null
+      - competitor: additionalInformation
+        telnyx: "additionalInformation"
+        notes: "Required on Telnyx; optional on Bandwidth."
+        difference: null
+      - competitor: isvReseller / helpMessageResponse / ageGatedContent
+        telnyx: "isvReseller / helpMessageResponse / ageGatedContent"
+        notes: null
+        difference: null
+      - competitor: privacyPolicyUrl / termsAndConditionsUrl
+        telnyx: "privacyPolicyURL / termsAndConditionURL"
+        notes: null
+        difference: "Spelling differs (URL suffix, singular Condition)."
+      - competitor: businessDba
+        telnyx: "doingBusinessAs"
+        notes: null
+        difference: null
+      - competitor: businessRegistrationNumber / businessRegistrationType / businessRegistrationIssuingCountry
+        telnyx: "businessRegistrationNumber / businessRegistrationType / businessRegistrationCountry"
+        notes: "Telnyx requires these (except for SOLE_PROPRIETOR) from 2026-02-17."
+        difference: null
+      - competitor: businessEntityType
+        telnyx: "entityType"
+        notes: null
+        difference: null
+      - competitor: cvToken
+        telnyx: "campaignVerifyAuthorizationToken"
+        notes: "Names suggest the same Campaign Verify token; not confirmed."
+        difference: null
+      - competitor: "status"
+        telnyx: "GET /v2/messaging_tollfree/verification/requests/{id} and status_history"
+        notes: "Values VERIFIED | UNVERIFIED | PENDING."
+        difference: null
+    gaps:
+      - feature: "Whether an approved Bandwidth toll-free verification carries over after porting"
+        severity: blocker
+        workaround: "Confirm with Telnyx before cutover; otherwise resubmit verification on Telnyx ahead of the port."
+unmapped:
+  - name: "Multi-Channel / RCS Business Messaging (POST /users/{accountId}/messages/multiChannel)"
+    description: "RBM rich cards, suggestions, location requests and SMS/MMS fallback in one request."
+    suggested_flow: msg.rcs
+open_questions:
+  - "Does Telnyx /v2/messages accept a tag/tags field, and is there an expiration (valid_until) request field?"
+  - "Can an approved Bandwidth toll-free verification be transferred with the number, or must it be resubmitted on Telnyx?"
+  - "For campaigns built in the Bandwidth CSP portal (Bandwidth as CSP), can they be shared to Telnyx, or must the brand/campaign be re-registered?"
+  - "How does Bandwidth assign numbers to campaigns (tnOptions, Locations, or campaign API)?"
+  - "Does Telnyx handle STOP/HELP opt-out keywords automatically for 10DLC and toll-free, and does Bandwidth?"
+  - "Telnyx maximum text length per /v2/messages request (Bandwidth: 2048 characters)."

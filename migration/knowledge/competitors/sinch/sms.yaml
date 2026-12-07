@@ -1,0 +1,334 @@
+competitor: sinch
+product: sms
+display_name: Sinch SMS REST API (xms batches), MMS JSON API, 10DLC and toll-free verification
+docs: https://developers.sinch.com/docs/sms/api-reference
+verified_on: 2026-12-07
+# The standalone SMS REST API reached end of sale on 15 April 2026 and is documented for existing
+# integrations only; Sinch points new SMS work to the Conversation API (see conversation.yaml).
+# Base URL https://{region}.sms.api.sinch.com/xms/v1/{service_plan_id}/..., region us | eu | au | br | ca.
+# Auth: Bearer API token per service plan, or project access keys (OAuth2) in the us and eu regions only.
+# Telnyx target names: "Messaging <field>" = field on POST /v2/messages (client.messages.send) unless noted.
+sources:
+  - https://developers.sinch.com/docs/sms/api-reference
+  - https://developers.sinch.com/_bundle/docs/sms/api-reference/sms.yaml
+  - https://developers.sinch.com/docs/sms/api-reference/sms/batches
+  - https://developers.sinch.com/docs/sms/resources/message-info/message-parameterization
+  - https://developers.sinch.com/docs/mms/overview
+  - https://developers.sinch.com/docs/mms/api-reference/introduction
+  - https://developers.sinch.com/docs/mms/api-reference/sendmms
+  - https://developers.sinch.com/docs/mms/api-reference/mms-mo-postbacks
+  - https://developers.sinch.com/docs/10dlc-registration/overview
+  - https://developers.sinch.com/_bundle/docs/10dlc-registration/api-reference/10dlc-registration.yaml
+  - https://developers.sinch.com/_bundle/docs/numbers/api-reference/numbers.yaml
+  - https://github.com/sinch/sinch-sdk-node
+  - https://github.com/sinch/sinch-sdk-python
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/10dlc/quickstart
+  - https://developers.telnyx.com/docs/messaging/toll-free-verification
+mappings:
+  # ------------------------------------------------------------------ outbound
+  - flow: msg.outbound.sms
+    constructs:
+      - kind: rest
+        name: "POST /xms/v1/{service_plan_id}/batches (type mt_text | mt_binary | mt_media)"
+        docs: https://developers.sinch.com/docs/sms/api-reference/sms/batches
+        example:
+          language: python
+          code: |
+            from sinch import SinchClient
+            sinch = SinchClient(service_plan_id=os.environ["SINCH_SERVICE_PLAN_ID"],
+                                sms_api_token=os.environ["SINCH_SMS_API_TOKEN"], sms_region="us")
+            sinch.sms.batches.send_sms(to=["+15551230001", "+15551230002"], from_="+15559870000",
+                body="Hi ${name}, your order shipped",
+                parameters={"name": {"+15551230001": "Ana", "default": "there"}},
+                delivery_report="per_recipient",
+                event_destination_target="https://example.com/sinch/dlr")
+      - kind: rest
+        name: "PUT / POST / DELETE /batches/{batch_id} (replace, update, cancel a scheduled batch)"
+        docs: https://developers.sinch.com/docs/sms/api-reference/sms/batches
+      - kind: rest
+        name: "POST /batches/dry_run; groups (/groups, /groups/{group_id}/members)"
+        docs: https://developers.sinch.com/docs/sms/api-reference
+      - kind: rest
+        name: "MMS JSON API POST https://api.ci.mblox.com/ep/v2/ action=sendmms | savemms | sendsavedmms (x-api-key header)"
+        docs: https://developers.sinch.com/docs/mms/api-reference/sendmms
+        example:
+          language: json
+          code: |
+            {"action": "sendmms", "service-id": "12345", "to": "17745559144",
+             "from": "18885551234", "message-subject": "Your receipt",
+             "fallback-sms-text": "View your receipt", "client-reference": "order-991",
+             "slide": [{"image": {"url": "https://example.com/r.png"}, "message-text": "Thanks!"}]}
+    parameters:
+      - competitor: "to (array, max 1000 MSISDNs or group IDs)"
+        telnyx: "Messaging to (one recipient per request); /messages/group_mms to (max 8, group MMS only)"
+        notes: "Sinch fans one batch out to many recipients and returns one batch_id. Sinch accepts numbers with or without + or 00 and returns them without +."
+        difference: "Loop one Telnyx send per recipient (respect profile rate limits) and keep a batch_id -> message ids map if the app tracks batches. Normalise to +E.164."
+      - competitor: from
+        telnyx: "Messaging from (or messaging_profile_id for number pool / alphanumeric sender)"
+        notes: "Sinch: required unless an Automatic Default Originator is configured on the service plan."
+        difference: "When the code omits from, send with messaging_profile_id and number pool, or set an explicit from."
+      - competitor: "body (mt_text, max 2000 chars)"
+        telnyx: "Messaging text"
+        notes: "Telnyx auto_detect=true rejects text longer than 765 characters (error 40328); encoding default auto."
+        difference: null
+      - competitor: parameters
+        telnyx: null
+        notes: "Shape {key: {msisdn: value, default: value}} with ${key} placeholders in body. Sinch substitutes per recipient server-side; keys are case sensitive; recipients with no value and no default fail."
+        difference: "Render the text per recipient in the app before each send."
+      - competitor: "delivery_report (none | summary | full | per_recipient | per_recipient_final)"
+        telnyx: "Messaging webhook_url / messaging profile webhook (message.sent, message.finalized per message)"
+        notes: "Telnyx always sends per-message events when a webhook URL is configured; there is no batch summary."
+        difference: "summary/full batch reports must be aggregated in the app."
+      - competitor: "callback_url / event_destination_target / eventDestinationTarget"
+        telnyx: "Messaging webhook_url (+ webhook_failover_url)"
+        notes: "Overrides the service plan default callback URL. REST name callback_url; Python SDK 2.x send_sms names it event_destination_target, Java SDK eventDestinationTarget, Node SDK callback_url (per SDK READMEs)."
+        difference: null
+      - competitor: client_reference
+        telnyx: null
+        notes: "Echoed on delivery reports (and on MO replies when enabled by Sinch). Telnyx /v2/messages has no echo field; the message id is returned on send."
+        difference: "Store client_reference -> Telnyx message id at send time."
+      - competitor: send_at
+        telnyx: "Messaging send_at, or POST /messages/schedule"
+        notes: "Telnyx scheduling is accurate to the minute."
+        difference: null
+      - competitor: "expire_at (default and max 3 days after send_at)"
+        telnyx: null
+        notes: "No message validity period found on the Telnyx send request."
+        difference: null
+      - competitor: flash_message
+        telnyx: null
+        notes: "Class 0 / flash SMS not found on Telnyx."
+        difference: null
+      - competitor: "max_number_of_message_parts / truncate_concat"
+        telnyx: "Messaging auto_detect (rejects > 765 chars) (nearest)"
+        notes: "Sinch refuses or truncates messages that would exceed N parts."
+        difference: "Enforce part limits in the app (count GSM-7 / UCS-2 segments) before sending."
+      - competitor: "from_ton / from_npi"
+        telnyx: null
+        notes: "SMPP addressing overrides; not exposed on Telnyx."
+        difference: null
+      - competitor: "type=mt_binary (body Base64, udh hex, max 140 bytes)"
+        telnyx: null
+        notes: "No binary SMS / UDH send found on Telnyx."
+        difference: null
+      - competitor: "type=mt_media body.url / body.message / body.subject (MMS via SMS API, US)"
+        telnyx: "Messaging media_urls / text / subject (type=MMS)"
+        notes: "Sinch takes one media URL per batch; Telnyx accepts a list with total media under 1 MB."
+        difference: "Check media size against the 1 MB Telnyx limit."
+      - competitor: "strict_validation (mt_media)"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: feedback_enabled
+        telnyx: null
+        notes: "Sinch delivery feedback (POST /batches/{id}/delivery_feedback) for conversion tracking."
+        difference: null
+      - competitor: "MMS slide"
+        telnyx: "Messaging media_urls + text"
+        notes: "sendmms slide[]: max 8 slides; image/audio/video/contact/calendar/pdf url + message-text. Telnyx MMS has no slide ordering; all media and one text body."
+        difference: "Flatten slides; join message-text values."
+      - competitor: message-subject
+        telnyx: "Messaging subject"
+        notes: "MMS sendmms field."
+        difference: null
+      - competitor: "MMS fallback-sms-text / disable-fallback-sms / disable-fallback-sms-link / fallback-sms-link-expiration"
+        telnyx: null
+        notes: "Sinch can deliver a fallback SMS with a hosted link when MMS fails."
+        difference: "Implement fallback on message.finalized failure if required."
+      - competitor: mms-expiry-timestamp
+        telnyx: null
+        notes: "MMS sendmms field; default and max 3 days."
+        difference: null
+      - competitor: "MMS to / from without + (country code digits only)"
+        telnyx: "Messaging to / from (+E.164)"
+        notes: null
+        difference: "Add the leading +."
+      - competitor: to-displayonly
+        telnyx: "/messages/group_mms to (max 8)"
+        notes: "MMS sendmms group display recipients. Sinch only delivers to 'to'; display-only numbers are shown as group members."
+        difference: "Telnyx group MMS delivers to every listed number."
+      - competitor: "MMS savemms / sendsavedmms (mms-id templates)"
+        telnyx: null
+        notes: null
+        difference: "Re-send media URLs on each Telnyx message."
+      - competitor: "Batch replace / update / cancel (PUT, POST, DELETE /batches/{batch_id})"
+        telnyx: "DELETE /messages/{id} for scheduled messages (cancel scheduled)"
+        notes: "Telnyx can cancel a scheduled message; updating a scheduled message in place was not found."
+        difference: "Replace = cancel and reschedule."
+      - competitor: "Groups (/groups, members, auto_update keywords)"
+        telnyx: null
+        notes: "Server-side recipient lists."
+        difference: "Store recipient lists in the app."
+    gaps:
+      - feature: "One request to up to 1000 recipients with per-recipient parameterization"
+        severity: workaround
+        workaround: "Per-recipient sends with templating in code; throttle to the profile's rate limits."
+      - feature: "Message expiry (expire_at), flash SMS, binary SMS/UDH, TON/NPI overrides"
+        severity: workaround
+        workaround: "None on Telnyx; drop or enforce in the app where possible."
+      - feature: "MMS slides, saved MMS templates and fallback SMS with hosted link"
+        severity: workaround
+        workaround: "Flatten to media_urls + text; build fallback logic on delivery failure."
+      - feature: "Server-side groups"
+        severity: workaround
+        workaround: "Keep lists in the application database."
+
+  # ------------------------------------------------------------------ inbound
+  - flow: msg.inbound.sms
+    constructs:
+      - kind: webhook
+        name: "Incoming SMS callback (type mo_text | mo_binary | mo_media) to the service plan callback URL"
+        docs: https://developers.sinch.com/docs/sms/api-reference
+        example:
+          language: javascript
+          code: |
+            app.post('/sinch/sms/inbound', express.json(), (req, res) => {
+              const { type, from, to, body, id } = req.body;  // from/to without '+'
+              if (type === 'mo_text') handle(from, to, body);
+              res.sendStatus(200);  // 5xx/429 are retried; other 4xx are not
+            });
+      - kind: rest
+        name: "GET /xms/v1/{service_plan_id}/inbounds and /inbounds/{inbound_id} (poll)"
+        docs: https://developers.sinch.com/docs/sms/api-reference
+      - kind: webhook
+        name: "MMS MO postback (origin MMS_MO, code N401) to the provisioned postback URL"
+        docs: https://developers.sinch.com/docs/mms/api-reference/mms-mo-postbacks
+    parameters:
+      - competitor: "from / to (MSISDN without +)"
+        telnyx: "message.received data.payload.from.phone_number / data.payload.to[].phone_number"
+        notes: null
+        difference: "Telnyx numbers are +E.164; adjust comparisons."
+      - competitor: "body (mo_text)"
+        telnyx: "data.payload.text"
+        notes: null
+        difference: null
+      - competitor: "id / received_at / sent_at / operator_id"
+        telnyx: "data.payload.id / data.payload.received_at / data.occurred_at / from.carrier (nearest)"
+        notes: "Telnyx carrier name instead of MCC/MNC."
+        difference: null
+      - competitor: "body.media[].url / content_type / status / code (mo_media)"
+        telnyx: "data.payload.media[].url / content_type"
+        notes: "Telnyx inbound media URLs are temporary; download promptly (per Telnyx messaging docs)."
+        difference: null
+      - competitor: "mo_binary body + udh"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: client_reference
+        telnyx: null
+        notes: "On MO messages; requires Sinch account setup."
+        difference: "Correlate replies by from/to pair in the app."
+      - competitor: "MMS MO from / to / message-subject / content[].file / keyword / copy-to[] / tracking-id"
+        telnyx: "message.received payload from / to / subject / media[].url; group MMS recipients in to[] / cc"
+        notes: "Sinch extracts a campaign keyword; Telnyx does not."
+        difference: "MMS MO postback must return 200 within 10 s on Sinch; Telnyx webhooks also expect a fast 2xx."
+      - competitor: inbounds.list
+        telnyx: null
+        notes: "GET /inbounds polling. No inbound message list endpoint is used in Telnyx guidance; rely on webhooks (Telnyx message detail retrieval exists for known ids)."
+        difference: null
+    gaps:
+      - feature: "Inbound polling (list inbounds)"
+        severity: workaround
+        workaround: "Persist message.received webhooks."
+      - feature: "Inbound binary SMS"
+        severity: workaround
+        workaround: "None found."
+
+  # ------------------------------------------------------------------ status
+  - flow: msg.status
+    constructs:
+      - kind: webhook
+        name: "Delivery report callback (delivery_report_sms/mms batch summary, recipient_delivery_report_sms/mms per recipient)"
+        docs: https://developers.sinch.com/docs/sms/api-reference
+      - kind: rest
+        name: "GET /batches/{batch_id}/delivery_report, /delivery_report/{recipient_msisdn}, /delivery_reports"
+        docs: https://developers.sinch.com/docs/sms/api-reference
+    parameters:
+      - competitor: "status (Queued | Dispatched | Aborted | Cancelled | Failed | Delivered | Expired | Rejected | Deleted | Unknown)"
+        telnyx: "message.finalized data.payload.to[].status (queued | sending | sent | delivered | sending_failed | delivery_failed | delivery_unconfirmed)"
+        notes: "Suggested mapping: Queued->queued, Dispatched->sent, Delivered->delivered, Failed->delivery_failed, Rejected/Aborted->sending_failed, Expired/Unknown->delivery_unconfirmed, Cancelled/Deleted->no Telnyx equivalent."
+        difference: "Value sets differ; centralise the mapping."
+      - competitor: "code (delivery status code 400-418)"
+        telnyx: "data.payload.errors[].code"
+        notes: "Different code spaces."
+        difference: "Rewrite any code-based branching."
+      - competitor: "batch_id / recipient / at / operator_status_at"
+        telnyx: "data.payload.id / to[].phone_number / data.occurred_at / completed_at"
+        notes: null
+        difference: "Telnyx is per message, not per batch."
+      - competitor: "statuses[].count / total_message_count (summary report)"
+        telnyx: null
+        notes: null
+        difference: "Aggregate in the app."
+      - competitor: "applied_originator / encoding / number_of_message_parts / operator"
+        telnyx: "data.payload.from.phone_number / data.payload.encoding / data.payload.parts / to[].carrier"
+        notes: "Telnyx field presence per event not re-verified."
+        difference: null
+      - competitor: "Callback retries (5xx and 429 retried with doubling backoff from 5 s up to ~22 h 45 m; other 4xx not retried)"
+        telnyx: null
+        notes: "Telnyx webhook retry policy differs (see Telnyx webhook docs)."
+        difference: "Make the status handler idempotent; dedupe on data.id."
+    gaps:
+      - feature: "Batch summary delivery reports"
+        severity: cosmetic
+        workaround: "Aggregate per-message finalized events."
+
+  # ------------------------------------------------------------------ compliance
+  - flow: msg.compliance
+    constructs:
+      - kind: rest
+        name: "10DLC: POST https://us10dlc.numbers.api.sinch.com/v1/projects/{projectId}/brandRegistrations:submit"
+        docs: https://developers.sinch.com/docs/10dlc-registration/overview
+      - kind: rest
+        name: "10DLC: POST .../campaignRegistrations:submit (brandId, useCase, samples, opt-in/out/help)"
+        docs: https://developers.sinch.com/docs/10dlc-registration/overview
+      - kind: rest
+        name: "Toll-free: POST .../tfnVerification"
+        docs: https://developers.sinch.com/docs/10dlc-registration/overview
+      - kind: rest
+        name: "Numbers API smsConfiguration.campaignId on rent / PATCH activeNumbers/{phoneNumber}"
+        docs: https://developers.sinch.com/docs/numbers/api-reference/numbers
+    parameters:
+      - competitor: "brandRegistrations:submit companyDetails.* / contactDetails.* / financialDetails.*"
+        telnyx: "POST /10dlc/brand (companyName, displayName, street, city, state, postalCode, country, website, email, firstName, lastName, phone, entityType, vertical, ein, stockSymbol, stockExchange, businessContactEmail)"
+        notes: "Sinch nests fields in companyDetails/financialDetails/contactDetails; Telnyx is flat. Sinch taxIdCorporate -> ein; exchange -> stockExchange; webAddress -> website; streetAddress -> street; brandVerticalType -> vertical; brandEntityType (PUBLIC | PRIVATE | CHARITY_NON_PROFIT) -> entityType (Telnyx values not re-verified)."
+        difference: "Brand must be re-registered or imported on Telnyx; TCR brand IDs are reused only if the campaign is shared (see open_questions)."
+      - competitor: "brandRegistrationType (SIMPLIFIED default | FULL) / upgrade"
+        telnyx: "Telnyx brand vetting (POST /10dlc/brand/{brandId}/externalVetting)"
+        notes: null
+        difference: null
+      - competitor: "campaignRegistrations:submit brandId, useCase, subUseCases, description, sample1-4, messageFlow, optInMessage, stopMessage, helpMessage, optinKeywords, optoutKeywords, helpKeywords, embeddedLink, embeddedPhone, numberPool, ageGated, directLending, subscriberOptIn/OptOut/Help, autoRenewal, terms_and_conditions_link, privacy_policy_link"
+        telnyx: "POST /10dlc/campaignBuilder (brandId, usecase, subUsecases, description, sample1-5, messageFlow, optinMessage, optoutMessage, helpMessage, optinKeywords, optoutKeywords, helpKeywords, embeddedLink, embeddedPhone, numberPool, ageGated, directLending, subscriberOptin/Optout/Help, autoRenewal, termsAndConditionsLink, privacyPolicyLink)"
+        notes: "Near one-to-one. Renames: useCase -> usecase, stopMessage -> optoutMessage, optInMessage -> optinMessage, subscriberOptIn -> subscriberOptin, terms_and_conditions_link -> termsAndConditionsLink."
+        difference: null
+      - competitor: smsConfiguration.campaignId
+        telnyx: "POST /10dlc/phone_number_campaigns (phoneNumber, campaignId)"
+        notes: "Set on the number."
+        difference: null
+      - competitor: "tfnVerification phoneNumber, businessName, businessAddress1/2, businessCity, businessState, businessZipCode, businessCountry, businessContact*, corporateWebsite, messageVolume, useCase, useCaseSummary, productionMessageContent, optInWorkflowDescription, optInWorkflowImageUrls, businessRegistrationNumber/Type/Country, businessType, businessDba, termsAndConditionsUrl, privacyPolicyUrl, isvReseller, helpMessageResponse, campaignVerifyAuthorizationToken"
+        telnyx: "POST /messaging_tollfree/verification/requests (phoneNumbers[], businessName, businessAddr1/2, businessCity, businessState, businessZip, businessContact*, corporateWebsite, messageVolume, useCase, useCaseSummary, productionMessageContent, optInWorkflow, optInWorkflowImageURLs, businessRegistrationNumber/Type/Country, entityType, doingBusinessAs, termsAndConditionURL, privacyPolicyURL, isvReseller, helpMessageResponse, campaignVerifyAuthorizationToken)"
+        notes: "Renames: businessAddress1 -> businessAddr1, businessZipCode -> businessZip, optInWorkflowDescription -> optInWorkflow, optInWorkflowImageUrls -> optInWorkflowImageURLs, businessType -> entityType, businessDba -> doingBusinessAs, termsAndConditionsUrl -> termsAndConditionURL, privacyPolicyUrl -> privacyPolicyURL; Telnyx takes a phoneNumbers list."
+        difference: null
+    gaps:
+      - feature: "Moving approved Sinch 10DLC campaigns and toll-free verifications to Telnyx"
+        severity: blocker
+        workaround: "Confirm with Telnyx whether the Sinch-registered campaign can be shared/imported (TCR campaign ID) or must be re-registered; resubmit toll-free verification before porting. Messages from unregistered numbers will be blocked."
+unmapped:
+  - name: "SMS delivery feedback (POST /batches/{batch_id}/delivery_feedback)"
+    description: "Conversion feedback after delivery; no flow."
+    suggested_flow: msg.feedback
+  - name: "SMS batch dry run (POST /batches/dry_run)"
+    description: "Returns per-recipient encoding, parts and price without sending."
+    suggested_flow: msg.outbound.sms
+  - name: "MMS MM7 (SOAP) and legacy MMS XML API"
+    description: "Alternative MMS interfaces for existing customers."
+    suggested_flow: msg.outbound.sms
+open_questions:
+  - "Can a 10DLC campaign registered through Sinch (Sinch as CSP) be shared to Telnyx by TCR campaign ID, or must it be re-registered?"
+  - "Does an approved Sinch toll-free verification carry over when the number is ported to Telnyx?"
+  - "Sinch SMS callback HMAC: header names match the Conversation API (x-sinch-webhook-signature*) per the Node SDK tests, but the HMAC secret is provisioned by the account manager; confirm per account."
+  - "Telnyx equivalents for SMS validity period (expire_at) and flash SMS were not found; confirm none exist."
+  - "Telnyx inbound message.received field for carrier vs Sinch operator_id (MCC/MNC) not re-verified."
+  - "Telnyx 10DLC brand entityType / vertical enum values vs Sinch brandEntityType / brandVerticalType values were not compared."

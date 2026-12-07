@@ -1,0 +1,71 @@
+flow: msg.outbound.sms
+verified_on: 2026-12-07
+recommended:
+  product: Messaging API (client.messages.send) with a messaging profile
+  why: "One endpoint sends SMS and MMS from a long code, toll-free number, short code or alphanumeric sender. The messaging profile holds webhook URLs, number pooling, sticky sender, geomatch, smart encoding and spend limits, which replaces Twilio Messaging Services and Bandwidth messaging applications."
+alternatives:
+  - product: Number pool send (messaging_profile_id without a fixed from)
+    when: "The competitor used a sender pool / Messaging Service SID; enable Number Pool on the profile and send with messaging_profile_id."
+  - product: Scheduled messages (client.messages.schedule / cancel_scheduled)
+    when: "The competitor scheduled sends (Twilio SendAt)."
+  - product: Alphanumeric sender (client.messages.send_with_alphanumeric_sender)
+    when: "Non-US one-way sends from a text sender ID."
+docs:
+  - https://developers.telnyx.com/docs/messaging/messages/send-message
+  - https://developers.telnyx.com/docs/messaging/messages/send-receive-mms
+  - https://developers.telnyx.com/docs/messaging/messages/messaging-profiles-overview
+  - https://developers.telnyx.com/docs/messaging/messages/number-pool
+  - https://developers.telnyx.com/docs/development/migration/messaging-migration-guide
+skills:
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+  - telnyx-messaging-profiles-python
+  - telnyx-messaging-profiles-javascript
+  - telnyx-10dlc-python
+  - telnyx-10dlc-javascript
+examples:
+  - path: send-sms-python
+    description: "Sends an SMS with client.messages.send and handles delivery webhooks."
+  - path: send-sms-nodejs
+    description: "Express endpoint that sends an SMS with client.messages.send."
+  - path: send-mms-picture-message-python
+    description: "Sends an MMS with media_urls."
+  - path: send-bulk-sms-python
+    description: "Bulk sending."
+  - path: schedule-sms-messages-python
+    description: "Scheduled sends."
+  - path: toll-free-sms-python
+    description: "Sends from a toll-free number and tracks delivery via signed webhooks."
+setup_steps:
+  - "Create a messaging profile (portal or client.messaging_profiles.create) with webhook_url, webhook_failover_url and allowed destinations (whitelisted_destinations)."
+  - "Assign each sending number to the profile (client.phone_numbers.messaging.update)."
+  - "Complete sender registration before production traffic: 10DLC brand + campaign for US long codes, toll-free verification for toll-free (see msg.compliance)."
+snippets:
+  python: |
+    msg = client.messages.send(
+        from_="+13125550100",            # or messaging_profile_id=... with Number Pool
+        to="+13125550199",
+        text="Your order has shipped.",
+        media_urls=["https://example.com/receipt.png"],  # MMS, optional
+        webhook_url="https://example.com/webhooks/messaging",  # optional per-message override
+    )
+    print(msg.data.id)
+  javascript: |
+    const { data: msg } = await client.messages.send({
+      from: '+13125550100', // or messaging_profile_id with Number Pool
+      to: '+13125550199',
+      text: 'Your order has shipped.',
+      media_urls: ['https://example.com/receipt.png'], // MMS, optional
+      webhook_url: 'https://example.com/webhooks/messaging', // optional per-message override
+    });
+    console.log(msg.id);
+gotchas:
+  - "The number must be assigned to a messaging profile before it can send."
+  - "US A2P long-code traffic must complete 10DLC registration first or carriers block or heavily filter it."
+  - "Twilio 'Body' becomes 'text'; 'MediaUrl' becomes 'media_urls' (up to 10 files per message); 'StatusCallback' becomes 'webhook_url'. Python uses from_."
+  - "The send response means accepted, not delivered. Delivery arrives later as message.sent and message.finalized webhooks (see msg.status)."
+  - "MMS is supported on US/Canada long codes, toll-free and short codes."
+  - "Sends to a recipient who replied STOP are rejected synchronously with error 40300 'Blocked due to STOP message'."
+open_questions:
+  - "Exact semantics of sending with messaging_profile_id and no 'from' (number pool selection) should be confirmed on the number-pool page before replacing a Twilio Messaging Service."
+  - "Per-message size/segment limits and smart-encoding behaviour vs Twilio were not compared."

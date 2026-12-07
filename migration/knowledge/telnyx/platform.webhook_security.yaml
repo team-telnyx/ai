@@ -1,0 +1,75 @@
+flow: platform.webhook_security
+verified_on: 2026-12-07
+recommended:
+  product: Ed25519 webhook signatures verified with client.webhooks.unwrap()
+  why: "Telnyx signs webhook deliveries with the account's Ed25519 key pair and sends the telnyx-signature-ed25519 and telnyx-timestamp headers. The Python and Node SDKs verify the raw body against TELNYX_PUBLIC_KEY and return the parsed event. This replaces Twilio's HMAC-SHA1 X-Twilio-Signature check and Bandwidth/Vapi basic-auth or shared-secret checks."
+alternatives:
+  - product: Manual Ed25519 verification (libsodium / PyNaCl / Node crypto)
+    when: "A language without a Telnyx SDK helper, a TeXML form-encoded callback the SDK cannot parse, or a media-stream WebSocket handshake (signed string is '{telnyx-timestamp}|{stream_url}')."
+docs:
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/development/sdk/python/webhooks
+  - https://developers.telnyx.com/docs/development/sdk/node/webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming
+  - https://developers.telnyx.com/data/webhook-events.json
+skills:
+  - telnyx-kit-guardrails
+  - telnyx-twilio-migration
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+examples:
+  - path: receive-sms-webhook-python
+    description: "Flask route that verifies with client.webhooks.unwrap(request.get_data(as_text=True), headers=...)."
+  - path: sms-delivery-receipts-nodejs
+    description: "Express route that verifies the raw body with client.webhooks.unwrap before handling message.finalized."
+  - path: receive-sms-webhook-nodejs
+    description: "Express handler that checks telnyx-signature-ed25519 by hand (manual verification pattern)."
+setup_steps:
+  - "Copy the account public key from Mission Control Portal (https://portal.telnyx.com/#/api-keys/public-key) and set TELNYX_PUBLIC_KEY wherever webhooks are handled."
+  - "Python only: install the webhooks extra, pip install \"telnyx[webhooks]\"."
+  - "Make sure the web framework hands the handler the unparsed body (Express: express.text or express.raw for that route; Flask: request.get_data())."
+snippets:
+  python: |
+    from flask import Flask, request
+    from telnyx import Telnyx
+
+    client = Telnyx()  # reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
+    app = Flask(__name__)
+
+    @app.post("/webhooks/telnyx")
+    def telnyx_webhook():
+        try:
+            event = client.webhooks.unwrap(request.get_data(as_text=True), headers=dict(request.headers))
+        except Exception:
+            return "invalid signature", 400
+        return "", 200  # queue event.data for async processing
+  javascript: |
+    import express from 'express';
+    import Telnyx from 'telnyx';
+
+    const client = new Telnyx(); // reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
+    const app = express();
+
+    app.post('/webhooks/telnyx', express.text({ type: 'application/json' }), (req, res) => {
+      try {
+        const event = client.webhooks.unwrap(req.body, { headers: req.headers });
+        res.sendStatus(200); // queue event.data for async processing
+      } catch {
+        res.sendStatus(400);
+      }
+    });
+gotchas:
+  - "Verification needs the exact bytes received. Parsing JSON and re-serializing it before verifying breaks the signature."
+  - "Without TELNYX_PUBLIC_KEY every valid webhook fails verification. The key is the account public key, not the API key."
+  - "webhooks.unsafe_unwrap() (Python) / webhooks.unsafeUnwrap() (Node) parse without checking the signature; use them only in tests."
+  - "The docs tell receivers to reject signatures outside the application's replay window, using telnyx-timestamp. The SDK docs do not say what window unwrap() applies, so add an explicit timestamp check if the competitor code had one."
+  - "Deliveries can be duplicated, delayed or out of order. Deduplicate on data.id and reconcile with occurred_at."
+  - "Media-stream WebSocket connections are also signed: the signature covers '{telnyx-timestamp}|{stream_url}', including any query string."
+  - "The Node docs call unwrap() synchronously while the generated skills use 'await client.webhooks.unwrap(...)'. Awaiting a non-promise is harmless, so either form works."
+open_questions:
+  - "TeXML callbacks are form-encoded. The webhook event catalog says they carry the same telnyx-timestamp / telnyx-signature-ed25519 headers, but whether client.webhooks.unwrap() accepts a form-encoded body was not confirmed. If not, verify manually and parse the form yourself."
+  - "The exact signed-message format for HTTP webhooks ('{timestamp}|{raw_body}') appears in the bundled telnyx-twilio-migration skill's Go example; no developers.telnyx.com page states it for HTTP webhooks. Confirm before hand-rolling verification."
+  - "Replay window enforced by the SDK helpers (if any) is undocumented."

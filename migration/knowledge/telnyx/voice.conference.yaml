@@ -1,0 +1,66 @@
+flow: voice.conference
+verified_on: 2026-12-07
+recommended:
+  product: TeXML <Dial><Conference> plus the Twilio-compatible TeXML Conferences REST API
+  why: "Markup conferences port directly: <Conference> supports muted, startConferenceOnEnter, endConferenceOnExit, beep, waitUrl, record and status callbacks, and the TeXML REST API has Twilio-compatible conference and participant resources (list, update/mute/hold, delete, dial a new participant)."
+alternatives:
+  - product: Voice API / Call Control conferences
+    when: "Event-driven apps or features beyond the TeXML attributes: client.conferences.create from a live call, then conferences.actions join, mute/unmute, hold/unhold, play, speak, record_start, leave, and update (supervisor role) for coaching/whisper."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+  - https://developers.telnyx.com/docs/voice/programmable-voice/conferencing-demo
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/update-a-conference-participant
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-conferencing-python
+  - telnyx-voice-conferencing-javascript
+  - telnyx-voice-advanced-python
+  - telnyx-voice-advanced-javascript
+examples:
+  - path: build-conference-calling-python
+    description: "Flask app that dials participants with Call Control and manages a conference."
+  - path: build-conference-calling-nodejs
+    description: "Express version of the conference example."
+  - path: conference-call-with-ai-summary-python
+    description: "Multi-party conference with transcription and a post-call summary."
+setup_steps:
+  - "Create a TeXML (or Voice API) application with an Outbound Voice Profile if participants are dialed out."
+  - "Assign the dial-in numbers to the application."
+  - "Host waitUrl hold audio (MP3/WAV) at a public URL if the competitor app used custom hold music."
+snippets:
+  python: |
+    JOIN = """<Response>
+      <Dial>
+        <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                    statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                    record="record-from-start">team-standup</Conference>
+      </Dial>
+    </Response>"""
+
+    # Call Control alternative (from a live, answered call):
+    # conf = client.conferences.create(call_control_id=cid, name="team-standup")
+    # client.conferences.actions.join(conf.data.id, call_control_id=other_cid)
+    # client.conferences.actions.mute(conf.data.id)   # optional call_control_ids to target legs
+  javascript: |
+    const JOIN = `<Response>
+      <Dial>
+        <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                    statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                    record="record-from-start">team-standup</Conference>
+      </Dial>
+    </Response>`;
+
+    // Call Control alternative (from a live, answered call):
+    // const conf = await client.conferences.create({ call_control_id: cid, name: 'team-standup' });
+    // await client.conferences.actions.join(conf.data.id, { call_control_id: otherCid });
+gotchas:
+  - "<Conference> defaults: muted=false, startConferenceOnEnter=true, endConferenceOnExit=false, beep=true, maxParticipants=250 (range 2-250), record=do-not-record, trim=do-not-trim."
+  - "Conference recording options are do-not-record or record-from-start only."
+  - "Twilio coaching (coach / callSidToCoach) maps to Call Control supervisor roles (conferences.actions.update / calls.actions.switch_supervisor_role), not to a TeXML attribute."
+  - "Call Control conferences are created from an existing call_control_id; there is no empty-room create."
+  - "Conference resources are identified by Telnyx IDs; code that looks conferences up by FriendlyName must list and filter (client.conferences.list or the TeXML list endpoint)."
+open_questions:
+  - "Whether TeXML <Conference> supports Twilio's coach / callSidToCoach attributes was not confirmed; the attribute list on the docs page does not include them."
+  - "Exact parameter names for targeting specific legs in conferences.actions.mute (call_control_ids) were taken from the skill and not tested."

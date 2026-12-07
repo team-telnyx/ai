@@ -1,0 +1,165 @@
+import { formatLocation, type Plan, type PlanTask } from '../plan.js';
+import { compareText } from '../order.js';
+import { Doc } from './document.js';
+
+const SNIPPET_LANGUAGE: Record<string, string> = {
+  javascript: 'javascript',
+  python: 'python',
+  ruby: 'ruby',
+  java: 'java',
+  go: 'go',
+  csharp: 'csharp',
+  php: 'php',
+};
+
+/** "The IVR is…" → "the IVR is…", but leaves acronyms and code ("TeXML", "SIP") alone. */
+function lowerFirst(text: string): string {
+  return /^[A-Z][a-z]/.test(text) ? `${text[0].toLowerCase()}${text.slice(1)}` : text;
+}
+
+function telnyxCell(value: string | null | undefined): string {
+  if (value === undefined) return 'Unknown: check the docs';
+  if (value === null) return 'No equivalent';
+  return `\`${value}\``;
+}
+
+function snippetsFor(task: PlanTask, languages: string[]): [string, string][] {
+  const snippets = Object.entries(task.target?.snippets ?? {});
+  if (snippets.length === 0) return [];
+  const wanted = languages.length > 0 ? snippets.filter(([language]) => languages.includes(language)) : snippets;
+  return (wanted.length > 0 ? wanted : snippets).sort(([a], [b]) => compareText(a, b));
+}
+
+/** The prompt the customer's own coding agent follows to make the changes. */
+export function buildAgentPrompt(plan: Plan): Doc {
+  const doc = new Doc();
+  const providers = plan.providers.map((p) => p.name).join(', ') || 'the current provider';
+  doc.heading(1, `Migrate this codebase from ${providers} to Telnyx`);
+  doc.paragraph(
+    `You are migrating this codebase to Telnyx. Work through the ${plan.tasks.length} tasks below in order; platform tasks come first because later tasks depend on them. Each task names the files to change, the Telnyx pattern to use, how parameters map, and how to check the result.`,
+  );
+
+  doc.heading(2, 'Rules');
+  doc.list(
+    [
+      'Work on a new branch. Commit after each task so a person can review them one at a time.',
+      'Never ask for, print, log or commit API keys or other secrets. Read the Telnyx key from the `TELNYX_API_KEY` environment variable.',
+      'Do not buy numbers, start porting, register campaigns or run tests that place real calls or send real messages. Those cost money; list them for the human instead.',
+      'Preserve behaviour. Where a task lists a behaviour difference, write the code so the user-facing behaviour stays the same, or stop and ask if that is impossible.',
+      'Stop and ask the human about anything under "Open items" that affects the task you are on. Do not guess.',
+      'Prefer the official Telnyx SDK for the repo\'s language. If a snippet below conflicts with the SDK version installed, follow the installed SDK and note it.',
+      'Leave the old provider code path removable but do not delete account-level configuration; cutover is a human decision.',
+    ],
+    true,
+  );
+
+  const skills = [...new Set(plan.tasks.flatMap((t) => t.target?.skills ?? []))].sort();
+  if (skills.length > 0) {
+    doc.heading(2, 'Load these Telnyx skills');
+    doc.paragraph('If your environment has the Telnyx skills installed (`team-telnyx/ai`), load these for API details beyond the snippets here:');
+    doc.list(skills.map((s) => `\`${s}\``));
+  }
+
+  if (plan.openItems.length > 0) {
+    doc.heading(2, 'Open items');
+    doc.paragraph('Ask the human about these before working on the task they affect.');
+    doc.list(
+      plan.openItems.map((item) =>
+        `${item.text}${item.locations && item.locations.length > 0 ? ` (${item.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')})` : ''}`,
+      ),
+    );
+  }
+
+  for (const task of plan.tasks) {
+    doc.heading(2, `Task ${task.number}: ${task.flow.name} (\`${task.flow.id}\`)`);
+
+    doc.heading(3, 'Where');
+    if (task.implicit) {
+      doc.paragraph(`${task.flow.description} This applies everywhere the codebase uses the old provider: find each place this concern is handled and update it.`);
+    } else {
+      doc.list(
+        task.instances.map((i) =>
+          `${i.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')}: ${i.summary}${i.constructs.length > 0 ? ` Uses ${i.constructs.map((c) => `\`${c}\``).join(', ')}.` : ''}${i.confidence === 'low' ? ' **Low confidence: confirm with the human first.**' : ''}`,
+        ),
+      );
+    }
+
+    doc.heading(3, 'Implement with');
+    if (task.target) {
+      doc.paragraph(`**${task.target.recommended.product}.**${task.target.recommended.why ? ` ${task.target.recommended.why}` : ''}`);
+      if (task.target.alternatives && task.target.alternatives.length > 0) {
+        doc.list(task.target.alternatives.map((a) => `Alternative: ${a.product}${a.when ? `, when ${lowerFirst(a.when.replace(/^when\s+/i, ''))}` : ''}`));
+      }
+    } else {
+      doc.paragraph('The knowledge base has no Telnyx target for this flow yet. Use the Telnyx docs at https://developers.telnyx.com and the Telnyx skills.');
+    }
+
+    const parameterRows = task.instances.flatMap((i) =>
+      i.parameters.map((p) => [
+        `\`${p.name}\``,
+        `\`${JSON.stringify(p.value)}\``,
+        telnyxCell(p.telnyx),
+        [p.difference ? `**Difference:** ${p.difference}` : '', p.notes ?? ''].filter(Boolean).join(' '),
+      ]),
+    );
+    if (parameterRows.length > 0) {
+      doc.heading(3, 'Parameter mapping');
+      doc.table([`${providers} parameter`, 'Value in this code', 'Telnyx', 'Notes'], parameterRows);
+    }
+    const unsetDifferences = task.unsetDifferences;
+    if (unsetDifferences.length > 0) {
+      doc.heading(3, 'Defaults that differ');
+      doc.paragraph('The code does not set these explicitly, but the default behaviour differs. Set them explicitly on Telnyx if the current behaviour matters.');
+      doc.list(unsetDifferences.map((d) => `\`${d.competitor}\`${d.telnyx ? ` → \`${d.telnyx}\`` : ''}: ${d.difference}`));
+    }
+
+    const snippets = snippetsFor(task, plan.languages);
+    if (snippets.length > 0) {
+      doc.heading(3, 'Telnyx pattern');
+      for (const [language, code] of snippets) doc.code(SNIPPET_LANGUAGE[language] ?? language, code);
+    }
+
+    if (task.target?.gotchas && task.target.gotchas.length > 0) {
+      doc.heading(3, 'Watch out for');
+      doc.list(task.target.gotchas);
+    }
+
+    const relevantGaps = task.gaps.filter((g) => task.implicit || task.instances.some((i) => i.competitor === g.competitor));
+    if (relevantGaps.length > 0) {
+      doc.heading(3, 'Gaps');
+      doc.list(relevantGaps.map((g) => `${g.feature} (${g.severity})${g.workaround ? `: ${g.workaround}` : ''}`));
+    }
+
+    if (task.target?.setup_steps && task.target.setup_steps.length > 0) {
+      doc.heading(3, 'Setup the human must do');
+      doc.paragraph('Do not do these yourself. Tell the human they are needed before this task can be tested.');
+      doc.list(task.target.setup_steps);
+    }
+
+    doc.heading(3, 'Done when');
+    doc.list(task.flow.acceptance_criteria);
+    if (task.flow.verification.length > 0) {
+      doc.paragraph('Verify by writing or running a test that checks:');
+      doc.list(task.flow.verification);
+    }
+
+    const references = [
+      ...(task.target?.docs ?? []).map((url) => `[${url.replace(/^https?:\/\//, '')}](${url})`),
+      ...(task.target?.examples ?? []).map((e) => `[telnyx-code-examples/${e.path}](https://github.com/team-telnyx/telnyx-code-examples/tree/main/${e.path})${e.description ? `: ${e.description}` : ''}`),
+    ];
+    if (references.length > 0) {
+      doc.heading(3, 'References');
+      doc.list(references);
+    }
+  }
+
+  doc.heading(2, 'When you finish');
+  doc.list(
+    [
+      'Run the project\'s test suite and fix failures caused by the migration.',
+      'Summarise for the human: tasks completed, tasks skipped and why, open items still unresolved, and the setup steps they must do before testing with real traffic.',
+    ],
+    true,
+  );
+  return doc;
+}

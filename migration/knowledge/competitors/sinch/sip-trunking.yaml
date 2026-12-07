@@ -1,0 +1,125 @@
+competitor: sinch
+product: sip-trunking
+display_name: Sinch Elastic SIP Trunking (EST) and Voice API static SIP trunks
+docs: https://developers.sinch.com/docs/est/api-reference
+verified_on: 2026-12-07
+# Two products:
+#  1. Elastic SIP Trunking: https://elastic-trunking.api.sinch.com/v1/projects/{projectId}/...
+#     (access key id/secret, Basic or OAuth2). Trunk domain <hostName>.elastic-sip.sinch.com,
+#     endpoints (static IP/FQDN or registered with a credential list), ACLs, country permissions,
+#     call blocking rules. Numbers are attached with Numbers API voiceConfiguration type=EST trunkId.
+#  2. Voice API v1 static SIP trunk apps: termination to {region}.vp.sip.sinch.com authenticated with
+#     the application key/secret as SIP username/password; origination via app config or connectSip.
+sources:
+  - https://developers.sinch.com/docs/est/api-reference
+  - https://developers.sinch.com/docs/est/getting-started
+  - https://developers.sinch.com/_bundle/docs/est/api-reference/est.yaml
+  - https://developers.sinch.com/docs/voice/api-reference/sip-trunking
+  - https://developers.sinch.com/_bundle/docs/numbers/api-reference/numbers.yaml
+  - https://developers.telnyx.com/api-reference/credential-connections/create-a-credential-connection
+  - https://developers.telnyx.com/api-reference/ip-connections/create-an-ip-connection
+  - https://developers.telnyx.com/api-reference/fqdn-connections/create-an-fqdn-connection
+  - https://developers.telnyx.com/api-reference/outbound-voice-profiles/create-an-outbound-voice-profile
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  - flow: voice.sip_trunking
+    constructs:
+      - kind: rest
+        name: "POST /v1/projects/{projectId}/trunks (hostName, name, callsPerSecond, enableCallerName, callForwardNumber, enableCallForward)"
+        docs: https://developers.sinch.com/docs/est/api-reference
+        example:
+          language: python
+          code: |
+            import requests, os
+            base = f"https://elastic-trunking.api.sinch.com/v1/projects/{os.environ['SINCH_PROJECT_ID']}"
+            auth = (os.environ["SINCH_KEY_ID"], os.environ["SINCH_KEY_SECRET"])
+            t = requests.post(f"{base}/trunks", auth=auth,
+                              json={"hostName": "acme", "name": "Acme PBX"}).json()
+            requests.post(f"{base}/trunks/{t['id']}/endpoints", auth=auth,
+                          json={"name": "pbx1", "address": "203.0.113.10", "port": 5060,
+                                "transport": "UDP", "priority": 1, "enabled": True})
+      - kind: rest
+        name: "SIP endpoints, accessControlLists (+ ipRanges), credentialLists, countryPermissions, callBlockingRules"
+        docs: https://developers.sinch.com/docs/est/api-reference
+      - kind: config
+        name: "Voice API static SIP trunk: INVITE to {region}.vp.sip.sinch.com with app key/secret digest auth"
+        docs: https://developers.sinch.com/docs/voice/api-reference/sip-trunking
+      - kind: rest
+        name: "Numbers API voiceConfiguration {type: EST, trunkId}"
+        docs: https://developers.sinch.com/docs/numbers/api-reference/numbers
+    parameters:
+      - competitor: "Trunk (hostName + topLevelDomain -> domain, e.g. acme.elastic-sip.sinch.com)"
+        telnyx: "Connection (credential_connections, ip_connections or fqdn_connections) + outbound_voice_profiles"
+        notes: "Sinch gives each trunk its own domain. Telnyx IP/FQDN connections can take inbound.sip_subdomain for SIP URI calling; outbound termination host is shared. Voice API termination host {region}.vp.sip.sinch.com (euc1, use1, sae1, apse1, apse2), UDP/TCP: Sinch uses the Voice application key/secret as SIP digest username/password and routes each termination call through ICE callbacks. Telnyx: SIP termination host with credential or IP auth; PBX credentials change to Telnyx connection credentials; calls no longer trigger SVAML callbacks unless routed via Call Control. Termination CLI must be a Sinch number or verified number; on Telnyx the outbound caller ID must be a Telnyx number or verified number. EST call records (GET /calls, /calls/export, PCAP download): Telnyx call detail records and debugging exist in portal/reporting; API mapping not researched."
+        difference: "PBX termination target changes from the per-trunk Sinch domain to the Telnyx SIP host."
+      - competitor: name
+        telnyx: connection_name
+        notes: null
+        difference: null
+      - competitor: "callsPerSecond (default 1)"
+        telnyx: null
+        notes: "Telnyx limits are concurrent channels (inbound.channel_limit / outbound.channel_limit, OVP concurrent_call_limit), not CPS."
+        difference: "Different limit model."
+      - competitor: "enableCallerName (inbound CNAM, US/CA)"
+        telnyx: null
+        notes: "Telnyx connection-level CNAM dip on inbound was not confirmed in the create-connection schema."
+        difference: null
+      - competitor: "callForwardNumber + enableCallForward (forward to PSTN when no endpoint answers)"
+        telnyx: null
+        notes: "No connection-level failover-to-number found; Telnyx FQDN connections support primary/secondary/tertiary FQDN routing."
+        difference: "Implement failover with secondary FQDNs or Call Control."
+      - competitor: "endpoint address / port (default 5060) / transport (UDP default | TCP | TLS)"
+        telnyx: "POST /fqdns (fqdn, port) or POST /ips (ip_address, port) on the connection; connection transport_protocol"
+        notes: "Sinch: static endpoints are IP-authenticated inbound and outbound."
+        difference: null
+      - competitor: "endpoint priority (round-robin within equal priority)"
+        telnyx: "fqdn_connections inbound.default_primary_fqdn_id / default_secondary_fqdn_id / default_tertiary_fqdn_id"
+        notes: "Telnyx supports ordered failover; equal-priority round-robin was not confirmed."
+        difference: null
+      - competitor: "endpoint isRegistered=true + credentialUsername (registered endpoint)"
+        telnyx: "credential_connections user_name / password"
+        notes: "One Telnyx credential connection per SIP registration identity."
+        difference: null
+      - competitor: "credentialLists / credentials (username, password)"
+        telnyx: "credential_connections user_name / password (or telephony credentials)"
+        notes: null
+        difference: "Sinch credential lists hold many users per trunk; Telnyx is one per connection."
+      - competitor: "accessControlLists.ipRanges (ipAddress + range CIDR, default /32)"
+        telnyx: "ip_connections + POST /ips (ip_address, port)"
+        notes: "CIDR ranges on Telnyx IP authentication were not confirmed (Telnyx /ips takes single addresses)."
+        difference: "Expand CIDR blocks to individual IPs if ranges are unsupported (see open_questions)."
+      - competitor: countryPermissions.enabled
+        telnyx: "outbound_voice_profiles whitelisted_destinations"
+        notes: "Set per country at countryPermissions/{isoCode}."
+        difference: null
+      - competitor: "callBlockingRules (direction, callerCountry, calleeCountry, callerMatch, calleeMatch)"
+        telnyx: null
+        notes: "Telnyx OVP whitelisted_destinations and max_destination_rate cover country blocking outbound; prefix rules and inbound blocking were not found."
+        difference: null
+      - competitor: voiceConfiguration.trunkId
+        telnyx: "PATCH /phone_numbers/{id} connection_id"
+        notes: "Numbers voiceConfiguration type=EST trunkId."
+        difference: null
+      - competitor: emergencyAddress
+        telnyx: "Telnyx emergency settings (POST /phone_numbers/{id}/actions/enable_emergency, dynamic_emergency_addresses)"
+        notes: "Emergency address provisioning: Numbers activeNumbers/{phoneNumber}/emergencyAddress:provision / :validate."
+        difference: null
+    gaps:
+      - feature: "Per-trunk SIP domain and CPS-based limits"
+        severity: cosmetic
+        workaround: "Use Telnyx SIP host and channel limits."
+      - feature: "Prefix-based call blocking rules"
+        severity: workaround
+        workaround: "Block in the PBX, or route through Call Control and reject by prefix."
+      - feature: "Trunk-level forward-to-PSTN when endpoints are unreachable"
+        severity: workaround
+        workaround: "Secondary/tertiary FQDNs, or Call Control logic."
+unmapped:
+  - name: "EST PCAP capture download"
+    description: "GET /v1/projects/{projectId}/calls/records/{pcapId}/pcap."
+    suggested_flow: voice.sip_trunking
+open_questions:
+  - "Does Telnyx IP authentication accept CIDR ranges (Sinch ACL ipRanges.range)?"
+  - "Telnyx equivalent for EST enableCallerName (inbound CNAM on the trunk)."
+  - "Can Telnyx round-robin across multiple endpoints with equal priority?"
+  - "TLS/SRTP on EST endpoints: Sinch documents transport TLS; SRTP support was not found in the EST spec."

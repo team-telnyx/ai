@@ -1,0 +1,147 @@
+competitor: vonage
+product: number-insight
+display_name: Vonage Number Insight (Basic, Standard, Advanced)
+docs: https://developer.vonage.com/en/number-insight/overview
+verified_on: 2026-12-07
+# GET https://api.nexmo.com/ni/{basic|standard|advanced|advanced/async}/json, api_key/api_secret.
+sources:
+  - https://developer.vonage.com/en/api/number-insight
+  - https://developer.vonage.com/api/v1/developer/api/file/number-insight?format=json&download=true
+  - https://github.com/Vonage/vonage-python-sdk/blob/main/number_insight/README.md
+  - https://github.com/Vonage/vonage-node-sdk/blob/main/packages/number-insights/lib/number-insights.ts
+  - https://developers.telnyx.com/docs/identity/number-lookup
+  - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  - flow: lookup.number
+    constructs:
+      - kind: rest
+        name: "GET /ni/basic/json, /ni/standard/json, /ni/advanced/json, /ni/advanced/async/json"
+        docs: https://developer.vonage.com/en/api/number-insight
+        example:
+          language: python
+          code: |
+            from vonage_number_insight import StandardInsightRequest
+            r = client.number_insight.standard_number_insight(
+                StandardInsightRequest(number="12345678900", cnam=True))
+            print(r.current_carrier.network_type, r.caller_identity.caller_name)
+      - kind: sdk
+        name: "numberInsights.basicLookup / standardLookup / advancedLookup / asyncAdvancedLookup (Node); number_insight.basic_number_insight / standard_number_insight / advanced_sync_number_insight / advanced_async_number_insight (Python)"
+        docs: https://github.com/Vonage/vonage-python-sdk/blob/main/number_insight/README.md
+    parameters:
+      - competitor: number
+        telnyx: "phone_number (path)"
+        notes: "Vonage accepts national or international format (with country). Telnyx expects +E.164."
+        difference: "Normalise to +E.164; Telnyx has no country hint parameter."
+      - competitor: country
+        telnyx: null
+        notes: null
+        difference: "Format the number before calling."
+      - competitor: "level basic (endpoint /ni/basic)"
+        telnyx: "GET /v2/number_lookup/{phone_number} (no type)"
+        notes: "Basic returns formatting and country (international_format_number, national_format_number, country_code, country_code_iso3, country_name, country_prefix). Telnyx without type returns country_code, national_format, phone_number, valid_number and NANP portability."
+        difference: "country_code_iso3, country_name, country_prefix are not in the Telnyx response; derive them from the ISO alpha-2 code."
+      - competitor: "level standard (endpoint /ni/standard)"
+        telnyx: "type=carrier"
+        notes: "Standard adds current_carrier, original_carrier, ported and (optionally) caller identity."
+        difference: null
+      - competitor: cnam
+        telnyx: "type=caller-name (or enhanced-caller-name)"
+        notes: "Vonage cnam=true, US numbers only, extra charge. Telnyx caller-name is US; enhanced-caller-name has broader coverage."
+        difference: null
+      - competitor: "level advanced (endpoint /ni/advanced, /ni/advanced/async)"
+        telnyx: "type=carrier (+ caller-identity)"
+        notes: "Advanced adds valid_number, reachable, roaming and lookup_outcome."
+        difference: "reachable and roaming are not returned by Telnyx."
+      - competitor: callback
+        telnyx: null
+        notes: "Advanced async posts the result to callback. Telnyx lookups are synchronous."
+        difference: "Replace the callback handler with a synchronous call."
+      - competitor: "ip / real_time_data"
+        telnyx: null
+        notes: "Both deprecated on Vonage."
+        difference: null
+      - competitor: international_format_number
+        telnyx: data.phone_number
+        notes: "Vonage omits '+'."
+        difference: null
+      - competitor: national_format_number
+        telnyx: data.national_format
+        notes: null
+        difference: null
+      - competitor: country_code
+        telnyx: data.country_code
+        notes: "ISO 3166-1 alpha-2 on both."
+        difference: null
+      - competitor: current_carrier.name
+        telnyx: data.carrier.name
+        notes: null
+        difference: null
+      - competitor: current_carrier.network_type
+        telnyx: data.carrier.type
+        notes: "Vonage: mobile, landline, landline_premium, landline_tollfree, virtual, unknown, pager. Telnyx: fixed line, mobile, voip, fixed line or mobile, toll free, premium rate, shared cost, personal number, pager, uan, voicemail, unknown."
+        difference: "Map values explicitly: landline->fixed line, landline_premium->premium rate, landline_tollfree->toll free, virtual->voip (closest), mobile/pager/unknown unchanged."
+      - competitor: current_carrier.network_code
+        telnyx: "data.carrier.mobile_country_code + data.carrier.mobile_network_code"
+        notes: "Vonage MCCMNC in one string; Telnyx splits them and returns them only on accounts enabled for MCC/MNC."
+        difference: "Concatenate."
+      - competitor: current_carrier.country
+        telnyx: data.country_code
+        notes: null
+        difference: null
+      - competitor: original_carrier.*
+        telnyx: null
+        notes: "Original (pre-port) carrier is not in the Telnyx response; portability data covers NANP numbers."
+        difference: null
+      - competitor: ported
+        telnyx: "data.portability.ported_status (NANP)"
+        notes: "Vonage: unknown, ported, not_ported, assumed_not_ported, assumed_ported. Telnyx: Y, N or empty."
+        difference: "Map to Y/N; assumed_* values have no counterpart. Outside NANP no portability data."
+      - competitor: caller_identity.caller_name
+        telnyx: "data.caller_name.caller_name (type=caller-name) / data.caller_identity.name (type=caller-identity)"
+        notes: null
+        difference: null
+      - competitor: caller_identity.first_name / caller_identity.last_name
+        telnyx: "data.caller_identity.first_name / data.caller_identity.last_name (type=caller-identity)"
+        notes: "type=caller-name returns only one name string."
+        difference: "Request type=caller-identity if the split names are used."
+      - competitor: caller_identity.caller_type
+        telnyx: "data.caller_identity.entity_type (type=caller-identity)"
+        notes: "Vonage business | consumer | unknown. Telnyx entity_type value set not confirmed."
+        difference: null
+      - competitor: valid_number
+        telnyx: data.valid_number
+        notes: "Vonage enum: unknown, valid, not_valid, inferred, inferred_not_valid. Telnyx boolean."
+        difference: "Map the enum to a boolean."
+      - competitor: reachable / roaming.*
+        telnyx: null
+        notes: "Vonage advanced only (mobile)."
+        difference: null
+      - competitor: status / status_message / lookup_outcome
+        telnyx: "HTTP status + errors"
+        notes: "Vonage returns HTTP 200 with status 0 on success."
+        difference: null
+      - competitor: request_price / remaining_balance / refund_price
+        telnyx: null
+        notes: "EUR pricing fields in every Vonage response."
+        difference: null
+    gaps:
+      - feature: "Reachability and roaming (advanced)"
+        severity: workaround
+        workaround: "No Telnyx lookup field; drop the check or use delivery outcomes."
+      - feature: "Original carrier and non-NANP porting status"
+        severity: workaround
+        workaround: "Use current carrier only."
+      - feature: "Async advanced lookup with callback"
+        severity: cosmetic
+        workaround: "Call the synchronous Telnyx lookup."
+unmapped:
+  - name: "Number Insight v2 / Fraud Score (@vonage/number-insight-v2, POST /v2/ni)"
+    description: "Risk scoring and SIM swap insight for fraud prevention."
+    suggested_flow: lookup.fraud_score
+  - name: "Identity Insights (@vonage/identity-insights)"
+    description: "Aggregated identity and number intelligence."
+    suggested_flow: lookup.fraud_score
+open_questions:
+  - "Value set of Telnyx caller_identity.entity_type, to map Vonage caller_type business/consumer."
+  - "Coverage and price of Telnyx type=caller-identity compared with Vonage cnam (US only)."

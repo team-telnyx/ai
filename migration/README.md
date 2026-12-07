@@ -1,0 +1,92 @@
+# @telnyx/migrate
+
+Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` runs on your machine and never sends your code anywhere. It produces two things:
+
+- **`AGENT_PROMPT.md`**: a task-by-task migration plan your own coding agent follows.
+- **`MIGRATION_GUIDE.md`**: a guide for the people who own the migration, covering scope, decisions needed, steps outside the code, and cutover.
+- **`MIGRATION_REPORT.html`**: a shareable, Telnyx-styled report for developers and executives: estimated savings, what changes, complexity, a phased plan, and decisions needed.
+
+Telnyx doesn't edit your code. The value here is the knowledge base: reviewed mappings from each competitor's products to Telnyx, down to parameter defaults and behaviour differences.
+
+## How it works
+
+```
+scan       →  classify             →  plan
+(this CLI)    (your coding agent)     (this CLI)
+inventory.json  flows.json            AGENT_PROMPT.md, MIGRATION_GUIDE.md, MIGRATION_REPORT.html
+```
+
+1. **`telnyx-migrate scan`** finds where each provider is used: SDK packages, imports, API hosts, environment variable names (never values), markup such as TwiML or BXML, and webhook signature headers. It writes `telnyx-migration/inventory.json` and `telnyx-migration/CLASSIFY_PROMPT.md`.
+2. **Your coding agent** follows `CLASSIFY_PROMPT.md`, reads the code, and records each flow (for example "inbound IVR with speech input") in `telnyx-migration/flows.json` using a fixed list of provider-neutral flow types.
+3. **`telnyx-migrate plan`** joins those flows with the knowledge base and writes the plan. The same inputs always give the same output.
+
+The `telnyx-migration` skill in [`skills/`](../skills/telnyx-migration/SKILL.md) walks an agent through all three steps.
+
+## Usage
+
+```bash
+npx @telnyx/migrate scan            # in the root of the codebase
+# ask your agent to follow telnyx-migration/CLASSIFY_PROMPT.md
+npx @telnyx/migrate plan
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--root <dir>` | Codebase to scan (default: current directory) |
+| `--out <dir>` | Output folder (default: `<root>/telnyx-migration`) |
+| `--flows <file>` | Classified flows (default: `<out>/flows.json`) |
+| `--knowledge <dir>` | Use a different knowledge base folder |
+
+`telnyx-migrate validate-knowledge` checks the knowledge base for errors.
+
+### The shareable report
+
+`plan` always writes `MIGRATION_REPORT.html`. It uses a fixed template (`templates/report.html` and `report.css`), so every report looks the same. Code computes every number in it.
+
+To estimate savings, add `telnyx-migration/usage.json` (or pass `--usage <file>`) with monthly volumes per provider, using the rate keys in [`knowledge/pricing/README.md`](knowledge/pricing/README.md):
+
+```json
+{
+  "twilio": {
+    "voice_inbound_local_per_min": 42000,
+    "voice_outbound_local_per_min": 18000,
+    "sms_outbound_per_segment": 120000,
+    "number_local_per_month": 40
+  }
+}
+```
+
+Then rebuild the report:
+
+```bash
+npx @telnyx/migrate report                    # template wording, nothing leaves your machine
+TELNYX_API_KEY=... npx @telnyx/migrate report --ai   # summaries written by GLM-5.3-Flash on Telnyx Inference
+npx @telnyx/migrate report --ai --print-request      # show exactly what --ai would send
+```
+
+With `--ai`, the CLI makes one chat completions call to Telnyx Inference (`zai-org/GLM-5.3-Flash` by default; change it with `--model`) using your Telnyx API key. It sends only the computed facts (flow types, counts, prices, open items), never code or file paths. The model returns text for each section as JSON; the CLI escapes it into the template and keeps the template wording for any section that is missing, too long, or mentions a number that isn't in the facts. Costs use published list prices with the dates shown in the report.
+
+### What the scan reads
+
+Source files (JavaScript/TypeScript, Python, Ruby, Java/Kotlin, Go, C#, PHP), dependency manifests, markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It skips `.env` and `.env.local` (they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, hidden folders and files over 1 MB.
+
+## Development
+
+```bash
+cd migration
+npm ci
+npm test          # unit tests
+npm run typecheck
+npm run eval      # scan accuracy and knowledge coverage on the fixture apps
+npm run build     # compile to dist/ (needed for the bin and evals/classify.sh)
+```
+
+| Path | Contents |
+| --- | --- |
+| `src/` | CLI: `scan.ts`, `classify-prompt.ts`, `flows.ts` (flows.json validation), `plan.ts`, `pricing.ts`, `render/` (Markdown outputs), `report/` (HTML report and AI pass) |
+| `templates/` | The report's HTML template and Telnyx-styled CSS |
+| `knowledge/` | The knowledge base. Formats are in [`knowledge/README.md`](knowledge/README.md). |
+| `evals/` | Fixture apps with expected answers, the scorer and the agent runner. See [`evals/README.md`](evals/README.md). |
+| `tests/` | Unit tests with a small, fixed knowledge base in `tests/fixtures/`. |
+
+The only runtime dependency is [`yaml`](https://www.npmjs.com/package/yaml).

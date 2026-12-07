@@ -1,0 +1,68 @@
+flow: voice.outbound.call
+verified_on: 2026-12-07
+recommended:
+  product: TeXML outbound call (POST /texml/calls/{connection_id})
+  why: "Closest match when the competitor call carries markup instructions (Twilio calls.create with url or twiml, Bandwidth BXML answer URL). The call takes From, To and either a Url that returns TeXML or inline Texml; with neither, the TeXML application's configured URL is used."
+alternatives:
+  - product: Voice API / Call Control (client.calls.dial)
+    when: "The app is event-driven (Bandwidth Voice API callbacks, Twilio code that drives calls with REST updates) or needs per-call AMD, streaming or recording options as dial parameters and webhook-by-webhook control."
+  - product: TeXML Twilio-compatible Calls endpoint (POST /texml/Accounts/{account_sid}/Calls)
+    when: "TeXML is used and the call needs answering-machine detection (MachineDetection, DetectionMode, AsyncAmd), status callbacks or recording parameters, which the connection-scoped endpoint does not take."
+  - product: AI Assistant outbound call (texml.initiate_ai_call / scheduled events)
+    when: "The outbound call should be handled by a Telnyx AI Assistant (see voice.ai_agent)."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-fundamentals
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call
+  - https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-fundamentals
+  - https://developers.telnyx.com/docs/voice/programmable-voice/answering-machine-detection
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-answering-machine
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-ai-outbound-voice-python
+  - telnyx-twilio-migration
+examples:
+  - path: make-outbound-phone-call-python
+    description: "Places a Call Control call with client.calls.dial and handles lifecycle webhooks."
+  - path: make-outbound-phone-call-nodejs
+    description: "Express endpoint that dials with client.calls.dial and returns the call_control_id."
+  - path: text-to-speech-phone-call-nodejs
+    description: "Dials out and speaks a TTS message on call.answered (Call Control)."
+setup_steps:
+  - "Create a TeXML application (or a Voice API application for Call Control) with an Outbound Voice Profile attached; the profile controls allowed destinations and spend limits."
+  - "Use the application ID as connection_id. Caller ID (From) must be a number on the account or otherwise allowed."
+  - "Host the TeXML instructions at a public URL or pass them inline; set the application's webhook/status URLs."
+snippets:
+  python: |
+    resp = client.texml.calls.create(
+        os.environ["TELNYX_TEXML_APP_ID"],  # connection_id
+        from_="+13125550100",
+        to="+13125550199",
+        url="https://example.com/texml/outbound.xml",
+    )
+    print(resp.call_sid)
+
+    # Call Control alternative, with answering-machine detection:
+    # client.calls.dial(connection_id=..., from_=..., to=..., answering_machine_detection="premium")
+  javascript: |
+    const resp = await client.texml.calls.create(process.env.TELNYX_TEXML_APP_ID, {
+      From: '+13125550100',
+      To: '+13125550199',
+      Url: 'https://example.com/texml/outbound.xml',
+    });
+    console.log(resp.call_sid);
+
+    // Call Control alternative, with answering-machine detection:
+    // await client.calls.dial({ connection_id, from, to, answering_machine_detection: 'premium' });
+gotchas:
+  - "The connection-scoped TeXML endpoint returns a flat call object (call_sid, from, to, status) with no data wrapper, unlike most v2 endpoints."
+  - "Request parameter names on the TeXML REST endpoints are case-sensitive (From, To, Url, Texml). The Node SDK passes them capitalized; the Python SDK takes snake_case keywords (from_, to, url) and maps them."
+  - "Call Control AMD modes differ from Twilio: detect, detect_beep, detect_words, premium, premium_ios_call_screening_detection (the enum has more values; check the dial reference). Results arrive as call.machine.detection.ended / call.machine.greeting.ended, or call.machine.premium.* for premium."
+  - "TeXML <Dial machineDetection> accepts Enable, DetectMessageEnd or Disable (default Disable); add 'amd' to statusCallbackEvent to receive the result."
+  - "After calls.dial nothing happens on the call until your webhook handler issues commands (speak, gather, bridge...) with the returned call_control_id."
+open_questions:
+  - "Twilio's machineDetection result values (human, machine_start, machine_end_beep...) vs Telnyx premium results (human_residence, human_business, machine, silence, fax_detected, not_sure): a value-by-value mapping was not verified."
+  - "Python texml.calls.create was checked against the SDK source (positional connection_id, from_, to, url, texml, method); the account-scoped texml.accounts.calls.calls() takes a 'body' dict in the SDK source while the generated skill shows 'params=' - confirm before using it."

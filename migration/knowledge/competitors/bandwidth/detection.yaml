@@ -1,0 +1,144 @@
+competitor: bandwidth
+display_name: Bandwidth
+docs: https://dev.bandwidth.com
+verified_on: 2026-12-07
+# Sources for package names: each SDK's manifest on github.com/Bandwidth and the public
+# registries (npm, PyPI, RubyGems, Maven Central, NuGet, Packagist), checked 2026-12-07.
+# Current SDKs are OpenAPI-generated from one spec (bandwidth.yml) covering Voice, Messaging,
+# MFA, Phone Number Lookup, Toll-Free Verification and Endpoints. Number ordering and porting
+# ("Dashboard"/"Iris" API) live in separate *-iris / numbers SDKs.
+packages:
+  npm:
+    - bandwidth-sdk            # current, all products except numbers (github.com/Bandwidth/node-sdk)
+    - "@bandwidth/numbers"     # current Numbers (Iris) SDK (github.com/Bandwidth/node-numbers)
+    - "@bandwidth/voice"       # deprecated on npm ("Package no longer supported")
+    - "@bandwidth/messaging"   # deprecated on npm
+    - "@bandwidth/mfa"         # deprecated on npm
+    - "@bandwidth/bxml"        # deprecated BXML generator
+    - "@bandwidth/webrtc"      # WebRTC API client
+    - node-bandwidth           # legacy Catapult (v1) SDK, deprecated
+    - bandwidth-iris           # legacy numbers SDK, renamed to @bandwidth/numbers
+  pypi:
+    - bandwidth-sdk            # current (import name: bandwidth); earlier major versions also used this name
+    - bandwidth-numbers-sdk    # current Numbers SDK (import name: bandwidth_numbers)
+  rubygems:
+    - bandwidth-sdk            # current
+    - ruby-bandwidth-iris      # Numbers (Iris) SDK
+    - ruby-bandwidth           # legacy Catapult SDK, deprecated
+  maven:
+    - com.bandwidth.sdk:bandwidth-sdk             # current
+    - com.bandwidth.sdk:bandwidth-java-iris-sdk   # Numbers (Iris) SDK
+    - com.bandwidth.sdk:bandwidth-java-sdk        # legacy Catapult SDK, deprecated
+    - com.bandwidth.sdk:messaging                 # older split artifact seen on Maven Central
+    - com.bandwidth.sdk:numbers                   # older split artifact seen on Maven Central
+  go: []                       # no official Go SDK found on github.com/Bandwidth
+  nuget:
+    - Bandwidth.Sdk            # current (assembly Bandwidth.Sdk, namespace Bandwidth.Standard)
+    - Bandwidth.Standard       # older package id
+    - Bandwidth.Iris           # Numbers (Iris) SDK
+  composer:
+    - bandwidth/sdk            # current; namespace Bandwidth\ (v15+), BandwidthLib\ (v13 and earlier)
+    - bandwidth/iris           # Numbers (Iris) SDK
+    - bandwidth/catapult       # legacy Catapult SDK, deprecated
+imports:
+  javascript:
+    - 'require\([''"]bandwidth-sdk[''"]\)'
+    - 'from [''"]bandwidth-sdk[''"]'
+    - '[''"]@bandwidth/(numbers|voice|messaging|mfa|bxml|webrtc)[''"]'
+    - 'require\([''"](node-bandwidth|bandwidth-iris)[''"]\)'
+    - 'from [''"](node-bandwidth|bandwidth-iris)[''"]'
+  python:
+    - '^\s*(from|import)\s+bandwidth\b'
+    - '^\s*(from|import)\s+bandwidth_numbers\b'
+    - '^\s*(from|import)\s+iris_sdk\b'
+  ruby:
+    - 'require [''"](bandwidth-sdk|bandwidth|ruby-bandwidth|ruby-bandwidth-iris)[''"]'
+    - '\bBandwidth::[A-Z]'
+  java:
+    - 'import com\.bandwidth\.'
+  go: []
+  csharp:
+    - 'using Bandwidth\.(Standard|Iris|Sdk)\b'
+  php:
+    - 'use Bandwidth\\'
+    - 'use BandwidthLib\\'
+    - 'use Bandwidth\\Iris\\'
+api_hosts:
+  - 'voice\.bandwidth\.com'        # Voice API v2 (https://voice.bandwidth.com/api/v2)
+  - 'messaging\.bandwidth\.com'    # Messaging API v2 (https://messaging.bandwidth.com/api/v2)
+  - 'mfa\.bandwidth\.com'          # MFA API v1 (https://mfa.bandwidth.com/api/v1)
+  - 'api\.bandwidth\.com'          # OAuth token, Numbers/Dashboard (/api/accounts), lookup, TFV, endpoints
+  - 'dashboard\.bandwidth\.com'    # legacy Numbers/Dashboard (Iris) host (/v1.0/accounts)
+  - 'api\.catapult\.inetwork\.com' # legacy Catapult v1 API
+env_vars:
+  - '^BW_'          # convention in Bandwidth SDK READMEs and samples: BW_ACCOUNT_ID, BW_CLIENT_ID, BW_CLIENT_SECRET, BW_USERNAME, BW_PASSWORD, BW_VOICE_APPLICATION_ID, BW_MESSAGING_APPLICATION_ID, BW_NUMBER
+  - '^BANDWIDTH_'   # used in @bandwidth/numbers README (BANDWIDTH_CLIENT_ID) and many customer codebases
+markup:
+  - name: BXML
+    file_patterns: ['\.xml$', '\.bxml$']
+    # Only verbs and attributes that TwiML/TeXML do not share; <Gather>, <Record>, <Conference>,
+    # <Redirect>, <Hangup>, <Pause> exist in TwiML too and would cause false positives on their own.
+    content_patterns:
+      - '<SpeakSentence\b'
+      - '<PlayAudio\b'
+      - '<Transfer\b'
+      - '<PhoneNumber\b'
+      - '<SipUri\b'
+      - '<Forward\b'
+      - '<Bridge\b'
+      - '<Ring\b'
+      - '<SendDtmf\b'
+      - '<Tag\b'
+      - '<StartRecording\b'
+      - '<PauseRecording\b'
+      - '<ResumeRecording\b'
+      - '<StopRecording\b'
+      - '<StartGather\b'
+      - '<StopGather\b'
+      - '<StartStream\b'
+      - '<StopStream\b'
+      - '<StartTranscription\b'
+      - '<StopTranscription\b'
+      - '\bgatherUrl='
+      - '\btransferCompleteUrl='
+      - '\bredirectUrl='
+      - '\brecordCompleteUrl='
+      - '\bconferenceEventUrl='
+webhook_headers:
+  # Voice and Messaging callbacks are authenticated only with HTTP Basic auth (Authorization header,
+  # after a 401 + WWW-Authenticate challenge); there is no provider signature header for them.
+  # HMAC signing exists only for Subscriptions v2 and toll-free verification webhooks.
+  - X-Bandwidth-Signature-SHA-256
+console_config:
+  - name: Applications (Voice-V2 and Messaging-V2)
+    flow_hint: platform.webhook_payload
+    export: "GET https://api.bandwidth.com/api/accounts/{accountId}/applications (XML) lists every application with ServiceType, CallInitiatedCallbackUrl, CallStatusCallbackUrl, InboundCallbackUrl, OutboundCallbackUrl and callback credentials (passwords are not returned). GET .../applications/{applicationId}/associatedsippeers lists linked Locations."
+    docs: https://dev.bandwidth.com/docs/account/applications/
+  - name: Sub-accounts (sites) and Locations (SIP peers)
+    flow_hint: platform.numbers
+    export: "GET https://api.bandwidth.com/api/accounts/{accountId}/sites, then GET .../sites/{siteId}/sippeers and .../sippeers/{peerId}/tns for the numbers on each Location. Locations carry the Voice/Messaging application links and SIP routing that become Telnyx connections and messaging profiles."
+    docs: https://dev.bandwidth.com/docs/account/applications/
+  - name: Phone number inventory
+    flow_hint: platform.numbers
+    export: "GET https://api.bandwidth.com/api/accounts/{accountId}/inserviceNumbers (paged XML), or the Numbers SDK (Tns / inServiceNumbers helpers). Export before starting port-ins to Telnyx."
+    docs: https://dev.bandwidth.com/docs/numbers/guides/searchingForNumbers/
+  - name: 10DLC brands and campaigns
+    flow_hint: msg.compliance
+    export: "Campaigns built in the Bandwidth CSP portal: GET from the Campaign Management API base https://api.bandwidth.com/api/account/{accountId}/campaignManagement/. Campaigns registered by your own CSP and imported into Bandwidth: export from the CSP or TCR. Record campaign IDs (TCR CampaignId) and the numbers assigned to each."
+    docs: https://dev.bandwidth.com/docs/messaging/campaign-management/
+  - name: Toll-free verification requests
+    flow_hint: msg.compliance
+    export: "GET https://api.bandwidth.com/api/v2/accounts/{accountId}/phoneNumbers/{phoneNumber}/tollFreeVerification per toll-free number returns status and the submitted verification details."
+    docs: https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+  - name: Webhook subscriptions (number orders, port-ins, port-outs, disconnects)
+    flow_hint: platform.numbers
+    export: "GET https://api.bandwidth.com/api/accounts/{accountId}/subscriptions (v1) and the Subscriptions v2 API list the order and porting notification endpoints that must be re-created as Telnyx webhooks."
+    docs: https://dev.bandwidth.com/docs/account/subscriptions-2
+  - name: Port-out protection (per-number passcodes, port-out validation webhook)
+    flow_hint: platform.numbers
+    export: "No bulk export confirmed. Request a CSR from Bandwidth porting support before porting to Telnyx when port-out validation is enabled; per-number passcodes are managed through tnOptions."
+    docs: https://dev.bandwidth.com/docs/numbers/webhooks/portoutValidationWebhook
+  - name: MFA product activation
+    flow_hint: verify.otp
+    export: "No exportable configuration; MFA is enabled on the account by Bandwidth. Record the application IDs, from numbers and message templates used in code."
+    docs: https://dev.bandwidth.com/docs/mfa/

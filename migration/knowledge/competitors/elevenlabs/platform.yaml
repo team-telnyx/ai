@@ -1,0 +1,172 @@
+competitor: elevenlabs
+product: platform
+display_name: ElevenLabs Platform (auth, webhooks, initiation webhook)
+docs: https://elevenlabs.io/docs/api-reference/authentication
+verified_on: 2026-12-07
+sources:
+  - https://elevenlabs.io/docs/api-reference/authentication
+  - https://api.elevenlabs.io/openapi.json
+  - https://elevenlabs.io/docs/agents-platform/workflows/post-call-webhooks
+  - https://elevenlabs.io/docs/eleven-api/resources/webhooks
+  - https://elevenlabs.io/docs/eleven-api/resources/ip-allowlisting
+  - https://elevenlabs.io/docs/agents-platform/customization/personalization/twilio-personalization
+  - https://github.com/elevenlabs/elevenlabs-python/blob/main/src/elevenlabs/webhooks_custom.py
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
+  - https://developers.telnyx.com/docs/inference/ai-insights/insight-groups
+  - https://developers.telnyx.com/api-reference/integration-secrets/create-a-secret
+  - https://developers.telnyx.com/data/webhook-events.json
+mappings:
+  - flow: platform.auth
+    constructs:
+      - kind: sdk
+        name: "ElevenLabs / ElevenLabsClient constructed with an API key (defaults to ELEVENLABS_API_KEY)"
+        docs: https://elevenlabs.io/docs/api-reference/authentication
+        example:
+          language: javascript
+          code: |
+            import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
+            const elevenlabs = new ElevenLabsClient({ apiKey: process.env.ELEVENLABS_API_KEY });
+      - kind: rest
+        name: "xi-api-key: <key> header on https://api.elevenlabs.io"
+        docs: https://elevenlabs.io/docs/api-reference/authentication
+      - kind: rest
+        name: "Signed URL / conversation token for private agents (GET /v1/convai/conversation/get-signed-url, /v1/convai/conversation/token)"
+        docs: https://elevenlabs.io/docs/agents-platform/libraries/web-sockets
+    parameters:
+      - competitor: xi-api-key
+        telnyx: "Authorization: Bearer <TELNYX_API_KEY>"
+        notes: "ElevenLabs sends the key in the xi-api-key header. Different header name and scheme; SDK construction changes."
+        difference: null
+      - competitor: ELEVENLABS_API_KEY
+        telnyx: TELNYX_API_KEY
+        notes: "Keep ELEVENLABS_API_KEY only if ElevenLabs voices stay in use; then store it as a Telnyx integration secret (voice_settings.api_key_ref) rather than in app config."
+        difference: "Removing the ElevenLabs key entirely is wrong when the migrated assistant still uses an ElevenLabs voice."
+      - competitor: "base_url / baseUrl / environment"
+        telnyx: "api.telnyx.com + privacy_settings.in_transit_data_locality"
+        notes: "ElevenLabs data residency base URLs: api.us.elevenlabs.io, api.eu.residency.elevenlabs.io, api.in.residency..., api.sg.residency... (set through the SDK base URL / environment option). Telnyx keeps one API host; data locality is an assistant/organisation setting."
+        difference: "Residency guarantees must be confirmed with Telnyx for the customer's region (open question)."
+      - competitor: "workspace secrets (/v1/convai/secrets: tool headers, custom LLM keys, webhook headers)"
+        telnyx: "integration secrets (POST /v2/integration_secrets), referenced by *_api_key_ref fields"
+        notes: "The import creates placeholder secrets with matching names; values must be re-entered."
+        difference: null
+      - competitor: "signed URLs / conversation tokens / platform_settings.auth.allowlist for web sessions"
+        telnyx: "telephony_settings.supports_unauthenticated_web_calls or WebRTC credentials"
+        notes: "Web client migration is unmapped (agents.yaml)."
+        difference: null
+    gaps: []
+  - flow: platform.webhook_security
+    constructs:
+      - kind: webhook
+        name: "ElevenLabs-Signature HMAC on post-call and workspace webhooks (SDK webhooks.constructEvent / construct_event)"
+        docs: https://elevenlabs.io/docs/agents-platform/workflows/post-call-webhooks
+        example:
+          language: python
+          code: |
+            from elevenlabs.client import ElevenLabs
+            client = ElevenLabs()
+            @app.post("/elevenlabs/webhook")
+            async def hook(request: Request):
+                body = (await request.body()).decode()
+                event = client.webhooks.construct_event(
+                    rawBody=body, sig_header=request.headers.get("elevenlabs-signature"),
+                    secret=os.environ["ELEVENLABS_WEBHOOK_SECRET"])
+                handle(event)
+    parameters:
+      - competitor: ElevenLabs-Signature
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp headers"
+        notes: "Header format: t=<unix seconds>,v0=<hex HMAC-SHA256(secret, '<t>.<raw body>')>. Scheme taken from the ElevenLabs Python SDK construct_event (webhooks_custom.py); the docs page names only the header. Telnyx signs webhooks with Ed25519; verify with the account public key or the SDK's webhooks.unwrap()/verify helper against the raw body."
+        difference: "Shared-secret HMAC becomes public-key verification. Keep the raw body. The ElevenLabs SDK rejects timestamps older than 30 minutes; choose an explicit replay window for Telnyx (the Telnyx doc sets none)."
+      - competitor: request_headers
+        telnyx: "telnyx-signature-ed25519 on the dynamic-variables webhook"
+        notes: "Secret headers the customer configures on the conversation initiation webhook. Telnyx signs the dynamic-variables webhook (vapi research), so header secrets become signature checks."
+        difference: null
+    gaps: []
+  - flow: platform.webhook_payload
+    constructs:
+      - kind: webhook
+        name: "Post-call webhook: POST {type, event_timestamp, data}"
+        docs: https://elevenlabs.io/docs/agents-platform/workflows/post-call-webhooks
+        example:
+          language: javascript
+          code: |
+            const event = await elevenlabs.webhooks.constructEvent(rawBody, sig, secret);
+            if (event.type === "post_call_transcription") {
+              const { conversation_id, transcript, analysis, metadata } = event.data;
+              save(conversation_id, transcript, analysis.transcript_summary,
+                   analysis.data_collection_results, metadata.call_duration_secs);
+            }
+      - kind: webhook
+        name: "Conversation initiation client data webhook (inbound Twilio/SIP): POST {caller_id, agent_id, called_number, call_sid, conversation_id} -> {type: conversation_initiation_client_data, dynamic_variables, conversation_config_override}"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/personalization/twilio-personalization
+    parameters:
+      - competitor: "post_call_transcription (data.agent_id, conversation_id, status, user_id, transcript[], metadata, analysis, conversation_initiation_client_data)"
+        telnyx: "call.conversation.ended + conversation_insight_result (insight webhook) + call.conversation_insights.generated"
+        notes: "Transcript in call.conversation.ended (conversation_ended_full_history=true adds tool calls/results). Analysis in insight webhooks. Recording via recording callbacks. ElevenLabs delivery: 200 required; retries disabled by default, up to 5 attempts (immediate, 30 s, 2 min, 8 min, 30 min) on 5xx/429/408/timeouts when enabled; auto-disable after 10 consecutive failures. Telnyx retries platform webhooks; acknowledge quickly. Handlers must be idempotent on Telnyx."
+        difference: "One ElevenLabs event becomes up to three Telnyx events; join on conversation or call id (open question which). Field names differ entirely."
+      - competitor: "data.analysis.{call_successful success|failure|unknown, transcript_summary, call_summary_title, evaluation_criteria_results{id:{result, rationale}}, data_collection_results{id:{value, rationale}}}"
+        telnyx: "insight results (one per insight in the group; JSON string when the insight has json_schema)"
+        notes: "Design insights so their output reproduces the fields downstream code reads."
+        difference: "call_successful is not built in; add an insight that returns it."
+      - competitor: "data.metadata.{start_time_unix_secs, call_duration_secs, cost, termination_reason, phone_call, batch_call}"
+        telnyx: "TeXML status callbacks / call.* events (timestamps, duration) + Telnyx billing"
+        notes: "Cost is not in Telnyx AI webhooks."
+        difference: null
+      - competitor: "data.conversation_initiation_client_data.dynamic_variables"
+        telnyx: "dynamic variables echoed in Telnyx conversation events (not confirmed)"
+        notes: "If downstream code reads the variables back from the post-call webhook, store them at call start instead (open question)."
+        difference: null
+      - competitor: "post_call_audio (data.full_audio base64 MP3)"
+        telnyx: "recording callbacks with a download URL"
+        notes: "See agents.yaml voice.recording."
+        difference: null
+      - competitor: "call_initiation_failure (failure_reason busy | no-answer | unknown, metadata)"
+        telnyx: "TeXML status callback CallStatus no-answer | busy | failed | canceled"
+        notes: "Set StatusCallback / StatusCallbackEvent on ai_calls."
+        difference: null
+      - competitor: "answering_machine_detection event (Twilio AMD verdict)"
+        telnyx: "AsyncAmdStatusCallback"
+        notes: "TeXML ai_calls parameter."
+        difference: null
+      - competitor: "workspace webhook options: transcript_format (json | OpenTelemetry), exclude_transcript, unredacted_* events"
+        telnyx: null
+        notes: "No equivalent formats."
+        difference: null
+      - competitor: "initiation webhook request {caller_id, agent_id, called_number, call_sid, conversation_id}"
+        telnyx: "dynamic_variables_webhook_url request (assistant.initialization) {telnyx_conversation_channel, telnyx_agent_target, telnyx_end_user_target, call_control_id, assistant_id}"
+        notes: "Field renames: caller_id -> telnyx_end_user_target; called_number -> telnyx_agent_target; call_sid -> call_control_id; agent_id -> assistant_id."
+        difference: "Telnyx default timeout 1.5 s (max 10 s) and continues with default variables on timeout (vapi research). ElevenLabs gives no numeric timeout."
+      - competitor: "initiation webhook response {type: conversation_initiation_client_data, dynamic_variables, conversation_config_override, branch_id, environment, starting_workflow_node_id, procedure_ids}"
+        telnyx: "response {dynamic_variables, memory, conversation.metadata, encrypted_dynamic_variables}"
+        notes: "Drop the type field; return variables in Telnyx's shape."
+        difference: "conversation_config_override, branch_id, starting_workflow_node_id cannot be returned. Template overridable text with variables, or use Call Control ai_assistant_start to choose an assistant per call."
+      - competitor: "client_events / monitoring WebSocket (monitoring_enabled)"
+        telnyx: websocket_settings
+        notes: "Telnyx streams transcript, response and telephony events to the customer's WebSocket server."
+        difference: null
+    gaps:
+      - feature: "Single post-call webhook with transcript, analysis and metadata"
+        severity: workaround
+        workaround: "Aggregate call.conversation.ended, insight results and recording/status callbacks keyed on the call id."
+      - feature: "Per-call config overrides from the initiation webhook"
+        severity: workaround
+        workaround: "Variables in instructions/greeting/voice id, or Call Control ai_assistant_start."
+unmapped:
+  - name: Text-to-speech API (POST /v1/text-to-speech/{voice_id}, /stream, /with-timestamps, wss .../stream-input)
+    description: "Used in custom telephony pipelines (for example Twilio Media Streams or a SIP bot) to synthesise agent speech. Telnyx options: keep ElevenLabs voices through Telnyx TTS (POST /v2/text-to-speech/speech or the WebSocket GET /v2/text-to-speech/speech, provider elevenlabs, voice elevenlabs.<model>.<voice_id>, elevenlabs.api_key / voice_settings {type: elevenlabs, api_key_ref}), or switch to a Telnyx voice. ElevenLabs-only request fields (seed, previous_text/next_text, request stitching, pronunciation_dictionary_locators, apply_text_normalization, audio_effects) have no documented Telnyx equivalent. Call audio itself maps to voice.media_stream."
+    suggested_flow: voice.tts
+  - name: Speech-to-text API (POST /v1/speech-to-text, Scribe realtime)
+    description: "Batch and realtime transcription. Telnyx options: POST /v2/ai/audio/transcriptions (batch) and the WebSocket GET /v2/speech-to-text/transcription (Deepgram, Azure, Google, Telnyx, xAI, Speechmatics, Soniox and others; no ElevenLabs Scribe). For call recordings, see voice.transcription."
+    suggested_flow: voice.stt
+  - name: Voice cloning and voice design (/v1/voices/add, voice library, PVC)
+    description: "Custom and cloned voices live in the ElevenLabs account. Telnyx can keep using them through the customer's ElevenLabs key (voice_settings.api_key_ref); there is no transfer of voice models to Telnyx-hosted TTS."
+    suggested_flow: voice.tts.custom_voice
+  - name: Other ElevenLabs media APIs (dubbing, sound effects, music, speech-to-speech, audio isolation)
+    description: "No Telnyx equivalent; out of scope for a telephony migration. Leave these calls on ElevenLabs."
+    suggested_flow: media.generation
+open_questions:
+  - "Which identifier joins call.conversation.ended, conversation_insight_result and recording events?"
+  - "Do Telnyx conversation-ended events include the dynamic variables used in the call?"
+  - "Telnyx webhook retry policy and timeouts for AI-assistant webhooks, and source IP ranges."
+  - "ElevenLabs publishes static egress IPs for webhook allowlisting (IP allowlisting page); Telnyx webhook source IP ranges were not researched. What should replace an ElevenLabs IP allowlist?"
+  - "Telnyx data residency options matching ElevenLabs EU/India/Singapore residency hosts."

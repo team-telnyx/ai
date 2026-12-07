@@ -1,0 +1,60 @@
+flow: platform.auth
+verified_on: 2026-12-07
+recommended:
+  product: API v2 key (Bearer auth) through the official Telnyx SDK
+  why: "Telnyx REST operations use Bearer authentication with an API key, and the current server-side SDKs read TELNYX_API_KEY from the environment. One key replaces Twilio's account SID + auth token pair, Bandwidth's API credentials and Vapi's private key."
+alternatives:
+  - product: OAuth 2.0
+    when: "The app acts on behalf of other Telnyx accounts (delegated access) instead of its own account."
+  - product: Short-lived WebRTC client tokens
+    when: "Browser or mobile clients connect directly; mint tokens on a trusted server and never ship the API key to the client."
+docs:
+  - https://developers.telnyx.com/docs/development/api-fundamentals/authentication
+  - https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys
+  - https://developers.telnyx.com/docs/development/sdk/python
+  - https://developers.telnyx.com/docs/development/sdk/node
+skills:
+  - telnyx-kit-quickstart
+  - telnyx-kit-guardrails
+  - telnyx-kit-twilio-switch
+  - telnyx-account-access-python
+  - telnyx-account-access-javascript
+  - telnyx-oauth-python
+  - telnyx-oauth-javascript
+examples:
+  - path: send-sms-python
+    description: "Builds the v4 Python client from TELNYX_API_KEY in a Flask app."
+  - path: send-sms-nodejs
+    description: "Builds the Node client with new Telnyx({ apiKey }) in an Express app."
+setup_steps:
+  - "Create an API key in Mission Control Portal > API Keys (https://portal.telnyx.com/#/app/api-keys). The docs recommend separate keys for development, staging and production."
+  - "Store the key as TELNYX_API_KEY in the environment or secret manager the app already uses for the competitor credentials."
+  - "Also copy the account public key into TELNYX_PUBLIC_KEY; webhook verification needs it (see platform.webhook_security)."
+  - "Remove competitor credentials (for example TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN, Bandwidth API credentials, VAPI_API_KEY) after cutover."
+snippets:
+  python: |
+    # pip install telnyx   (v4+ client style)
+    import os
+    from telnyx import Telnyx
+
+    client = Telnyx(api_key=os.environ["TELNYX_API_KEY"])  # env var is also the default
+
+    # read-only smoke test (GET /v2/balance)
+    print(client.balance.retrieve().data)
+  javascript: |
+    // npm install telnyx
+    import Telnyx from 'telnyx';
+
+    const client = new Telnyx({ apiKey: process.env.TELNYX_API_KEY }); // env var is also the default
+
+    // read-only smoke test (GET /v2/balance)
+    const { data } = await client.balance.retrieve();
+    console.log(data);
+gotchas:
+  - "There is no account SID / auth token pair and no HTTP Basic auth: send 'Authorization: Bearer <key>'. Code that builds Basic auth headers by hand must be rewritten, not just re-keyed."
+  - "The docs say not to place API keys in browser JavaScript, mobile apps, URLs or logs. Client-side voice uses WebRTC tokens minted server-side."
+  - "The current SDKs are client-instance style (Python 'from telnyx import Telnyx; client = Telnyx()', Node 'new Telnyx({ apiKey })'). Older snippets that set a module-level telnyx.api_key or call telnyx.Call.create(...) are the legacy style; do not copy them."
+  - "Python method arguments that collide with keywords are suffixed, for example from_= in calls.dial and messages.send."
+open_questions:
+  - "The TeXML Twilio-compatible REST paths (/v2/texml/Accounts/{account_sid}/...) need an account_sid value. The bundled telnyx-twilio-migration skill says it is the Telnyx account user_id; not confirmed on developers.telnyx.com."
+  - "Whether API keys can be scoped to a subset of products or permissions was not checked."

@@ -1,0 +1,622 @@
+competitor: signalwire
+product: compatibility-voice
+display_name: Compatibility API voice (cXML / LaML and the Twilio-shaped REST API)
+docs: https://signalwire.com/docs/compatibility-api/cxml
+verified_on: 2026-12-07
+# cXML is SignalWire's TwiML-compatible XML. Most verbs and attributes carry over to Telnyx TeXML
+# the same way TwiML does; the Twilio mapping in competitors/twilio/programmable-voice.yaml applies
+# to the shared attributes. This file records (a) where cXML differs from TwiML and (b) the TeXML
+# target for each construct. Telnyx-side facts below were taken from the Telnyx pages listed in
+# sources (several were re-checked on 2026-12-07: TeXML say, gather, dial, record, conference, stream).
+#
+# Differences from TwiML found in the cXML reference (summary):
+#   - SignalWire-only verbs/nouns: <Verto>, <Denoise>, <Sms> (voice), <Room> via <Connect>,
+#     <Connect><VirtualAgent connectorName> is Dialogflow (not Twilio's Dialogflow CX connector).
+#   - No <Client>, <Application>, <WhatsApp> nouns; no <Start><Transcription>/<Siprec>/<Recording>.
+#   - SignalWire-only attributes: Dial@recordingStorageUrl / recordingStorageUrlMethod,
+#     Record@storageUrl / storageUrlMethod, Sip@codecs / sessionTimeout, Dial@callerName,
+#     Stream@authorizationBearerToken / codec (PCMU@8000h, L16@16000h, L16@24000h) / realtime,
+#     Conference@emitCallQuality, Conference@eventCallbackUrl.
+#   - Say voices add gcloud.* (Google Cloud) alongside man/woman/alice/Polly.*; default voice 'woman'.
+#   - Ids are UUIDs (CallSid, AccountSid = Project ID), not CA.../AC... SIDs.
+#   - cXML Scripts (LaML Bins) support mustache templates such as {{From}} and {{CallSid}}.
+sources:
+  - https://signalwire.com/docs/compatibility-api/cxml
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/gather
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/say
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/play
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/pause
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/redirect
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/hangup
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/reject
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/dial
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/number
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/sip
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/verto
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/refer
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/conference
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/enqueue
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/queue
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/leave
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/record
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/stream
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/connect
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/virtual-agent
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/room
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/denoise
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/echo
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/sms
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/pay
+  - https://signalwire.com/docs/compatibility-api/guides/mustache-templates
+  - https://signalwire.com/docs/compatibility-api/rest/calls/create-a-call
+  - https://signalwire.com/docs/compatibility-api/rest/calls/update-a-call
+  - https://signalwire.com/docs/compatibility-api/rest/calls/webhooks/voice-status-callback
+  - https://signalwire.com/docs/compatibility-api/rest/streams/create-stream
+  - https://signalwire.com/docs/compatibility-api/rest/cxml-scripts/list-cxml-scripts
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/say
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/play
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/gather
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/record
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/enqueue
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/refer
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/aiassistant
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/pay
+  - https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/update-call
+  - https://developers.telnyx.com/api-reference/call-commands/noise-suppression-start
+  - https://developers.telnyx.com/api-reference/call-commands/streaming-start
+mappings:
+  # ------------------------------------------------------------ IVR
+  - flow: voice.inbound.ivr
+    constructs:
+      - kind: markup
+        name: "<Gather>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/gather
+        example:
+          language: javascript
+          code: |
+            const { RestClient } = require("@signalwire/compatibility-api");
+            const response = new RestClient.LaML.VoiceResponse();
+            const gather = response.gather({ input: "speech dtmf", action: "/menu",
+              numDigits: 1, timeout: 5, speechTimeout: "auto" });
+            gather.say("Press 1 for sales");
+            response.redirect("/no-input");
+      - kind: markup
+        name: "<Say>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/say
+      - kind: markup
+        name: "<Play> / <Pause> / <Redirect> / <Hangup> / <Reject>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice
+      - kind: config
+        name: "cXML Script (LaML Bin) with mustache templates"
+        docs: https://signalwire.com/docs/compatibility-api/guides/mustache-templates
+      - kind: webhook
+        name: "Gather action request (Digits, SpeechResult, Confidence)"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/gather
+    parameters:
+      - competitor: "Gather@input"
+        telnyx: "Gather@input"
+        notes: "Same values dtmf, speech, 'dtmf speech'; default dtmf on both."
+        difference: null
+      - competitor: "Gather@action"
+        telnyx: "Gather@action"
+        notes: "SignalWire re-requests the previous URL when action is omitted. Telnyx documents no default."
+        difference: "Always set action explicitly."
+      - competitor: "Gather@method"
+        telnyx: null
+        notes: "SignalWire default POST. Telnyx uses the TeXML application's method for Gather callbacks."
+        difference: "Set the HTTP method on the TeXML application."
+      - competitor: "Gather@timeout"
+        telnyx: "Gather@timeout"
+        notes: "Both default 5 seconds; Telnyx range 1-120."
+        difference: "Clamp to 120."
+      - competitor: "Gather@speechTimeout"
+        telnyx: "Gather@speechTimeout"
+        notes: "SignalWire accepts 'auto' (end on a pause). Telnyx does not document 'auto'."
+        difference: "Replace 'auto' with an integer number of seconds."
+      - competitor: "Gather@numDigits"
+        telnyx: "Gather@numDigits"
+        notes: "Telnyx also has minDigits, maxDigits, validDigits and invalidDigitsAction."
+        difference: null
+      - competitor: "Gather@finishOnKey"
+        telnyx: "Gather@finishOnKey"
+        notes: "Default '#' on both."
+        difference: null
+      - competitor: "Gather@actionOnEmptyResult"
+        telnyx: null
+        notes: "SignalWire default false: with no input, the next verb runs."
+        difference: "No equivalent; keep a <Redirect> after <Gather>."
+      - competitor: "Gather@language"
+        telnyx: "Gather@language"
+        notes: "Default en-US on SignalWire."
+        difference: null
+      - competitor: "Gather@hints"
+        telnyx: "Gather@hints / Gather@keyterms"
+        notes: "SignalWire: comma-separated phrases, each up to 100 characters. Telnyx hints apply to Deepgram Nova-2; keyterms to Nova-3."
+        difference: "Move hints to keyterms when using Nova-3."
+      - competitor: "Gather@enhanced + Gather@speechModel"
+        telnyx: "Gather@useEnhanced / Gather@transcriptionEngine + Gather@model"
+        notes: "SignalWire speechModel values phone_call, video, default, effective only with enhanced=true. Telnyx selects an engine (Google, Telnyx, Deepgram, Azure, ...) and a model string."
+        difference: "Translate the model choice explicitly."
+      - competitor: "Gather@profanityFilter"
+        telnyx: "Gather@profanityFilter"
+        notes: "SignalWire default true; Telnyx default not stated."
+        difference: "Set explicitly."
+      - competitor: "Gather@partialResultCallback / partialResultCallbackMethod"
+        telnyx: "Gather@partialResultCallback / partialResultCallbackMethod"
+        notes: null
+        difference: null
+      - competitor: "Gather action Digits, SpeechResult, Confidence"
+        telnyx: "Digits, SpeechResult, Confidence"
+        notes: "Same names in the Telnyx Gather callback."
+        difference: null
+      - competitor: "Say@voice"
+        telnyx: "Say@voice"
+        notes: "SignalWire: man, woman (default), alice, Polly.<Voice>, Polly.<Voice>-Neural, gcloud.<voice>. Telnyx: man/woman (en-US only), alice, Polly.*, Polly.*-Neural, AWS.Polly.*, Azure.*, ElevenLabs.*, Telnyx.*, Resemble.*, Minimax.*, Rime.*, Inworld.*, FishAudio.*."
+        difference: "gcloud.* voices are not listed on Telnyx; pick another voice. SignalWire's default is 'woman'; set voice explicitly."
+      - competitor: "Say@language / Say@loop"
+        telnyx: "Say@language / Say@loop"
+        notes: "SignalWire loop 0 repeats until hangup. Telnyx loop range 0-10 (0 infinite); language applies only to alice and is ignored for provider voices."
+        difference: "Choose a language-specific voice."
+      - competitor: "Say SSML (break, emphasis, prosody, say-as and others)"
+        telnyx: null
+        notes: "SignalWire documents SSML inside <Say>. The Telnyx Say page does not document SSML; Call Control speak accepts payload_type=ssml."
+        difference: "Test SSML prompts, or move them to Call Control speak."
+      - competitor: "Play@loop / Play@digits"
+        telnyx: "Play@loop / Play@digits"
+        notes: "SignalWire digits support 'w' (0.5 s). Telnyx: 0-9, *, #, w."
+        difference: null
+      - competitor: "Pause@length"
+        telnyx: "Pause@length"
+        notes: "Default 1 second on both; Telnyx range 1-180."
+        difference: null
+      - competitor: "Redirect@method / Reject@reason"
+        telnyx: "Redirect@method / Reject@reason"
+        notes: "Reject reasons busy and rejected (default rejected) on both."
+        difference: null
+      - competitor: "From, To, CallSid, Digits (mustache templates in cXML Scripts)"
+        telnyx: null
+        notes: "TeXML Bins in the Telnyx Portal exist; whether they support mustache-style substitution was not confirmed."
+        difference: "Serve the document from the app, or confirm TeXML Bin templating before relying on it."
+    gaps:
+      - feature: "Gather speechTimeout='auto' and actionOnEmptyResult"
+        severity: workaround
+        workaround: "Use fixed seconds and a trailing <Redirect>."
+      - feature: "gcloud.* (Google Cloud) TTS voices"
+        severity: workaround
+        workaround: "Pick the closest Polly Neural, Azure, ElevenLabs or Telnyx voice."
+
+  # ------------------------------------------------------------ forwarding
+  - flow: voice.inbound.forward
+    constructs:
+      - kind: markup
+        name: "<Dial> with <Number>, <Sip>, <Verto>, <Conference>, <Queue>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/dial
+        example:
+          language: xml
+          code: |
+            <Response>
+              <Dial action="/dial-done" timeout="20" callerId="+15550001111"
+                    recordingStorageUrl="https://rec.example.com/upload">
+                <Number>+15552223333</Number>
+                <Sip codecs="PCMU,OPUS">sip:agent@pbx.example.com</Sip>
+              </Dial>
+            </Response>
+      - kind: markup
+        name: "<Refer>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/refer
+      - kind: markup
+        name: "<Verto> (SignalWire WebRTC client)"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/verto
+    parameters:
+      - competitor: "Dial@action / Dial@method"
+        telnyx: "Dial@action / Dial@method"
+        notes: "Default POST. SignalWire continues to the next verb when action is absent."
+        difference: null
+      - competitor: "Dial@timeout"
+        telnyx: "Dial@timeout"
+        notes: "SignalWire default 30, range 5-600 (a 5-second buffer may be added). Telnyx default 30, range 5-120."
+        difference: "Clamp to 120 on TeXML, or use Call Control transfer/dial timeout_secs."
+      - competitor: "Dial@timeLimit"
+        telnyx: "Dial@timeLimit"
+        notes: "Both default 14400 seconds."
+        difference: null
+      - competitor: "Dial@callerId"
+        telnyx: "Dial@callerId"
+        notes: "SignalWire requires a verified or purchased E.164 number."
+        difference: "Use a Telnyx-owned E.164 number."
+      - competitor: "Dial@callerName"
+        telnyx: "Dial@fromDisplayName"
+        notes: "SignalWire: SIP calls only, alphanumeric, max 70 characters. Telnyx: max 128 characters."
+        difference: "Renamed."
+      - competitor: "Dial@answerOnBridge / Dial@hangupOnStar"
+        telnyx: "Dial@answerOnBridge / Dial@hangupOnStar"
+        notes: "Default false on both."
+        difference: null
+      - competitor: "Dial@record"
+        telnyx: "Dial@record"
+        notes: "SignalWire: do-not-record, record-from-answer, record-from-ringing, record-from-answer-dual, record-from-ringing-dual."
+        difference: null
+      - competitor: "Dial@recordingTrack"
+        telnyx: null
+        notes: "SignalWire inbound, outbound, both (default both). Telnyx Dial has recordingChannels instead; Call Control has record_track."
+        difference: "Use Call Control record_track if one track is required."
+      - competitor: "Dial@trim"
+        telnyx: null
+        notes: "SignalWire default do-not-trim on Dial."
+        difference: null
+      - competitor: "Dial@recordingStatusCallback / Method / Event"
+        telnyx: "Dial@recordingStatusCallback / Method / Event"
+        notes: "Events completed, in-progress, absent (SignalWire); default completed."
+        difference: null
+      - competitor: "Dial@recordingStorageUrl / recordingStorageUrlMethod"
+        telnyx: null
+        notes: "SignalWire-only: sends the .wav to your URL (POST or PUT) instead of SignalWire storage."
+        difference: "Download from the Telnyx recording callback URL and upload to your store yourself (Telnyx recording URLs are short-lived)."
+      - competitor: "Dial@ringTone"
+        telnyx: "Dial@ringTone"
+        notes: "SignalWire default is the carrier ringback; Telnyx default 'us'."
+        difference: "Set ringTone for non-US callers."
+      - competitor: "Number@sendDigits / url / method / statusCallback / statusCallbackEvent / statusCallbackMethod"
+        telnyx: "Number@sendDigits / url / method / statusCallback / statusCallbackEvent / statusCallbackMethod"
+        notes: "Same names. Telnyx statusCallbackEvent adds amd and dtmf."
+        difference: null
+      - competitor: "Sip@username / Sip@password / Sip@url / Sip@statusCallback*"
+        telnyx: "Sip@username / Sip@password / Sip@url / Sip@statusCallback*"
+        notes: null
+        difference: null
+      - competitor: "Sip@codecs"
+        telnyx: null
+        notes: "SignalWire default PCMU,PCMA; choices PCMU, PCMA, G722, G729, OPUS. Telnyx sets codecs on the SIP connection; Call Control dial has preferred_codecs."
+        difference: "Configure codecs on the Telnyx connection."
+      - competitor: "Sip@sessionTimeout"
+        telnyx: null
+        notes: "SignalWire SIP Session-Expires (default about 600 s)."
+        difference: null
+      - competitor: "Dial action DialCallStatus, DialCallSid, DialCallDuration, RecordingUrl"
+        telnyx: "DialCallStatus, DialCallSid, DialCallDuration"
+        notes: "Telnyx adds HangupCause, SipHangupCause, ErrorCode. SignalWire <Sip> adds DialSipCallId, DialSipResponseCode, DialSipHeader_*."
+        difference: "DialSip* fields are absent on Telnyx; use SipHangupCause."
+      - competitor: "Refer@action / Refer@method (ReferCallStatus, ReferSipResponseCode, NotifySipResponseCode)"
+        telnyx: "Refer@action / Refer@method"
+        notes: "Same callback names documented by Twilio-compatible TeXML."
+        difference: null
+    gaps:
+      - feature: "<Dial><Verto> (SignalWire WebRTC/Verto clients)"
+        severity: blocker
+        workaround: "Move browser/app users to the Telnyx WebRTC SDK on a credential connection and dial them with <Sip>; the exact SIP URI for a Telnyx telephony credential is an open question."
+      - feature: "recordingStorageUrl direct upload"
+        severity: workaround
+        workaround: "Fetch the recording from the Telnyx callback and upload it from the app."
+
+  # ------------------------------------------------------------ outbound calls
+  - flow: voice.outbound.call
+    constructs:
+      - kind: rest
+        name: "POST https://{space}.signalwire.com/api/laml/2010-04-01/Accounts/{ProjectId}/Calls"
+        docs: https://signalwire.com/docs/compatibility-api/rest/calls/create-a-call
+        example:
+          language: python
+          code: |
+            from signalwire.rest import Client as signalwire_client
+            client = signalwire_client(os.environ["SIGNALWIRE_PROJECT_ID"],
+                os.environ["SIGNALWIRE_API_TOKEN"],
+                signalwire_space_url=os.environ["SIGNALWIRE_SPACE_URL"])
+            call = client.calls.create(to="+15552223333", from_="+15550001111",
+                url="https://app.example.com/voice", machine_detection="DetectMessageEnd")
+      - kind: rest
+        name: "POST .../Calls/{CallSid} (update: Url, Method, Status)"
+        docs: https://signalwire.com/docs/compatibility-api/rest/calls/update-a-call
+    parameters:
+      - competitor: "To / From"
+        telnyx: "To / From"
+        notes: "TeXML POST /v2/texml/Accounts/{account_sid}/Calls. SignalWire To also accepts SIP URIs and client identifiers."
+        difference: null
+      - competitor: "AccountSid (path) = SignalWire Project ID"
+        telnyx: "account_sid (path) = Telnyx account id"
+        notes: "Both are UUIDs."
+        difference: null
+      - competitor: "Url / ApplicationSid / Method"
+        telnyx: "Url / ApplicationSid / UrlMethod"
+        notes: "ApplicationSid is required on Telnyx TeXML create (the TeXML application id)."
+        difference: "Telnyx always needs ApplicationSid; Method is renamed UrlMethod."
+      - competitor: "Laml / Twiml (inline markup, mentioned in the Url description)"
+        telnyx: Texml
+        notes: "The create-a-call page lists no separate Laml field; it is only referenced in the Url text."
+        difference: "Renamed."
+      - competitor: "FallbackUrl / FallbackMethod"
+        telnyx: "FallbackUrl"
+        notes: "FallbackMethod is not listed on Telnyx create."
+        difference: null
+      - competitor: "StatusCallback / StatusCallbackMethod / StatusCallbackEvent"
+        telnyx: "StatusCallback / StatusCallbackMethod / StatusCallbackEvent"
+        notes: "SignalWire events initiated, ringing, answered, completed, ringing_forwarded, ringing_queued; default completed. Telnyx takes one space-separated string."
+        difference: "ringing_forwarded and ringing_queued have no Telnyx equivalent."
+      - competitor: Timeout
+        telnyx: Timeout
+        notes: "SignalWire default 60. Telnyx TeXML 5-120, default 30; Call Control timeout_secs up to 600."
+        difference: "Default drops to 30; set it explicitly."
+      - competitor: "CallerId / SendDigits"
+        telnyx: "CallerId / SendDigits"
+        notes: "SignalWire SendDigits allows 0-9 # * w W. Telnyx CallerId is a display name."
+        difference: "Telnyx CallerId semantics differ (display name)."
+      - competitor: "MachineDetection (Enable, DetectMessageEnd, none)"
+        telnyx: MachineDetection
+        notes: "Telnyx Enable, Disable, DetectMessageEnd plus DetectionMode (Regular, Premium)."
+        difference: "Map 'none' to omitting the field."
+      - competitor: MachineDetectionTimeout
+        telnyx: MachineDetectionTimeout
+        notes: "SignalWire seconds, default 30. Telnyx milliseconds."
+        difference: "Multiply by 1000."
+      - competitor: "MachineDetectionSpeechThreshold / SpeechEndThreshold / SilenceTimeout"
+        telnyx: "MachineDetectionSpeechThreshold / SpeechEndThreshold / SilenceTimeout"
+        notes: "SignalWire defaults 2400 / 1200 / 5000 ms (Twilio's). Telnyx defaults 3500 / 800 / 3500 ms."
+        difference: "Set explicitly to keep behaviour."
+      - competitor: MachineWordsThreshold
+        telnyx: null
+        notes: "SignalWire-only, default 6 words."
+        difference: null
+      - competitor: "AsyncAmd / AsyncAmdStatusCallback / AsyncAmdStatusCallbackMethod"
+        telnyx: "AsyncAmd / AsyncAmdStatusCallback / AsyncAmdStatusCallbackMethod"
+        notes: null
+        difference: null
+      - competitor: AsyncAmdPartialResults
+        telnyx: null
+        notes: "SignalWire-only interim AMD results."
+        difference: null
+      - competitor: "Record / RecordingChannels / RecordingTrack / RecordingStatusCallback* / Trim"
+        telnyx: "Record / RecordingChannels / RecordingTrack / RecordingStatusCallback* / Trim"
+        notes: "SignalWire Record is boolean; RecordingChannels mono (default) or dual; Trim default trim-silence."
+        difference: null
+      - competitor: "SipAuthUsername / SipAuthPassword"
+        telnyx: "SipAuthUsername / SipAuthPassword"
+        notes: null
+        difference: null
+      - competitor: MaxPricePerMinute
+        telnyx: null
+        notes: "SignalWire rejects the call above this USD rate."
+        difference: null
+      - competitor: "Status / Url / Method (update a call; Status completed or canceled)"
+        telnyx: "POST /v2/texml/Accounts/{account_sid}/Calls/{call_sid} Status, Url, Method"
+        notes: "Only Status=completed is documented on Telnyx."
+        difference: null
+      - competitor: "CallSid format (UUID)"
+        telnyx: "CallSid (v3:... call control id)"
+        notes: "SignalWire Call SIDs are UUIDs."
+        difference: "Code that validates a UUID CallSid will break."
+    gaps: []
+
+  # ------------------------------------------------------------ queues
+  - flow: voice.queue
+    constructs:
+      - kind: markup
+        name: "<Enqueue> / <Leave> / <Dial><Queue>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/enqueue
+    parameters:
+      - competitor: "Enqueue@action / method / waitUrl / waitUrlMethod"
+        telnyx: "Enqueue@action / method / waitUrl / waitUrlMethod"
+        notes: "SignalWire waitUrl defaults to a classical-music playlist and allows Play, Say, Pause, Hangup, Redirect (and more per page). Telnyx has no default waitUrl."
+        difference: "Always set waitUrl."
+      - competitor: "Enqueue action QueueResult (bridged, bridging-in-progress, error, hangup, leave, redirected, redirected-from-bridged, queue-full, system-error), QueueSid, QueueTime"
+        telnyx: "QueueSid, QueueTime"
+        notes: "QueueResult is not documented on Telnyx."
+        difference: "Branch on call status instead of QueueResult."
+      - competitor: "waitUrl params QueuePosition, CurrentQueueSize, AvgQueueTime, QueueTime, QueueSid"
+        telnyx: "QueuePosition, CurrentQueueSize, AvgQueueTime, QueueTime, QueueSid"
+        notes: null
+        difference: null
+      - competitor: "Queue@url / method; url params DequeingCallSid, QueueSid, QueueTime"
+        telnyx: "Queue@url / method"
+        notes: "DequeingCallSid is not in the Telnyx example."
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ conferences
+  - flow: voice.conference
+    constructs:
+      - kind: markup
+        name: "<Dial><Conference>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/conference
+    parameters:
+      - competitor: "Conference@muted / startConferenceOnEnter / endConferenceOnExit / maxParticipants / waitUrl / waitMethod / record / statusCallback / statusCallbackMethod"
+        telnyx: "same attributes"
+        notes: "Defaults match (muted false, startConferenceOnEnter true, endConferenceOnExit false). SignalWire waitUrl only supports Play, Pause and Redirect."
+        difference: null
+      - competitor: "Conference@beep (true, false, onEnter, onExit)"
+        telnyx: "Conference@beep"
+        notes: "Telnyx values beyond true/false not confirmed; Call Control join uses beep_enabled always|never|on_enter|on_exit."
+        difference: "Test onEnter/onExit on TeXML."
+      - competitor: "Conference@trim"
+        telnyx: "Conference@trim"
+        notes: "SignalWire default trim-silence; Telnyx default do-not-trim."
+        difference: "Set trim='trim-silence'."
+      - competitor: "Conference@statusCallbackEvent (start, end, join, leave, mute, hold, speaker)"
+        telnyx: "Conference@statusCallbackEvent (start, end, join, leave, speaker)"
+        notes: "SignalWire events arrive as conference-start, participant-join, participant-mute/unmute, participant-hold/unhold, participant-speech-start/stop, participant-call-quality."
+        difference: "mute and hold events are not sent by Telnyx."
+      - competitor: "Conference@coach"
+        telnyx: null
+        notes: "Telnyx: TeXML REST participant Coaching + CallSidToCoach, or Call Control supervisor_role=whisper."
+        difference: "Move coaching to REST or Call Control."
+      - competitor: "Conference@emitCallQuality / eventCallbackUrl"
+        telnyx: null
+        notes: "SignalWire-only (participant-call-quality stats; recording callback fallback URL)."
+        difference: null
+      - competitor: "Conference@recordingStatusCallback / Event / Method"
+        telnyx: "Conference@recordingStatusCallback / Event / Method"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "participant-mute / participant-hold / participant-call-quality events"
+        severity: workaround
+        workaround: "Track state in the code that issues mute/hold."
+
+  # ------------------------------------------------------------ recording
+  - flow: voice.recording
+    constructs:
+      - kind: markup
+        name: "<Record>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/record
+    parameters:
+      - competitor: "Record@action / method / finishOnKey / playBeep"
+        telnyx: "Record@action / method / finishOnKey / playBeep"
+        notes: "SignalWire requests the current document when action is omitted; Telnyx documents no default."
+        difference: "Set action explicitly."
+      - competitor: "Record@maxLength"
+        telnyx: "Record@maxLength"
+        notes: "SignalWire: 0 means 3600 seconds. Telnyx 0-14400, 0 = infinite."
+        difference: "Convert 0 to 3600 on Telnyx."
+      - competitor: "Record@timeout"
+        telnyx: "Record@timeout"
+        notes: "SignalWire: seconds of silence that end the recording (default not stated). Telnyx default 0 (never ends on silence)."
+        difference: "Set timeout explicitly."
+      - competitor: "Record@trim"
+        telnyx: "Record@trim"
+        notes: "SignalWire default trim-silence; Telnyx default no trim."
+        difference: "Set trim='trim-silence'."
+      - competitor: "Record channels (mono only on SignalWire)"
+        telnyx: "Record@channels"
+        notes: "Telnyx default dual."
+        difference: "Set channels='single' for SignalWire-like mono files."
+      - competitor: "Record@storageUrl / storageUrlMethod"
+        telnyx: null
+        notes: "SignalWire-only direct upload (POST or PUT)."
+        difference: "Download from RecordingUrl in the callback and store it yourself."
+      - competitor: "Record@recordingStatusCallback / Method / Event"
+        telnyx: "Record@recordingStatusCallback / Method / Event"
+        notes: "SignalWire events completed, in-progress, absent; Telnyx in-progress, completed."
+        difference: null
+      - competitor: "Record action RecordingUrl, RecordingDuration, Digits"
+        telnyx: "RecordingUrl, RecordingDuration"
+        notes: "Digits on Telnyx not documented."
+        difference: null
+    gaps:
+      - feature: "storageUrl / recordingStorageUrl direct upload"
+        severity: workaround
+        workaround: "Upload from the app after the recording callback."
+
+  # ------------------------------------------------------------ transcription
+  - flow: voice.transcription
+    constructs:
+      - kind: markup
+        name: "<Record transcribe transcribeCallback>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/record
+    parameters:
+      - competitor: "Record@transcribe"
+        telnyx: "Record@transcription"
+        notes: "Default false on both."
+        difference: "Renamed."
+      - competitor: "Record@transcribeCallback"
+        telnyx: "Record@transcriptionCallback"
+        notes: "Telnyx adds transcriptionEngine, transcriptionModel, transcriptionLanguage."
+        difference: "Renamed."
+    gaps: []
+
+  # ------------------------------------------------------------ media streams
+  - flow: voice.media_stream
+    constructs:
+      - kind: markup
+        name: "<Start><Stream> / <Connect><Stream> / <Stop><Stream>"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/stream
+        example:
+          language: xml
+          code: |
+            <Response>
+              <Connect>
+                <Stream url="wss://app.example.com/media" codec="L16@16000h"
+                        authorizationBearerToken="secret-token">
+                  <Parameter name="customer" value="42"/>
+                </Stream>
+              </Connect>
+            </Response>
+      - kind: rest
+        name: "POST .../Calls/{CallSid}/Streams"
+        docs: https://signalwire.com/docs/compatibility-api/rest/streams/create-stream
+    parameters:
+      - competitor: "Stream@url / name / track / statusCallback / statusCallbackMethod"
+        telnyx: "Stream@url / name / track / statusCallback / statusCallbackMethod"
+        notes: "Track values inbound_track (default), outbound_track, both_tracks on both. SignalWire allows only wss."
+        difference: null
+      - competitor: "Stream@codec (PCMU@8000h default, L16@16000h, L16@24000h)"
+        telnyx: "Stream@codec + Stream@bidirectionalCodec / bidirectionalSamplingRate"
+        notes: "Telnyx codec values PCMU, PCMA, G722, OPUS, AMR-WB, default (L16 is listed for Call Control streaming_start)."
+        difference: "Value format differs ('L16@16000h' vs a codec name plus sampling rate); L16 support on TeXML is unconfirmed."
+      - competitor: "Stream@authorizationBearerToken"
+        telnyx: "Call Control streaming_start stream_auth_token"
+        notes: "SignalWire sends Authorization: Bearer <token> on the WebSocket upgrade. TeXML <Stream> has no token attribute; Telnyx can sign the handshake (Ed25519 over '{timestamp}|{stream_url}')."
+        difference: "Verify the Telnyx signature or move to Call Control with stream_auth_token."
+      - competitor: "Stream@realtime"
+        telnyx: null
+        notes: "SignalWire: managed packet delay for bidirectional streams (default false)."
+        difference: null
+      - competitor: "Connect Stream (bidirectional)"
+        telnyx: "Stream@bidirectionalMode (mp3|rtp)"
+        notes: "Use rtp mode for raw audio replies."
+        difference: "Set bidirectionalMode='rtp'."
+      - competitor: "Conference stream (Stream@bidir, streamStartConferenceOnEnter, streamSslValidateCertificate)"
+        telnyx: null
+        notes: "SignalWire can attach a stream to a conference."
+        difference: "Stream each leg, or mix in the app."
+      - competitor: "StatusCallback StreamEvent stream-started / stream-stopped / stream-error"
+        telnyx: "stream-started / stream-stopped / stream-failed"
+        notes: null
+        difference: "stream-error is renamed."
+      - competitor: "WS start.streamSid / callSid / accountSid / tracks / customParameters / mediaFormat {encoding audio/x-mulaw|audio/x-L16, sampleRate, channels}"
+        telnyx: "start.stream_id / call_control_id / media_format {encoding, sample_rate} / custom parameters"
+        notes: "SignalWire frames use Twilio's camelCase shape. Telnyx uses snake_case and PCMU instead of audio/x-mulaw."
+        difference: "Rewrite the WebSocket parser."
+      - competitor: "WS media.track / chunk / timestamp (ms) / payload; outbound media, mark, clear, dtmf messages"
+        telnyx: "media.payload / timestamp; media, mark, clear"
+        notes: "SignalWire also accepts an outbound DTMF message."
+        difference: "Sending DTMF over the stream socket is not documented on Telnyx; use Call Control send_dtmf."
+    gaps:
+      - feature: "Conference-level streams"
+        severity: workaround
+        workaround: "Stream individual legs."
+
+  # ------------------------------------------------------------ AI
+  - flow: voice.ai_agent
+    constructs:
+      - kind: markup
+        name: "<Connect><VirtualAgent connectorName> (Dialogflow)"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice/virtual-agent
+    parameters:
+      - competitor: "VirtualAgent@connectorName"
+        telnyx: "<Connect><AIAssistant id>"
+        notes: "connectorName is the Google project id of a Dialogflow agent connected in the Dashboard. Action params VirtualAgentStatus, VirtualAgentProvider, VirtualAgentProviderData, VirtualAgentError(Code)."
+        difference: "Different product: rebuild the agent as a Telnyx AI Assistant (Call Control also has enable_dialogflow on dial/streaming_start)."
+    gaps:
+      - feature: "Dialogflow virtual agent via cXML"
+        severity: workaround
+        workaround: "Rebuild as a Telnyx AI Assistant, or keep Dialogflow via Call Control dialogflow_config (not verified end to end)."
+unmapped:
+  - name: "<Denoise>"
+    description: "Noise reduction on inbound audio. No TeXML verb found; Telnyx Call Control has noise_suppression_start (engines Denoiser, DeepFilterNet, Krisp, AiCoustics)."
+    suggested_flow: voice.noise_suppression
+  - name: "<Sms> inside a voice document"
+    description: "Sends an SMS during a call (action gets SmsSid, SmsStatus). No TeXML equivalent; send via POST /v2/messages from the webhook handler."
+    suggested_flow: msg.outbound.sms
+  - name: "<Connect><Room> (video room)"
+    description: "Joins a SignalWire video room by name. No Telnyx TeXML equivalent."
+    suggested_flow: video.room
+  - name: "<Echo>"
+    description: "Echo test verb (timeout 5-120, default 60). No Telnyx equivalent found."
+    suggested_flow: voice.testing
+  - name: "<Pay> (with paymentConnectorUrl)"
+    description: "SignalWire posts raw card data to your own payment connector; USD only. Telnyx TeXML documents <Pay> with its own connectors; payload parity not checked."
+    suggested_flow: voice.payments
+  - name: "Fax (<Receive>, <Reject>, Faxes REST)"
+    description: "cXML fax verbs and fax REST resources. Telnyx Programmable Fax exists but no flow type is defined."
+    suggested_flow: fax.send_receive
+open_questions:
+  - "Is the inline cXML create-call field named Laml, Twiml or both? The SignalWire Url description mentions both, but no field is listed."
+  - "Does Telnyx TeXML accept Conference beep='onEnter'/'onExit'?"
+  - "Does Telnyx TeXML <Stream codec> accept L16 at 16 or 24 kHz?"
+  - "Do Telnyx TeXML Bins support mustache-style substitution like SignalWire cXML Scripts?"
+  - "SignalWire Record@timeout default is not stated on the cXML page."

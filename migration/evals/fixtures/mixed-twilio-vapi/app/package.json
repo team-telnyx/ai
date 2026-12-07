@@ -1,0 +1,11 @@
+{
+  "name": "acme-ai-receptionist",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vapi-ai/server-sdk": "^0.8.1",
+    "express": "^4.19.2",
+    "twilio": "^5.3.4",
+    "ws": "^8.18.0"
+  }
+}

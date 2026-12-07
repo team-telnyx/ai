@@ -1,0 +1,377 @@
+competitor: signalwire
+product: relay
+display_name: RELAY realtime call control (WebSocket SDKs)
+docs: https://signalwire.com/docs/server-sdks/guides/relay-client
+verified_on: 2026-12-07
+# RELAY is SignalWire's event-driven call control over a persistent WebSocket
+# (wss://relay.signalwire.com). Generations found in customer code:
+#   - @signalwire/sdk (TS) / signalwire-sdk (Python): new RelayClient({project, token, contexts}),
+#     client.onCall(...) / @client.on_call, client.dial(...), call.play([...]), call.collect(...).
+#   - @signalwire/realtime-api v4: const client = await SignalWire({project, token});
+#     client.voice.listen({topics, onCallReceived}), client.voice.dialPhone({to, from, timeout}),
+#     call.playTTS / promptTTS / connectPhone / record / amd / tap / hangup.
+#   - @signalwire/realtime-api v3: new Voice.Client({project, token, topics|contexts});
+#     client.on('call.received', ...), same call methods as v4.
+#   - @signalwire/node v2 and Python signalwire 2.x / Ruby signalwire: RelayConsumer / Consumer with
+#     contexts and onIncomingCall, call.playTTS / promptTTS / connect / record (sync and *Async variants).
+# Telnyx target: Call Control (REST commands on call_control_id + webhooks). Architectural difference:
+# RELAY needs no public endpoint (the app dials out to SignalWire); Call Control posts events to a
+# public HTTPS webhook_url on the Call Control application. RELAY "contexts"/"topics" route inbound
+# numbers to clients; on Telnyx the number's connection_id (Call Control application) does that.
+# Legacy v2/v3/v4 reference pages are no longer published; their method and parameter names come from
+# the TypeScript declarations in the npm packages (sources below).
+sources:
+  - https://signalwire.com/docs/server-sdks/guides/relay-client
+  - https://signalwire.com/docs/server-sdks/reference/typescript/relay
+  - https://signalwire.com/docs/server-sdks/reference/typescript/relay/call
+  - https://signalwire.com/docs/server-sdks/reference/typescript/relay/client
+  - https://signalwire.com/docs/server-sdks/reference/typescript/relay/events
+  - https://signalwire.com/docs/server-sdks/reference/python/relay
+  - https://signalwire.com/docs/server-sdks/reference/python/relay/call
+  - https://signalwire.com/docs/apis/relay/server
+  - https://signalwire.com/docs/platform/webhooks
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/realtime-api/src/voice/Call.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/realtime-api/src/voice/Voice.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/voiceCall.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/voicePlayback.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/voiceCollect.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/voiceRecording.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/voiceDetect.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/voiceConnect.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@3.13.0/dist/realtime-api/src/voice/VoiceClient.d.ts
+  - https://unpkg.com/@signalwire/node@2.6.0/dist/common/src/relay/calling/Call.d.ts
+  - https://registry.npmjs.org/@signalwire/realtime-api
+  - https://developers.telnyx.com/api-reference/call-commands/dial
+  - https://developers.telnyx.com/api-reference/call-commands/answer-call
+  - https://developers.telnyx.com/api-reference/call-commands/speak-text
+  - https://developers.telnyx.com/api-reference/call-commands/play-audio-url
+  - https://developers.telnyx.com/api-reference/call-commands/gather-using-speak
+  - https://developers.telnyx.com/api-reference/call-commands/gather-using-audio
+  - https://developers.telnyx.com/api-reference/call-commands/gather
+  - https://developers.telnyx.com/api-reference/call-commands/transfer-call
+  - https://developers.telnyx.com/api-reference/call-commands/bridge-calls
+  - https://developers.telnyx.com/api-reference/call-commands/hangup-call
+  - https://developers.telnyx.com/api-reference/call-commands/reject-a-call
+  - https://developers.telnyx.com/api-reference/call-commands/send-dtmf
+  - https://developers.telnyx.com/api-reference/call-commands/recording-start
+  - https://developers.telnyx.com/api-reference/call-commands/streaming-start
+  - https://developers.telnyx.com/api-reference/call-commands/forking-start
+  - https://developers.telnyx.com/api-reference/call-commands/enqueue-call
+  - https://developers.telnyx.com/api-reference/call-commands/sip-refer-a-call
+  - https://developers.telnyx.com/api-reference/call-commands/transcription-start
+  - https://developers.telnyx.com/api-reference/conference-commands/join-a-conference
+mappings:
+  # ------------------------------------------------------------ inbound handling and IVR
+  - flow: voice.inbound.ivr
+    constructs:
+      - kind: sdk
+        name: "realtime-api v4: client.voice.listen({ topics, onCallReceived }) + call.answer / playTTS / promptTTS"
+        docs: https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/realtime-api/src/voice/Call.d.ts
+        example:
+          language: javascript
+          code: |
+            import { SignalWire } from "@signalwire/realtime-api";
+            const client = await SignalWire({ project: process.env.SIGNALWIRE_PROJECT_ID,
+              token: process.env.SIGNALWIRE_API_TOKEN });
+            await client.voice.listen({ topics: ["office"], onCallReceived: async (call) => {
+              await call.answer();
+              const prompt = await call.promptTTS({ text: "Press 1 for sales",
+                digits: { max: 1, digitTimeout: 5, terminators: "#" } });
+              const { digits } = await prompt.ended();
+              if (digits === "1") await call.connectPhone({ to: "+15551001000", from: call.to });
+            }});
+      - kind: sdk
+        name: "@signalwire/sdk RelayClient: client.onCall(call => call.answer(); call.play([...]); call.collect({...}))"
+        docs: https://signalwire.com/docs/server-sdks/guides/relay-client
+      - kind: sdk
+        name: "Legacy: RelayConsumer({ project, token, contexts, onIncomingCall }) (@signalwire/node v2, Python signalwire.relay.consumer.Consumer)"
+        docs: https://unpkg.com/@signalwire/node@2.6.0/dist/common/src/relay/calling/Call.d.ts
+    parameters:
+      - competitor: "topics / contexts (inbound routing)"
+        telnyx: "phone number connection_id -> Call Control application webhook_url"
+        notes: "Every inbound call on the application posts call.initiated to the webhook."
+        difference: "Routing moves from SDK subscription to number/application assignment."
+      - competitor: "onCallReceived / on('call.received') / @client.on_call / onIncomingCall"
+        telnyx: "call.initiated webhook (direction incoming)"
+        notes: null
+        difference: "Handler becomes an HTTP route; state must be keyed by call_control_id (use client_state)."
+      - competitor: "call.answer()"
+        telnyx: "POST /v2/calls/{call_control_id}/actions/answer"
+        notes: null
+        difference: null
+      - competitor: "call.playTTS({ text, voice, language, gender })"
+        telnyx: "speak {payload, voice, language, payload_type}"
+        notes: "Telnyx voice is required; gender-only selection must become a voice id."
+        difference: null
+      - competitor: "call.playAudio({ url }) / playSilence({ duration }) / playRingtone({ name, duration })"
+        telnyx: "playback_start {audio_url, loop}; bridge play_ringtone / ringtone (during bridge)"
+        notes: "Silence and standalone ringtone playback have no direct command."
+        difference: "Use a silent or ringback audio file."
+      - competitor: "call.play({ playlist / media: [{type: tts|audio|silence|ringtone, ...}], volume })"
+        telnyx: "sequence of speak / playback_start commands"
+        notes: "Telnyx queues consecutive speak commands."
+        difference: null
+      - competitor: "call.promptTTS / promptAudio / prompt({ digits: {max, digitTimeout, terminators}, initialTimeout })"
+        telnyx: "gather_using_speak / gather_using_audio {maximum_digits, inter_digit_timeout_millis, terminating_digit, timeout_millis}"
+        notes: "RELAY timeouts are seconds; Telnyx milliseconds. Telnyx defaults: maximum_digits 128, terminating_digit '#', inter-digit 5000 ms, overall 60000 ms, maximum_tries 3."
+        difference: "Convert units and set maximum_digits and maximum_tries=1 explicitly."
+      - competitor: "prompt / collect speech: { endSilenceTimeout, speechTimeout, language, hints, model }"
+        telnyx: "gather_using_ai or TeXML <Gather input='speech'>"
+        notes: "gather_using_speak is DTMF only."
+        difference: "Speech collection needs a different command or TeXML."
+      - competitor: "call.collect({ digits | speech, initialTimeout, partialResults })"
+        telnyx: "gather {minimum_digits, maximum_digits, initial_timeout_millis, inter_digit_timeout_millis, terminating_digit}"
+        notes: "Collect without prompt audio."
+        difference: null
+      - competitor: "prompt result: result.digits / result.text (speech) / result.type"
+        telnyx: "call.gather.ended payload.digits and status"
+        notes: null
+        difference: "Results arrive as a webhook, not an awaited promise."
+      - competitor: "call.sendDigits(digits)"
+        telnyx: "send_dtmf {digits, duration_millis}"
+        notes: null
+        difference: null
+      - competitor: "call.hangup(reason: hangup|cancel|busy|noAnswer|decline|error)"
+        telnyx: "hangup; reject {cause} for unanswered calls"
+        notes: null
+        difference: null
+      - competitor: "call.pass()"
+        telnyx: null
+        notes: "Declines handling so another RELAY client on the context can take the call."
+        difference: "No multi-consumer hand-off; route by application instead."
+      - competitor: "await action.ended() / waitFor('ended') / waitForAnswered()"
+        telnyx: "call.speak.ended, call.playback.ended, call.answered, call.hangup webhooks"
+        notes: null
+        difference: "Convert async/await sequences into an event-driven state machine."
+    gaps:
+      - feature: "Outbound WebSocket connection (no public endpoint)"
+        severity: workaround
+        workaround: "Expose an HTTPS webhook (or a tunnel) for the Call Control application."
+      - feature: "Speech collection in gather_using_speak"
+        severity: workaround
+        workaround: "Use gather_using_ai, transcription_start, or a TeXML <Gather input='speech'> leg."
+
+  # ------------------------------------------------------------ outbound
+  - flow: voice.outbound.call
+    constructs:
+      - kind: sdk
+        name: "client.voice.dialPhone({ to, from, timeout }) / dialSip / dial({ devices })"
+        docs: https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/realtime-api/src/voice/Voice.d.ts
+      - kind: sdk
+        name: "@signalwire/sdk client.dial({ devices: [[{ type: 'phone', params: { to_number, from_number } }]] })"
+        docs: https://signalwire.com/docs/server-sdks/guides/relay-client
+    parameters:
+      - competitor: "to / from (phone) ; params.to_number / params.from_number"
+        telnyx: "dial.to / dial.from"
+        notes: null
+        difference: null
+      - competitor: "contexts / topics (no application id on RELAY dials)"
+        telnyx: "dial.connection_id"
+        notes: "Required on Telnyx: the Call Control application id that receives the call's webhooks."
+        difference: "New required field."
+      - competitor: "timeout"
+        telnyx: "dial.timeout_secs"
+        notes: "Telnyx default 30."
+        difference: null
+      - competitor: "maxDuration"
+        telnyx: "dial.time_limit_secs"
+        notes: "Telnyx default 14400."
+        difference: null
+      - competitor: "callStateUrl / callStateEvents"
+        telnyx: "dial.webhook_url / webhook_url_method"
+        notes: null
+        difference: null
+      - competitor: "devices (NestedArray: outer list serial, inner list parallel)"
+        telnyx: "one dial per target, or TeXML <Dial> for simultaneous ring"
+        notes: null
+        difference: "Implement serial/parallel fan-out in app code."
+      - competitor: "dialSip { from, to, headers, codecs, webrtcMedia, sessionTimeout }"
+        telnyx: "dial { to: sip:..., custom_headers / sip_headers, preferred_codecs, sip_auth_username, sip_auth_password }"
+        notes: null
+        difference: null
+      - competitor: "region / maxPricePerMinute / nodeId"
+        telnyx: "dial.sip_region (for SIP)"
+        notes: null
+        difference: null
+      - competitor: "call.amd({ initialTimeout, endSilenceTimeout, machineReadyTimeout, machineVoiceThreshold, machineWordsThreshold, waitForBeep, timeout }) / detectAnsweringMachine"
+        telnyx: "dial.answering_machine_detection (detect, detect_beep, detect_words, greeting_end, premium, ...) + answering_machine_detection_config"
+        notes: "RELAY values are seconds; Telnyx config uses milliseconds. waitForBeep ~ detect_beep / greeting_end."
+        difference: "Convert units; results arrive as call.machine.detection.ended / call.machine.greeting.ended."
+      - competitor: "call.detectFax({ tone }) / detectDigit({ digits })"
+        telnyx: "answering_machine_detection fax result / call.dtmf.received"
+        notes: null
+        difference: null
+      - competitor: "tag (client correlation)"
+        telnyx: "client_state (base64)"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ forwarding
+  - flow: voice.inbound.forward
+    constructs:
+      - kind: sdk
+        name: "call.connectPhone({ to, from, timeout, ringback }) / connectSip / connect({ devices, ringback })"
+        docs: https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/voiceConnect.d.ts
+    parameters:
+      - competitor: "connectPhone.to / from / timeout"
+        telnyx: "transfer.to / from / timeout_secs"
+        notes: "connect bridges a new leg to the current call. Telnyx transfer does the same for an answered call; or dial + bridge for more control."
+        difference: null
+      - competitor: "ringback (playlist)"
+        telnyx: "transfer.audio_url / media_name"
+        notes: null
+        difference: null
+      - competitor: "connect devices (serial/parallel)"
+        telnyx: "dial each leg + bridge the winner"
+        notes: null
+        difference: "No built-in parallel connect on transfer."
+      - competitor: "call.disconnect() (unbridge)"
+        telnyx: "bridge park_after_unbridge / hold_after_unbridge; hangup the peer leg"
+        notes: null
+        difference: null
+      - competitor: "connect states: connecting, connected, disconnected, failed"
+        telnyx: "call.bridged / call.hangup webhooks"
+        notes: null
+        difference: null
+      - competitor: "@signalwire/sdk call.refer / transfer"
+        telnyx: "refer {sip_address}; transfer"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ recording
+  - flow: voice.recording
+    constructs:
+      - kind: sdk
+        name: "call.record({ audio: {...} }) / recordAudio(...)"
+        docs: https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/voiceRecording.d.ts
+    parameters:
+      - competitor: "audio.format (mp3 | wav)"
+        telnyx: "record_start.format (wav | mp3)"
+        notes: null
+        difference: null
+      - competitor: "audio.stereo"
+        telnyx: "record_start.channels (single | dual)"
+        notes: null
+        difference: null
+      - competitor: "audio.direction (listen | speak | both)"
+        telnyx: "record_start.recording_track (outbound | inbound | both)"
+        notes: "speak = what the party says (inbound to SignalWire)."
+        difference: null
+      - competitor: "audio.beep"
+        telnyx: "record_start.play_beep"
+        notes: null
+        difference: null
+      - competitor: "audio.initialTimeout / endSilenceTimeout"
+        telnyx: "record_start.timeout_secs"
+        notes: "No initial-timeout equivalent."
+        difference: null
+      - competitor: "audio.terminators"
+        telnyx: null
+        notes: "Use a gather or dtmf webhook to stop recording."
+        difference: null
+      - competitor: "recording.pause({ behavior: silence|skip }) / resume / stop"
+        telnyx: "record_pause / record_resume / record_stop"
+        notes: null
+        difference: null
+      - competitor: "recording.url (on ended)"
+        telnyx: "call.recording.saved payload recording_urls"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ media
+  - flow: voice.media_stream
+    constructs:
+      - kind: sdk
+        name: "call.tap({ device: { type: ws|rtp, uri | addr+port, codec }, audio: { direction } }) / tapAudio"
+        docs: https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/realtime-api/src/voice/Call.d.ts
+      - kind: sdk
+        name: "@signalwire/sdk call.stream(...)"
+        docs: https://signalwire.com/docs/server-sdks/reference/typescript/relay/call
+    parameters:
+      - competitor: "device.uri (tap ws device)"
+        telnyx: "streaming_start.stream_url"
+        notes: "Telnyx sends its own JSON framing (event start/media/stop) over the socket."
+        difference: "Frame format differs from a raw RELAY tap; rewrite the receiver."
+      - competitor: "device.addr / device.port (tap rtp device)"
+        telnyx: "forking_start"
+        notes: "Parameters not compared field by field."
+        difference: null
+      - competitor: "tap audio.direction (listen | speak | both)"
+        telnyx: "streaming_start.stream_track (outbound_track | inbound_track | both_tracks)"
+        notes: null
+        difference: null
+      - competitor: "tap codec (PCMU | PCMA)"
+        telnyx: "streaming_start.stream_codec"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ conferences and queues (new SDK)
+  - flow: voice.conference
+    constructs:
+      - kind: sdk
+        name: "@signalwire/sdk call.joinConference / leaveConference"
+        docs: https://signalwire.com/docs/server-sdks/reference/typescript/relay/call
+    parameters:
+      - competitor: "joinConference (name and options)"
+        telnyx: "POST /v2/conferences (create) then conferences/{id}/actions/join {call_control_id, mute, hold, start_conference_on_enter, end_conference_on_exit, beep_enabled, supervisor_role}"
+        notes: "Option names on the SignalWire side were not compared field by field."
+        difference: "Telnyx needs the conference created first."
+    gaps: []
+
+  - flow: voice.queue
+    constructs:
+      - kind: sdk
+        name: "@signalwire/sdk call.queueEnter / queueLeave"
+        docs: https://signalwire.com/docs/server-sdks/reference/typescript/relay/call
+    parameters:
+      - competitor: "queueEnter (queue name)"
+        telnyx: "enqueue {queue_name, max_wait_time_secs, max_size}"
+        notes: "Telnyx max_size default 100."
+        difference: null
+      - competitor: "queueLeave"
+        telnyx: "leave_queue"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ AI on a RELAY call
+  - flow: voice.ai_agent
+    constructs:
+      - kind: sdk
+        name: "@signalwire/sdk call.ai(...) / aiMessage / aiHold / aiUnhold"
+        docs: https://signalwire.com/docs/server-sdks/reference/typescript/relay/call
+    parameters:
+      - competitor: "call.ai (SWML ai configuration)"
+        telnyx: "ai_assistant_start {assistant: {id}, greeting, message_history}"
+        notes: "See ai-agents.yaml for the agent definition."
+        difference: null
+      - competitor: "call.aiMessage (role, message_text)"
+        telnyx: "ai_assistant_add_messages"
+        notes: null
+        difference: null
+      - competitor: "call.aiHold / aiUnhold"
+        telnyx: null
+        notes: null
+        difference: null
+    gaps: []
+unmapped:
+  - name: "Task API (client.task.send / listen)"
+    description: "Server-to-RELAY-client job queue over the WebSocket. No Telnyx equivalent; use your own queue."
+    suggested_flow: platform.realtime_tasks
+  - name: "PubSub and Chat namespaces in @signalwire/realtime-api"
+    description: "Realtime pub/sub channels and chat. No Telnyx equivalent."
+    suggested_flow: chat.realtime
+  - name: "Video namespace (room sessions, recordings, streams)"
+    description: "SignalWire Video rooms controlled from the server. No Telnyx flow type."
+    suggested_flow: video.room
+  - name: "Fax over RELAY (faxSend / faxReceive)"
+    description: "Telnyx Programmable Fax exists but no flow type is defined."
+    suggested_flow: fax.send_receive
+open_questions:
+  - "Does Telnyx offer an outbound WebSocket channel for Call Control events, so RELAY apps without public endpoints can migrate without adding a webhook?"
+  - "Exact option names for @signalwire/sdk joinConference, queueEnter and ai (only the method list was read)."
+  - "Telnyx leave_queue command slug was not opened."

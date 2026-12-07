@@ -1,0 +1,109 @@
+competitor: plivo
+product: sip-trunking
+display_name: Plivo Zentrunk SIP trunking (and SIP authentication for applications)
+docs: https://plivo.com/docs/sip-trunking
+verified_on: 2026-12-07
+sources:
+  - https://plivo.com/docs/sip-trunking
+  - https://plivo.com/docs/sip-trunking/api/trunks
+  - https://plivo.com/docs/sip-trunking/api/calls
+  - https://plivo.com/docs/sip-trunking/concepts/technical-specifications
+  - https://plivo.com/docs/sip-trunking/concepts/sip-refer
+  - https://plivo.com/docs/voice/concepts/sip-authentication
+  - https://plivo.com/docs/account/api/sip-authentication
+  - https://plivo.com/docs/account/api/application
+  - https://plivo.com/docs/numbers/account-phone-numbers
+  - https://developers.telnyx.com/api-reference/outbound-voice-profiles/create-an-outbound-voice-profile
+mappings:
+  - flow: voice.sip_trunking
+    constructs:
+      - kind: rest
+        name: "Trunks API (POST|GET /v1/Account/{auth_id}/Zentrunk/Trunk/)"
+        docs: https://plivo.com/docs/sip-trunking/api/trunks
+        example:
+          language: bash
+          code: |
+            curl -u $PLIVO_AUTH_ID:$PLIVO_AUTH_TOKEN -H "Content-Type: application/json" \
+              -d '{"name":"pbx-out","trunk_direction":"outbound","secure":true,
+                   "ipacl_uuid":"<ipacl_uuid>"}' \
+              https://api.plivo.com/v1/Account/$PLIVO_AUTH_ID/Zentrunk/Trunk/
+      - kind: config
+        name: "Outbound trunk ({id}.zt.plivo.com) with IP ACL and/or credentials list"
+        docs: https://plivo.com/docs/sip-trunking
+      - kind: config
+        name: "Inbound trunk with primary and fallback origination URIs, linked to numbers"
+        docs: https://plivo.com/docs/sip-trunking
+    parameters:
+      - competitor: "Trunk (one per direction)"
+        telnyx: "Connection (IP, credential or FQDN) + Outbound Voice Profile"
+        notes: "Plivo uses separate inbound and outbound trunks; only inbound trunks attach to numbers. A Telnyx connection handles both directions, with the outbound voice profile linked through outbound.outbound_voice_profile_id. Zentrunk Calls API (CDRs, call insights) maps to Telnyx detail records / call reporting."
+        difference: "Merge each inbound/outbound trunk pair into one Telnyx connection where they serve the same PBX."
+      - competitor: name
+        telnyx: connection_name
+        notes: null
+        difference: null
+      - competitor: trunk_status
+        telnyx: active
+        notes: "Plivo enabled | disabled."
+        difference: null
+      - competitor: trunk_direction
+        telnyx: null
+        notes: "Direction is implicit on Telnyx (inbound settings vs outbound settings on the same connection)."
+        difference: null
+      - competitor: "trunk_domain ({id}.zt.plivo.com termination host)"
+        telnyx: null
+        notes: "Telnyx termination uses shared SIP hosts with credential or IP authentication; no per-trunk domain (host names unconfirmed, see competitors/twilio/sip-trunking.yaml). Signalling/media IP ranges to whitelist differ: Plivo regional /25-/27 blocks, ports 5060/5061, RTP 10000-30000; replace PBX firewall rules with Telnyx SIP signalling and media IP ranges."
+        difference: "Reconfigure the PBX's outbound proxy / registrar."
+      - competitor: secure
+        telnyx: "transport_protocol=TLS + encrypted_media=SRTP"
+        notes: "Plivo secure trunking turns on TLS 1.2/1.3 signalling and SRTP together; default disabled."
+        difference: "Two Telnyx fields instead of one."
+      - competitor: ipacl_uuid
+        telnyx: "IP connection + POST /v2/ips {connection_id, ip_address, port}"
+        notes: "Plivo IP ACLs hold comma-separated IP addresses."
+        difference: null
+      - competitor: credential_uuid
+        telnyx: "Credential connection user_name + password"
+        notes: "Plivo usernames 5-20 alphanumeric; passwords 5-20 with at least one special character. Telnyx user_name 4-32 alphanumeric, password 8-128. Plivo allows an IP ACL and credentials together on one outbound trunk; Telnyx (outbound.ip_authentication_method) chooses IP or credential authentication per connection; combined IP + credential checks were not confirmed."
+        difference: "Plivo passwords shorter than 8 characters must be replaced; one username per Telnyx connection instead of many per list."
+      - competitor: "primary_uri_uuid / fallback_uri_uuid (FQDN or IP of the PBX)"
+        telnyx: "POST /v2/fqdns or /v2/ips + inbound.default_primary/secondary_fqdn_id (or _ip_id), inbound.default_routing_method=sequential"
+        notes: "Plivo forwards to the fallback URI when the primary does not respond. Origination URI authentication (username/password on the URI): Plivo can answer the PBX's digest challenge on inbound calls. A Telnyx equivalent for authenticating to the customer's PBX was not found."
+        difference: null
+      - competitor: "Number linking (Account Phone Number update app_id = inbound trunk_id)"
+        telnyx: "PATCH /v2/phone_numbers/{id} connection_id"
+        notes: "Plivo offers CNAM lookup on inbound Zentrunk calls; no Telnyx mapping here, see lookup.yaml."
+        difference: null
+      - competitor: "Codecs G.711 PCMU / PCMA"
+        telnyx: "inbound.codecs"
+        notes: "Telnyx supports more codecs; keep G.711 to match."
+        difference: null
+      - competitor: "Geo permissions (allowed destination countries)"
+        telnyx: "Outbound voice profile whitelisted_destinations"
+        notes: "Telnyx defaults to US and CA only."
+        difference: "Add every country the PBX dials."
+      # SIP auth for Voice API applications
+      - competitor: "Application sip_uri / public_uri, sip_auth_type, ip_acl_uuid, credential_uuid (inbound SIP to an XML application)"
+        telnyx: "TeXML application with a SIP connection routing to it; credential or IP connection"
+        notes: "Plivo lets external SIP infrastructure call an XML application directly with IP ACL or credential auth. Telnyx routing from a SIP connection to TeXML was not confirmed on an opened page."
+        difference: null
+      - competitor: "SipAuth Credential / IpAccessControlList APIs"
+        telnyx: "Credential connections / IP connections"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Per-trunk CPS allocation"
+        severity: workaround
+        workaround: "Throttle in the PBX; ask Telnyx support about account CPS. Plivo has account CPS (default 1-2, shared with Voice API) and per-trunk CPS (default 1), error 5180 cps_limit_reached. Telnyx: outbound voice profile limits / channel_limit; channel_limit caps concurrent calls, not CPS, and per-connection CPS controls were not found."
+      - feature: "Digest authentication towards the customer's PBX on inbound calls"
+        severity: workaround
+        workaround: "Allow Telnyx signalling IPs on the PBX instead of credentials."
+      - feature: "Plivo trunk passwords shorter than 8 characters"
+        severity: cosmetic
+        workaround: "Issue new credentials on Telnyx."
+unmapped: []
+open_questions:
+  - "List endpoints for Zentrunk credentials lists, IP ACLs and origination URIs (referenced by trunks) were not found in the docs index."
+  - "Telnyx termination host names and REFER support on SIP connections."
+  - "SIP REFER for mid-call transfer: Plivo Zentrunk supports REFER (and TeXML Dial@referUrl exists for TeXML calls). REFER handling on Telnyx SIP connections was not confirmed; no Telnyx mapping recorded."
+  - "Whether a Telnyx connection can authenticate the outbound leg with both IP and credentials at once."

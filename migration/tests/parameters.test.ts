@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { FlowsDoc } from '../src/flows.js';
+import type { Knowledge } from '../src/knowledge.js';
+import { buildPlan, parameterKeys } from '../src/plan.js';
+import { fixtureKnowledge } from './helpers.js';
+
+test('parameterKeys understands the naming styles used in knowledge files', () => {
+  assert.deepEqual(parameterKeys('Gather@speechTimeout'), [{ full: 'gatherspeechtimeout', attribute: 'speechtimeout', owner: 'gather' }]);
+  assert.deepEqual(parameterKeys('customer.number'), [{ full: 'customernumber', attribute: 'number', owner: 'customer' }]);
+  assert.deepEqual(parameterKeys('endsIn / localVanity').map((k) => k.full), ['endsin', 'localvanity']);
+  assert.deepEqual(parameterKeys('assistantId (Vapi id)').map((k) => k.full), ['assistantid']);
+  assert.deepEqual(parameterKeys('Gather nested verbs (Say, Play)'), [], 'descriptions are not parameter names');
+  assert.deepEqual(parameterKeys('Channel=sms / call / whatsapp').map((k) => k.full), ['channel'], 'values after = are not names');
+  assert.deepEqual(parameterKeys('Service CodeLength'), [{ full: 'servicecodelength', attribute: 'codelength', owner: 'service' }]);
+  assert.deepEqual(parameterKeys('Fields=line_type_intelligence').map((k) => k.attribute), ['fields']);
+  assert.deepEqual(parameterKeys('Record / RecordingChannels / RecordingStatusCallback*').map((k) => k.full), ['record', 'recordingchannels', 'recordingstatuscallback']);
+  assert.deepEqual(parameterKeys('VerificationCheck To + Code').map((k) => k.full), ['verificationcheckto', 'code']);
+  assert.deepEqual(parameterKeys('GET /v2/PhoneNumbers/{PhoneNumber}'), []);
+});
+
+function knowledgeWithDialAndGather(): Knowledge {
+  const knowledge = fixtureKnowledge();
+  const twilio = knowledge.competitorById.get('twilio')!;
+  twilio.products[0].mappings = [
+    {
+      flow: 'voice.inbound.ivr',
+      parameters: [
+        { competitor: 'Gather@timeout', telnyx: 'Gather@timeout', difference: null },
+        { competitor: 'Dial@timeout', telnyx: 'Dial@timeout', difference: 'Dial timeout differs.' },
+        { competitor: 'Gather@speechTimeout', telnyx: 'speechTimeout', difference: null },
+      ],
+    },
+  ];
+  return knowledge;
+}
+
+test('the planner matches bare names to Verb@attribute entries, preferring verbs the flow uses', () => {
+  const knowledge = knowledgeWithDialAndGather();
+  const doc = (constructs: string[]): FlowsDoc => ({
+    schema_version: 1,
+    flows: [{ id: 'f1', flow: 'voice.inbound.ivr', competitor: 'twilio', summary: 'menu', locations: [{ path: 'a.js' }], constructs, parameters: { timeout: 20, speech_timeout: 'auto' }, confidence: 'high' }],
+  });
+  const rows = (constructs: string[]) => buildPlan(doc(constructs), knowledge).tasks.find((t) => t.flow.id === 'voice.inbound.ivr')!.instances[0].parameters;
+  assert.deepEqual(rows(['<Dial>']).map((p) => [p.name, p.telnyx]), [['speech_timeout', 'speechTimeout'], ['timeout', 'Dial@timeout']]);
+  assert.deepEqual(rows(['<Gather>']).map((p) => [p.name, p.telnyx]), [['speech_timeout', 'speechTimeout'], ['timeout', 'Gather@timeout']]);
+});
+
+test('the planner falls back to the same competitor\'s other flows', () => {
+  const knowledge = knowledgeWithDialAndGather();
+  const plan = buildPlan(
+    {
+      schema_version: 1,
+      flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], constructs: ['<Dial>'], parameters: { timeout: 5 }, confidence: 'high' }],
+    },
+    knowledge,
+  );
+  const sms = plan.tasks.find((t) => t.flow.id === 'msg.outbound.sms')!;
+  assert.equal(sms.instances[0].parameters[0].telnyx, 'Dial@timeout');
+});
+
+test('blocker gaps become decisions only when the flow uses the feature', () => {
+  const knowledge = fixtureKnowledge();
+  knowledge.competitorById.get('twilio')!.products[0].mappings = [
+    { flow: 'voice.inbound.ivr', gaps: [{ feature: '<Dial><Client> (Voice SDK users)', severity: 'blocker', workaround: 'Use SIP credentials.' }] },
+  ];
+  const blockers = (constructs: string[]) =>
+    buildPlan(
+      { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.ivr', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], constructs, confidence: 'high' }] },
+      knowledge,
+    ).openItems.filter((i) => i.kind === 'blocker_gap').length;
+  assert.equal(blockers(['<Dial>', '<Number>']), 0);
+  assert.equal(blockers(['<Dial>', '<Client>']), 1);
+  assert.equal(blockers([]), 0);
+});

@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { main } from '../src/cli.js';
+import { FIXTURE_KNOWLEDGE, prepareApp } from './helpers.js';
+
+function capture() {
+  const out: string[] = [];
+  const err: string[] = [];
+  return { io: { out: (t: string) => out.push(t), err: (t: string) => err.push(t) }, out, err };
+}
+
+test('scan then plan produces all output files', async () => {
+  const root = prepareApp('twilio-node');
+  const scanRun = capture();
+  assert.equal(await main(['scan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], scanRun.io), 0);
+  const outDir = join(root, 'telnyx-migration');
+  assert.ok(existsSync(join(outDir, 'inventory.json')));
+  const classify = readFileSync(join(outDir, 'CLASSIFY_PROMPT.md'), 'utf8');
+  assert.ok(classify.includes('`src/server.js`'));
+  assert.ok(classify.includes('Twilio constructs: `<Gather>`'));
+  assert.ok(scanRun.out[0].startsWith('Found Twilio (3 files)'));
+
+  writeFileSync(
+    join(outDir, 'flows.json'),
+    JSON.stringify({
+      schema_version: 1,
+      flows: [
+        {
+          id: 'f1',
+          flow: 'voice.inbound.ivr',
+          competitor: 'twilio',
+          summary: 'Speech and DTMF menu.',
+          locations: [{ path: 'src/server.js', start_line: 7, end_line: 12 }],
+          parameters: { speechTimeout: 'auto' },
+          confidence: 'high',
+        },
+      ],
+    }),
+  );
+  const planRun = capture();
+  assert.equal(await main(['plan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], planRun.io), 0, planRun.err.join('\n'));
+  for (const name of ['MIGRATION_GUIDE.md', 'MIGRATION_REPORT.html', 'AGENT_PROMPT.md']) {
+    assert.ok(existsSync(join(outDir, name)), `${name} missing`);
+  }
+  const prompt = readFileSync(join(outDir, 'AGENT_PROMPT.md'), 'utf8');
+  assert.ok(prompt.includes('```javascript'), 'the scan found JavaScript, so its snippet is used');
+  assert.ok(!prompt.includes('```python'));
+
+  const rescan = capture();
+  assert.equal(await main(['scan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], rescan.io), 0);
+  const inventory = JSON.parse(readFileSync(join(outDir, 'inventory.json'), 'utf8'));
+  assert.ok(!inventory.files.some((f: { path: string }) => f.path.startsWith('telnyx-migration/')), 'output folder is not rescanned');
+});
+
+test('plan explains missing or invalid flows files', async () => {
+  const root = prepareApp('twilio-node');
+  const missing = capture();
+  assert.equal(await main(['plan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], missing.io), 1);
+  assert.ok(missing.err[0].includes('No flows file'));
+
+  const flowsPath = join(root, 'flows.json');
+  writeFileSync(flowsPath, JSON.stringify({ schema_version: 1, flows: [{ id: 'x', flow: 'nope' }] }));
+  const invalid = capture();
+  assert.equal(await main(['plan', '--root', root, '--flows', flowsPath, '--knowledge', FIXTURE_KNOWLEDGE], invalid.io), 1);
+  assert.ok(invalid.err.some((line) => line.includes('"nope" is not a known flow type')));
+});
+
+test('help, version, unknown commands and knowledge validation', async () => {
+  const help = capture();
+  assert.equal(await main(['--help'], help.io), 0);
+  assert.ok(help.out[0].includes('telnyx-migrate scan'));
+
+  const none = capture();
+  assert.equal(await main([], none.io), 1);
+
+  const version = capture();
+  assert.equal(await main(['--version'], version.io), 0);
+  assert.match(version.out[0], /^\d+\.\d+\.\d+$/);
+
+  const unknown = capture();
+  assert.equal(await main(['migrate-everything'], unknown.io), 1);
+  assert.ok(unknown.err[0].includes('Unknown command'));
+
+  const valid = capture();
+  assert.equal(await main(['validate-knowledge', '--knowledge', FIXTURE_KNOWLEDGE], valid.io), 0);
+  assert.ok(valid.out[0].startsWith('Knowledge base OK: 6 flow types, 1 competitors, 2 Telnyx targets, 2 price lists.'));
+});

@@ -1,0 +1,371 @@
+import type { FlowsDoc, Location } from './flows.js';
+import {
+  mappingsFor,
+  normalizeParameterName,
+  type ConsoleConfig,
+  type Construct,
+  type FlowType,
+  type Gap,
+  type Knowledge,
+  type ParameterMapping,
+  type TelnyxTarget,
+} from './knowledge.js';
+import type { Inventory } from './scan.js';
+import { compareText } from './order.js';
+
+export interface ParameterRow {
+  name: string;
+  value: string | number | boolean | null;
+  /** Telnyx parameter name; null = no equivalent; undefined = the knowledge base has no entry. */
+  telnyx: string | null | undefined;
+  notes?: string | null;
+  difference?: string | null;
+}
+
+export interface PlanInstance {
+  id: string;
+  competitor: string;
+  competitorName: string;
+  summary: string;
+  locations: Location[];
+  constructs: string[];
+  confidence: string;
+  parameters: ParameterRow[];
+}
+
+export interface PlanGap extends Gap {
+  competitor: string;
+}
+
+export interface PlanTask {
+  number: number;
+  flow: FlowType;
+  target?: TelnyxTarget;
+  instances: PlanInstance[];
+  /** True when the task was added because every migration needs it, not because the classifier recorded it. */
+  implicit: boolean;
+  gaps: PlanGap[];
+  /** Behaviour differences recorded in the knowledge base for this flow, whether or not the code sets the parameter. */
+  knownDifferences: (ParameterMapping & { provider: string })[];
+  /**
+   * The known differences worth flagging even though the code doesn't set the
+   * parameter: not already in the parameter table, and (when the classifier
+   * recorded constructs) only for constructs this flow actually uses.
+   */
+  unsetDifferences: (ParameterMapping & { provider: string })[];
+  competitorConstructs: (Construct & { competitor: string })[];
+}
+
+export type OpenItemKind =
+  | 'unclassified'
+  | 'unmapped_parameter'
+  | 'missing_target'
+  | 'missing_mapping'
+  | 'blocker_gap'
+  | 'low_confidence';
+
+export interface OpenItem {
+  kind: OpenItemKind;
+  text: string;
+  locations?: Location[];
+}
+
+export interface Plan {
+  providers: { id: string; name: string }[];
+  languages: string[];
+  tasks: PlanTask[];
+  openItems: OpenItem[];
+  consoleConfig: (ConsoleConfig & { provider: string })[];
+  knowledgeDates: { file: string; verified_on: string }[];
+}
+
+const CATEGORY_ORDER = ['platform', 'voice', 'messaging', 'identity'];
+const IMPLICIT_FLOWS = ['platform.auth', 'platform.webhook_security', 'platform.webhook_payload', 'platform.numbers'];
+
+function categoryRank(category: string): number {
+  const index = CATEGORY_ORDER.indexOf(category);
+  return index === -1 ? CATEGORY_ORDER.length : index;
+}
+
+interface ParameterKey {
+  /** Normalized full name, e.g. "gatherspeechtimeout" or "customernumber". */
+  full: string;
+  /** Normalized attribute name without its verb or object prefix, e.g. "speechtimeout". */
+  attribute: string;
+  /** Normalized verb or object prefix, e.g. "gather", or "" when there is none. */
+  owner: string;
+}
+
+/**
+ * Knowledge files name parameters several ways: "speechTimeout",
+ * "Gather@speechTimeout", "customer.number", "endsIn / localVanity", or
+ * "assistantId (notes)". This expands one entry into the keys it answers to.
+ */
+export function parameterKeys(name: string): ParameterKey[] {
+  const keys: ParameterKey[] = [];
+  let sawAssignment = false;
+  const alternatives = name
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\*/g, '')
+    .split(/\s+\/\s+|\s*,\s+|\s+\+\s+/)
+    .map((alternative) => alternative.trim())
+    .filter(Boolean);
+  for (let alternative of alternatives) {
+    // "Channel=sms / call": the words after the first assignment are values, not names.
+    if (alternative.includes('=')) {
+      alternative = alternative.slice(0, alternative.indexOf('=')).trim();
+      if (sawAssignment) continue;
+      sawAssignment = true;
+    } else if (sawAssignment) {
+      continue;
+    }
+    let owner = '';
+    let field = alternative;
+    // "Service CodeLength": an object name, a space, then the field.
+    const spaced = /^([A-Za-z][\w]*)\s+([A-Za-z][\w.@]*)$/.exec(alternative);
+    if (spaced) {
+      owner = spaced[1];
+      field = spaced[2];
+    } else if (/\s/.test(alternative) || !/^[A-Za-z_][\w.@-]*$/.test(alternative)) {
+      continue;
+    }
+    const split = Math.max(field.lastIndexOf('@'), field.lastIndexOf('.'));
+    if (split !== -1) {
+      owner = owner ? `${owner}${field.slice(0, split)}` : field.slice(0, split);
+      field = field.slice(split + 1);
+    }
+    keys.push({
+      full: normalizeParameterName(`${owner}${field}`),
+      attribute: normalizeParameterName(field),
+      owner: normalizeParameterName(owner),
+    });
+  }
+  return keys;
+}
+
+/**
+ * Finds the mapping for a parameter the classifier recorded. Preference order:
+ * exact name, then an attribute on a construct this flow uses (so "timeout"
+ * on a flow using <Dial> picks Dial@timeout over Gather@timeout), then any
+ * attribute with that name.
+ */
+/** Normalized names of the constructs a flow uses: "<Gather>" → "gather", "client.calls.create" → "create". */
+function constructOwners(constructs: string[]): Set<string> {
+  return new Set(constructs.map((c) => normalizeParameterName(c.replace(/\(.*$/, '').split('.').at(-1) ?? c)).filter(Boolean));
+}
+
+function findParameter(mappings: ParameterMapping[], name: string, constructs: string[]): ParameterMapping | undefined {
+  const wanted = parameterKeys(name);
+  if (wanted.length === 0) return undefined;
+  const owners = constructOwners(constructs);
+  const keyed = mappings.map((mapping) => ({ mapping, keys: parameterKeys(mapping.competitor) }));
+  const matches = (test: (have: ParameterKey, want: ParameterKey) => boolean) =>
+    keyed.find(({ keys }) => keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
+  return (
+    matches((have, want) => have.full === want.full) ??
+    matches((have, want) => have.attribute === want.attribute && have.owner !== '' && owners.has(have.owner)) ??
+    matches((have, want) => have.attribute === want.attribute && (want.owner === '' || have.owner === want.owner))
+  );
+}
+
+/**
+ * Whether a gap is evidenced by what the classifier recorded. A gap naming
+ * markup elements ("<Dial><Client>") applies only when the flow uses all of
+ * them; otherwise a construct or parameter of the flow must appear in the
+ * gap's description. Unproven gaps still reach the agent prompt, but don't
+ * become decisions for the customer.
+ */
+function gapApplies(feature: string, instances: PlanInstance[]): boolean {
+  if (instances.length === 0) return false;
+  const used = constructOwners(instances.flatMap((i) => i.constructs));
+  const tags = [...feature.matchAll(/<\s*([A-Za-z][\w-]*)/g)].map((m) => normalizeParameterName(m[1]));
+  if (tags.length > 0) return tags.every((tag) => used.has(tag));
+  const words = new Set(feature.split(/[^A-Za-z0-9_]+/).map(normalizeParameterName).filter((w) => w.length > 2));
+  const squashed = normalizeParameterName(feature);
+  const params = instances.flatMap((i) => i.parameters.flatMap((p) => parameterKeys(p.name).map((k) => k.attribute)));
+  return [...used, ...params].some((token) => (token.length > 2 && words.has(token)) || (token.length > 5 && squashed.includes(token)));
+}
+
+/** A competitor's parameter mappings filed under other flows, e.g. Dial@record when the flow is voice.recording. */
+function otherFlowParameters(knowledge: Knowledge, competitor: string, flow: string): ParameterMapping[] {
+  const entry = knowledge.competitorById.get(competitor);
+  if (!entry) return [];
+  return entry.products.flatMap((product) =>
+    (product.mappings ?? []).filter((m) => m.flow !== flow).flatMap((m) => m.parameters ?? []),
+  );
+}
+
+function formatLocation(location: Location): string {
+  if (location.start_line && location.end_line) return `${location.path}:${location.start_line}-${location.end_line}`;
+  if (location.start_line) return `${location.path}:${location.start_line}`;
+  return location.path;
+}
+
+export { formatLocation };
+
+export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: Inventory): Plan {
+  const competitorName = (id: string) => knowledge.competitorById.get(id)?.detection.display_name ?? id;
+  const providerIds = new Set<string>([
+    ...flowsDoc.flows.map((f) => f.competitor),
+    ...(flowsDoc.unclassified ?? []).map((u) => u.competitor),
+    ...(inventory?.providers.map((p) => p.competitor) ?? []),
+  ]);
+  const providers = [...providerIds].sort().map((id) => ({ id, name: competitorName(id) }));
+  const openItems: OpenItem[] = [];
+
+  const byFlow = new Map<string, PlanInstance[]>();
+  for (const instance of flowsDoc.flows) {
+    const mappings = mappingsFor(knowledge, instance.competitor, instance.flow);
+    const parameterMappings = mappings.flatMap((m) => m.parameters ?? []);
+    const parameters: ParameterRow[] = Object.entries(instance.parameters ?? {})
+      .sort(([a], [b]) => compareText(a, b))
+      .map(([name, value]) => {
+        const mapping =
+          findParameter(parameterMappings, name, instance.constructs ?? []) ??
+          findParameter(otherFlowParameters(knowledge, instance.competitor, instance.flow), name, instance.constructs ?? []);
+        if (!mapping) {
+          openItems.push({
+            kind: 'unmapped_parameter',
+            text: `${competitorName(instance.competitor)} parameter \`${name}\` (value ${JSON.stringify(value)}) in flow ${instance.id} (\`${instance.flow}\`) has no entry in the knowledge base. Check the Telnyx docs for an equivalent before migrating it.`,
+            locations: instance.locations,
+          });
+        }
+        return {
+          name,
+          value,
+          telnyx: mapping ? mapping.telnyx : undefined,
+          notes: mapping?.notes ?? null,
+          difference: mapping?.difference ?? null,
+        };
+      });
+    if (instance.confidence === 'low') {
+      openItems.push({
+        kind: 'low_confidence',
+        text: `Flow ${instance.id} was classified as \`${instance.flow}\` with low confidence: "${instance.summary}". Confirm what it does before migrating it.`,
+        locations: instance.locations,
+      });
+    }
+    const list = byFlow.get(instance.flow) ?? [];
+    list.push({
+      id: instance.id,
+      competitor: instance.competitor,
+      competitorName: competitorName(instance.competitor),
+      summary: instance.summary,
+      locations: instance.locations,
+      constructs: instance.constructs ?? [],
+      confidence: instance.confidence,
+      parameters,
+    });
+    byFlow.set(instance.flow, list);
+  }
+
+  if (providers.length > 0) {
+    for (const id of IMPLICIT_FLOWS) {
+      if (knowledge.flowById.has(id) && !byFlow.has(id)) byFlow.set(id, []);
+    }
+  }
+
+  const flowOrder = new Map(knowledge.flows.map((f, i) => [f.id, i]));
+  const orderedFlowIds = [...byFlow.keys()].sort((a, b) => {
+    const fa = knowledge.flowById.get(a)!;
+    const fb = knowledge.flowById.get(b)!;
+    return categoryRank(fa.category) - categoryRank(fb.category) || flowOrder.get(a)! - flowOrder.get(b)!;
+  });
+
+  const tasks: PlanTask[] = orderedFlowIds.map((flowId, index) => {
+    const flow = knowledge.flowById.get(flowId)!;
+    const instances = byFlow.get(flowId)!;
+    const target = knowledge.telnyx.get(flowId);
+    const competitorsInTask = instances.length > 0
+      ? [...new Set(instances.map((i) => i.competitor))].sort()
+      : providers.map((p) => p.id);
+    if (!target) {
+      openItems.push({
+        kind: 'missing_target',
+        text: `The knowledge base has no Telnyx target for \`${flowId}\` yet. Use the Telnyx docs and skills directly for this flow.`,
+      });
+    }
+    const gaps: PlanGap[] = [];
+    const knownDifferences: (ParameterMapping & { provider: string })[] = [];
+    const competitorConstructs: (Construct & { competitor: string })[] = [];
+    for (const competitor of competitorsInTask) {
+      const mappings = mappingsFor(knowledge, competitor, flowId);
+      if (mappings.length === 0 && instances.length > 0) {
+        openItems.push({
+          kind: 'missing_mapping',
+          text: `The knowledge base has no ${competitorName(competitor)} mapping for \`${flowId}\` yet, so parameter differences for this flow are unchecked.`,
+        });
+      }
+      for (const mapping of mappings) {
+        for (const gap of mapping.gaps ?? []) {
+          gaps.push({ ...gap, competitor });
+          if (gap.severity === 'blocker' && gapApplies(gap.feature, instances.filter((i) => i.competitor === competitor))) {
+            openItems.push({
+              kind: 'blocker_gap',
+              text: `${competitorName(competitor)} feature "${gap.feature}" (\`${flowId}\`) has no direct Telnyx equivalent.${gap.workaround ? ` Suggested workaround: ${gap.workaround}` : ''} Confirm whether this codebase relies on it.`,
+            });
+          }
+        }
+        for (const parameter of mapping.parameters ?? []) {
+          if (parameter.difference) knownDifferences.push({ ...parameter, provider: competitor });
+        }
+        for (const construct of mapping.constructs ?? []) competitorConstructs.push({ ...construct, competitor });
+      }
+    }
+    const usedOwners = constructOwners(instances.flatMap((i) => i.constructs));
+    const setKeys = instances.flatMap((i) => i.parameters.flatMap((p) => parameterKeys(p.name)));
+    const seenDifferences = new Set<string>();
+    const unsetDifferences = knownDifferences.filter((difference) => {
+      const keys = parameterKeys(difference.competitor);
+      if (keys.some((have) => setKeys.some((want) => have.attribute === want.attribute))) return false;
+      if (usedOwners.size > 0 && keys.length > 0 && !keys.some((k) => k.owner === '' || usedOwners.has(k.owner))) return false;
+      const signature = `${difference.provider}|${difference.competitor}|${difference.difference}`;
+      if (seenDifferences.has(signature)) return false;
+      seenDifferences.add(signature);
+      return true;
+    });
+    return {
+      number: index + 1,
+      flow,
+      target,
+      instances,
+      implicit: instances.length === 0,
+      gaps,
+      knownDifferences,
+      unsetDifferences,
+      competitorConstructs,
+    };
+  });
+
+  for (const item of flowsDoc.unclassified ?? []) {
+    openItems.push({
+      kind: 'unclassified',
+      text: `${competitorName(item.competitor)} usage that matches no known flow type: ${item.description}`,
+      locations: item.locations,
+    });
+  }
+
+  const consoleConfig = (inventory?.providers ?? []).flatMap((p) =>
+    p.console_config.map((c) => ({ ...c, provider: p.display_name })),
+  );
+
+  const languages = [...new Set((inventory?.files ?? []).map((f) => f.language))]
+    .filter((l) => ['javascript', 'python', 'ruby', 'java', 'go', 'csharp', 'php'].includes(l))
+    .sort();
+
+  const knowledgeDates: { file: string; verified_on: string }[] = [];
+  for (const provider of providers) {
+    const entry = knowledge.competitorById.get(provider.id);
+    if (!entry) continue;
+    if (entry.detection.verified_on) knowledgeDates.push({ file: `competitors/${provider.id}/detection.yaml`, verified_on: String(entry.detection.verified_on) });
+    for (const product of entry.products) {
+      if (product.verified_on) knowledgeDates.push({ file: product.file, verified_on: String(product.verified_on) });
+    }
+  }
+
+  const kindOrder: OpenItemKind[] = ['blocker_gap', 'unclassified', 'low_confidence', 'unmapped_parameter', 'missing_mapping', 'missing_target'];
+  const dedupedOpenItems = [...new Map(openItems.map((item) => [`${item.kind}|${item.text}`, item])).values()]
+    .sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind));
+
+  return { providers, languages, tasks, openItems: dedupedOpenItems, consoleConfig, knowledgeDates };
+}

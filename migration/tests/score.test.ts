@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { FlowsDoc } from '../src/flows.js';
+import { scoreClassification, scoreSet } from '../evals/score.js';
+
+const golden: FlowsDoc = {
+  schema_version: 1,
+  flows: [
+    { id: 'g1', flow: 'voice.inbound.ivr', competitor: 'twilio', summary: 'menu', locations: [{ path: 'a.js' }], parameters: { speechTimeout: 'auto', numDigits: 1, hints: null }, confidence: 'high' },
+    { id: 'g2', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'sms', locations: [{ path: 'b.js' }], confidence: 'high' },
+  ],
+};
+
+test('scoreSet computes precision, recall, missing and extra', () => {
+  const score = scoreSet(['a', 'b', 'c'], ['b', 'c', 'd']);
+  assert.equal(score.matched, 2);
+  assert.equal(score.precision, 2 / 3);
+  assert.equal(score.recall, 2 / 3);
+  assert.deepEqual(score.missing, ['a']);
+  assert.deepEqual(score.extra, ['d']);
+  assert.equal(scoreSet([], []).recall, 1);
+});
+
+test('scoreClassification matches on flow, competitor and a shared file', () => {
+  const score = scoreClassification(golden, {
+    schema_version: 1,
+    flows: [
+      { id: 'c1', flow: 'voice.inbound.ivr', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js', start_line: 3 }, { path: 'z.js' }], parameters: { speech_timeout: 'AUTO', num_digits: 2, hints: 'x' }, confidence: 'high' },
+      { id: 'c2', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'other.js' }], confidence: 'high' },
+    ],
+  });
+  assert.equal(score.matched, 1);
+  assert.equal(score.precision, 0.5);
+  assert.equal(score.recall, 0.5);
+  assert.equal(score.f1, 0.5);
+  assert.equal(score.parameterRecall, 2 / 3, 'speechTimeout matches, numDigits value differs, hints only needs the key');
+  assert.deepEqual(score.missing, ['twilio:msg.outbound.sms@b.js']);
+  assert.deepEqual(score.extra, ['twilio:msg.outbound.sms@other.js']);
+});

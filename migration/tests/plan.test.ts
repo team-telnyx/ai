@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { validateFlows, type FlowsDoc } from '../src/flows.js';
+import { buildPlan } from '../src/plan.js';
+import { buildAgentPrompt } from '../src/render/agent-prompt.js';
+import { toMarkdown } from '../src/render/document.js';
+import { buildGuide } from '../src/render/guide.js';
+import { fixtureKnowledge } from './helpers.js';
+
+const knowledge = fixtureKnowledge();
+
+function flows(): FlowsDoc {
+  return {
+    schema_version: 1,
+    flows: [
+      {
+        id: 'f2',
+        flow: 'msg.outbound.sms',
+        competitor: 'twilio',
+        summary: 'Sends order confirmations.',
+        locations: [{ path: 'src/sms.js', start_line: 4, end_line: 9 }],
+        confidence: 'low',
+      },
+      {
+        id: 'f1',
+        flow: 'voice.inbound.ivr',
+        competitor: 'twilio',
+        summary: 'Main menu with sales and support options.',
+        locations: [{ path: 'src/server.js', start_line: 7, end_line: 12 }],
+        constructs: ['<Gather>'],
+        parameters: { speechTimeout: 'auto', speech_model: 'phone_call' },
+        confidence: 'high',
+      },
+    ],
+    unclassified: [
+      { competitor: 'twilio', description: 'A batching wrapper.', locations: [{ path: 'src/batch.js' }] },
+    ],
+  };
+}
+
+test('validateFlows accepts a valid document', () => {
+  assert.deepEqual(validateFlows(flows(), knowledge), []);
+});
+
+test('validateFlows reports precise errors', () => {
+  const errors = validateFlows(
+    {
+      schema_version: 2,
+      flows: [
+        { id: 'a', flow: 'voice.unknown', competitor: 'nobody', summary: '', locations: [], confidence: 'sure' },
+        { id: 'a', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'a', start_line: 0 }], confidence: 'high', parameters: { x: { nested: true } } },
+      ],
+    },
+    knowledge,
+  );
+  const joined = errors.join('\n');
+  for (const expected of [
+    'schema_version: expected 1',
+    'flows[0].flow: "voice.unknown" is not a known flow type',
+    'flows[0].competitor: "nobody" is not a known competitor',
+    'flows[0].summary',
+    'flows[0].locations: expected at least one location',
+    'flows[0].confidence',
+    'flows[1].id: duplicate id "a"',
+    'flows[1].locations[0].start_line',
+    'flows[1].parameters.x',
+  ]) {
+    assert.ok(joined.includes(expected), `missing "${expected}" in:\n${joined}`);
+  }
+  assert.deepEqual(validateFlows('nope', knowledge), ['flows.json: expected a JSON object']);
+});
+
+test('buildPlan orders platform tasks first and adds implicit platform work', () => {
+  const plan = buildPlan(flows(), knowledge);
+  assert.deepEqual(
+    plan.tasks.map((t) => t.flow.id),
+    ['platform.auth', 'platform.webhook_security', 'platform.webhook_payload', 'platform.numbers', 'voice.inbound.ivr', 'msg.outbound.sms'],
+  );
+  assert.ok(plan.tasks.slice(0, 4).every((t) => t.implicit));
+  assert.deepEqual(plan.tasks.map((t) => t.number), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(plan.providers, [{ id: 'twilio', name: 'Twilio' }]);
+});
+
+test('buildPlan maps parameters and raises open items for what it cannot map', () => {
+  const plan = buildPlan(flows(), knowledge);
+  const ivr = plan.tasks.find((t) => t.flow.id === 'voice.inbound.ivr')!;
+  assert.deepEqual(
+    ivr.instances[0].parameters.map((p) => [p.name, p.telnyx]),
+    [['speechTimeout', 'speechTimeout'], ['speech_model', undefined]],
+  );
+  assert.equal(ivr.knownDifferences[0].competitor, 'finishOnKey');
+  const kinds = plan.openItems.map((i) => i.kind);
+  assert.deepEqual(kinds, ['blocker_gap', 'unclassified', 'low_confidence', 'unmapped_parameter', 'missing_mapping', 'missing_target', 'missing_target', 'missing_target', 'missing_target']);
+  assert.ok(plan.openItems[0].text.includes('Enhanced speech model'));
+});
+
+test('buildPlan is deterministic regardless of input order', () => {
+  const reversed = flows();
+  reversed.flows.reverse();
+  assert.deepEqual(buildPlan(flows(), knowledge), buildPlan(reversed, knowledge));
+});
+
+test('guide and agent prompt render the plan in both formats', () => {
+  const plan = buildPlan(flows(), knowledge);
+  const guide = toMarkdown(buildGuide(plan));
+  assert.ok(guide.startsWith('# Migration guide: Twilio to Telnyx'));
+  assert.ok(guide.includes('**2 flows**'));
+  assert.ok(guide.includes('Create a TeXML application.'));
+  assert.ok(guide.includes('`src/server.js:7-12`'));
+
+  const prompt = toMarkdown(buildAgentPrompt(plan));
+  assert.ok(prompt.includes('## Task 5: Inbound IVR (`voice.inbound.ivr`)'));
+  assert.ok(prompt.includes('`telnyx-texml-javascript`'));
+  assert.ok(prompt.includes('| `speech_model` | `"phone_call"` | Unknown: check the docs |'));
+  assert.ok(prompt.includes('**Low confidence: confirm with the human first.**'));
+  assert.ok(prompt.includes('```javascript'));
+  assert.ok(prompt.includes('```python'), 'without inventory languages, every snippet is included');
+});
+
+test('agent prompt keeps only snippets for languages found in the scan', () => {
+  const plan = buildPlan(flows(), knowledge, {
+    schema_version: 1,
+    tool: { name: '@telnyx/migrate', version: 'test' },
+    providers: [],
+    files: [{ path: 'app.py', language: 'python', competitors: ['twilio'], signals: [] }],
+    stats: { files_scanned: 1, files_skipped: 0 },
+  });
+  const prompt = toMarkdown(buildAgentPrompt(plan));
+  assert.ok(prompt.includes('```python'));
+  assert.ok(!prompt.includes('```javascript'));
+});

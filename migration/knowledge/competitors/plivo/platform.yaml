@@ -1,0 +1,238 @@
+competitor: plivo
+product: platform
+display_name: Plivo platform (API auth, signature validation, webhook payloads, number APIs)
+docs: https://plivo.com/docs/account/api/overview
+verified_on: 2026-12-07
+sources:
+  - https://plivo.com/docs/account/api/overview
+  - https://plivo.com/docs/account/api/subaccount
+  - https://plivo.com/docs/voice/concepts/signature-validation
+  - https://plivo.com/docs/messaging/concepts/signature-validation
+  - https://plivo.com/docs/voice/concepts/callbacks
+  - https://plivo.com/docs/voice/xml/overview
+  - https://plivo.com/docs/voice/api/calls
+  - https://plivo.com/docs/messaging/api/messages
+  - https://plivo.com/docs/voice-agents/audio-streaming/concepts/audio-streaming-guide
+  - https://plivo.com/docs/numbers/phone-numbers
+  - https://plivo.com/docs/numbers/account-phone-numbers
+  - https://plivo.com/docs/numbers/number-porting
+  - https://plivo.com/docs/account/api/application
+  - https://github.com/plivo/plivo-python/blob/master/plivo/rest/client.py
+  - https://developers.telnyx.com/docs/development/api-fundamentals/authentication
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming
+  - https://developers.telnyx.com/docs/numbers/phone-numbers/number-search
+  - https://developers.telnyx.com/docs/numbers/phone-numbers/number-orders
+mappings:
+  # ------------------------------------------------------------------ API auth
+  - flow: platform.auth
+    constructs:
+      - kind: sdk
+        name: "plivo.RestClient(auth_id, auth_token) / new plivo.Client() / Plivo::RestClient.new / PlivoApi / plivo.NewClient"
+        docs: https://plivo.com/docs/account/api/overview
+        example:
+          language: javascript
+          code: |
+            const plivo = require('plivo');
+            // Falls back to PLIVO_AUTH_ID / PLIVO_AUTH_TOKEN when arguments are omitted
+            const client = new plivo.Client(process.env.PLIVO_AUTH_ID, process.env.PLIVO_AUTH_TOKEN);
+      - kind: rest
+        name: "HTTP Basic auth (Auth ID : Auth Token) on https://api.plivo.com/v1/Account/{auth_id}/"
+        docs: https://plivo.com/docs/account/api/overview
+    parameters:
+      - competitor: "auth_id / auth_token (PLIVO_AUTH_ID, PLIVO_AUTH_TOKEN)"
+        telnyx: "API key (Authorization: Bearer <TELNYX_API_KEY>)"
+        notes: "Plivo SDKs read the two env vars when no credentials are passed. Telnyx uses one long-lived API key. Plivo puts {auth_id} in every REST path; Telnyx /v2 paths are scoped by the API key, and TeXML REST paths include an account_sid segment (the Telnyx account id), so remove auth_id from URL building. Plivo allows multiple active Auth Tokens (rotation); Telnyx equivalent: multiple API keys. Plivo signs webhooks with every active token (comma-separated signatures)."
+        difference: "Two secrets become one; remove Basic-auth construction."
+      - competitor: "Subaccount auth_id / auth_token"
+        telnyx: "Managed accounts with their own API keys"
+        notes: "Plivo subaccounts own numbers, applications and recordings and sign webhooks with their own token. Telnyx managed-account behaviour was not verified here."
+        difference: null
+      - competitor: "limit / offset"
+        telnyx: "JSON bodies; page[number] / page[size] pagination"
+        notes: "Plivo POST bodies use Content-Type application/json; list endpoints page with limit/offset (max 20). Telnyx pagination parameters taken from Telnyx v2 conventions; check each list endpoint. Plivo rate limit is 300 requests / 5 s (429); Telnyx API rate limits (429) differ, so keep backoff logic."
+        difference: "Rewrite list loops."
+      - competitor: "callback_url / callback_method"
+        telnyx: null
+        notes: "Async API requests: Plivo accepts callback_url / callback_method on any request. Plivo can return 'async api spawned' and post the result later. No Telnyx equivalent."
+        difference: "Call synchronously."
+      - competitor: "PHLO client (phlorunner.plivo.com, client.phlo.get / run)"
+        telnyx: null
+        notes: "PHLO runs visual flows; no Telnyx flow runner. Rebuild the flow in code."
+        difference: null
+    gaps:
+      - feature: "Async API mode"
+        severity: cosmetic
+        workaround: "Use synchronous calls or a job queue."
+
+  # ------------------------------------------------------------------ webhook signatures
+  - flow: platform.webhook_security
+    constructs:
+      - kind: webhook
+        name: "X-Plivo-Signature-V3 / X-Plivo-Signature-Ma-V3 / X-Plivo-Signature-V3-Nonce (voice and audio-stream WebSocket)"
+        docs: https://plivo.com/docs/voice/concepts/signature-validation
+        example:
+          language: python
+          code: |
+            sig = request.headers.get("X-Plivo-Signature-V3")
+            nonce = request.headers.get("X-Plivo-Signature-V3-Nonce")
+            ok = plivo.utils.validate_v3_signature(request.method, request.url, nonce,
+                                                   AUTH_TOKEN, sig, request.form.to_dict())
+            if not ok:
+                abort(400)
+      - kind: webhook
+        name: "X-Plivo-Signature-V2 / X-Plivo-Signature-Ma-V2 / X-Plivo-Signature-V2-Nonce (messaging and Verify)"
+        docs: https://plivo.com/docs/messaging/concepts/signature-validation
+      - kind: sdk
+        name: "SDK helpers: plivo.utils.validate_v3_signature / validate_signature (Python), validateV3Signature (Node), Plivo::Utils.valid_signatureV3? (Ruby), Utils.validateSignatureV3 (Java), plivo.ValidateSignatureV3 (Go), v3SignatureValidation (PHP)"
+        docs: https://plivo.com/docs/voice/concepts/signature-validation
+    parameters:
+      - competitor: "X-Plivo-Signature-V3 + X-Plivo-Signature-V3-Nonce"
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
+        notes: "Plivo V3: HMAC-SHA256 keyed by the Auth Token over the full URL, then (for POST) the parameters sorted by name and concatenated, then '.' and the nonce; Base64. Telnyx: Ed25519 signature over '{timestamp}|{raw body}', checked with the account public key (TELNYX_PUBLIC_KEY), via client.webhooks.unwrap() in the SDKs. Plivo sends comma-separated signatures when several Auth Tokens are active. Plivo can also protect recording media URLs with HTTP Basic auth (optional Voice setting); on Telnyx use recording download URLs from the API (see voice.yaml)."
+        difference: "Asymmetric public-key check on the raw body instead of a shared-secret HMAC over URL + sorted params. Middleware must keep the raw body."
+      - competitor: "X-Plivo-Signature-V2 + X-Plivo-Signature-V2-Nonce"
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
+        notes: "Plivo V2 (messaging, Verify): HMAC-SHA256 of base URI + nonce with the Auth Token; it does not cover the body."
+        difference: "Telnyx signature covers the body."
+      - competitor: "X-Plivo-Signature-Ma-V3 / X-Plivo-Signature-Ma-V2 (main-account token)"
+        telnyx: null
+        notes: "Plivo signs once with the subaccount token and once with the main-account token."
+        difference: "One Telnyx public key per account."
+      - competitor: "Nonce (replay protection)"
+        telnyx: "telnyx-timestamp"
+        notes: "Reject Telnyx webhooks whose timestamp is too old."
+        difference: "Replace nonce stores with a timestamp tolerance check."
+      - competitor: validateSignature
+        telnyx: "telnyx-signature-ed25519 over '{telnyx-timestamp}|{stream_url}' on the WebSocket handshake"
+        notes: "Plivo sends X-Plivo-Signature-V3 on the audio-stream WebSocket upgrade (GET); the Stream SDK checks it with the validateSignature option. Plivo Stream SDK closes invalid connections with code 1008."
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------------ webhook payloads
+  - flow: platform.webhook_payload
+    constructs:
+      - kind: webhook
+        name: "Voice request parameters (answer_url, action, callbackUrl, hangup_url)"
+        docs: https://plivo.com/docs/voice/xml/overview
+      - kind: webhook
+        name: "Messaging message_url and delivery-report parameters"
+        docs: https://plivo.com/docs/messaging/api/messages
+    parameters:
+      - competitor: "Encoding (form fields in POST body or GET query, per *_method)"
+        telnyx: "TeXML callbacks: form-encoded; Messaging / Call Control / Verify: JSON envelope (data.event_type, data.payload)"
+        notes: "Plivo lets every callback URL choose GET or POST. Plivo XML response limits: 100 KB, 15 s timeout, application/xml or text/xml. Telnyx: TeXML response must be XML; timeouts set on the TeXML application. Telnyx TeXML fetch timeout values were not confirmed."
+        difference: "GET handlers must become POST; messaging handlers must parse JSON."
+      - competitor: CallUUID
+        telnyx: "CallSid (TeXML); data.payload.call_control_id / call_leg_id / call_session_id (Call Control)"
+        notes: "Telnyx CallSid is not a UUID (v3:... call control id)."
+        difference: "Columns or regexes that expect a UUID will break."
+      - competitor: "From / To"
+        telnyx: "From / To (TeXML); data.payload.from / to (Call Control)"
+        notes: "Plivo numbers may lack the '+' prefix; Telnyx sends E.164 with '+'."
+        difference: "Normalise before comparing with stored numbers."
+      - competitor: "CallStatus (ringing, in-progress, completed, busy, failed, timeout, no-answer)"
+        telnyx: "CallStatus (ringing, in-progress, canceled, completed, failed, busy, no-answer)"
+        notes: null
+        difference: "timeout becomes no-answer."
+      - competitor: Direction
+        telnyx: "Direction (TeXML); data.payload.direction (Call Control)"
+        notes: "Plivo inbound / outbound. Telnyx TeXML value set (inbound vs outbound-api) not confirmed."
+        difference: null
+      - competitor: "ALegUUID / ALegRequestUUID / RequestUUID"
+        telnyx: "ParentCallSid (unconfirmed) / null"
+        notes: null
+        difference: null
+      - competitor: "Event (StartApp, Ring, Hangup, MachineDetection)"
+        telnyx: "CallStatus / StatusCallbackEvent; Call Control data.event_type (call.initiated, call.answered, call.hangup, call.machine.detection.ended)"
+        notes: null
+        difference: null
+      - competitor: "HangupCause / Duration / BillDuration / TotalCost"
+        telnyx: "HangupCause / CallDuration (unconfirmed) / null / null"
+        notes: "Billing fields are not sent on Telnyx call webhooks."
+        difference: null
+      - competitor: "STIRVerification / STIRAttestation"
+        telnyx: "data.payload.shaken_stir_attestation / shaken_stir_validated (Call Control call.initiated)"
+        notes: "Field names from Telnyx Call Control webhook conventions; not re-checked here."
+        difference: null
+      - competitor: "X-PH-*"
+        telnyx: "data.payload.custom_headers (Call Control)"
+        notes: "X-PH-<Header>: custom SIP headers in request parameters. Plivo prefixes custom headers with X-PH-."
+        difference: null
+      - competitor: "ForwardedFrom"
+        telnyx: null
+        notes: "Carrier-dependent on Plivo; Telnyx Diversion handling via Dial@passDiversionHeader only."
+        difference: null
+      - competitor: "Callback retries (voice configurable; messaging 3 retries at 60/120/240 s)"
+        telnyx: "Failover URL then one retry pass (messaging); webhook_retries_policies on Call Control dial"
+        notes: null
+        difference: "Make handlers idempotent on the Telnyx event id."
+    gaps: []
+
+  # ------------------------------------------------------------------ numbers
+  - flow: platform.numbers
+    constructs:
+      - kind: rest
+        name: "Search numbers (GET /PhoneNumber/?country_iso=...) and buy (POST /PhoneNumber/{number}/)"
+        docs: https://plivo.com/docs/numbers/phone-numbers
+        example:
+          language: python
+          code: |
+            found = client.numbers.search(country_iso="US", type="local", pattern="415",
+                                          services="voice,sms")
+            client.numbers.buy(number=found.objects[0].number, app_id=APP_ID)
+            client.numbers.update(number="14155551234", app_id=OTHER_APP_ID, alias="support")
+      - kind: rest
+        name: "Account numbers (GET|POST|DELETE /Number/{number}/)"
+        docs: https://plivo.com/docs/numbers/account-phone-numbers
+      - kind: rest
+        name: "Applications (POST|GET /Application/)"
+        docs: https://plivo.com/docs/account/api/application
+    parameters:
+      - competitor: "Search country_iso / type / pattern / npanxx / region / city / services / lata / rate_center"
+        telnyx: "GET /v2/available_phone_numbers filter[country_code] / filter[phone_number_type] / filter[phone_number][starts_with] / filter[national_destination_code] / filter[locality] / filter[features] / filter[rate_center]"
+        notes: "Telnyx filter names follow its number-search docs; LATA filtering was not confirmed."
+        difference: null
+      - competitor: "Buy (POST /PhoneNumber/{number}/ with app_id, cnam_lookup, compliance_application_id, subaccount)"
+        telnyx: "POST /v2/number_orders {phone_numbers: [{phone_number}], connection_id, messaging_profile_id, requirement_group_id}"
+        notes: "Plivo assigns the default_number_app when app_id is omitted."
+        difference: "Telnyx assigns voice (connection_id) and messaging (messaging_profile_id) separately."
+      - competitor: "Number app_id (one XML application for voice and messaging)"
+        telnyx: "connection_id (TeXML / Call Control application) + messaging_profile_id"
+        notes: "A Plivo application carries both answer_url and message_url; Telnyx splits them. For Zentrunk, Number update sets app_id = the inbound trunk_id; on Telnyx that becomes the connection_id of a SIP connection."
+        difference: "Each Plivo application becomes a TeXML application plus a messaging profile."
+      - competitor: "Application answer_url / answer_method / fallback_answer_url / hangup_url"
+        telnyx: "TeXML application voice_url / voice_method / voice_fallback_url / status_callback"
+        notes: "TeXML application field names from Telnyx conventions; not re-checked here."
+        difference: null
+      - competitor: "Application message_url / message_method"
+        telnyx: "messaging profile webhook_url (POST only)"
+        notes: null
+        difference: null
+      - competitor: "Application default_number_app / default_endpoint_app"
+        telnyx: null
+        notes: "No default-application concept for new Telnyx numbers."
+        difference: "Assign connection and profile on every order."
+      - competitor: "Number alias"
+        telnyx: "phone number tags / customer_reference"
+        notes: null
+        difference: null
+      - competitor: "Unrent (DELETE /Number/{number}/)"
+        telnyx: "DELETE /v2/phone_numbers/{id}"
+        notes: "Number porting: port numbers out of Plivo with Telnyx port-in orders; request a CSR / account details from Plivo support."
+        difference: null
+      - competitor: "cnam_lookup / cnam (outbound caller name) on numbers"
+        telnyx: "Caller ID name settings on the phone number (unconfirmed)"
+        notes: null
+        difference: null
+      - competitor: "compliance_application_id / PhoneNumber/Compliance (regulatory documents, India KYC)"
+        telnyx: "Requirement groups / regulatory requirements"
+        notes: null
+        difference: "Re-submit documents to Telnyx."
+    gaps: []
+unmapped: []
+open_questions:
+  - "Plivo legacy X-Plivo-Signature (V1) header and its use in old SDKs were not found in current docs; very old codebases may check it."
+  - "Telnyx TeXML application field names (voice_url, voice_fallback_url, status_callback) should be confirmed against the TeXML applications API."
+  - "Telnyx Direction values on TeXML callbacks and the parent-call field name."
+  - "Whether Telnyx managed accounts are a fit for Plivo subaccount-per-customer designs."

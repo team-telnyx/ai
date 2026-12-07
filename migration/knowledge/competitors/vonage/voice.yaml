@@ -1,0 +1,756 @@
+competitor: vonage
+product: voice
+display_name: Vonage Voice API (NCCO, Calls API, voice webhooks)
+docs: https://developer.vonage.com/en/voice/voice-api/overview
+verified_on: 2026-12-07
+# Parameter naming (REST fields list the wire name, then the Node SDK camelCase name):
+#   NCCO action fields     action@field, nested objects dotted: input@dtmf.maxDigits, connect@endpoint.number
+#   Calls REST API fields  plain or dotted JSON paths: ringing_timer, advanced_machine_detection.mode
+#   Webhook fields         dotted JSON paths: dtmf.digits, speech.results
+# `telnyx` field convention (same as competitors/bandwidth/voice.yaml):
+#   "TeXML <Verb attr>"               attribute on a TeXML verb or noun
+#   "TeXML REST Field"                field on POST /texml/Accounts/{account_sid}/Calls (or .../Calls/{call_sid})
+#   "Call Control command.field"      field on a Call Control (Voice API v2) command
+#
+# Which Telnyx product to target:
+#   Vonage's model is "answer_url returns a JSON NCCO; actions run in order; input/notify/connect
+#   eventUrls may return a new NCCO that replaces the rest". That is the same document-per-webhook
+#   model as TeXML, so NCCO-driven flows (IVR, forwarding, conversation, record) map most directly
+#   to TeXML: one NCCO response becomes one TeXML response. Payloads change from JSON to
+#   form-encoded TwiML-style fields, which is a handler rewrite either way.
+#   Call Control is the better target when the app drives live calls over REST (PUT /calls/{uuid}
+#   talk/stream/dtmf/mute/earmuff, transfer with an NCCO), when it uses connect→websocket with
+#   16-bit linear PCM (L16 is only offered by Call Control streaming), or when it relies on async
+#   AMD events while the call keeps running.
+sources:
+  - https://developer.vonage.com/en/voice/voice-api/ncco-reference
+  - https://developer.vonage.com/en/api/voice
+  - https://developer.vonage.com/api/v1/developer/api/file/voice?format=json&download=true
+  - https://developer.vonage.com/en/voice/voice-api/webhook-reference
+  - https://developer.vonage.com/en/voice/voice-api/concepts/websockets
+  - https://developer.vonage.com/en/voice/voice-api/concepts/programmable-sip
+  - https://developer.vonage.com/en/getting-started/concepts/webhooks
+  - https://github.com/Vonage/vonage-node-sdk/blob/main/packages/voice/lib/voice.ts
+  - https://github.com/Vonage/vonage-python-sdk/blob/main/voice/README.md
+  - https://developers.telnyx.com/public/llms/calling/texml-full.txt
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/gather
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/record
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/httprequest
+  - https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming
+  - https://developers.telnyx.com/docs/voice/programmable-voice/answering-machine-detection
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call
+  - https://developers.telnyx.com/api-reference/call-commands/dial
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  # ================================================================== outbound calls
+  - flow: voice.outbound.call
+    constructs:
+      - kind: rest
+        name: "POST https://api.nexmo.com/v1/calls (Create an outbound call, JWT bearer auth)"
+        docs: https://developer.vonage.com/en/api/voice#createCall
+        example:
+          language: javascript
+          code: |
+            const { Vonage } = require('@vonage/server-sdk');
+            const vonage = new Vonage({ applicationId: process.env.VONAGE_APPLICATION_ID,
+                                        privateKey: process.env.VONAGE_PRIVATE_KEY_PATH });
+            await vonage.voice.createOutboundCall({
+              to: [{ type: 'phone', number: '14155550100' }],
+              from: { type: 'phone', number: '14155550199' },
+              answerUrl: ['https://example.com/answer'],
+              advancedMachineDetection: { behavior: 'continue', mode: 'detect' },
+            });
+      - kind: sdk
+        name: "voice.createOutboundCall (Node) / voice.create_call(CreateCallRequest) (Python) / client.voice.create (Ruby) / VoiceClient.createCall (Java)"
+        docs: https://github.com/Vonage/vonage-python-sdk/blob/main/voice/README.md
+      - kind: rest
+        name: "PUT /v1/calls/{uuid} (action transfer | hangup | mute | unmute | earmuff | unearmuff)"
+        docs: https://developer.vonage.com/en/api/voice#updateCall
+      - kind: rest
+        name: "PUT /v1/calls/{uuid}/talk, /stream, /dtmf; PUT|DELETE /v1/calls/{uuid}/input/dtmf"
+        docs: https://developer.vonage.com/en/api/voice
+      - kind: webhook
+        name: "event_url call states (started, ringing, answered, busy, cancelled, unanswered, rejected, failed, timeout, machine, human, completed)"
+        docs: https://developer.vonage.com/en/voice/voice-api/webhook-reference#event-webhook
+    parameters:
+      - competitor: to
+        telnyx: "TeXML REST To; Call Control dial.to"
+        notes: "Vonage `to` is an array of endpoint objects with a `type`: phone (number 7-15 chars, no leading +), sip (uri, headers, standard_headers), websocket (uri, content-type, headers), vbc (extension), app (user). Only the first element is dialled. TeXML REST To takes one phone number; Call Control dial.to takes a DID or SIP URI (or an array)."
+        difference: "Prefix '+' to phone numbers (Vonage samples send 14155550100; Telnyx expects +E.164). websocket, app and vbc targets have no dial equivalent: see voice.media_stream and the gaps below."
+      - competitor: to.dtmfAnswer
+        telnyx: "TeXML REST SendDigits; Call Control dial.send_digits_on_answer"
+        notes: "Vonage: '*' and '#', 'p' = 500 ms pause. Telnyx SendDigits: 0-9, A-D, w (0.5 s pause)."
+        difference: "Replace 'p' with 'w'."
+      - competitor: to.shaken
+        telnyx: null
+        notes: "Vonage lets FCC-obliged customers pass their own signed PASSporT (by request only). No per-call customer-signed Identity field was found on Telnyx create-call APIs."
+        difference: null
+      - competitor: "to.headers (type sip)"
+        telnyx: "Call Control dial.custom_headers; TeXML REST CustomHeaders"
+        notes: "Vonage sends each key as an 'X-key' SIP header. Telnyx custom_headers take {name, value}; include the X- prefix yourself."
+        difference: "Add the 'X-' prefix to header names."
+      - competitor: "to.standard_headers.User-to-User"
+        telnyx: "Call Control dial.sip_headers (User-to-User)"
+        notes: "Only User-to-User is supported on both sides. Not on the TeXML REST create-call request."
+        difference: null
+      - competitor: from.number
+        telnyx: "TeXML REST From; Call Control dial.from"
+        notes: "Vonage accepts E.164 without '+' (or a SIP URI). Telnyx expects +E.164 owned by or verified on the account."
+        difference: "Add '+'; port or verify the number first."
+      - competitor: random_from_number / randomFromNumber
+        telnyx: null
+        notes: "Vonage picks a number linked to the application, preferring the destination country. No Telnyx equivalent on the create-call APIs."
+        difference: "Implement number selection in the app (for example from the numbers assigned to the TeXML/Call Control application)."
+      - competitor: answer_url / answerUrl
+        telnyx: "TeXML REST Url"
+        notes: "answer_url is an array (first element used) that must return an NCCO. TeXML Url must return TeXML. With Call Control there is no answer URL: dial, then issue commands when call.answered arrives."
+        difference: "Rewrite the NCCO handler to emit TeXML; request fields change from JSON/query (to, from, uuid, conversation_uuid) to form fields (CallSid, From, To, CallStatus)."
+      - competitor: answer_method / answerMethod
+        telnyx: "TeXML REST UrlMethod"
+        notes: "Vonage default GET. TeXML default is inherited from the TeXML application (POST in the spec)."
+        difference: "Set UrlMethod explicitly if the handler only accepts GET."
+      - competitor: ncco
+        telnyx: "TeXML REST Texml"
+        notes: "Inline instructions. Mutually exclusive with answer_url on Vonage; Telnyx uses Texml instead of Url when both are given."
+        difference: "Translate the NCCO JSON to a TeXML document."
+      - competitor: event_url / eventUrl
+        telnyx: "TeXML REST StatusCallback + StatusCallbackEvent; Call Control dial.webhook_url"
+        notes: "Vonage sends every call state to event_url. TeXML StatusCallbackEvent defaults to 'completed' only; list 'initiated ringing answered completed' to get the same coverage. Call Control sends all call.* events to the application webhook or dial.webhook_url."
+        difference: "Set StatusCallbackEvent to all events, or only completed events arrive."
+      - competitor: event_method / eventMethod
+        telnyx: "TeXML REST StatusCallbackMethod; Call Control dial.webhook_url_method"
+        notes: "All default to POST."
+        difference: null
+      - competitor: ringing_timer / ringingTimer
+        telnyx: "TeXML REST Timeout; Call Control dial.timeout_secs"
+        notes: "Vonage: 1-120 s, default 60. TeXML Timeout: 5-120 s, default 30. Call Control timeout_secs default 30."
+        difference: "Default halves. Set Timeout=60 to keep Vonage's default; values under 5 need Call Control."
+      - competitor: length_timer / lengthTimer
+        telnyx: "TeXML REST TimeLimit; Call Control dial.time_limit_secs"
+        notes: "Vonage: 1-86400 s, default 7200. Telnyx: 30-14400 s, default 14400."
+        difference: "Default doubles and the maximum is 4 h. Set TimeLimit=7200 to keep Vonage's default; values over 14400 cannot be expressed."
+      - competitor: machine_detection / machineDetection
+        telnyx: "TeXML REST MachineDetection=Enable; Call Control dial.answering_machine_detection=detect"
+        notes: "Vonage enum continue | hangup. 'continue' posts a machine/human event to event_url. 'hangup' ends the call when a machine answers."
+        difference: "No auto-hangup on Telnyx: on a machine result (AnsweredBy machine_* or call.machine.detection.ended result=machine) hang up from the handler."
+      - competitor: advanced_machine_detection.behavior / advancedMachineDetection.behavior
+        telnyx: null
+        notes: "Same continue | hangup choice as machine_detection; hang up from the AMD callback handler."
+        difference: "Implement 'hangup' in code."
+      - competitor: advanced_machine_detection.mode / advancedMachineDetection.mode
+        telnyx: "TeXML REST AsyncAmd + MachineDetection; Call Control dial.answering_machine_detection"
+        notes: "Vonage default 'detect' (sync: next NCCO action waits, status event only); 'detect_beep' (sync, beep event only); 'default' (async: NCCO continues, status and beep events). TeXML AsyncAmd=false (default) blocks like 'detect'; AsyncAmd=true with AsyncAmdStatusCallback is like 'default'. For beep: TeXML MachineDetection=DetectMessageEnd; Call Control detect_beep."
+        difference: "'default' maps to AsyncAmd=true; 'detect_beep' maps to MachineDetection=DetectMessageEnd (TeXML) or answering_machine_detection=detect_beep (Call Control)."
+      - competitor: advanced_machine_detection.beep_timeout / advancedMachineDetection.beepTimeout
+        telnyx: "Call Control dial.answering_machine_detection_config.total_analysis_time_millis; TeXML REST MachineDetectionTimeout"
+        notes: "Vonage: 30-120 s; on expiry sends sub_state beep_timeout. TeXML MachineDetectionTimeout: 500-60000 ms, default 30000 (spec) for the whole detection."
+        difference: "Seconds to milliseconds; Telnyx max 60 s is below Vonage's 120 s."
+      - competitor: advanced_machine_detection.call_screener / advancedMachineDetection.callScreener
+        telnyx: "TeXML REST DetectionMode=PremiumCallScreening; Call Control dial.answering_machine_detection=premium_ios_call_screening_detection"
+        notes: "Vonage Beta; needs behavior=continue and mode=default. Telnyx premium call-screening detection is the nearest feature; result values differ (Vonage sub_state prompt_end / prompt_end_timeout)."
+        difference: null
+      - competitor: "machine / human event (status, sub_state beep_start | fax | beep_timeout, call_uuid)"
+        telnyx: "TeXML AMD callback AnsweredBy; Call Control call.machine.detection.ended / call.machine.greeting.ended"
+        notes: "TeXML AnsweredBy: human, machine_start, machine_end_beep, machine_end_silence, machine_end_other, fax, unknown. Call Control result: human | machine | not_sure, greeting result for the beep."
+        difference: "Vonage puts the leg id in call_uuid (not uuid) on these events; Telnyx uses CallSid / call_control_id. Value sets differ: map beep_start to machine_end_beep / greeting ended, fax to fax."
+      - competitor: return_cps_on_started / returnCpsOnStarted
+        telnyx: null
+        notes: "Adds cps_region_usage, cps_global_usage, cps_limit to the started event. No Telnyx equivalent found."
+        difference: null
+      - competitor: "transferCallWithNCCO / transfer_call_ncco / destination.ncco"
+        telnyx: "TeXML REST Update call Texml; Call Control commands"
+        notes: "PUT /v1/calls/{uuid} {action: transfer, destination: {type: ncco, ncco: [...]}} replaces the running NCCO."
+        difference: null
+      - competitor: "transferCallWithURL / transfer_call_answer_url / destination.url"
+        telnyx: "TeXML REST Update call Url / Method"
+        notes: "PUT /v1/calls/{uuid} {action: transfer, destination: {type: ncco, url: [...]}}."
+        difference: null
+      - competitor: "hangupCall / hangup"
+        telnyx: "TeXML REST Update call Status=completed; Call Control hangup"
+        notes: null
+        difference: null
+      - competitor: "playTTS / play_tts_into_call / voice_name"
+        telnyx: "Call Control speak (payload, language, voice, loop)"
+        notes: "PUT /v1/calls/{uuid}/talk with text, language, style, premium, loop, level, voice_name. voice_name is deprecated on Vonage (default Kimberly). Telnyx voices use '<Provider>.<Model>.<VoiceId>' or Polly names; level has no equivalent. speak.target_legs default self."
+        difference: "Choose a Telnyx voice explicitly; Vonage language+style selects a voice implicitly."
+      - competitor: "streamAudio / play_audio_into_call / stream_url"
+        telnyx: "Call Control playback_start (audio_url, loop)"
+        notes: "PUT /v1/calls/{uuid}/stream with stream_url (array), loop, level. DELETE /stream maps to playback_stop; DELETE /talk maps to playback_stop (Call Control stops speak via playback_stop)."
+        difference: "level (volume -1..1) has no equivalent."
+      - competitor: "playDTMF / play_dtmf_into_call"
+        telnyx: "Call Control send_dtmf.digits"
+        notes: "PUT /v1/calls/{uuid}/dtmf {digits}. Telnyx digits accept 0-9, A-D, *, #, w/W pauses."
+        difference: null
+      - competitor: "subscribeDTMF / unsubscribeDTMF"
+        telnyx: "Call Control call.dtmf.received webhook"
+        notes: "PUT|DELETE /v1/calls/{uuid}/input/dtmf {event_url}. Vonage needs a subscription and an input action in asynchronous mode; Telnyx sends call.dtmf.received to the application webhook without subscribing."
+        difference: "Drop the subscribe/unsubscribe calls."
+      - competitor: "muteCall / unmuteCall / earmuffCall / unearmuffCall / earmuff / unearmuff"
+        telnyx: "Conference participant mute/unmute and hold/unhold (Call Control /conferences/{id}/actions/mute, hold); TeXML REST Update participant Muted"
+        notes: "PUT /v1/calls/{uuid} {action: mute | unmute | earmuff | unearmuff}. Vonage applies these to any leg. Telnyx exposes mute and hold on conference participants, not on a plain bridged call."
+        difference: "Put legs into a conference if the app mutes or earmuffs them."
+    gaps:
+      - feature: "random_from_number caller-ID selection"
+        severity: workaround
+        workaround: "Choose the From number in application code."
+      - feature: "machine_detection / advanced_machine_detection behavior=hangup (platform hangs up on machine)"
+        severity: workaround
+        workaround: "Hang up from the AMD callback handler (TeXML Update call Status=completed or Call Control hangup)."
+      - feature: "length_timer above 14400 s; ringing_timer below 5 s on TeXML"
+        severity: workaround
+        workaround: "Use Call Control for short ring timeouts; split very long calls is not possible, accept the 4 h cap."
+      - feature: "Earmuff (leg cannot hear) and mute on a non-conference call"
+        severity: workaround
+        workaround: "Route legs through a Telnyx conference and use participant hold/mute, or supervisor roles."
+      - feature: "Customer-signed STIR/SHAKEN PASSporT per call (to.shaken)"
+        severity: workaround
+        workaround: "Telnyx signs calls itself; confirm attestation options with Telnyx support."
+
+  # ================================================================== IVR (talk, stream, input, wait, notify)
+  - flow: voice.inbound.ivr
+    constructs:
+      - kind: markup
+        name: "NCCO talk + input (dtmf / speech)"
+        docs: https://developer.vonage.com/en/voice/voice-api/ncco-reference#input
+        example:
+          language: json
+          code: |
+            [
+              { "action": "talk", "text": "Press 1 for sales", "bargeIn": true },
+              { "action": "input", "type": ["dtmf"],
+                "dtmf": { "maxDigits": 1, "timeOut": 5 },
+                "eventUrl": ["https://example.com/ivr"] }
+            ]
+      - kind: webhook
+        name: "input event (dtmf.digits, dtmf.timed_out, speech.results[], speech.timeout_reason) posted to input@eventUrl; response NCCO replaces the remaining actions"
+        docs: https://developer.vonage.com/en/voice/voice-api/webhook-reference#input
+      - kind: webhook
+        name: "answer webhook (GET by default: to, from, from_user, endpoint_type, uuid, conversation_uuid, region_url, custom_data)"
+        docs: https://developer.vonage.com/en/voice/voice-api/webhook-reference#answer-webhook
+      - kind: sdk
+        name: "NCCO builders: @vonage/voice NCCOBuilder, Talk, Input; Python vonage_voice Talk, Input"
+        docs: https://github.com/Vonage/vonage-python-sdk/blob/main/voice/README.md
+    parameters:
+      # ---- talk
+      - competitor: talk@text
+        telnyx: "TeXML <Say> body; Call Control speak.payload"
+        notes: "Vonage: up to 1500 characters excluding SSML; SSML must be wrapped in <speak>. Call Control speak.payload accepts up to 3000 characters with payload_type=ssml for SSML."
+        difference: "For SSML on Call Control set payload_type=ssml."
+      - competitor: talk@language / talk@style
+        telnyx: "TeXML <Say voice language>; Call Control speak.voice / speak.language"
+        notes: "Vonage default en-US, style 0; language+style pick a voice. TeXML <Say> default voice is 'man' (basic, en-US only); language only applies with voice='alice' or premium voices (Polly.*, Azure.*, Telnyx.*)."
+        difference: "Set voice explicitly; leaving TeXML defaults gives the basic en-US male voice regardless of talk@language."
+      - competitor: talk@premium
+        telnyx: "TeXML <Say voice='Polly.<Voice>-Neural'>; Call Control speak.voice"
+        notes: null
+        difference: null
+      - competitor: talk@provider / talk@providerOptions
+        telnyx: "TeXML <Say voice='ElevenLabs.ModelId.VoiceId' | 'Azure.VoiceId' ...>; Call Control speak.voice"
+        notes: "Vonage providers: google, deepgram. Telnyx supports other third-party TTS providers via provider-prefixed voice names; Google and Deepgram TTS were not listed in the TeXML <Say> voice options."
+        difference: "Pick a comparable voice from a provider Telnyx offers."
+      - competitor: talk@loop
+        telnyx: "TeXML <Say loop>; Call Control speak.loop"
+        notes: "Vonage default 1, 0 = infinite. TeXML loop 0-10, 0 = infinite."
+        difference: null
+      - competitor: talk@level
+        telnyx: null
+        notes: "Volume -1..1. No TeXML <Say> attribute."
+        difference: null
+      - competitor: talk@bargeIn / talk@bargeInType
+        telnyx: "TeXML <Say> nested inside <Gather>"
+        notes: "Vonage bargeIn=true lets input interrupt the prompt and requires a following input action. In TeXML, nest <Say>/<Play> inside <Gather>; Telnyx starts timing after nested verbs finish. Call Control: gather_using_speak."
+        difference: "Default bargeIn is false on Vonage; a prompt outside <Gather> in TeXML is likewise not interruptible."
+      # ---- stream (audio file)
+      - competitor: stream@streamUrl
+        telnyx: "TeXML <Play> body; Call Control playback_start.audio_url"
+        notes: "Vonage: array with one MP3 or 16-bit WAV URL."
+        difference: "Unwrap the array."
+      - competitor: stream@loop
+        telnyx: "TeXML <Play loop>"
+        notes: "Vonage default 1, 0 = infinite."
+        difference: null
+      - competitor: stream@level
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: stream@bargeIn
+        telnyx: "TeXML <Play> nested inside <Gather>"
+        notes: null
+        difference: null
+      # ---- input
+      - competitor: input@type
+        telnyx: "TeXML <Gather input>"
+        notes: "Vonage ['dtmf'], ['speech'] or both. TeXML input 'dtmf', 'speech', 'dtmf speech' (default dtmf). Call Control gather / gather_using_speak handle DTMF only; speech needs TeXML or Call Control transcription/gather_using_ai."
+        difference: null
+      - competitor: input@eventUrl
+        telnyx: "TeXML <Gather action>"
+        notes: "Vonage posts the input event (JSON) and the response NCCO replaces the rest. TeXML posts form fields Digits, SpeechResult, Confidence to action and executes the returned TeXML."
+        difference: "Read Digits instead of dtmf.digits and SpeechResult instead of speech.results[0].text."
+      - competitor: input@eventMethod
+        telnyx: null
+        notes: "TeXML <Gather> action uses the method set on the TeXML application; no per-verb method attribute is documented."
+        difference: "Make the handler accept the application's method."
+      - competitor: input@mode
+        telnyx: "Call Control call.dtmf.received"
+        notes: "asynchronous mode streams each digit to the call's DTMF subscription instead of collecting. TeXML has no background DTMF; use Call Control (call.dtmf.received is sent for every digit)."
+        difference: null
+      - competitor: input@dtmf.maxDigits
+        telnyx: "TeXML <Gather numDigits> or <Gather maxDigits>; Call Control gather.maximum_digits"
+        notes: "Vonage: max 20, default 4. TeXML maxDigits 1-128 default 128; Call Control default 128."
+        difference: "Default 4 on Vonage: set numDigits/maxDigits=4 explicitly when the NCCO relied on the default."
+      - competitor: input@dtmf.timeOut
+        telnyx: "TeXML <Gather timeout>; Call Control gather.inter_digit_timeout_millis"
+        notes: "Vonage: seconds after last activity, max 600, default 3. TeXML timeout: seconds between digits, 1-120, default 5. Call Control: milliseconds, default 5000, plus initial_timeout_millis default 5000."
+        difference: "Set timeout=3 to keep Vonage's default; values above 120 s need Call Control (ms)."
+      - competitor: input@dtmf.submitOnHash
+        telnyx: "TeXML <Gather finishOnKey>; Call Control gather.terminating_digit"
+        notes: "Vonage default false (# is collected as a digit / ignored). TeXML finishOnKey default '#'; Call Control terminating_digit default '#', empty string disables."
+        difference: "Default flips. When submitOnHash is false or absent, set terminating_digit='' (Call Control); for TeXML whether finishOnKey='' disables the key is unconfirmed."
+      - competitor: input@speech.endOnSilence
+        telnyx: "TeXML <Gather speechTimeout>"
+        notes: "Vonage 0.4-10.0 s, default 2.0. TeXML speechTimeout: seconds after speech ends; default not documented."
+        difference: "Set speechTimeout explicitly."
+      - competitor: input@speech.startTimeout
+        telnyx: "TeXML <Gather timeout>"
+        notes: "Vonage 1-60 s, default 10: wait for speech to start. TeXML timeout is documented for digits; behaviour for speech start is unconfirmed."
+        difference: null
+      - competitor: input@speech.maxDuration
+        telnyx: null
+        notes: "Vonage 1-60 s (1-300 with provider), default 60. No TeXML attribute found."
+        difference: null
+      - competitor: input@speech.language
+        telnyx: "TeXML <Gather language>"
+        notes: "Legacy ASR field (documented in the ASR guide). TeXML default en-US; supported values depend on transcriptionEngine/model."
+        difference: null
+      - competitor: input@speech.context
+        telnyx: "TeXML <Gather hints> / <Gather keyterms>"
+        notes: "hints apply to Deepgram Nova-2 models; keyterms to Nova-3/Flux."
+        difference: null
+      - competitor: input@speech.provider / input@speech.providerOptions
+        telnyx: "TeXML <Gather transcriptionEngine model>"
+        notes: "Vonage providers deepgram, google. TeXML engines include Google, Deepgram and others; model like deepgram/nova-3."
+        difference: null
+      - competitor: input@speech.sensitivity / input@speech.saveAudio / input@speech.uuid
+        telnyx: null
+        notes: "saveAudio returns recording_url in the input event; sensitivity 10-100 (default 90). No TeXML equivalents."
+        difference: "Record separately if the audio is needed."
+      - competitor: "speech.results.text / speech.results.confidence"
+        telnyx: "TeXML Gather callback SpeechResult / Confidence"
+        notes: "Vonage returns an array of alternatives; TeXML returns one result."
+        difference: "Alternatives beyond the first are not available."
+      - competitor: "speech.timeout_reason / dtmf.timed_out"
+        telnyx: null
+        notes: "No explicit timeout flag in the TeXML Gather callback; infer from empty Digits/SpeechResult. Call Control call.gather.ended carries a status."
+        difference: "Branch on empty input instead of timed_out."
+      # ---- wait
+      - competitor: wait@timeout
+        telnyx: "TeXML <Pause length>"
+        notes: "Vonage 0.1-7200 s (float), default 10. TeXML 1-180 s, default 1."
+        difference: "Default differs (10 vs 1); fractions and values over 180 s need several Pauses or Call Control timers."
+      # ---- notify
+      - competitor: notify@payload / notify@eventUrl / notify@eventMethod
+        telnyx: "TeXML <HttpRequest> (<Request url method>, <Body>); or <Redirect>"
+        notes: "notify POSTs a custom JSON payload; if the endpoint returns an NCCO it replaces the current one. TeXML <HttpRequest async='false' action=...> sends a custom request and posts the result to action; <Redirect> fetches new TeXML."
+        difference: "Use <Redirect> when the notify endpoint returned a new NCCO; <HttpRequest> when it only logged progress."
+      # ---- answer webhook
+      - competitor: "answer webhook to / from / uuid / conversation_uuid"
+        telnyx: "TeXML request To / From / CallSid"
+        notes: "conversation_uuid has no TeXML equivalent; CallSessionId appears on TeXML status callbacks."
+        difference: "GET query parameters (Vonage default) become TeXML form fields."
+      - competitor: "answer webhook from_user / custom_data"
+        telnyx: null
+        notes: "Client SDK (in-app) calls only. See unmapped Client SDK."
+        difference: null
+      - competitor: "SipHeader_X-"
+        telnyx: "TeXML request SIP header parameters (unconfirmed naming)"
+        notes: "Vonage passes inbound X- headers as SipHeader_<name>."
+        difference: null
+    gaps:
+      - feature: "talk@level / stream@level volume control"
+        severity: cosmetic
+        workaround: "Pre-mix audio files at the desired level."
+      - feature: "input asynchronous mode (background DTMF while other actions run)"
+        severity: workaround
+        workaround: "Use Call Control and handle call.dtmf.received."
+      - feature: "Speech maxDuration, sensitivity, saveAudio, multiple recognition alternatives"
+        severity: workaround
+        workaround: "Use TeXML <Gather input='speech'> with speechTimeout; record separately when audio is needed; or Call Control transcription_start for full control."
+      - feature: "wait longer than 180 s or sub-second waits"
+        severity: workaround
+        workaround: "Chain <Pause> verbs or use Call Control with app-side timers."
+      - feature: "Google and Deepgram as TTS providers (talk@provider)"
+        severity: cosmetic
+        workaround: "Pick an equivalent Telnyx/Polly/Azure/ElevenLabs voice."
+
+  # ================================================================== forwarding / connect
+  - flow: voice.inbound.forward
+    constructs:
+      - kind: markup
+        name: "NCCO connect (endpoint type phone | sip | app | vbc | websocket)"
+        docs: https://developer.vonage.com/en/voice/voice-api/ncco-reference#connect
+        example:
+          language: json
+          code: |
+            [{ "action": "connect", "from": "14155550199", "timeout": 30,
+               "eventType": "synchronous", "eventUrl": ["https://example.com/connect-events"],
+               "endpoint": [{ "type": "phone", "number": "14155550100" }] }]
+      - kind: config
+        name: "Number voiceCallbackType=tel|sip with voiceCallbackValue (forward without an application)"
+        docs: https://developer.vonage.com/en/api/numbers#updateANumber
+    parameters:
+      - competitor: connect@endpoint
+        telnyx: "TeXML <Dial> with <Number> or <Sip>; Call Control transfer.to / dial.to"
+        notes: "Vonage allows exactly one endpoint per connect, so simultaneous ringing is built with several outbound calls joined into a conversation. TeXML <Dial> takes several nouns (simultaneous by default, sequential='true' for sequential)."
+        difference: null
+      - competitor: connect@endpoint.number
+        telnyx: "TeXML <Number> body; Call Control transfer.to"
+        notes: "E.164 without '+' on Vonage."
+        difference: "Add '+'."
+      - competitor: connect@endpoint.dtmfAnswer
+        telnyx: "TeXML <Number sendDigits>; Call Control transfer.send_digits_on_answer"
+        notes: "'p' = 500 ms pause on Vonage; 'w' = 0.5 s on Telnyx."
+        difference: "Replace 'p' with 'w'."
+      - competitor: connect@endpoint.onAnswer.url / connect@endpoint.onAnswer.ringbackTone
+        telnyx: "TeXML <Number url> / <Sip url>"
+        notes: "Vonage runs an NCCO on the callee (call whisper) before connecting. TeXML <Number url> runs a TeXML document on the called party (Gather/Hangup) while the caller hears ringback."
+        difference: null
+      - competitor: connect@endpoint.uri (type sip)
+        telnyx: "TeXML <Sip> body; Call Control transfer.to (SIP URI)"
+        notes: "Vonage ';transport=tls' and ';media=srtp' URI params. Telnyx: append ';secure=true' / ';secure=srtp' on Call Control; TeXML REST MediaEncryption; Call Control sip_transport_protocol=TLS."
+        difference: "Rewrite URI parameters."
+      - competitor: connect@endpoint.user / connect@endpoint.domain (type sip)
+        telnyx: "TeXML <Sip> body sip:user@<telnyx-sip-domain>"
+        notes: "Vonage routes to a user on a Programmable SIP domain."
+        difference: "Recreate users as Telnyx SIP credentials and dial their SIP URI."
+      - competitor: connect@endpoint.headers (type sip)
+        telnyx: "Call Control transfer.custom_headers; TeXML <Sip> URI headers (unconfirmed)"
+        notes: "Vonage prefixes keys with X-."
+        difference: "Add 'X-' yourself."
+      - competitor: connect@endpoint.standardHeaders.User-to-User
+        telnyx: "Call Control transfer.sip_headers (User-to-User)"
+        notes: "Max 256 chars on Vonage."
+        difference: null
+      - competitor: connect@from
+        telnyx: "TeXML <Dial callerId>; Call Control transfer.from"
+        notes: "Must be a Vonage number for PSTN. Telnyx transfer.from defaults to the original caller's number."
+        difference: null
+      - competitor: connect@randomFromNumber
+        telnyx: null
+        notes: null
+        difference: "Choose the callerId in code."
+      - competitor: connect@timeout
+        telnyx: "TeXML <Dial timeout>; Call Control transfer.timeout_secs"
+        notes: "Vonage 1-120 s, default 60. TeXML 5-120, default 30. Call Control default 30."
+        difference: "Default halves: set timeout=60 to preserve behaviour."
+      - competitor: connect@limit
+        telnyx: "TeXML <Dial timeLimit>; Call Control transfer.time_limit_secs"
+        notes: "Vonage default and max 7200 s. TeXML 60-14400, default 14400."
+        difference: "Set timeLimit=7200 to keep the Vonage cap."
+      - competitor: connect@eventType=synchronous / connect@eventUrl
+        telnyx: "TeXML <Dial action> (DialCallStatus)"
+        notes: "With synchronous events Vonage posts timeout, failed, rejected, unanswered or busy to eventUrl and runs the returned NCCO as fallback. TeXML posts DialCallStatus to action when the dial ends and runs the returned TeXML."
+        difference: "Branch on DialCallStatus (no-answer, busy, failed, completed) instead of status."
+      - competitor: connect@ringbackTone
+        telnyx: "TeXML <Dial audioUrl> (or ringTone country code)"
+        notes: "Vonage plays the URL on repeat until answer."
+        difference: null
+      - competitor: connect@machineDetection / connect@advancedMachineDetection
+        telnyx: "TeXML <Number machineDetection detectionMode>; Call Control transfer.answering_machine_detection"
+        notes: "TeXML: add 'amd' to statusCallbackEvent to receive the result."
+        difference: "'hangup' behaviour must be coded."
+      - competitor: "connect@endpoint.user"
+        telnyx: "TeXML <Sip> to a Telnyx WebRTC credential (sip:user@sip.telnyx.com)"
+        notes: "connect endpoint {type: app, user}: a Vonage Client SDK user. Telnyx WebRTC SDK clients register with SIP credentials."
+        difference: "Client apps must move from @vonage/client-sdk to the Telnyx WebRTC SDK."
+      - competitor: "connect@endpoint.extension"
+        telnyx: null
+        notes: "connect endpoint {type: vbc, extension}: a Vonage Business Communications extension."
+        difference: null
+      - competitor: "number voiceCallbackType=tel|sip + voiceCallbackValue"
+        telnyx: "Phone number call forwarding (portal / phone number voice settings) or a SIP connection"
+        notes: "Forwarding configured on the number with no code."
+        difference: null
+    gaps:
+      - feature: "connect to a VBC extension"
+        severity: blocker
+        workaround: "No Telnyx equivalent; route to the PBX's SIP address instead if one exists."
+      - feature: "connect to a Client SDK user (type app)"
+        severity: workaround
+        workaround: "Rebuild the client on the Telnyx WebRTC SDK and dial its SIP credential."
+      - feature: "connect@limit and timeout defaults"
+        severity: cosmetic
+        workaround: "Set timeLimit=7200 and timeout=60 explicitly."
+
+  # ================================================================== conversation
+  - flow: voice.conference
+    constructs:
+      - kind: markup
+        name: "NCCO conversation"
+        docs: https://developer.vonage.com/en/voice/voice-api/ncco-reference#conversation
+        example:
+          language: json
+          code: |
+            [{ "action": "conversation", "name": "team-standup",
+               "startOnEnter": false, "musicOnHoldUrl": ["https://example.com/hold.mp3"] }]
+      - kind: markup
+        name: "NCCO transfer (move a leg into another conversation)"
+        docs: https://developer.vonage.com/en/voice/voice-api/ncco-reference#transfer
+    parameters:
+      - competitor: conversation@name
+        telnyx: "TeXML <Dial><Conference> body; Call Control conferences create name / join"
+        notes: "Vonage names are scoped to the application and region and live for conversations_ttl (default 48 h); up to 200 participants. TeXML <Conference maxParticipants> is 2-250, default 250."
+        difference: null
+      - competitor: conversation@musicOnHoldUrl
+        telnyx: "TeXML <Conference waitUrl>"
+        notes: "Vonage: array with one MP3 URL. TeXML waitUrl takes MP3/WAV or a TeXML document."
+        difference: "Unwrap the array."
+      - competitor: conversation@startOnEnter
+        telnyx: "TeXML <Conference startConferenceOnEnter>; Call Control join.start_conference_on_enter"
+        notes: "Vonage default true; TeXML default true; Call Control join default false."
+        difference: "Set explicitly on Call Control."
+      - competitor: conversation@endOnExit
+        telnyx: "TeXML <Conference endConferenceOnExit>; Call Control join.end_conference_on_exit"
+        notes: "Default false on all."
+        difference: null
+      - competitor: conversation@record
+        telnyx: "TeXML <Conference record='record-from-start'>"
+        notes: "Vonage records MP3 by default and posts a record event to the eventUrl."
+        difference: "TeXML recordBeep defaults to true; set recordBeep='false' if no beep is wanted."
+      - competitor: conversation@eventUrl / conversation@eventMethod
+        telnyx: "TeXML <Conference recordingStatusCallback statusCallback statusCallbackEvent>"
+        notes: null
+        difference: null
+      - competitor: conversation@mute
+        telnyx: "TeXML <Conference muted>; Call Control join.mute"
+        notes: null
+        difference: null
+      - competitor: conversation@canHear / conversation@canSpeak
+        telnyx: "Call Control join.supervisor_role + whisper_call_control_ids"
+        notes: "Vonage per-leg audio matrices (lists of leg UUIDs). Telnyx supervisor roles (barge, monitor, whisper) cover coaching/monitoring patterns only."
+        difference: "Arbitrary hear/speak matrices cannot be expressed; map common patterns (whisper, listen-only) to supervisor roles."
+      - competitor: conversation@transcription
+        telnyx: "TeXML <Conference> recording + transcription (unconfirmed)"
+        notes: "Requires record=true on Vonage."
+        difference: null
+      - competitor: transfer@conversationId / transfer@canHear / transfer@canSpeak / transfer@mute
+        telnyx: "TeXML <Dial><Conference>; Call Control conferences join"
+        notes: "Vonage moves the current leg into an existing conversation by ID (terminal action)."
+        difference: "Join by conference name/ID on Telnyx."
+    gaps:
+      - feature: "canHear / canSpeak audio matrices"
+        severity: workaround
+        workaround: "Use Call Control supervisor_role (whisper/monitor/barge) or separate conferences."
+
+  # ================================================================== recording
+  - flow: voice.recording
+    constructs:
+      - kind: markup
+        name: "NCCO record"
+        docs: https://developer.vonage.com/en/voice/voice-api/ncco-reference#record
+        example:
+          language: json
+          code: |
+            [{ "action": "record", "split": "conversation", "channels": 2,
+               "eventUrl": ["https://example.com/recording"] },
+             { "action": "connect", "endpoint": [{ "type": "phone", "number": "14155550100" }] }]
+      - kind: webhook
+        name: "record event (recording_url, recording_uuid, start_time, end_time, size)"
+        docs: https://developer.vonage.com/en/voice/voice-api/webhook-reference#record
+      - kind: sdk
+        name: "voice.downloadRecording(url, path) (Node) / voice.download_recording (Python): authenticated GET with JWT"
+        docs: https://github.com/Vonage/vonage-node-sdk/blob/main/packages/voice/lib/voice.ts
+    parameters:
+      - competitor: "record (no endOnSilence / endOnKey / timeOut)"
+        telnyx: "TeXML <Start><Recording>, TeXML REST Recordings.json, <Dial record>, Call Control record_start"
+        notes: "Without an end condition Vonage records asynchronously and moves to the next action; the recording lasts until the call ends. TeXML <Record> blocks the script."
+        difference: "Do not translate an async record into TeXML <Record>; use <Dial record='record-from-answer-dual'>, <Start><Recording> or Call Control record_start."
+      - competitor: record@format
+        telnyx: "TeXML <Record format>; Call Control record_start.format"
+        notes: "Vonage mp3 (default), wav, ogg; wav forced above 2 channels. Telnyx mp3 (default) or wav."
+        difference: "ogg is not available."
+      - competitor: record@split
+        telnyx: "TeXML <Record channels='dual'>; <Dial recordingChannels='dual'>; Call Control record_start.channels='dual'"
+        notes: "Vonage mixes to mono unless split=conversation. TeXML <Record> defaults to dual; <Dial> recordingChannels defaults to single."
+        difference: "Set channels='single' on TeXML <Record> to keep Vonage's mono default."
+      - competitor: record@channels
+        telnyx: null
+        notes: "Vonage supports up to 32 channels (one per participant). Telnyx dual puts the first leg on channel A and the rest on channel B."
+        difference: "More than 2 separated channels cannot be produced."
+      - competitor: record@endOnSilence
+        telnyx: "TeXML <Record timeout>; Call Control record_start.timeout_secs"
+        notes: "Vonage 3-10 s. Telnyx timer starts only after speech is detected; 0 = infinite; silence detection uses transcription and is charged."
+        difference: null
+      - competitor: record@endOnKey
+        telnyx: "TeXML <Record finishOnKey>"
+        notes: "Vonage: one key. TeXML default '1234567890*#' (any key ends)."
+        difference: "Set finishOnKey to the single key, otherwise any key stops the recording."
+      - competitor: record@timeOut
+        telnyx: "TeXML <Record maxLength>; Call Control record_start.max_length"
+        notes: "Vonage 3-7200 s, default 7200 (out-of-range becomes 3). TeXML 0-14400, default 3600. Call Control default 0 (infinite), max 14400."
+        difference: "Set maxLength=7200 to keep the Vonage default."
+      - competitor: record@beepStart
+        telnyx: "TeXML <Record playBeep>; Call Control record_start.play_beep"
+        notes: "Vonage off unless set. TeXML playBeep defaults to true."
+        difference: "Set playBeep='false' unless beepStart was true."
+      - competitor: record@eventUrl / record@eventMethod
+        telnyx: "TeXML <Record recordingStatusCallback recordingStatusCallbackMethod>; Call Control call.recording.saved"
+        notes: "Vonage posts recording_url (needs a JWT to download). TeXML callback carries RecordingUrl."
+        difference: "Recording URL fields and auth differ; see gotcha on URL expiry in telnyx/voice.recording.yaml."
+      - competitor: "recording_url / downloadRecording / download_recording"
+        telnyx: "RecordingUrl in callbacks; TeXML REST GET Recordings/{recording_sid}.json"
+        notes: null
+        difference: "Remove JWT download code."
+    gaps:
+      - feature: "Per-participant multichannel recording (up to 32 channels)"
+        severity: workaround
+        workaround: "Use dual-channel recording or record each leg separately with Call Control."
+      - feature: "ogg recording format"
+        severity: cosmetic
+        workaround: "Record mp3/wav and transcode if needed."
+
+  # ================================================================== transcription
+  - flow: voice.transcription
+    constructs:
+      - kind: markup
+        name: "NCCO record@transcription"
+        docs: https://developer.vonage.com/en/voice/voice-api/ncco-reference#transcription-settings
+        example:
+          language: json
+          code: |
+            [{ "action": "record", "endOnKey": "#",
+               "transcription": { "language": "en-US", "eventUrl": ["https://example.com/transcript"] } }]
+      - kind: webhook
+        name: "transcription event (type record, recording_uuid, status transcribed, transcription_url)"
+        docs: https://developer.vonage.com/en/voice/voice-api/webhook-reference#record
+    parameters:
+      - competitor: record@transcription
+        telnyx: "TeXML <Record transcription='true'>; Call Control record_start.transcription"
+        notes: "On Vonage an empty object {} enables transcription with defaults."
+        difference: null
+      - competitor: record@transcription.eventUrl
+        telnyx: "TeXML <Record transcriptionCallback>"
+        notes: "Vonage sends transcription_url (fetch the transcript JSON with JWT). TeXML posts TranscriptionText inline."
+        difference: "Read TranscriptionText instead of fetching transcription_url."
+      - competitor: record@transcription.language
+        telnyx: "TeXML <Record transcriptionLanguage>; Call Control record_start.transcription_language"
+        notes: "Both default en-US."
+        difference: null
+      - competitor: record@transcription.provider (deepgram | amazon) / providerOptions.model
+        telnyx: "TeXML <Record transcriptionEngine='Deepgram' transcriptionModel='deepgram/nova-3'>"
+        notes: "Amazon is not a Telnyx engine; A=Google, B=Telnyx, Deepgram."
+        difference: "Map amazon to another engine."
+      - competitor: "record@transcription.providerOptions.diarize / speaker_labels / max_speakers"
+        telnyx: "Call Control record_start.transcription_speaker_diarization / transcription_min_speaker_count / transcription_max_speaker_count"
+        notes: "Telnyx diarization options apply to the google engine only."
+        difference: null
+      - competitor: "record@transcription.sentimentAnalysis / providerOptions.sentiment / language_identification / alternatives"
+        telnyx: null
+        notes: "Call Control record_start.transcription_language accepts auto_detect."
+        difference: null
+    gaps:
+      - feature: "Sentiment analysis and multi-alternative transcripts"
+        severity: workaround
+        workaround: "Post-process the transcript text in the app."
+      - feature: "Real-time transcription is not an NCCO feature on Vonage (only speech input / websocket)"
+        severity: cosmetic
+        workaround: "Telnyx <Start><Transcription> or Call Control transcription_start can add it if wanted."
+
+  # ================================================================== websocket media
+  - flow: voice.media_stream
+    constructs:
+      - kind: markup
+        name: "NCCO connect with endpoint type websocket"
+        docs: https://developer.vonage.com/en/voice/voice-api/ncco-reference#websocket-the-websocket-to-connect-to
+        example:
+          language: json
+          code: |
+            [{ "action": "connect",
+               "endpoint": [{ "type": "websocket", "uri": "wss://example.com/socket",
+                              "content-type": "audio/l16;rate=16000",
+                              "headers": { "caller": "14155550100" } }] }]
+      - kind: rest
+        name: "POST /v1/calls with to[].type=websocket"
+        docs: https://developer.vonage.com/en/api/voice#createCall
+      - kind: webhook
+        name: "WebSocket protocol: text websocket:connected, binary 16-bit LE PCM 20 ms frames, websocket:dtmf, clear / notify commands"
+        docs: https://developer.vonage.com/en/voice/voice-api/concepts/websockets
+    parameters:
+      - competitor: connect@endpoint.uri (type websocket)
+        telnyx: "Call Control streaming_start.stream_url / answer.stream_url / dial.stream_url; TeXML <Connect><Stream url>"
+        notes: "Vonage connects the call to the socket as a new leg (bidirectional by design). Telnyx forks the call audio to the socket; send audio back with bidirectional mode."
+        difference: "Telnyx stream is a fork on the existing leg, not a new leg; there is no separate websocket leg UUID."
+      - competitor: connect@endpoint.content-type
+        telnyx: "Call Control stream_codec='L16' + stream_bidirectional_codec='L16' + stream_bidirectional_sampling_rate"
+        notes: "Vonage audio/l16;rate=8000|16000|24000 (24000 only in the create-call schema). Telnyx Call Control offers L16 and 8000/16000/22050/24000/48000 Hz. TeXML <Stream> codec list has no L16 (PCMU, PCMA, G722, OPUS, AMR-WB)."
+        difference: "Use Call Control to keep linear PCM; on TeXML the handler must decode PCMU/PCMA."
+      - competitor: "websocket audio"
+        telnyx: "JSON 'media' events with base64 media.payload; reply {event: media, media: {payload}} with stream_bidirectional_mode='rtp'"
+        notes: "Vonage frames are raw binary WebSocket messages (~20 ms, 16-bit LE). Telnyx wraps audio in JSON text messages, base64-encoded, with connected/start/media/stop events."
+        difference: "Rewrite the socket reader/writer: base64-decode JSON instead of reading binary frames; set stream_bidirectional_mode='rtp' (default mp3 expects MP3 files)."
+      - competitor: connect@endpoint.headers (type websocket)
+        telnyx: "Call Control streaming_start.custom_parameters; TeXML <Stream><Parameter>"
+        notes: "Vonage puts headers into the first websocket:connected JSON message (max 2000 bytes). Telnyx sends custom parameters in the 'start' message."
+        difference: "Read them from the start event instead of websocket:connected."
+      - competitor: connect@endpoint.authorization (type vonage | custom)
+        telnyx: "Call Control streaming_start.stream_auth_token; WebSocket handshake telnyx-signature-ed25519 / telnyx-timestamp"
+        notes: "type 'vonage' sends the signed-webhook JWT as 'Bearer {JWT}'; 'custom' sends a fixed Authorization value. Telnyx stream_auth_token is sent as x-telnyx-streaming-auth-token (TeXML REST StreamAuthToken docs) and the handshake is Ed25519-signed."
+        difference: "Verify the Telnyx signature or auth token instead of a Vonage JWT."
+      - competitor: connect@endpoint.failover / connectionTimeout / keepalive / reconnect
+        telnyx: "Call Control enable_reconnect (default true)"
+        notes: "Vonage supports up to 3 failover URIs, keepalive ping/pong and tunable reconnect. Telnyx reconnects to the same stream_url only."
+        difference: "Failover to other URIs must be handled by a load balancer."
+      - competitor: "websocket clear"
+        telnyx: "{\"event\": \"clear\"}"
+        notes: "Vonage {\"action\": \"clear\"} (answered by websocket:cleared) and Telnyx {\"event\": \"clear\"} both flush queued playback (barge-in)."
+        difference: "Field name changes from action to event."
+      - competitor: "websocket notify"
+        telnyx: "'mark' messages"
+        notes: "Vonage {\"action\": \"notify\", \"payload\": {...}} is answered with websocket:notify when playback reaches the marker; Telnyx mark messages report when playback finished."
+        difference: null
+      - competitor: "websocket dtmf"
+        telnyx: "Telnyx stream 'dtmf' event / Call Control call.dtmf.received (unconfirmed on the socket)"
+        notes: "Vonage sends {\"event\": \"websocket:dtmf\", \"digit\": \"5\", \"duration\": 260} per key press."
+        difference: null
+      - competitor: "disconnected / reconnecting / reconnected events on event_url"
+        telnyx: "Call Control streaming.started / streaming.stopped / streaming.failed webhooks"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Binary raw-PCM socket protocol"
+        severity: workaround
+        workaround: "Rewrite the socket handler for Telnyx JSON/base64 media events; keep L16 via Call Control."
+      - feature: "WebSocket failover URIs and keepalive tuning"
+        severity: workaround
+        workaround: "Front the socket with a load balancer; rely on enable_reconnect."
+      - feature: "24000 Hz L16 on TeXML"
+        severity: workaround
+        workaround: "Use Call Control streaming (L16 up to 48000 Hz)."
+unmapped:
+  - name: "Client SDK in-app voice (@vonage/client-sdk, Users API /v1/users, from_user / custom_data on answer webhook, connect type app)"
+    description: "Browser and mobile calling for Vonage users; JWT with sub and acl claims."
+    suggested_flow: voice.webrtc_client
+  - name: "Conversations API (/v1/conversations, members, events)"
+    description: "Lower-level conversation/leg model behind NCCO conversation and Client SDK chat."
+    suggested_flow: voice.webrtc_client
+  - name: "Vonage Business Communications (connect type vbc, capabilities.vbc)"
+    description: "Programmability for Vonage's UCaaS PBX extensions."
+    suggested_flow: voice.pbx_integration
+  - name: "connect endpoint type whatsapp (Beta)"
+    description: "WhatsApp voice calls from NCCO."
+    suggested_flow: voice.whatsapp_calling
+  - name: "GET /v1/calls (call records search: status, date_start, date_end, conversation_uuid)"
+    description: "Call detail lookup; Telnyx equivalent is the call/CDR reporting APIs."
+    suggested_flow: platform.usage_stats
+open_questions:
+  - "Can Call Control commands (speak, playback_start, send_dtmf) be issued against a call created through TeXML, using the CallControlId in TeXML callbacks? This decides whether apps mixing NCCO with PUT /v1/calls/{uuid}/talk can stay on TeXML."
+  - "Does TeXML <Gather finishOnKey=\"\"> disable the terminating key? Vonage's default (submitOnHash false) collects '#' as an ordinary key."
+  - "TeXML <Gather> speechTimeout default, and whether timeout applies to waiting for speech to start (Vonage startTimeout default 10 s)."
+  - "How inbound SIP X- headers are exposed to TeXML (Vonage SipHeader_X-*)."
+  - "Is the Telnyx WebSocket 'dtmf' event emitted on media streams, and with which fields?"
+  - "TeXML <Start><Recording> attributes (channels, format, callbacks) were not reviewed; the page is referenced from <Start> but not in the full-text export."
+  - "Does TeXML <Say> accept SSML (Vonage talk@text accepts <speak> SSML)?"
+  - "Telnyx voice equivalents for Vonage talk language+style combinations (no published mapping)."
+  - "MachineDetectionTimeout default: TeXML REST spec says 30000 ms, the <Number> noun table says 3500 ms."

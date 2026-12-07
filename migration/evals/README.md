@@ -1,0 +1,48 @@
+# Evals
+
+The evals measure whether `telnyx-migrate` gives customers accurate plans. Run them on every change to the knowledge base, the classify prompt, or the CLI.
+
+## Fixtures
+
+Each folder in `fixtures/` is a small, realistic app plus its expected answers:
+
+```
+fixtures/<name>/
+  app/            the codebase that gets scanned (never shown the answers)
+  expected.json   providers and files the scan must find, and the golden flows.json
+```
+
+| Fixture | What it covers |
+| --- | --- |
+| `twilio-node-ivr` | Express IVR with speech and DTMF, forwarding, voicemail, dual-channel recording, signature validation |
+| `twilio-python-sms` | Flask SMS with a Messaging Service, MMS, status callbacks, keyword replies and opt-out |
+| `twilio-python-verify` | FastAPI one-time codes with Verify, plus Lookup line-type checks |
+| `twilio-node-contact-center` | Fastify queue, agent dequeue, moderated conference, outbound calls with answering-machine detection |
+| `mixed-twilio-vapi` | Twilio media stream to an in-house pipeline, and a Vapi outbound assistant with a tool |
+
+To add a fixture, write the app, then write `expected.json` by hand from what the code really does.
+
+## Metrics
+
+`npm run eval` reports, per fixture:
+
+- **Scan:** recall and precision for providers and for files with provider signals.
+- **Knowledge coverage:** for the golden flows, how many have a Telnyx target, how many have a competitor mapping, how many of the parameters in use are mapped, and how many blocker gaps apply.
+- **Classification** (when candidates exist): precision, recall, F1 and parameter recall of an agent's `flows.json` against the golden one. A candidate flow matches a golden flow when the competitor and flow type agree and they share a file.
+
+It also writes the plan each fixture would produce to `evals/.out/<fixture>/`, so people can read exactly what a customer would get.
+
+## Measuring an agent
+
+`evals/classify.sh <fixture> [label]` copies the fixture's `app/` into a temporary folder, runs `scan`, asks a coding agent to follow `CLASSIFY_PROMPT.md`, and saves the resulting `flows.json` to `evals/.out/candidates/<fixture>/<label>.json`. The next `npm run eval` scores it.
+
+The agent defaults to Claude Code (`claude -p`) limited to file tools. Set `AGENT_CMD` to try another agent; it must read the prompt on stdin and work in the current folder.
+
+```bash
+npm run build
+evals/classify.sh twilio-node-ivr claude
+AGENT_CMD="codex exec --full-auto -" evals/classify.sh twilio-node-ivr codex
+npm run eval
+```
+
+Run each fixture with two or three agents before changing the classify prompt, so you can tell whether a change helps every agent or just one.

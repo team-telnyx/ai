@@ -1,0 +1,67 @@
+flow: voice.media_stream
+verified_on: 2026-12-07
+recommended:
+  product: Voice API / Call Control media streaming (stream_url on dial/answer, or streaming_start)
+  why: "Call Control gives full control of the stream: track selection, bidirectional mode (mp3 or rtp) and codec, plus streaming.started/stopped webhooks and per-command client_state. The WebSocket protocol (connected, start, media, stop events; media.payload base64) is close to Twilio Media Streams, so handlers need field-level changes."
+alternatives:
+  - product: TeXML <Start><Stream> / <Connect><Stream>
+    when: "The app is migrated to TeXML and used <Start><Stream> (fork) or <Connect><Stream> (bidirectional agent) in TwiML. Attributes: url, track, codec, bidirectionalMode, bidirectionalCodec, bidirectionalSamplingRate, statusCallback, <Parameter>."
+  - product: Telnyx AI Assistant (voice.ai_agent)
+    when: "The stream only existed to plug an LLM voice agent into the call."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/connect
+  - https://developers.telnyx.com/api-reference/call-commands/streaming-start
+skills:
+  - telnyx-voice-streaming-python
+  - telnyx-voice-streaming-javascript
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+examples:
+  - path: media-stream-custom-audio-mixer-python
+    description: "Mixes custom audio into live calls over a media-stream WebSocket (calls the REST API with requests)."
+  - path: media-stream-voice-cloak-python
+    description: "Real-time voice modification through the media streaming API."
+setup_steps:
+  - "Create a Voice API application (or TeXML application) and assign the numbers."
+  - "Run a publicly reachable wss:// endpoint. Verify each connection with the telnyx-signature-ed25519 / telnyx-timestamp headers (signed string '{timestamp}|{stream_url}') using TELNYX_PUBLIC_KEY."
+snippets:
+  python: |
+    # In the call.initiated webhook handler:
+    client.calls.actions.answer(
+        call_control_id=cid,
+        stream_url="wss://example.com/media",
+        stream_track="both_tracks",
+        stream_bidirectional_mode="rtp",      # omit for listen-only
+        stream_bidirectional_codec="PCMU",
+    )
+    # WebSocket handler: msg["event"] in connected/start/media/stop;
+    # audio = base64.b64decode(msg["media"]["payload"]); reply with
+    # {"event": "media", "media": {"payload": b64_audio}}
+  javascript: |
+    // In the call.initiated webhook handler:
+    await client.calls.actions.answer(callControlId, {
+      stream_url: 'wss://example.com/media',
+      stream_track: 'both_tracks',
+      stream_bidirectional_mode: 'rtp', // omit for listen-only
+      stream_bidirectional_codec: 'PCMU',
+    });
+    // WebSocket handler: msg.event is connected | start | media | stop;
+    // const audio = Buffer.from(msg.media.payload, 'base64'); reply with
+    // ws.send(JSON.stringify({ event: 'media', media: { payload: b64Audio } }));
+gotchas:
+  - "Default track is inbound_track for both Call Control and TeXML <Stream>. Set both_tracks if the handler expects both sides of the call."
+  - "TeXML <Stream> codec defaults to 'default' (the call's codec when transcoding is not possible), bidirectionalMode to mp3, bidirectionalCodec to PCMU and bidirectionalSamplingRate to 8000; enableReconnect defaults to true."
+  - "Inbound media payload is base64 RTP payload without headers; the encoding and sample rate are in start.media_format (for example PCMU, 8000 Hz, 1 channel)."
+  - "Bidirectional default mode is mp3: sent media must be base64-encoded MP3 files, queued and played in order. Use stream_bidirectional_mode='rtp' to send raw audio frames (Twilio-style) in the chosen codec."
+  - "Media events can arrive out of order; reorder with sequence_number or chunk."
+  - "Send {'event': 'clear'} to flush queued playback (barge-in) and 'mark' messages to learn when playback finished."
+  - "Only one streaming/fork operation per call, and only one bidirectional RTP stream per call; starting a fork stops the WebSocket stream."
+  - "streaming_start (and answer/dial with stream_url) can be synchronous and slow; the docs advise against the 500 ms retry rule for these requests."
+  - "Field names differ from Twilio: stream_id instead of streamSid, call_control_id instead of callSid."
+open_questions:
+  - "Exact JSON envelope expected for outbound 'media' and 'mark' messages in rtp mode (whether stream_id is required) should be checked against the media-streaming page before shipping."
+  - "Supported sample rates for rtp mode via the Call Control API (TeXML exposes bidirectionalSamplingRate 8000/16000/24000) were not confirmed for calls.actions.answer."

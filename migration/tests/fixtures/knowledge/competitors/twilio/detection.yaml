@@ -1,0 +1,20 @@
+competitor: twilio
+display_name: Twilio
+verified_on: 2026-12-01
+packages:
+  npm: [twilio]
+  pypi: [twilio]
+imports:
+  javascript: ["require\\(['\"]twilio['\"]\\)", "from ['\"]twilio['\"]"]
+  python: ["^\\s*(from|import)\\s+twilio\\b"]
+api_hosts: ["api\\.twilio\\.com"]
+env_vars: ["^TWILIO_"]
+markup:
+  - name: TwiML
+    file_patterns: ["\\.xml$"]
+    content_patterns: ["<Gather\\b", "<Dial\\b"]
+webhook_headers: [X-Twilio-Signature]
+console_config:
+  - name: Studio flows
+    flow_hint: voice.inbound.ivr
+    export: Export the flow definition JSON from the Studio REST API.

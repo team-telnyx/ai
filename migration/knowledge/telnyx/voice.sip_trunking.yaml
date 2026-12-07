@@ -1,0 +1,70 @@
+flow: voice.sip_trunking
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx SIP Trunking (SIP Connection + Outbound Voice Profile)
+  why: "A SIP Connection authenticates the PBX (credentials, IP, or FQDN) and receives inbound calls for the numbers assigned to it; an Outbound Voice Profile attached to the connection controls outbound destinations, service plan and daily spend limit. This maps to Twilio Elastic SIP Trunk + credential list / IP ACL + origination URI, and to Bandwidth SIP peers."
+alternatives:
+  - product: Credential connection (registration)
+    when: "PBXs or devices that register with a username/password (Twilio credential lists)."
+  - product: IP connection (IP + token, IP + tech prefix, IP + P-Charge-Info)
+    when: "Static-IP PBXs or SBCs (Twilio IP access control lists)."
+  - product: FQDN connection
+    when: "Inbound routing to a hostname (Twilio origination URIs pointing at a domain)."
+docs:
+  - https://developers.telnyx.com/docs/voice/sip-trunking/get-started
+  - https://developers.telnyx.com/docs/voice/sip-trunking/authentication/credential-types
+  - https://developers.telnyx.com/docs/voice/sip-trunking/configuration/outbound-voice-profiles
+  - https://developers.telnyx.com/docs/voice/sip-trunking/network-configuration/ip-whitelisting
+  - https://developers.telnyx.com/docs/voice/sip-trunking/routing/failover-and-retries
+  - https://developers.telnyx.com/docs/voice/sip-trunking/configuration-guides
+skills:
+  - telnyx-sip-python
+  - telnyx-sip-javascript
+  - telnyx-sip-integrations-python
+  - telnyx-sip-integrations-javascript
+  - telnyx-numbers-config-python
+  - telnyx-numbers-config-javascript
+  - telnyx-twilio-migration
+examples:
+  - path: setup-sip-trunk-python
+    description: "Creates a credential-authenticated SIP connection with client.credential_connections.create."
+  - path: setup-sip-trunk-nodejs
+    description: "Creates, retrieves and lists credential connections from Express."
+  - path: inbound-sip-routing-python
+    description: "Routes inbound calls to SIP endpoints."
+  - path: sip-failover-routing-python
+    description: "SIP failover routing."
+setup_steps:
+  - "Pick the authentication method per trunk (credential, IP, FQDN) to match the competitor configuration."
+  - "Create an Outbound Voice Profile (allowed destinations, spend limit) and attach the connection to it."
+  - "Open the PBX firewall for Telnyx signaling and media ranges listed at sip.telnyx.com; choose the anchorsite closest to the PBX."
+  - "Assign the DIDs to the connection (connection_id) and update the PBX to point at Telnyx's SIP proxies."
+  - "If the competitor did E911 on the trunk, configure Telnyx emergency addresses for the numbers."
+snippets:
+  python: |
+    conn = client.credential_connections.create(
+        connection_name="office-pbx",
+        user_name=os.environ["PBX_SIP_USER"],
+        password=os.environ["PBX_SIP_PASSWORD"],
+    )
+    ovp = client.outbound_voice_profiles.create(name="office-pbx-outbound")
+    # Attach conn.data.id to ovp (connection outbound settings) and assign numbers:
+    # client.phone_numbers.update(phone_number_id=..., connection_id=conn.data.id)
+  javascript: |
+    const conn = await client.credentialConnections.create({
+      connection_name: 'office-pbx',
+      user_name: process.env.PBX_SIP_USER,
+      password: process.env.PBX_SIP_PASSWORD,
+    });
+    const ovp = await client.outboundVoiceProfiles.create({ name: 'office-pbx-outbound' });
+    // Attach conn.data.id to ovp (connection outbound settings) and assign numbers:
+    // await client.phoneNumbers.update(numberId, { connection_id: conn.data.id });
+gotchas:
+  - "Outbound calls fail until the connection has an Outbound Voice Profile; the profile also enforces destination whitelists and a daily spend cap."
+  - "IP-authenticated trunks need IPs added to the connection (client.ips.create) and the PBX's public IP to match."
+  - "Network details (signaling addresses, media IP ranges, ports) come from sip.telnyx.com, not from the competitor's documentation; update firewall rules before cutover."
+  - "Twilio trunk features such as secure trunking (TLS/SRTP), call transfer via SIP REFER and recording are configured differently; check TLS requirements and external transfer settings."
+open_questions:
+  - "The exact field that links a connection to an outbound voice profile (on the connection's outbound settings vs on the profile) was not confirmed; check the credential connection API reference."
+  - "Mapping of Twilio trunk disaster-recovery URL to Telnyx failover settings was not verified."
+  - "Whether outbound_voice_profiles.create needs more than name to be usable (service plan, traffic type) was not checked."

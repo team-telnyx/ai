@@ -1,0 +1,46 @@
+vendor: bandwidth
+currency: USD
+region: US
+verified_on: 2026-12-07
+sources:
+  - https://www.bandwidth.com/pricing/
+notes:
+  - "Bandwidth publishes one US pricing page with a short list of rates under a 'Volume-based pricing' heading. Footnote: 'Rates do not include any applicable taxes or fees. Full product pricing available on request.'"
+  - "Voice API billing uses 6-second increments, per the page ('6-second billing increments')."
+  - "Not published (sales quote only): SIP trunking ('Request a quote'), toll-free inbound voice, inbound SMS/MMS, and local and toll-free number rental. These keys are omitted."
+  - "conference_per_participant_min omitted: the page lists 'Conferencing $0.0015 per minute' without saying whether it is per participant."
+  - "verify_sms_per_verification omitted: the page lists 'Two-factor authentication $0.0500 per auth.' but does not say whether the SMS delivery charge is included or extra."
+  - "lookup_line_type_per_request and ai_agent_per_min: not published on the pricing page."
+rates:
+  voice_outbound_local_per_min:
+    price: 0.010
+    source: https://www.bandwidth.com/pricing/
+    notes: "U.S. local outbound, $0.0100/min, billed in 6-second increments."
+  voice_inbound_local_per_min:
+    price: 0.0055
+    source: https://www.bandwidth.com/pricing/
+    notes: "U.S. local inbound, $0.0055/min, billed in 6-second increments."
+  sms_outbound_per_segment:
+    price: 0.004
+    source: https://www.bandwidth.com/pricing/
+    notes: "U.S. 10DLC SMS outbound, $0.004 'per message' (the page does not say per segment). Carrier pass-through fees and taxes are excluded."
+  mms_outbound_per_message:
+    price: 0.015
+    source: https://www.bandwidth.com/pricing/
+    notes: "U.S. 10DLC MMS outbound, $0.015 per message. Carrier fees excluded."
+  recording_per_min:
+    price: 0.002
+    source: https://www.bandwidth.com/pricing/
+    notes: "Recording, $0.0020/min."
+  transcription_per_min:
+    price: 0.045
+    source: https://www.bandwidth.com/pricing/
+    notes: "Standard transcription, $0.0450/min. Real-time transcription is $0.0451/min."
+  media_stream_per_min:
+    price: 0.0035
+    source: https://www.bandwidth.com/pricing/
+    notes: "Unidirectional media streaming, $0.0035/min. Bidirectional media streaming (needed for voice AI) is $0.004/min."
+  amd_per_call:
+    price: 0.006
+    source: https://www.bandwidth.com/pricing/
+    notes: "Answering Machine Detection, $0.0060 per call."

@@ -1,0 +1,278 @@
+competitor: signalwire
+product: messaging
+display_name: Messaging (Compatibility API, Messaging REST, Messaging SWML, RELAY messaging)
+docs: https://signalwire.com/docs/platform/messaging
+verified_on: 2026-12-07
+# Four ways SignalWire apps send and receive SMS/MMS:
+#   1. Compatibility REST (Twilio shape): POST /api/laml/2010-04-01/Accounts/{ProjectId}/Messages
+#      (form-encoded To, From, Body, MediaUrl ...) and cXML <Message> replies on inbound webhooks.
+#   2. Messaging REST: POST /api/messaging/messages (JSON to, from, body, media, status_callback).
+#   3. Messaging SWML: an inbound number assigned to a SWML Resource; `reply` sends the answer.
+#   4. RELAY: client.messaging.send({from, to, body, media, context|topic, tags, region}) and
+#      messaging.listen({topics, onMessageReceived, onMessageUpdated}).
+# Telnyx target: POST /v2/messages plus messaging profile webhooks (JSON). Telnyx documents no markup
+# reply for inbound messages, so every <Message> or SWML reply becomes an API call.
+# Telnyx-side facts come from the Telnyx pages in sources and competitors/twilio/messaging.yaml.
+sources:
+  - https://signalwire.com/docs/compatibility-api/rest/messages/create-message
+  - https://signalwire.com/docs/compatibility-api/rest/messages/webhooks/sms-status-callback
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/messaging
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/messaging/message
+  - https://signalwire.com/docs/compatibility-api/guides/send-sms
+  - https://signalwire.com/docs/compatibility-api/guides/receive-sms
+  - https://signalwire.com/docs/apis/rest/messages/create-message
+  - https://signalwire.com/docs/apis/rest/webhooks/message-status-callback
+  - https://signalwire.com/docs/apis/rest/webhooks/inbound-message-webhook
+  - https://signalwire.com/docs/swml/reference/messaging
+  - https://signalwire.com/docs/swml/reference/messaging/reply
+  - https://signalwire.com/docs/swml/reference/calling/send-sms
+  - https://signalwire.com/docs/platform/messaging/campaign-registry
+  - https://signalwire.com/docs/platform/messaging/toll-free-numbers
+  - https://signalwire.com/docs/apis/rest/campaign-registry/brands/list-brands
+  - https://signalwire.com/docs/apis/rest/campaign-registry/campaigns/list-campaigns
+  - https://signalwire.com/docs/apis/rest/number-groups/list-number-groups
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/realtime-api/src/messaging/Messaging.d.ts
+  - https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/messaging.d.ts
+  - https://developers.telnyx.com/api-reference/messages/send-a-message
+  - https://developers.telnyx.com/api-reference/messages/send-a-message-using-number-pool
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/send-receive-mms
+  - https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out
+  - https://developers.telnyx.com/api-reference/messaging-profiles/create-a-messaging-profile
+  - https://developers.telnyx.com/docs/messaging/10dlc/quickstart
+  - https://developers.telnyx.com/api-reference/verification-requests/submit-verification-request
+mappings:
+  # ------------------------------------------------------------ outbound
+  - flow: msg.outbound.sms
+    constructs:
+      - kind: sdk
+        name: "Compatibility SDK client.messages.create({ from, to, body, mediaUrl, statusCallback })"
+        docs: https://signalwire.com/docs/compatibility-api/rest/messages/create-message
+        example:
+          language: javascript
+          code: |
+            const { RestClient } = require("@signalwire/compatibility-api");
+            const client = RestClient(process.env.SIGNALWIRE_PROJECT_ID,
+              process.env.SIGNALWIRE_API_TOKEN,
+              { signalwireSpaceUrl: process.env.SIGNALWIRE_SPACE_URL });
+            await client.messages.create({ from: "+15550001111", to: "+15552223333",
+              body: "Your code is 1234", statusCallback: "https://app.example.com/sms-status" });
+      - kind: rest
+        name: "POST https://{space}.signalwire.com/api/messaging/messages (JSON)"
+        docs: https://signalwire.com/docs/apis/rest/messages/create-message
+      - kind: sdk
+        name: "RELAY client.messaging.send({ from, to, body, media, context, tags, region })"
+        docs: https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/realtime-api/src/messaging/Messaging.d.ts
+      - kind: markup
+        name: "SWML send_sms (during a call) / cXML <Sms> (during a call)"
+        docs: https://signalwire.com/docs/swml/reference/calling/send-sms
+    parameters:
+      - competitor: "To / to / to_number"
+        telnyx: to
+        notes: "E.164 or short code."
+        difference: null
+      - competitor: "From / from / from_number"
+        telnyx: from
+        notes: "SignalWire Messaging REST rejects verified caller IDs as senders; Telnyx also needs a Telnyx-owned number on a messaging profile."
+        difference: null
+      - competitor: "MessagingServiceSid (a Number Group id)"
+        telnyx: "messaging_profile_id on POST /v2/messages/number_pool"
+        notes: "SignalWire calls sender pools Number Groups."
+        difference: "Pool sends use a separate Telnyx endpoint."
+      - competitor: "Body / body"
+        telnyx: text
+        notes: null
+        difference: null
+      - competitor: "MediaUrl (compat, up to 8) / media (REST, max 7) / media (RELAY, SWML)"
+        telnyx: media_urls
+        notes: "Telnyx API reference: up to 10 URLs, combined 5 MiB; carrier limits may be lower."
+        difference: null
+      - competitor: "SendAsMms / send_as_mms"
+        telnyx: "type=MMS"
+        notes: "Semantic equivalence not verified."
+        difference: null
+      - competitor: "StatusCallback / status_callback"
+        telnyx: webhook_url
+        notes: "Telnyx also has webhook_failover_url and use_profile_webhooks."
+        difference: null
+      - competitor: "ApplicationSid (cXML Application for status callbacks)"
+        telnyx: null
+        notes: null
+        difference: "Use webhook_url or the messaging profile webhook."
+      - competitor: "ValidityPeriod (1-172800 s, default 14400)"
+        telnyx: validity_period_secs
+        notes: "Telnyx unit and default are unclear (see twilio/messaging.yaml)."
+        difference: "Test before relying on it."
+      - competitor: "MaxPrice"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "custom_variables (REST; echoed in status callbacks)"
+        telnyx: null
+        notes: "No per-message metadata echo documented on Telnyx."
+        difference: "Store the mapping from message id to your metadata in the app."
+      - competitor: "tags / region / context (RELAY, SWML send_sms)"
+        telnyx: null
+        notes: "context routes status events to RELAY clients."
+        difference: null
+      - competitor: "WhatsApp message_type / template_id (REST, SWML reply)"
+        telnyx: "POST /v2/messages/whatsapp"
+        notes: "Not compared field by field."
+        difference: null
+      - competitor: "Response sid / id (UUID)"
+        telnyx: data.id
+        notes: null
+        difference: null
+    gaps:
+      - feature: "custom_variables echoed back in status callbacks"
+        severity: workaround
+        workaround: "Persist metadata keyed by the Telnyx message id."
+
+  # ------------------------------------------------------------ inbound
+  - flow: msg.inbound.sms
+    constructs:
+      - kind: markup
+        name: "cXML <Message> (with <Body>, <Media>) / <Redirect> in the inbound webhook response"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/messaging/message
+        example:
+          language: python
+          code: |
+            from signalwire.messaging_response import MessagingResponse
+
+            @app.route("/sms", methods=["POST"])
+            def sms():
+                resp = MessagingResponse()
+                resp.message(f"Got: {request.form['Body']}")
+                return str(resp)
+      - kind: markup
+        name: "Messaging SWML reply (string, object, or reply.switch keyword table)"
+        docs: https://signalwire.com/docs/swml/reference/messaging/reply
+      - kind: sdk
+        name: "RELAY messaging.listen({ topics, onMessageReceived })"
+        docs: https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/realtime-api/src/messaging/Messaging.d.ts
+    parameters:
+      - competitor: "MessageSid / message.message_id"
+        telnyx: data.payload.id
+        notes: null
+        difference: null
+      - competitor: "From / message.from"
+        telnyx: data.payload.from.phone_number
+        notes: null
+        difference: null
+      - competitor: "To / message.to"
+        telnyx: "data.payload.to[0].phone_number"
+        notes: "Telnyx 'to' is an array."
+        difference: null
+      - competitor: "Body / message.body"
+        telnyx: data.payload.text
+        notes: null
+        difference: null
+      - competitor: "NumMedia, MediaUrl{N}, MediaContentType{N} / message.media.url, content_type, size"
+        telnyx: "data.payload.media[].url / content_type / size"
+        notes: "Telnyx-hosted inbound media links expire after 30 days."
+        difference: null
+      - competitor: "message.segments / NumSegments"
+        telnyx: data.payload.parts
+        notes: null
+        difference: null
+      - competitor: "AccountSid (Project ID)"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "Message@to / Message@from / Message@action / Message@method"
+        telnyx: "POST /v2/messages (to = inbound from, from = inbound to)"
+        notes: "Telnyx expects a 2xx to the webhook within about 10 seconds and documents no markup reply."
+        difference: "Reply via the API, not the HTTP response."
+      - competitor: "SWML reply.to / reply.from (defaults message.from / message.to) / reply.media (max 8) / reply.status_url"
+        telnyx: "to / from / media_urls / webhook_url"
+        notes: null
+        difference: null
+      - competitor: "SWML reply.switch (keyword -> reply table, transform lowercase/trim)"
+        telnyx: null
+        notes: null
+        difference: "Implement the keyword table in the webhook handler."
+      - competitor: "Messaging SWML request / transfer / execute"
+        telnyx: null
+        notes: "In-document logic."
+        difference: "Move into the handler."
+      - competitor: "RELAY onMessageReceived (message.from, to, body, media, context, tags)"
+        telnyx: "message.received webhook on the messaging profile"
+        notes: null
+        difference: "WebSocket listener becomes an HTTPS webhook."
+    gaps:
+      - feature: "Markup replies (cXML <Message>, SWML reply)"
+        severity: workaround
+        workaround: "Send the reply with POST /v2/messages from the handler."
+
+  # ------------------------------------------------------------ status
+  - flow: msg.status
+    constructs:
+      - kind: webhook
+        name: "Compat SMS status callback (MessageStatus, MessageSid, ErrorCode, form-encoded)"
+        docs: https://signalwire.com/docs/compatibility-api/rest/messages/webhooks/sms-status-callback
+      - kind: webhook
+        name: "Messaging REST status callback (JSON id, status, error_code, error_message, custom_variables)"
+        docs: https://signalwire.com/docs/apis/rest/webhooks/message-status-callback
+      - kind: sdk
+        name: "RELAY onMessageUpdated (message.state)"
+        docs: https://unpkg.com/@signalwire/realtime-api@4.2.2/dist/core/src/types/messaging.d.ts
+    parameters:
+      - competitor: "MessageStatus (queued, sending, sent, delivered, undelivered, failed, receiving, received)"
+        telnyx: "data.event_type (message.sent, message.finalized) + data.payload.to[].status"
+        notes: "Telnyx to[].status: queued, sending, sent, expired, sending_failed, delivery_unconfirmed, delivered, delivery_failed, read."
+        difference: "undelivered -> delivery_failed or delivery_unconfirmed; failed -> sending_failed or expired (inference)."
+      - competitor: "REST status (queued, initiated, sent, delivered, undelivered, failed, read) / RELAY state (queued, initiated, sent, delivered, undelivered, failed)"
+        telnyx: "data.payload.to[].status"
+        notes: "'initiated' has no Telnyx name."
+        difference: "Map initiated to queued/sending."
+      - competitor: "ErrorCode / error_code / error_message"
+        telnyx: "data.payload.errors[]"
+        notes: "Codes differ."
+        difference: null
+      - competitor: "SmsSid (same as MessageSid)"
+        telnyx: data.payload.id
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ compliance
+  - flow: msg.compliance
+    constructs:
+      - kind: rest
+        name: "Campaign Registry: /api/relay/rest/registry/beta/brands, .../campaigns, phone number assignment orders"
+        docs: https://signalwire.com/docs/apis/rest/campaign-registry/brands/list-brands
+      - kind: config
+        name: "Toll-free verification and 10DLC registration in the Dashboard"
+        docs: https://signalwire.com/docs/platform/messaging/campaign-registry
+    parameters:
+      - competitor: "Brand create"
+        telnyx: "POST /v2/10dlc/brand"
+        notes: null
+        difference: "Brands must be re-registered (or campaigns shared) on Telnyx."
+      - competitor: "Campaign create"
+        telnyx: "POST /v2/10dlc/campaignBuilder"
+        notes: null
+        difference: null
+      - competitor: "phone_number_assignments (order)"
+        telnyx: "POST /v2/10dlc/phone_number_campaigns {phoneNumber, campaignId}"
+        notes: null
+        difference: null
+      - competitor: "tollfree_verification"
+        telnyx: "Telnyx toll-free verification request"
+        notes: null
+        difference: "Resubmit on Telnyx."
+    gaps: []
+unmapped:
+  - name: "SignalWire Chat (Browser SDK chat, @signalwire/realtime-api Chat namespace, chat tokens)"
+    description: "In-app chat channels and members. No Telnyx equivalent."
+    suggested_flow: chat.realtime
+  - name: "SignalWire Video (rooms, room sessions, Browser SDK video)"
+    description: "Programmable video rooms. No Telnyx flow type."
+    suggested_flow: video.room
+  - name: "RCS messaging (Messaging SWML reply.content, REST)"
+    description: "Telnyx documents RCS sending; not compared."
+    suggested_flow: msg.rcs
+open_questions:
+  - "Whether SignalWire applies any default opt-out keyword handling comparable to Telnyx's profile-wide STOP handling; the messaging pages read did not state it."
+  - "Exact Telnyx parameter for message-level metadata similar to custom_variables."
+  - "SignalWire compat MediaUrl limit (8) versus REST media limit (7): which applies to compat sends routed through a Number Group."

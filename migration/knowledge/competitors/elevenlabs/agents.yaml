@@ -1,0 +1,464 @@
+competitor: elevenlabs
+product: agents
+display_name: ElevenLabs Agents (ElevenAgents, formerly Conversational AI)
+docs: https://elevenlabs.io/docs/api-reference/agents/create
+verified_on: 2026-12-07
+sources:
+  - https://api.elevenlabs.io/openapi.json
+  - https://elevenlabs.io/docs/api-reference/agents/create
+  - https://elevenlabs.io/docs/agents-platform/customization/conversation-flow
+  - https://elevenlabs.io/docs/agents-platform/customization/personalization/dynamic-variables
+  - https://elevenlabs.io/docs/agents-platform/customization/personalization/overrides
+  - https://elevenlabs.io/docs/agents-platform/customization/personalization/twilio-personalization
+  - https://elevenlabs.io/docs/agents-platform/customization/llm/custom-llm
+  - https://elevenlabs.io/docs/agents-platform/customization/knowledge-base
+  - https://elevenlabs.io/docs/agents-platform/customization/agent-analysis/success-evaluation
+  - https://elevenlabs.io/docs/agents-platform/customization/agent-analysis/data-collection
+  - https://elevenlabs.io/docs/agents-platform/customization/privacy
+  - https://elevenlabs.io/docs/agents-platform/customization/voice/multi-voice-support
+  - https://developers.telnyx.com/api-reference/assistants/create-an-assistant
+  - https://developers.telnyx.com/api-reference/assistants/import-assistants-from-external-provider
+  - https://developers.telnyx.com/docs/inference/ai-assistants/importing
+  - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
+  - https://developers.telnyx.com/docs/inference/ai-assistants/custom-llm
+  - https://developers.telnyx.com/docs/inference/ai-assistants/workflows
+  - https://developers.telnyx.com/docs/inference/ai-insights/insight-groups
+  - https://developers.telnyx.com/docs/voice/tts/voices/alternative-providers
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+# ElevenLabs field names are dotted paths inside the agent object returned by
+# GET /v1/convai/agents/{agent_id} (and sent to POST /v1/convai/agents/create).
+# Defaults are from the live OpenAPI spec (schemas AgentConfigAPIModel, PromptAgentAPIModel,
+# TTSConversationalConfig, ASRConversationalConfig, TurnConfig, ConversationConfig).
+# Telnyx defaults are from the Telnyx OpenAPI spec (VoiceSettings, TelephonySettings, TranscriptionSettings).
+# Notes prefixed "import:" say whether POST /v2/ai/assistants/import {provider: elevenlabs}
+# carries the field: "carried" = stated by the Telnyx importing guide or the telnyx-import-elevenlabs
+# skill; "not documented" = rebuild by hand and check the imported assistant.
+mappings:
+  - flow: voice.ai_agent
+    constructs:
+      - kind: rest
+        name: "POST /v1/convai/agents/create (client.conversational_ai.agents.create)"
+        docs: https://elevenlabs.io/docs/api-reference/agents/create
+        example:
+          language: python
+          code: |
+            from elevenlabs.client import ElevenLabs
+            client = ElevenLabs()  # reads ELEVENLABS_API_KEY
+            client.conversational_ai.agents.create(
+                name="Support",
+                conversation_config={
+                    "agent": {"first_message": "Hi, this is Acme. How can I help?", "language": "en",
+                              "prompt": {"prompt": "You are Acme support...", "llm": "gpt-4.1"}},
+                    "tts": {"model_id": "eleven_flash_v2_5", "voice_id": "21m00Tcm4TlvDq8ikWAM"},
+                },
+            )
+      - kind: config
+        name: "Agent built in the ElevenLabs dashboard (exported with GET /v1/convai/agents/{agent_id})"
+        docs: https://elevenlabs.io/docs/api-reference/agents/get
+      - kind: config
+        name: "Agent config files managed by @elevenlabs/cli (agents.json + agent_configs/*.json)"
+        docs: https://elevenlabs.io/docs/agents-platform/operate/cli
+    parameters:
+      # ---------------------------------------------------------------- identity
+      - competitor: name
+        telnyx: name
+        notes: "import: carried. Required on Telnyx; optional on ElevenLabs."
+        difference: null
+      - competitor: tags
+        telnyx: tags
+        notes: "Both are string arrays used for filtering."
+        difference: null
+      # ------------------------------------------------------------------ prompt
+      - competitor: conversation_config.agent.prompt.prompt
+        telnyx: instructions
+        notes: "import: carried as-is (importing guide, skill)."
+        difference: "Rename system__* variable references after import (see the dynamic variable rows). ElevenLabs may append normalisation instructions when tts.text_normalisation_type=system_prompt (the default), and adds the current time when prompt.timezone is set; Telnyx does neither, so add explicit lines if the agent relied on them."
+      - competitor: conversation_config.agent.prompt.ignore_default_personality
+        telnyx: null
+        notes: "ElevenLabs default true (no built-in personality lines). Telnyx adds none, so nothing to carry."
+        difference: null
+      - competitor: conversation_config.agent.prompt.timezone
+        telnyx: "{{telnyx_current_time}}"
+        notes: "ElevenLabs injects the current time in that timezone into the system prompt. On Telnyx, reference the time variable in instructions; Telnyx documents timezone variants for it (dynamic-variables guide)."
+        difference: "Exact variant syntax not confirmed (open question)."
+      # --------------------------------------------------------- first message
+      - competitor: conversation_config.agent.first_message
+        telnyx: greeting
+        notes: "import: carried. ElevenLabs default is an empty string, meaning the agent waits for the user. Telnyx greeting '' has the same meaning (create-assistant reference)."
+        difference: null
+      - competitor: conversation_config.agent.disable_first_message_interruptions
+        telnyx: interruption_settings.disable_greeting_interruption
+        notes: "Same polarity. ElevenLabs default false. The field is in the Telnyx create-assistant reference; the public Telnyx OpenAPI InterruptionSettings schema shows only `enable` (open question)."
+        difference: null
+      - competitor: conversation_config.turn.initial_wait_time
+        telnyx: null
+        notes: "How long to wait for the user when first_message is empty (falls back to turn_timeout). No Telnyx equivalent; user_idle_reply_secs applies."
+        difference: null
+      - competitor: "conversation_config.agent.language"
+        telnyx: transcription.language
+        notes: "ElevenLabs default 'en', used for both ASR and TTS. On Telnyx set transcription.language and pick a voice that speaks the language. For elevenlabs voices, a multilingual model (eleven_multilingual_v2, eleven_flash_v2_5, eleven_turbo_v2_5) is needed for non-English."
+        difference: "One field becomes two settings. Import coverage not documented."
+      - competitor: "conversation_config.language_presets (per-language first_message and overrides)"
+        telnyx: null
+        notes: "No per-language greeting or override set on Telnyx. Use transcription.language auto or multi (model-dependent) and instruct the model to answer in the caller's language."
+        difference: "Localised greetings are lost; pick one greeting or use a dynamic variable filled by the dynamic-variables webhook."
+      - competitor: conversation_config.agent.hinglish_mode
+        telnyx: null
+        notes: "No equivalent. Describe the code-mixing style in instructions."
+        difference: null
+      # ------------------------------------------------------------------- LLM
+      - competitor: conversation_config.agent.prompt.llm
+        telnyx: model
+        notes: "import: NOT carried. The importing guide says the LLM defaults to Telnyx's hosted model; bring your own by storing a third-party key (llm_api_key_ref). ElevenLabs default is gemini-3.5-flash. ElevenLabs offers GPT, Gemini, Claude, Qwen, GLM, gpt-oss and DeepSeek ids."
+        difference: "Telnyx model ids use provider/model form. Which third-party ids work with llm_api_key_ref is not listed (open question). Re-test every tool after switching model."
+      - competitor: "conversation_config.agent.prompt.llm = custom-llm + prompt.custom_llm.{url, model_id, api_key, request_headers}"
+        telnyx: external_llm
+        notes: "custom_llm.url -> external_llm.base_url; model_id -> external_llm.model; api_key {secret_id} -> external_llm.llm_api_key_ref (integration secret); request_headers -> external_llm.extra_headers. Telnyx authentication_method token (default) or certificate covers custom_llm.mtls_auth_connection."
+        difference: "ElevenLabs api_type responses and websocket have no documented Telnyx equivalent (chat completions only). custom_llm_extra_body (per-conversation extra body) maps roughly to Telnyx forward_metadata=true, which adds extra_metadata with dynamic variables; the custom LLM server must read the new field. OAuth2 auth_connection has no equivalent."
+      - competitor: conversation_config.agent.prompt.backup_llm_config (default | disabled | override {order})
+        telnyx: fallback_config
+        notes: "Telnyx takes one fallback (model, llm_api_key_ref or external_llm). ElevenLabs default is system-chosen backups."
+        difference: "List of backups becomes one. cascade_timeout_seconds (default 4, range 2–15) has no equivalent."
+      - competitor: conversation_config.agent.prompt.temperature
+        telnyx: null
+        notes: "ElevenLabs default 0. No temperature on Telnyx assistants (see vapi research)."
+        difference: "Hosted-model sampling cannot be pinned to 0; expect more varied wording."
+      - competitor: conversation_config.agent.prompt.max_tokens
+        telnyx: null
+        notes: "ElevenLabs default -1 (no cap). No equivalent."
+        difference: null
+      - competitor: "conversation_config.agent.prompt.reasoning_effort / thinking_budget / service_tier / enable_reasoning_summary"
+        telnyx: null
+        notes: "Model-specific knobs. No Telnyx equivalent documented."
+        difference: null
+      - competitor: conversation_config.agent.prompt.enable_parallel_tool_calls
+        telnyx: null
+        notes: "ElevenLabs default true. Telnyx behaviour not documented."
+        difference: null
+      - competitor: conversation_config.agent.prompt.tool_ids / prompt.tools / prompt.built_in_tools
+        telnyx: tool_ids / tools
+        notes: "import: webhook, end_call (hangup) and transfer_to_number (transfer) carried; other types not mentioned. Field-level mapping in tools.yaml."
+        difference: "Telnyx allows one instance per tool type except webhook, function and client_side_tool."
+      - competitor: conversation_config.agent.prompt.mcp_server_ids
+        telnyx: mcp_servers
+        notes: "import: carried (importing guide, skill). See tools.yaml."
+        difference: null
+      - competitor: "conversation_config.agent.prompt.knowledge_base [{type file|url|text, name, id, usage_mode auto|prompt}] + prompt.rag"
+        telnyx: "retrieval tool (bucket_ids) over a Telnyx knowledge base"
+        notes: "import: CONFLICT. The Telnyx importing guide says ElevenLabs-hosted knowledge base content is brought into a Telnyx knowledge base and a retrieval tool is added, skipping unsupported items. The telnyx-import-elevenlabs skill says knowledge bases are NOT imported. Check the imported assistant; if no retrieval tool exists, export documents (GET /v1/convai/knowledge-base/{id}/content) and upload them."
+        difference: "usage_mode prompt (document always in context) has no equivalent; inline short documents into instructions instead. RAG tuning (embedding_model, max_vector_distance, max_documents_length default 50000, max_retrieved_rag_chunks_count default 20, query_rewrite_prompt_override) maps only to retrieval max_num_results. source_attribution has no equivalent."
+      # ----------------------------------------------------------------- voice
+      - competitor: "conversation_config.tts.voice_id + conversation_config.tts.model_id"
+        telnyx: voice_settings.voice
+        notes: "import: carried ('ElevenLabs voices are imported as is', importing guide). Manual form: voice_settings.voice = 'elevenlabs.<model_id>.<voice_id>' plus voice_settings.api_key_ref. ElevenLabs defaults: model eleven_v4_turbo, voice cjVigY5qzO86Huf0OWal."
+        difference: "Telnyx calls ElevenLabs with the customer's own key, so ElevenLabs TTS usage is still billed by ElevenLabs. Whether every model id (eleven_v4, eleven_v4_turbo, eleven_v3_conversational) is accepted in the Telnyx voice string is not documented (open question). To leave ElevenLabs entirely, choose a Telnyx voice and get human approval because the brand voice changes."
+      - competitor: "xi-api-key / apiKey / api_key"
+        telnyx: voice_settings.api_key_ref
+        notes: "The ElevenLabs API key is implicit on ElevenLabs (the agent runs inside the ElevenLabs account). Required for elevenlabs voices on Telnyx: an integration secret holding the ElevenLabs key. The import uses the same secret named in api_key_ref. Telnyx warns that free ElevenLabs plans are unlikely to work."
+        difference: "The ElevenLabs account must stay active (paid) as long as ElevenLabs voices are used."
+      - competitor: conversation_config.tts.stability
+        telnyx: voice_settings.temperature
+        notes: "Telnyx documents voice_settings.temperature as the ElevenLabs stability setting. Both default 0.5."
+        difference: null
+      - competitor: conversation_config.tts.similarity_boost
+        telnyx: voice_settings.similarity_boost
+        notes: "ElevenLabs agent default 0.8; Telnyx default 0.75."
+        difference: "Set 0.8 explicitly when the ElevenLabs value was unset."
+      - competitor: conversation_config.tts.speed
+        telnyx: voice_settings.speed
+        notes: "Telnyx `speed` is the ElevenLabs-only field; `voice_speed` applies to Telnyx Ultra voices. Default 1.0 on both."
+        difference: "competitors/vapi/assistants.yaml records a Telnyx clamp of 0.7–1.2 for ElevenLabs speed; the OpenAPI `speed` description gives no range (open question). ElevenLabs agent speed outside that range would change."
+      - competitor: "(none on agent TTS config) style / use_speaker_boost"
+        telnyx: voice_settings.style / voice_settings.use_speaker_boost
+        notes: "ElevenLabs agents do not expose these; Telnyx defaults 0 and true. Leave defaults."
+        difference: null
+      - competitor: conversation_config.tts.clone_strength
+        telnyx: null
+        notes: "ElevenLabs default 0. No equivalent."
+        difference: null
+      - competitor: conversation_config.tts.supported_voices (multi-voice) / workflow voice overrides
+        telnyx: "handoff tool with voice_mode distinct"
+        notes: "ElevenLabs lets one agent switch between labelled voices mid-reply. Telnyx has one voice per assistant; distinct voices need separate assistants joined by a handoff tool."
+        difference: "In-sentence voice switching is lost."
+      - competitor: "conversation_config.tts.expressive_mode / suggested_audio_tags (eleven_v3 models)"
+        telnyx: null
+        notes: "Telnyx voice_settings.expressive_mode applies only to Telnyx Ultra voices. Whether ElevenLabs v3 audio tags pass through Telnyx is not documented (open question)."
+        difference: null
+      - competitor: conversation_config.tts.pronunciation_dictionary_locators / enable_phoneme_tags
+        telnyx: null
+        notes: "No pronunciation dictionary support on Telnyx assistants."
+        difference: "Move critical pronunciations into instructions (spell them phonetically)."
+      - competitor: conversation_config.tts.text_normalisation_type (system_prompt | elevenlabs)
+        telnyx: null
+        notes: "ElevenLabs default system_prompt adds number-to-words instructions to the prompt. No Telnyx setting; add the instruction yourself if needed."
+        difference: null
+      - competitor: "conversation_config.tts.agent_output_audio_format / conversation_config.asr.user_input_audio_format / tts.optimize_streaming_latency"
+        telnyx: null
+        notes: "Telnyx negotiates telephony audio itself. optimize_streaming_latency is a deprecated no-op on ElevenLabs."
+        difference: null
+      - competitor: conversation_config.tts.audio_effects
+        telnyx: null
+        notes: "No equivalent."
+        difference: null
+      # ----------------------------------------------------------- transcriber
+      - competitor: conversation_config.asr.provider (scribe_v3_live default, scribe_v2_turbo, scribe_realtime, scribe_v3_live_medical, elevenlabs)
+        telnyx: transcription.model
+        notes: "Telnyx has no ElevenLabs Scribe model in its built-in list. Use deepgram/flux (Telnyx default, model-based end of turn) or deepgram/nova-3. Whether Scribe can be added as a Telnyx community STT engine is not documented (open question)."
+        difference: "Recognition accuracy and latency change; re-test names, numbers and accents. scribe_v3_live_medical users should evaluate omi-health/omi-med-stt-v1."
+      - competitor: conversation_config.asr.keywords
+        telnyx: transcription.settings.keyterm
+        notes: "Array -> single string (max 1000 chars) on Telnyx; delimiter not documented (open question)."
+        difference: null
+      - competitor: conversation_config.asr.quality
+        telnyx: null
+        notes: "Only 'high' exists."
+        difference: null
+      # ------------------------------------------------ turn-taking and silence
+      - competitor: conversation_config.turn.turn_timeout
+        telnyx: telephony_settings.user_idle_reply_secs
+        notes: "Both re-engage a silent user. ElevenLabs default 7 s; Telnyx default 10 s."
+        difference: "Set user_idle_reply_secs to the ElevenLabs value (7 when unset)."
+      - competitor: conversation_config.turn.silence_end_call_timeout
+        telnyx: telephony_settings.user_idle_timeout_secs
+        notes: "ElevenLabs default -1 (disabled). Telnyx range 10–14400."
+        difference: "ElevenLabs ends the call. Telnyx stops the assistant: on TeXML the call ends; on Call Control the leg stays up until the app hangs up."
+      - competitor: conversation_config.turn.turn_eagerness (patient | normal | eager)
+        telnyx: transcription.settings.eot_threshold (deepgram/flux)
+        notes: "Closest knob. Telnyx eot_threshold 0.5–0.9, default 0.8; higher waits for more confidence. Rough guide: patient -> 0.85–0.9, normal -> 0.8, eager -> 0.6–0.7 (not a documented equivalence)."
+        difference: "Not a one-to-one mapping; tune by test calls."
+      - competitor: "conversation_config.turn.mode (turn | silence) / turn_model (turn_v2 | turn_v3) / spelling_patience / speculative_turn / retranscribe_on_turn_timeout"
+        telnyx: "transcription.model deepgram/flux + interruption_settings.start_speaking_plan"
+        notes: "Telnyx exposes model-based end-of-turn (flux eot_threshold, eot_timeout_ms) and start_speaking_plan wait_seconds / transcription_endpointing_plan (vapi research)."
+        difference: "Spelling patience and speculative turns are lost; expect more cut-offs when callers spell or read numbers. Add an instruction to confirm spelled values."
+      - competitor: "conversation_config.turn.interruption_ignore_terms / merge_with_default_ignore_terms / transcribe_on_disabled_interruptions"
+        telnyx: "interruption_settings.enable / interrupt_prediction_threshold"
+        notes: "Telnyx has on/off and a prediction threshold only."
+        difference: "Backchannel words ('uh-huh', 'gotcha') may interrupt the agent on Telnyx."
+      - competitor: conversation_config.turn.soft_timeout_config (message, timeout_seconds default -1)
+        telnyx: "webhook tool messages (request_start, request_response_delayed) / voice_settings.tool_call_audio"
+        notes: "ElevenLabs soft timeout speaks a filler while the LLM is slow. Telnyx fillers exist only around tool calls."
+        difference: "No filler for slow LLM turns."
+      - competitor: conversation_config.turn.noisy_environment_detection / conversation_config.vad.background_voice_detection
+        telnyx: telephony_settings.noise_suppression
+        notes: "Telnyx engines: aicoustics (recommended for assistants), krisp, deepfilternet, disabled."
+        difference: "Telnyx suppresses noise; it does not tell the caller to move somewhere quieter."
+      - competitor: conversation_config.conversation.max_duration_seconds
+        telnyx: telephony_settings.time_limit_secs
+        notes: "ElevenLabs default 600; Telnyx default 1800, range 30–14400."
+        difference: "Set 600 explicitly when the ElevenLabs value was unset. On Call Control the leg stays up after the limit."
+      - competitor: "conversation_config.conversation.max_duration_warning_seconds / agent.max_conversation_duration_message"
+        telnyx: null
+        notes: "No time-limit warning or closing message on Telnyx."
+        difference: null
+      - competitor: conversation_config.conversation.background_sound (source_type, source_id, volume default 0.15)
+        telnyx: voice_settings.background_audio
+        notes: "Telnyx {type: predefined_media, value: silence | office, volume 0.1–1.0} or {type: media_url, value: <looped mp3>}. ElevenLabs default is no background sound; Telnyx default silence."
+        difference: "Other ElevenLabs presets need a hosted MP3 via media_url. Telnyx volume steps are 0.1 (minimum 0.1)."
+      - competitor: conversation_config.conversation.dtmf_input_settings (dtmf_input_timeout 2.0, hash_terminator true, redact_input false)
+        telnyx: telephony_settings.disable_dtmf
+        notes: "Telnyx documents only a switch to disable inbound DTMF."
+        difference: "How keypad input reaches the model, and timeout or terminator handling, is not documented on Telnyx (open question)."
+      - competitor: conversation_config.conversation.text_only / file_input
+        telnyx: null
+        notes: "Text-only and file-upload sessions belong to chat channels; see unmapped."
+        difference: null
+      - competitor: "conversation_config.conversation.client_events / monitoring_enabled / monitoring_events"
+        telnyx: websocket_settings
+        notes: "Telnyx streams conversation events to a wss:// server the customer hosts. Client events to browser SDKs are out of scope (web client unmapped)."
+        difference: null
+      # ------------------------------------------------------- dynamic variables
+      - competitor: conversation_config.agent.dynamic_variables.dynamic_variable_placeholders
+        telnyx: dynamic_variables
+        notes: "import: carried with default values (importing guide, skill). Both use {{name}} syntax."
+        difference: "ElevenLabs variables may be lists or objects; Telnyx documents string values (open question)."
+      - competitor: system__caller_id
+        telnyx: "{{telnyx_end_user_target}}"
+        notes: "Referenced as {{system__caller_id}}. Rename in instructions, greeting and tool configs after import; the import does not translate system variables (not documented)."
+        difference: null
+      - competitor: system__called_number
+        telnyx: "{{telnyx_agent_target}}"
+        notes: "Referenced as {{system__called_number}}. System variable rename."
+        difference: null
+      - competitor: "system__call_sid / system__conversation_id / system__call_id"
+        telnyx: "{{call_control_id}}"
+        notes: "Referenced as {{system__call_sid}}, {{system__conversation_id}}, {{system__call_id}}. Telnyx's call identifier. Downstream systems keyed on Twilio CallSid or ElevenLabs conversation ids need the new id format."
+        difference: null
+      - competitor: "system__time_utc / system__time / system__timezone"
+        telnyx: "{{telnyx_current_time}}"
+        notes: "Referenced as {{system__time_utc}}, {{system__time}}, {{system__timezone}}; also covers the other system__time_* variables. Telnyx documents timezone variants and a date filter (dynamic-variables guide)."
+        difference: null
+      - competitor: "system__channel / system__is_text_only"
+        telnyx: "{{telnyx_conversation_channel}}"
+        notes: "Referenced as {{system__channel}}, {{system__is_text_only}}. Telnyx values: phone call, web call, SMS chat."
+        difference: null
+      - competitor: "system__agent_id / system__current_agent_id / system__call_duration_secs / system__agent_turns / system__conversation_history"
+        telnyx: null
+        notes: "Referenced as {{system__agent_id}} etc. No documented Telnyx equivalents. The dynamic-variables webhook receives assistant_id, so it can return it as a custom variable."
+        difference: null
+      - competitor: "secret__*"
+        telnyx: "integration secrets / encrypted_dynamic_variables"
+        notes: "{{secret__*}} variables are usable in headers only and never sent to the LLM. Telnyx dynamic-variables webhook can return encrypted_dynamic_variables (vapi research). Static secrets in tool headers become integration secrets."
+        difference: "Confirm that webhook.headers can reference secrets (open question in vapi tools.yaml)."
+      - competitor: "conversation_initiation_client_data.dynamic_variables (per call: SDK startSession, Twilio/SIP outbound APIs, batch recipients)"
+        telnyx: "AIAssistantDynamicVariables (TeXML ai_calls) / scheduled event dynamic_variables / X- SIP headers / dynamic_variables_webhook_url"
+        notes: "Precedence on Telnyx: API, SIP headers, webhook, defaults."
+        difference: "ElevenLabs requires every defined variable at start (twilio-personalization page); Telnyx leaves unset variables as raw {{placeholders}}, so keep defaults for all."
+      - competitor: "platform_settings.overrides.conversation_config_override (which agent fields clients may override) + conversation_initiation_client_data.conversation_config_override {agent.prompt.prompt, agent.first_message, agent.language, tts.voice_id, ...}"
+        telnyx: null
+        notes: "TeXML ai_calls takes no overrides. Workarounds: put the overridable text behind dynamic variables (greeting '{{greeting}}', instructions sections); Telnyx voice ids support a variable in the voice part (e.g. elevenlabs.<model>.{{voice_id}}); or use Call Control ai_assistant_start, which accepts greeting and an assistant object."
+        difference: "Per-call prompt, first-message, language and voice overrides need redesign."
+      # ------------------------------------------------------ privacy, compliance
+      - competitor: platform_settings.privacy.record_voice
+        telnyx: telephony_settings.recording_settings.enabled
+        notes: "Both default true."
+        difference: null
+      - competitor: "platform_settings.privacy.retention_days / delete_transcript_and_pii / delete_audio / zero_retention_mode"
+        telnyx: privacy_settings.data_retention
+        notes: "import: carried when retention is disabled on ElevenLabs (importing guide: 'Data retention setting, if disabled')."
+        difference: "Telnyx data_retention is a boolean; a retention window in days cannot be expressed. Delete conversations by schedule if a window is required."
+      - competitor: platform_settings.privacy.conversation_history_redaction
+        telnyx: privacy_settings.pii_redaction
+        notes: "Telnyx disabled | redact. Recording redaction is separate (telephony_settings.recording_settings.redaction: pci, pii, phi; English only)."
+        difference: null
+      - competitor: conversation_config.conversation.dtmf_input_settings.redact_input
+        telnyx: null
+        notes: "No DTMF redaction setting. For card capture use the Telnyx pay tool."
+        difference: null
+      - competitor: platform_settings.privacy.user_memory
+        telnyx: "dynamic-variables webhook memory"
+        notes: "ElevenLabs remembers returning users per agent. Telnyx's dynamic-variables webhook can return a memory object (vapi research); the customer owns the store."
+        difference: "No built-in cross-call memory store."
+      - competitor: platform_settings.guardrails
+        telnyx: null
+        notes: "No guardrail configuration on Telnyx assistants. Move rules into instructions."
+        difference: null
+      - competitor: "platform_settings.call_limits (agent_concurrency_limit, daily_limit, bursting_enabled) / platform_settings.queueing_config"
+        telnyx: null
+        notes: "No per-assistant concurrency or daily caps documented; account and outbound voice profile limits apply."
+        difference: null
+      # ------------------------------------------------------- post-call analysis
+      - competitor: "platform_settings.evaluation.criteria [{id, name, conversation_goal_prompt, use_knowledge_base}] / analysis_items"
+        telnyx: "insight in insight_settings.insight_group_id"
+        notes: "import: carried into insight_settings ('Call analysis / insights: Yes', skill; 'Insights/analysis configuration (structured and unstructured)', guide). Manual rebuild: one insight per criterion with a json_schema enum success | failure | unknown plus rationale."
+        difference: "Results move from analysis.evaluation_criteria_results[criteria_id].{result, rationale} in the post-call webhook to conversation_insight_result webhooks; rewrite consumers."
+      - competitor: "platform_settings.data_collection {<id>: {type, description}} / data_collection_scopes"
+        telnyx: "structured insight (json_schema)"
+        notes: "import: carried as structured insights (guide). Each data collection field becomes a property in a json_schema insight."
+        difference: "ElevenLabs returns analysis.data_collection_results[id].{value, rationale}; Telnyx returns the insight result as a JSON string. Scope 'agent' (only the portion where that agent was active) has no equivalent."
+      - competitor: "analysis.transcript_summary / call_summary_title (built in)"
+        telnyx: "free-text insight (summary)"
+        notes: "ElevenLabs always summarises. On Telnyx create a summary insight in the group if the app reads summaries."
+        difference: null
+      - competitor: "platform_settings.analysis_llm (default gemini-2.5-flash) / summary_language"
+        telnyx: insight_settings.model
+        notes: "Telnyx documents zai-org/GLM-5.3-Flash (default) and meta-llama/Llama-3.3-70B-Instruct (vapi research). Language of insight output: say it in the insight prompt."
+        difference: null
+      - competitor: "platform_settings.sentiment_analysis / topic_discovery"
+        telnyx: "insight (free text or json_schema)"
+        notes: "Rebuild as insights."
+        difference: null
+      - competitor: "platform_settings.workspace_overrides.webhooks.post_call_webhook_id / events"
+        telnyx: "insight group webhook + call.conversation.ended + recording callbacks"
+        notes: "See platform.yaml for payload and signature mapping."
+        difference: null
+      - competitor: "platform_settings.workspace_overrides.conversation_initiation_client_data_webhook / overrides.enable_conversation_initiation_client_data_from_webhook"
+        telnyx: dynamic_variables_webhook_url
+        notes: "See platform.yaml."
+        difference: null
+    gaps:
+      - feature: "ElevenLabs Scribe ASR"
+        severity: workaround
+        workaround: "Use deepgram/flux or deepgram/nova-3 on Telnyx and re-test recognition of names and numbers."
+      - feature: "Fine-grained turn-taking (turn_eagerness, spelling_patience, speculative_turn, interruption_ignore_terms, soft timeout fillers)"
+        severity: workaround
+        workaround: "Tune deepgram/flux eot_threshold and start_speaking_plan, add prompt instructions to confirm spelled values, and accept no LLM-latency filler."
+      - feature: "Per-call conversation_config_override (prompt, first message, language, voice)"
+        severity: workaround
+        workaround: "Template the overridable parts with dynamic variables (voice id may contain a variable) or use Call Control ai_assistant_start."
+      - feature: "Per-language presets and language-dependent first messages"
+        severity: workaround
+        workaround: "Single greeting or greeting variable; auto/multi language transcription; instruct the model to reply in the caller's language."
+      - feature: "Pronunciation dictionaries, multi-voice, clone_strength, audio effects"
+        severity: cosmetic
+        workaround: "Phonetic spellings in instructions; separate assistants + handoff for distinct voices."
+      - feature: "LLM temperature 0 default, max_tokens, reasoning settings, multi-step backup LLM cascade"
+        severity: cosmetic
+        workaround: "Steer style in instructions; use external_llm to control sampling in a proxy; set one fallback_config."
+      - feature: "Retention window in days, guardrails, per-agent concurrency/daily limits"
+        severity: workaround
+        workaround: "Use data_retention false or scheduled deletion; move guardrails to instructions; enforce limits in the dialler."
+  - flow: voice.recording
+    constructs:
+      - kind: config
+        name: "platform_settings.privacy.record_voice + GET /v1/convai/conversations/{conversation_id}/audio"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/privacy
+      - kind: rest
+        name: "telephony_call_config.twilio_call_recording_enabled / call_recording_enabled on Twilio outbound calls (recording stored in the customer's Twilio account)"
+        docs: https://elevenlabs.io/docs/api-reference/twilio/outbound-call
+    parameters:
+      - competitor: platform_settings.privacy.record_voice
+        telnyx: telephony_settings.recording_settings.enabled
+        notes: "Both default true."
+        difference: null
+      - competitor: conversation_id
+        telnyx: "Telnyx recordings API / recording callbacks"
+        notes: "GET /v1/convai/conversations/{conversation_id}/audio returns the full conversation audio. Telnyx recording_settings.format wav | mp3 (default mp3), channels single | dual (default dual)."
+        difference: "Code that downloads audio by conversation_id must look up the Telnyx recording by call id."
+      - competitor: "post_call_audio webhook (base64 MP3 in data.full_audio)"
+        telnyx: "RecordingStatusCallback (TeXML) / call.recording.saved"
+        notes: "Telnyx sends a recording URL, not inline audio."
+        difference: "Handler must download the file instead of decoding base64."
+      - competitor: twilio_call_recording_enabled / call_recording_enabled
+        telnyx: Record / RecordingChannels / RecordingStatusCallback
+        notes: "TeXML ai_calls parameters (Record default false, RecordingChannels default mono)."
+        difference: null
+    gaps: []
+  - flow: voice.transcription
+    constructs:
+      - kind: rest
+        name: "GET /v1/convai/conversations/{conversation_id} (transcript[] with role, message, tool_calls, tool_results, time_in_call_secs)"
+        docs: https://elevenlabs.io/docs/api-reference/conversations/get
+    parameters:
+      - competitor: "conversation transcript (GET conversation or post_call_transcription data.transcript)"
+        telnyx: "call.conversation.ended messages (telephony_settings.conversation_ended_full_history=true for tool calls and results)"
+        notes: "Telnyx stores history only when privacy_settings.data_retention is true."
+        difference: "Shape differs: ElevenLabs roles user | agent with time_in_call_secs; rewrite parsers."
+      - competitor: "client_events user_transcript / agent_response (live)"
+        telnyx: telephony_settings.send_message_history_updates / websocket_settings
+        notes: "call.ai_gather.message_history_updated webhooks or the WebSocket event stream."
+        difference: null
+    gaps: []
+unmapped:
+  - name: Agent workflows (node graph in the agent's `workflow` field)
+    description: "Subagent, tool, transfer, end and say nodes with LLM, expression and tool-result edges. The Telnyx importing guide says ElevenLabs workflows import into one assistant with a conversation_flow (prompt nodes, tool nodes, hangup tool node, edges to imported agents); nodes without an equivalent become generic prompt nodes with warnings in the import log. The skill does not mention workflows."
+    suggested_flow: voice.ai_agent.workflow
+  - name: Multi-agent transfer (transfer_to_agent) and subagents (agent.subagent_config)
+    description: "Agent-to-agent transfer maps to the Telnyx handoff tool (tools.yaml). Subagents that take a single turn without seeing the conversation have no Telnyx equivalent."
+    suggested_flow: voice.ai_agent.multi_agent
+  - name: Knowledge base and RAG
+    description: "Documents (file, url, text, crawled sites) and RAG settings. Telnyx uses storage buckets and a retrieval tool. Import coverage is disputed (guide yes, skill no)."
+    suggested_flow: voice.ai_agent.knowledge_base
+  - name: Branches, versions, environments, deployments, merge proposals
+    description: "ElevenLabs agent branches (branch_id on calls), environments (environment variables per env) and deployments. Telnyx versions assistants (versions, promote, AIAssistantVersion on calls); environments have no equivalent."
+    suggested_flow: voice.ai_agent.versioning
+  - name: Agent tests, simulations and triage
+    description: "/v1/convai/agent-testing, simulate-conversation, test invocations, issues and triage tickets. Telnyx has assistant tests (POST /ai/assistants/tests) as a rough equivalent."
+    suggested_flow: voice.ai_agent.testing
+  - name: Widget, web and mobile sessions
+    description: "<elevenlabs-convai> widget, @elevenlabs/client, react, react-native, Swift, Kotlin, Flutter SDKs; signed URLs and conversation tokens; platform_settings.auth (enable_auth, allowlist) and widget settings. Telnyx equivalents: AI assistant widget (telephony_settings.supports_unauthenticated_web_calls) and the Telnyx WebRTC SDKs."
+    suggested_flow: voice.ai_agent.web_client
+  - name: Chat channels (text_only, WhatsApp, SMS)
+    description: "/v1/convai/whatsapp/*, whatsapp-accounts, SMS on Twilio numbers (enable_sms). Telnyx has assistant chat, chat/sms and chat/whatsapp endpoints."
+    suggested_flow: msg.ai_agent
+open_questions:
+  - "Knowledge base import: the Telnyx importing guide says ElevenLabs KB content is imported with a retrieval tool; the telnyx-import-elevenlabs skill says it is not. Which is current?"
+  - "Does the ElevenLabs import carry tts.model_id, stability, similarity_boost and speed into voice_settings, and which ElevenLabs model ids (eleven_v4, eleven_v4_turbo, eleven_v3_conversational) does the Telnyx voice string accept?"
+  - "Does the import map asr, turn (turn_timeout, silence_end_call_timeout), max_duration_seconds, background_sound, language and privacy.record_voice? Not stated."
+  - "Does the import translate system__* variable references to telnyx_* names?"
+  - "Can ElevenLabs Scribe be used on Telnyx as a community STT engine with transcription.api_key_ref?"
+  - "Are interruption_settings.disable_greeting_interruption and start_speaking_plan still accepted? The public Telnyx OpenAPI InterruptionSettings shows only `enable`."
+  - "Do Telnyx dynamic variables accept list and object values (ElevenLabs supports any JSON)?"
+  - "Do ElevenLabs v3 audio tags ([whispers] etc.) pass through when Telnyx calls ElevenLabs TTS?"
+  - "Which third-party LLM ids does Telnyx accept with llm_api_key_ref (needed for agents on gpt-4.1, claude-*, gemini-*)?"
+  - "Telnyx keyterm delimiter for several keywords."
+  - "How caller DTMF reaches a Telnyx assistant, and whether timeout or # terminator settings exist."

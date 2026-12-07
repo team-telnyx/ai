@@ -1,0 +1,210 @@
+competitor: signalwire
+display_name: SignalWire
+docs: https://signalwire.com/docs
+verified_on: 2026-12-07
+# developer.signalwire.com now 301-redirects to signalwire.com/docs/... (path preserved for
+# current pages; legacy RELAY realtime-sdk and node-sdk references redirect to the docs root).
+#
+# SignalWire has four programming models that need different detection and mappings:
+#   1. Compatibility API / cXML (LaML): Twilio-shaped REST + XML. See compatibility-voice.yaml.
+#   2. SWML: JSON/YAML call and message scripts. See swml.yaml.
+#   3. RELAY: WebSocket, event-driven call control SDKs. See relay.yaml.
+#   4. AI Agents: SWML `ai` method and the Agents SDK. See ai-agents.yaml.
+#
+# Separating SignalWire from Twilio (important):
+#   - cXML is TwiML-compatible, so Twilio's TwiML content patterns also fire on cXML files.
+#     A file that only matches TwiML is SignalWire when the repo also has SignalWire packages,
+#     SIGNALWIRE_* env vars, a *.signalwire.com host or /api/laml/2010-04-01 paths.
+#   - The SignalWire compat SDKs depend on Twilio's own SDKs: PyPI signalwire pins twilio==6.54.0,
+#     the signalwire gem depends on twilio-ruby, Packagist signalwire-community/signalwire requires
+#     twilio/sdk, and the legacy npm 'signalwire' package depends on 'twilio'. The C# compat SDK is
+#     used through Twilio's own namespaces (using Twilio.TwiML; TwilioClient.Init with a
+#     'signalwireSpaceUrl' option). A Twilio package next to a SignalWire package therefore does
+#     NOT mean the app also uses Twilio; check for api.twilio.com hosts and TWILIO_* env vars.
+#   - The scanner matches each competitor independently, so such repos will show both providers.
+#     The plan must treat SignalWire as primary when SignalWire evidence exists (see RESEARCH.md).
+sources:
+  - https://signalwire.com/docs/llms.txt
+  - https://signalwire.com/docs/compatibility-api
+  - https://signalwire.com/docs/compatibility-api/rest/client-sdks
+  - https://signalwire.com/docs/compatibility-api/authorization
+  - https://signalwire.com/docs/compatibility-api/guides/webhook-security
+  - https://signalwire.com/docs/compatibility-api/guides/mustache-templates
+  - https://signalwire.com/docs/swml/guides/webhook-security
+  - https://signalwire.com/docs/platform/your-signalwire-api-space
+  - https://signalwire.com/docs/platform/webhooks
+  - https://signalwire.com/docs/platform/voice/sip
+  - https://signalwire.com/docs/platform/voice/sip/sip-credentials
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice/verto
+  - https://signalwire.com/docs/server-sdks/guides/installation
+  - https://signalwire.com/docs/server-sdks/guides/relay-client
+  - https://signalwire.com/docs/server-sdks/guides/security
+  - https://registry.npmjs.org/@signalwire/compatibility-api
+  - https://registry.npmjs.org/@signalwire/realtime-api
+  - https://registry.npmjs.org/@signalwire/node
+  - https://registry.npmjs.org/@signalwire/sdk
+  - https://registry.npmjs.org/signalwire
+  - https://pypi.org/project/signalwire/
+  - https://pypi.org/project/signalwire-sdk/
+  - https://pypi.org/project/signalwire-agents/
+  - https://rubygems.org/gems/signalwire
+  - https://rubygems.org/gems/signalwire-sdk
+  - https://www.nuget.org/packages/SignalWire-DotNet/
+  - https://packagist.org/packages/signalwire-community/signalwire
+  - https://github.com/signalwire/signalwire-go
+  - https://github.com/signalwire/signalwire-golang
+  - https://github.com/signalwire/signalwire-java
+  - https://unpkg.com/@signalwire/compatibility-api@3.2.1/lib/webhooks/webhooks.js
+packages:
+  npm:
+    - "@signalwire/compatibility-api"   # Compatibility (Twilio-shaped) REST client + cXML builders; superseded, no longer developed
+    - "@signalwire/realtime-api"        # RELAY realtime SDK v3/v4; superseded by @signalwire/sdk
+    - "@signalwire/node"                # older Node SDK (v2 RelayConsumer/RelayClient/RestClient); critical fixes only
+    - "@signalwire/sdk"                 # current server SDK: AgentBase, RelayClient, RestClient
+    - "@signalwire/swaig"               # SWAIG helper package
+    - "@signalwire/js"                  # Browser SDK (Video, Chat, calling in the browser)
+    - "@signalwire/webrtc"
+    - signalwire                        # legacy package (LaML + REST); depends on 'twilio'
+  pypi:
+    - signalwire                        # Compatibility SDK + legacy RELAY consumer (2.x); pins twilio==6.54.0
+    - signalwire-sdk                    # current server SDK (import name 'signalwire')
+    - signalwire-agents                 # earlier Agents SDK (import name 'signalwire_agents')
+    - signalwire-swml                   # third-party SWML builder (github.com/briankwest)
+    - signalwire-swaig                  # third-party SWAIG helper (github.com/briankwest)
+  rubygems:
+    - signalwire                        # Compatibility SDK + RELAY; depends on twilio-ruby
+    - signalwire-sdk                    # Ruby AI Agents framework
+  nuget:
+    - SignalWire-DotNet                 # RELAY .NET SDK (github.com/signalwire/signalwire-dotnet)
+  composer:
+    - signalwire-community/signalwire   # requires twilio/sdk
+    - signalwire/signalwire             # older (2019) package, requires twilio/sdk
+  go:
+    - github.com/signalwire/signalwire-go       # current Go SDK (module path ends /v3)
+    - github.com/signalwire/signalwire-golang   # older RELAY Go SDK
+  maven:
+    - "com.signalwire:signalwire-sdk"   # from the repo's build.gradle; not found on Maven Central (see open_questions)
+imports:
+  javascript:
+    - '[''"]@signalwire/(compatibility-api|realtime-api|node|sdk|swaig|js|webrtc)(/[^''"]*)?[''"]'
+    - 'require\(\s*[''"]signalwire[''"]\s*\)'
+    - '\bRestClient\.LaML\.(VoiceResponse|MessagingResponse|FaxResponse)\b'
+  python:
+    - '^\s*(from|import)\s+signalwire\b'
+    - '^\s*(from|import)\s+signalwire_agents\b'
+  ruby:
+    - 'require\s+[''"]signalwire(/[a-z_/]+)?[''"]'
+    - '\bSignalwire::(REST|Sdk|Relay)\b'
+  csharp:
+    - '^\s*using\s+SignalWire(\.[A-Za-z0-9.]+)?\s*;'
+    - '[''"]signalwireSpaceUrl[''"]'
+  php:
+    - '^\s*use\s+SignalWire\\'
+    - '\bSignalWire\\(Rest|LaML|Relay)\\'
+  go:
+    - '"github\.com/signalwire/signalwire-go(lang)?(/[^"]*)?"'
+  java:
+    - '^\s*import\s+(static\s+)?com\.signalwire\.'
+api_hosts:
+  - '\b[a-z0-9-]+\.signalwire\.com/api/(laml|calling|messaging|relay|fabric|video|voice|chat|datasphere)\b'
+  - '/api/laml/2010-04-01/Accounts\b'
+  - '\brelay\.signalwire\.com\b'                      # RELAY WebSocket host
+  - '\b[a-z0-9-]+\.sip\.signalwire\.com\b'            # SIP credential / endpoint domain
+  - '\b[a-z0-9-]+\.dapp\.signalwire\.com\b'           # SIP domain applications
+  - '\b[a-z0-9-]+\.verto\.signalwire\.com\b'          # Verto (WebRTC) addresses used by <Verto>
+  - '\b[a-z0-9-]+\.signalwire\.com/laml-bins/'        # cXML (LaML) bins
+  - '\bfiles\.signalwire\.com\b'                       # recording / media storage
+  - '\b[a-z0-9-]+\.signalwire\.com\b'                 # any Space URL (my.signalwire.com and docs links also match)
+env_vars:
+  - '(^|_)SIGNALWIRE_'     # SIGNALWIRE_PROJECT_ID, SIGNALWIRE_API_TOKEN, SIGNALWIRE_SPACE_URL, SIGNALWIRE_SIGNING_KEY, SIGNALWIRE_JWT_TOKEN, SIGNALWIRE_API_HOSTNAME, SIGNALWIRE_API_PROJECT
+  - '^SWML_'               # Agents SDK: SWML_BASIC_AUTH_USER, SWML_BASIC_AUTH_PASSWORD, SWML_PROXY_URL_BASE, SWML_SSL_*, SWML_DOMAIN
+markup:
+  - name: cXML (SignalWire-only verbs and attributes)
+    file_patterns: ['\.xml$', '\.cxml$', '\.laml$']
+    content_patterns:
+      - '<Verto\b'
+      - '<Denoise\b'
+      - '\brecordingStorageUrl='
+      - '<Record\b[^>]*\bstorageUrl='
+      - '\bauthorizationBearerToken='
+      - '\bemitCallQuality='
+      - '\bstreamSslValidateCertificate='
+  - name: cXML builders in code
+    file_patterns: ['\.(js|mjs|cjs|ts|py|rb|php|cs)$']
+    content_patterns:
+      - '\bLaML\.(VoiceResponse|MessagingResponse|FaxResponse)\b'
+      - '\bsignalwire\.(voice_response|messaging_response|fax_response)\b'
+      - '\bSignalwire::Sdk::(VoiceResponse|MessagingResponse|FaxResponse)\b'
+  - name: SWML documents
+    file_patterns: ['\.(json|ya?ml)$']
+    content_patterns:
+      - '\bSWAIG\b'
+      - '\bpost_prompt_url\b'
+      - '\bweb_hook_url\b'
+      - '["'']?\b(record_call|join_conference|enter_queue|detect_machine|live_transcribe|live_translate|stop_record_call|execute_rpc|join_room)["'']?\s*:'
+      - '["'']?url["'']?\s*:\s*["'']say:'
+  - name: SWML and Agents SDK in application code
+    file_patterns: ['\.(js|mjs|cjs|ts|py|rb|go|java)$']
+    content_patterns:
+      - '\bSWAIG\b'
+      - '\bpost_prompt_url\b'
+      - '\b(SwaigFunctionResult|SWMLService|SWMLBuilder)\b'
+      - '["'']say:'
+webhook_headers:
+  - X-SignalWire-Signature
+  - X-Signalwire-SHA256-Signature
+console_config:
+  - name: cXML Scripts (LaML Bins)
+    flow_hint: voice.inbound.ivr
+    export: "GET https://{space}.signalwire.com/api/laml/2010-04-01/Accounts/{ProjectId}/LamlBins lists each script with its contents. Scripts may use mustache templates ({{From}}, {{CallSid}}) that TeXML Bins must re-express."
+    docs: https://signalwire.com/docs/compatibility-api/rest/cxml-scripts/list-cxml-scripts
+  - name: cXML Applications
+    flow_hint: voice.inbound.ivr
+    export: "GET https://{space}.signalwire.com/api/laml/2010-04-01/Accounts/{ProjectId}/Applications returns voice_url, sms_url, status callbacks and fallbacks (Twilio Application shape)."
+    docs: https://signalwire.com/docs/compatibility-api/rest/applications/list-applications
+  - name: SWML Scripts (hosted)
+    flow_hint: voice.inbound.ivr
+    export: "GET https://{space}.signalwire.com/api/fabric/resources/swml_scripts lists hosted SWML documents; GET .../swml_scripts/{id} returns the contents to rewrite as TeXML or Call Control."
+    docs: https://signalwire.com/docs/apis/rest/swml-scripts/list-swml-scripts
+  - name: SWML and cXML webhook Resources
+    flow_hint: platform.webhook_payload
+    export: "GET https://{space}.signalwire.com/api/fabric/resources/swml_webhooks and .../cxml_webhooks list the external URLs SignalWire calls for each Resource."
+    docs: https://signalwire.com/docs/apis/rest/swml-webhook/list-swml-webhooks
+  - name: AI Agents (saved in the Space)
+    flow_hint: voice.ai_agent
+    export: "GET https://{space}.signalwire.com/api/fabric/resources/ai_agents returns each agent's prompt, post_prompt, params, languages, hints, pronounce and SWAIG. No Telnyx importer accepts SignalWire; rebuild as a Telnyx AI Assistant."
+    docs: https://signalwire.com/docs/apis/rest/ai-agents/ai-agents-custom/list-ai-agents
+  - name: Call Flow Builder flows
+    flow_hint: voice.inbound.ivr
+    export: "GET https://{space}.signalwire.com/api/fabric/resources/call_flows and .../call_flows/{id}/versions. The visual flow has no Telnyx equivalent; re-implement as TeXML or Call Control."
+    docs: https://signalwire.com/docs/apis/rest/call-flows/list-call-flows
+  - name: Phone number handlers
+    flow_hint: platform.numbers
+    export: "GET https://{space}.signalwire.com/api/relay/rest/phone_numbers returns call_handler (laml_webhooks, laml_application, relay_topic, relay_application, relay_script, dialogflow, ai_agent, call_flow, video_room, ...) plus the URL or resource id for calls and messages."
+    docs: https://signalwire.com/docs/apis/rest/phone-numbers/list-phone-numbers
+  - name: Number Groups (sender pools)
+    flow_hint: msg.outbound.sms
+    export: "GET https://{space}.signalwire.com/api/relay/rest/number_groups and .../number_groups/{id}/number_group_memberships. Used as MessagingServiceSid in compat message sends."
+    docs: https://signalwire.com/docs/apis/rest/number-groups/list-number-groups
+  - name: SIP endpoints (SIP credentials)
+    flow_hint: voice.sip_trunking
+    export: "GET https://{space}.signalwire.com/api/relay/rest/endpoints/sip returns username, caller_id, send_as, codecs, encryption and call_handler. Passwords are not returned and must be reset on Telnyx."
+    docs: https://signalwire.com/docs/apis/rest/sip-endpoints/list-sip-endpoints
+  - name: SIP domain applications
+    flow_hint: voice.sip_trunking
+    export: "GET https://{space}.signalwire.com/api/relay/rest/domain_applications returns domain ({space}-{identifier}.dapp.signalwire.com), ip_auth, codecs, encryption and call_handler."
+    docs: https://signalwire.com/docs/apis/rest/domain-applications/list-domain-applications
+  - name: 10DLC brands and campaigns
+    flow_hint: msg.compliance
+    export: "GET https://{space}.signalwire.com/api/relay/rest/registry/beta/brands and .../brands/{id}/campaigns list the records to re-register or share on Telnyx."
+    docs: https://signalwire.com/docs/apis/rest/campaign-registry/brands/list-brands
+  - name: Dialogflow agents
+    flow_hint: voice.ai_agent
+    export: "Dialogflow agents connected in the Dashboard (used by cXML <Connect><VirtualAgent connectorName> and the dialogflow call handler); list with the Dialogflow agents REST endpoints."
+    docs: https://signalwire.com/docs/apis/rest/ai-agents/ai-agents-dialogflow/list-dialogflow-agents
+open_questions:
+  - "Whether SignalWire sends X-Twilio-Signature in addition to X-SignalWire-Signature on Compatibility API webhooks. The compat SDK middleware accepts either header, and the Agents SDK accepts X-Twilio-Signature as an alias, but no page states that SignalWire sends it."
+  - "The Java SDK coordinates com.signalwire:signalwire-sdk come from the GitHub build.gradle; a Maven Central search for groupId com.signalwire returned nothing, so the artifact may only be published elsewhere."
+  - "The PHP compat client class name (SignalWire\\Rest\\Client) was inferred from the PSR-4 'SignalWire\\' namespace; no PHP page was opened."
+  - "The Ruby signalwire-sdk gem's require path was not confirmed; the docs' Ruby examples use require 'signalwire/sdk' from the older signalwire gem."
+  - "Legacy RELAY realtime SDK (v3/v4) and @signalwire/node (v2) reference pages are no longer served (developer.signalwire.com/sdks/reference/realtime-sdk redirects to the docs root). Method names here come from the published TypeScript declarations on unpkg."

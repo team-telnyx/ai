@@ -1,0 +1,436 @@
+competitor: vapi
+product: assistants
+display_name: Vapi Assistants
+docs: https://docs.vapi.ai/api-reference/assistants/create
+verified_on: 2026-12-07
+sources:
+  - https://docs.vapi.ai/api-reference/assistants/create
+  - https://api.vapi.ai/api-json
+  - https://docs.vapi.ai/assistants/dynamic-variables
+  - https://docs.vapi.ai/assistants/call-analysis
+  - https://docs.vapi.ai/security-and-privacy/hipaa
+  - https://developers.telnyx.com/api-reference/assistants/create-an-assistant
+  - https://developers.telnyx.com/api-reference/assistants/import-assistants-from-external-provider
+  - https://developers.telnyx.com/docs/inference/ai-assistants/importing
+  - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
+  - https://developers.telnyx.com/docs/inference/ai-assistants/choosing-models
+  - https://developers.telnyx.com/docs/inference/ai-assistants/custom-llm
+  - https://developers.telnyx.com/docs/inference/ai-assistants/transcription-settings
+  - https://developers.telnyx.com/docs/inference/ai-assistants/interruption-settings
+  - https://developers.telnyx.com/docs/inference/ai-insights/insight-groups
+  - https://developers.telnyx.com/docs/inference/ai-insights/structured-insights
+  - https://developers.telnyx.com/docs/voice/tts/voices/alternative-providers
+# Notes prefixed "import:" say whether POST /v2/ai/assistants/import {provider: vapi}
+# carries the field. "carried" is stated by the Telnyx importing guide. "not documented"
+# means rebuild by hand and check the imported assistant.
+mappings:
+  - flow: voice.ai_agent
+    constructs:
+      - kind: rest
+        name: "POST /assistant (create a saved assistant)"
+        docs: https://docs.vapi.ai/api-reference/assistants/create
+        example:
+          language: javascript
+          code: |
+            import { VapiClient } from "@vapi-ai/server-sdk";
+            const vapi = new VapiClient({ token: process.env.VAPI_API_KEY });
+            await vapi.assistants.create({
+              name: "Support",
+              firstMessage: "Hi, this is Acme support. How can I help?",
+              model: { provider: "openai", model: "gpt-4.1",
+                messages: [{ role: "system", content: "You are Acme support..." }] },
+              voice: { provider: "11labs", voiceId: "21m00Tcm4TlvDq8ikWAM" },
+              transcriber: { provider: "deepgram", model: "nova-3", language: "en" },
+            });
+      - kind: config
+        name: "Assistant configured in dashboard.vapi.ai (exported with GET /assistant/{id})"
+        docs: https://docs.vapi.ai/api-reference/assistants/list
+      - kind: rest
+        name: "Transient assistant passed inline as `assistant` on POST /call, or returned from an assistant-request webhook"
+        docs: https://docs.vapi.ai/api-reference/calls/create
+    parameters:
+      # ---------------------------------------------------------------- identity
+      - competitor: name
+        telnyx: name
+        notes: "import: carried. Required on Telnyx (name and instructions are the only required fields). Vapi requires a name only when the assistant is a transfer or handoff target."
+        difference: null
+      - competitor: metadata
+        telnyx: null
+        notes: "No free-form metadata object on the Telnyx assistant. Use tags (string array) for labels. Per-conversation metadata goes in scheduled-event conversation_metadata or the dynamic-variables webhook response (conversation.metadata)."
+        difference: "Code that reads assistant.metadata back must store it elsewhere."
+      # ------------------------------------------------------------------ prompt
+      - competitor: "model.messages / model.messages.content"
+        telnyx: instructions
+        notes: "The system prompt is model.messages[role=system].content. import: carried as-is. Vapi keeps the system prompt inside model.messages. Telnyx has a top-level instructions string."
+        difference: "Template syntax: both use {{variable}}, but Vapi renders LiquidJS ({% if %}, | date filter) and has built-in names such as {{customer.number}}. The import copies references unchanged, so rename the built-ins (see the dynamic variable rows)."
+      - competitor: "model.messages (non-system seed messages)"
+        telnyx: null
+        notes: "No seeded message history on the assistant. Call Control ai_assistant_start accepts message_history per call."
+        difference: null
+      # --------------------------------------------------------- first message
+      - competitor: firstMessage
+        telnyx: greeting
+        notes: "import: carried. Vapi also accepts an audio file URL as firstMessage. Telnyx documents greeting only as text. Telephony greeting delay (none in Vapi): Telnyx: telephony_settings.greeting_delay_ms. Telnyx-only. 0 to 2000 ms; null means the 250 ms default. Raise it if the start of the greeting is clipped."
+        difference: "If firstMessage is an audio URL, rebuild it (open question)."
+      - competitor: firstMessageMode
+        telnyx: greeting
+        notes: "assistant-speaks-first: set greeting to the text. assistant-waits-for-user: set greeting to an empty string. assistant-speaks-first-with-model-generated-message: set greeting to the literal '<assistant-speaks-first-with-model-generated-message>' (Telnyx create-assistant reference)."
+        difference: "Vapi default is assistant-speaks-first. If firstMessage is unset, Vapi waits for the user."
+      - competitor: firstMessageInterruptionsEnabled
+        telnyx: interruption_settings.disable_greeting_interruption
+        notes: "Inverted boolean. Vapi default false, meaning the caller cannot interrupt the first message."
+        difference: "Set disable_greeting_interruption true to keep Vapi's default. The Telnyx default is not documented (open question)."
+      # ------------------------------------------------------------------- LLM
+      - competitor: "model.provider + model.model (openai, anthropic, google, groq, xai, deepseek, together-ai, openrouter, ...)"
+        telnyx: model
+        notes: "import: the importing guide says the LLM defaults to Telnyx's flagship hosted model, so the Vapi model choice is not carried. Hosted voice models documented: zai-org/GLM-5.3-Flash (default) and zai-org/GLM-5.2. For a third-party provider, set model plus llm_api_key_ref (an integration secret holding the customer's provider key)."
+        difference: "Model ids use provider/model form. Which third-party providers and ids model + llm_api_key_ref accepts is not listed in the docs (open question). Behaviour and tool-calling quality will differ from the Vapi model; re-test every tool."
+      - competitor: "model.provider = custom-llm (model.url, model.model, model.headers)"
+        telnyx: external_llm
+        notes: "external_llm.base_url = model.url, external_llm.model = model.model, external_llm.llm_api_key_ref = integration secret for the bearer token, external_llm.extra_headers = model.headers (up to 32, reserved names such as authorization rejected). authentication_method: token (default) or certificate."
+        difference: "Both send an OpenAI-style chat completions request. Vapi metadataSendMode (variable or destructured) has no equal; Telnyx forward_metadata=true adds a top-level extra_metadata object with dynamic variables. The custom LLM server must read the new field."
+      - competitor: model.fallbackModels
+        telnyx: fallback_config
+        notes: "fallback_config takes one model (hosted), llm_api_key_ref, or external_llm."
+        difference: "Vapi takes a list. Telnyx takes a single fallback."
+      - competitor: model.temperature
+        telnyx: null
+        notes: "No temperature field is documented on the Telnyx assistant or external_llm. Vapi default 0.5."
+        difference: "Cannot be preserved for hosted models (open question)."
+      - competitor: model.maxTokens
+        telnyx: null
+        notes: "No per-turn token cap documented on Telnyx. Vapi default 250."
+        difference: "Responses may run longer. Add a brevity instruction to the prompt."
+      - competitor: model.emotionRecognitionEnabled
+        telnyx: null
+        notes: "No equivalent documented."
+        difference: null
+      - competitor: model.numFastTurns
+        telnyx: null
+        notes: "No equivalent. The closest concept is delegation_settings (frontend and backend models), which is not a turn-count switch."
+        difference: null
+      - competitor: "model.reasoningEffort, serviceTier, promptCacheKey, promptCacheRetention"
+        telnyx: null
+        notes: "OpenAI-specific knobs. No Telnyx equivalent documented."
+        difference: null
+      - competitor: model.tools / model.toolIds / model.toolRefs
+        telnyx: tools / tool_ids
+        notes: "import: hangup, transfer and webhook tools carried; MCP servers carried. Field-level tool mapping is in tools.yaml. toolRefs (version pins) have no equal; Telnyx versions whole assistants instead."
+        difference: "Telnyx allows at most one instance of each tool type except function, webhook and client_side_tool (tools-library guide). Merge several Vapi transferCall tools into one transfer tool with several targets."
+      - competitor: model.knowledgeBase (custom-knowledge-base server)
+        telnyx: null
+        notes: "import: the importing guide says custom knowledge-base servers are not migrated. Vapi-hosted knowledge-base files become a Telnyx knowledge base plus a retrieval tool. The telnyx-import-vapi skill says knowledge bases are not imported; the docs and skill disagree (open question)."
+        difference: "A knowledge-base-request server that returns documents per turn has no Telnyx equal. Expose it as a webhook tool the model calls, or upload the documents to a Telnyx bucket and use a retrieval tool."
+      # ----------------------------------------------------------------- voice
+      - competitor: "voice.provider + voice.voiceId"
+        telnyx: voice_settings.voice
+        notes: "import: Vapi-provided voices are carried as-is; other voices fall back to Telnyx hosted TTS (importing guide). Telnyx voice ids are '<provider>.<model>.<voice>', for example Telnyx.KokoroTTS.af_heart or elevenlabs.<Model>.<VoiceId>. Providers Telnyx documents: Telnyx (Ultra, Kokoro, Qwen3TTS, xAI Grok), AWS Polly, Azure, ElevenLabs, MiniMax, Resemble, Inworld, Fish Audio, Soniox."
+        difference: "Vapi providers with no documented Telnyx path: cartesia, deepgram, openai, hume, lmnt, neuphonic, playht, wellsaid, rime-ai (Telnyx Rime support unconfirmed), smallest-ai, sesame, vapi voices. Pick the nearest Telnyx or ElevenLabs voice and have a human approve it."
+      - competitor: "voice (provider 11labs) credential"
+        telnyx: voice_settings.api_key_ref
+        notes: "ElevenLabs on Telnyx needs the customer's own ElevenLabs key stored as an integration secret. The import creates placeholder secrets; re-enter the value."
+        difference: null
+      - competitor: voice.speed
+        telnyx: voice_settings.voice_speed
+        notes: "Default 1. Telnyx clamps ElevenLabs to 0.7–1.2; Telnyx Ultra 0.6–1.5."
+        difference: null
+      - competitor: voice.stability (11labs)
+        telnyx: voice_settings.temperature
+        notes: "Telnyx documents voice_settings.temperature as the ElevenLabs stability setting."
+        difference: null
+      - competitor: voice.similarityBoost / voice.style / voice.useSpeakerBoost (11labs)
+        telnyx: voice_settings.similarity_boost / voice_settings.style / voice_settings.use_speaker_boost
+        notes: "ElevenLabs only. Telnyx defaults: 0.5, 0, true."
+        difference: null
+      - competitor: voice.model (11labs, e.g. eleven_turbo_v2_5)
+        telnyx: voice_settings.voice
+        notes: "The ElevenLabs model is the middle segment of the Telnyx voice id (elevenlabs.<Model>.<VoiceId>)."
+        difference: "Vapi defaults to eleven_turbo_v2 when unset; choose the model explicitly."
+      - competitor: "voice.language (11labs) / voice language hints"
+        telnyx: voice_settings.language
+        notes: "Telnyx voice_settings.language is documented for Soniox only. MiniMax has language_boost."
+        difference: null
+      - competitor: "voice.chunkPlan, voice.cachingEnabled, voice.optimizeStreamingLatency, voice.enableSsmlParsing, voice.pronunciationDictionaryLocators"
+        telnyx: null
+        notes: "No Telnyx equivalents documented."
+        difference: "Pronunciation dictionaries are lost; move critical pronunciations into the prompt."
+      - competitor: voice.fallbackPlan
+        telnyx: null
+        notes: "No TTS fallback list documented on Telnyx."
+        difference: null
+      # ----------------------------------------------------------- transcriber
+      - competitor: "transcriber.provider + transcriber.model"
+        telnyx: transcription.model
+        notes: "deepgram nova-3 -> deepgram/nova-3; deepgram nova-2 -> deepgram/nova-2; deepgram flux -> deepgram/flux (Telnyx default); assembly-ai -> assemblyai/stt-3-7-realtime-agent; speechmatics -> speechmatics/standard; azure -> azure/fast; soniox -> soniox/stt-rt-v*; xai -> xai/grok-stt."
+        difference: "Vapi transcribers with no documented Telnyx equivalent: gladia, google, talkscriber, cartesia, 11labs, reson8, vapi, custom-transcriber. openai is only close via openai/whisper-large-v3-turbo. Community engines need transcription.api_key_ref."
+      - competitor: transcriber.language
+        telnyx: transcription.language
+        notes: "Accepted values vary by model (auto, multi, ISO codes)."
+        difference: null
+      - competitor: transcriber.keyterm (deepgram, array) / transcriber.keywords
+        telnyx: transcription.settings.keyterm
+        notes: "Telnyx keyterm is a single string, max 1000 chars, and supports dynamic variables."
+        difference: "Array -> string. The string's delimiter format is not documented (open question)."
+      - competitor: transcriber.smartFormat / transcriber.numerals (deepgram)
+        telnyx: transcription.settings.smart_format / transcription.settings.numerals
+        notes: "Same meaning."
+        difference: null
+      - competitor: transcriber.eotThreshold / transcriber.eotTimeoutMs (deepgram flux)
+        telnyx: transcription.settings.eot_threshold / transcription.settings.eot_timeout_ms
+        notes: "Telnyx eot_threshold 0.5–0.9, default 0.8. eot_timeout_ms 500–10000, default 5000."
+        difference: "Vapi eotThreshold default is 0.7 and Telnyx's is 0.8. Set it explicitly to keep turn-taking timing."
+      - competitor: transcriber.fallbackPlan
+        telnyx: transcription.fallback_models
+        notes: "Up to 3 streaming models, tried in order."
+        difference: null
+      - competitor: "transcriber.redaction, profanityFilter, confidenceThreshold, endpointing, mipOptOut"
+        telnyx: null
+        notes: "No Telnyx transcription equivalents documented. Recording redaction exists separately (telephony_settings.recording_settings.redaction)."
+        difference: null
+      # ------------------------------------------------ turn-taking and silence
+      - competitor: startSpeakingPlan.waitSeconds
+        telnyx: interruption_settings.start_speaking_plan.wait_seconds
+        notes: "Same default (0.4 s) on both."
+        difference: null
+      - competitor: startSpeakingPlan.transcriptionEndpointingPlan
+        telnyx: interruption_settings.start_speaking_plan.transcription_endpointing_plan
+        notes: "Telnyx fields on_punctuation_seconds (0.1), on_no_punctuation_seconds (1.5), on_number_seconds (0.5), taken from the Telnyx OpenAPI TranscriptionEndpointingPlan schema."
+        difference: "Vapi field names are camelCase equivalents; confirm Vapi defaults before copying (open question)."
+      - competitor: "startSpeakingPlan.smartEndpointingPlan / customEndpointingRules"
+        telnyx: transcription.model (deepgram/flux) + interruption_settings.interrupt_prediction_threshold
+        notes: "No custom regex endpointing rules on Telnyx. Model-based end-of-turn comes from deepgram/flux settings."
+        difference: "customEndpointingRules are lost."
+      - competitor: "stopSpeakingPlan.numWords / voiceSeconds / backoffSeconds / acknowledgementPhrases / interruptionPhrases"
+        telnyx: interruption_settings.enable / interruption_settings.interrupt_prediction_threshold
+        notes: "Telnyx exposes on/off and a 0–1 prediction threshold only."
+        difference: "Barge-in tuning cannot be copied field for field. Test interruption behaviour by hand."
+      - competitor: "hooks.options.timeoutSeconds / hooks.options.triggerMaxCount / silenceTimeoutSeconds"
+        telnyx: telephony_settings.user_idle_reply_secs / telephony_settings.user_idle_timeout_secs
+        notes: "Vapi hooks[on=customer.speech.timeout] (options.timeoutSeconds default 7.5, triggerMaxCount default 3, do: say/end call). user_idle_reply_secs (default 10) is when the assistant checks in. user_idle_timeout_secs (10–14400) stops the assistant. silenceTimeoutSeconds is gone from the current Vapi spec; older configs may still have it, so map it to user_idle_timeout_secs."
+        difference: "Vapi hook actions (custom say text, count limits) are not configurable; Telnyx writes the check-in itself. Stopping the assistant on Call Control does not hang up the call."
+      - competitor: "hooks"
+        telnyx: post_conversation_settings.enabled
+        notes: "Vapi hooks[on=call.ending | assistant.speech.interrupted | customer.speech.interrupted]. post_conversation_settings gives the assistant one extra LLM turn after the call to run final tool calls (integration, MCP and call-control tools unavailable)."
+        difference: "Only partial: interruption hooks have no equivalent."
+      - competitor: maxDurationSeconds
+        telnyx: telephony_settings.time_limit_secs
+        notes: "Telnyx range 30–14400, default 1800. Vapi default 600."
+        difference: "Set time_limit_secs to 600 explicitly when the Vapi value was unset. On TeXML the call hangs up when the limit hits; on Call Control (ai_assistant_start) the leg stays up and bills until the app hangs up. Vapi values above 14400 cannot be kept."
+      - competitor: endCallMessage
+        telnyx: null
+        notes: "No farewell-message field. Put the farewell in the instructions next to when to use the hangup tool."
+        difference: null
+      - competitor: endCallPhrases
+        telnyx: null
+        notes: "No phrase-triggered hang-up. Describe the ending condition in the hangup tool description."
+        difference: "The model now decides when to hang up, so ending is less deterministic."
+      - competitor: endCallFunctionEnabled
+        telnyx: null
+        notes: "No assistant-level flag on Telnyx. Let the assistant end calls by adding a hangup tool (tools[] entry {type: hangup, hangup: {...}}) whose description tells the model when to hang up; the Vapi import carries hangup tools. See tools.yaml (type endCall)."
+        difference: "The boolean becomes a tool on the assistant."
+      # --------------------------------------------------------- audio quality
+      - competitor: backgroundSound
+        telnyx: voice_settings.background_audio
+        notes: "off -> {type: predefined_media, value: silence}; office -> {type: predefined_media, value: office}; custom URL -> {type: media_url, value: <https mp3>}. The type names (predefined_media, media_url, media_name) are from the Telnyx reference; confirm the wire shape (open question)."
+        difference: "Vapi defaults to office on phone calls; Telnyx defaults to silence. Set office explicitly when the Vapi value was unset. white-noise, city, crowd and farm have no built-in Telnyx sound; host an MP3 and use media_url."
+      - competitor: backgroundSpeechDenoisingPlan (Krisp smart denoising, Fourier denoising)
+        telnyx: telephony_settings.noise_suppression
+        notes: "Krisp -> krisp. Telnyx also offers aicoustics (recommended for assistants), deepfilternet and disabled."
+        difference: "No Fourier denoising option."
+      - competitor: "tools.messages"
+        telnyx: voice_settings.tool_call_audio
+        notes: "Tool-call filler audio (tool messages[type=request-start]). Telnyx can play a predefined 'typing' sound or an MP3 during tool execution, separate from the per-tool spoken messages."
+        difference: null
+      # ------------------------------------------------------------- voicemail
+      - competitor: voicemailDetection (provider vapi, google, openai, twilio)
+        telnyx: telephony_settings.voicemail_detection
+        notes: "on_voicemail_detected.action: stop_assistant | leave_message_and_stop_assistant | continue_assistant. Applies only when AMD is enabled on the outbound dial: TeXML ai_calls MachineDetection=Enable, AsyncAmd=true, DetectionMode=Premium recommended (Telnyx OpenAPI TelephonySettings)."
+        difference: "Vapi detection runs inside the assistant. On Telnyx it is an AMD setting on the outbound call, so code that places calls must enable it. Vapi beepMaxAwaitSeconds and provider choice have no equivalent."
+      - competitor: voicemailMessage
+        telnyx: telephony_settings.voicemail_detection.on_voicemail_detected.voicemail_message
+        notes: "{type: message, message: <text>} for a fixed message, or {type: prompt, prompt: <text>} to have the LLM write it. Use action leave_message_and_stop_assistant."
+        difference: "If voicemailMessage is unset, Vapi hangs up. Use action stop_assistant for the same result."
+      # ------------------------------------------------------- dynamic variables
+      - competitor: "customer.number"
+        telnyx: "{{telnyx_end_user_target}}"
+        notes: "Vapi template variable {{customer.number}}. System variable rename. The import copies references unchanged, so this must be rewritten in instructions, greeting and tools."
+        difference: null
+      - competitor: "phoneNumber.number"
+        telnyx: "{{telnyx_agent_target}}"
+        notes: "Vapi template variable {{phoneNumber.number}}. System variable rename."
+        difference: null
+      - competitor: "call.id"
+        telnyx: "{{call_control_id}}"
+        notes: "Vapi template variable {{call.id}}. Different identifiers: the Vapi call id is a UUID; the Telnyx call_control_id is a Call Control leg id."
+        difference: "Downstream systems keyed on the Vapi call id need the new id format."
+      - competitor: "now / date / time / year"
+        telnyx: "{{telnyx_current_time}}"
+        notes: "Vapi template variables {{now}} / {{date}} / {{time}} / {{year}} ... and the Liquid | date filter. Telnyx documents timezone variants and a date filter for telnyx_current_time; the exact filter syntax was not confirmed against Liquid (open question)."
+        difference: "LiquidJS control flow ({% if %}) is not documented on Telnyx. Flatten conditionals into prose or precompute them in the dynamic-variables webhook."
+      - competitor: "{{transport.conversationType}} / call.type"
+        telnyx: "{{telnyx_conversation_channel}}"
+        notes: "Telnyx values: phone call, web call or SMS chat."
+        difference: null
+      - competitor: "custom variables (assistantOverrides.variableValues at call time)"
+        telnyx: "dynamic_variables (defaults) + per-call values"
+        notes: "import: variable references and defaults carried. Per call: TeXML ai_calls AIAssistantDynamicVariables, scheduled event dynamic_variables, X- SIP headers, or dynamic_variables_webhook_url (assistant.initialization event, default 1.5 s timeout, max 10 s). Precedence: API, SIP headers, webhook, defaults."
+        difference: "Vapi cannot set variable values in the dashboard; Telnyx assistant-level defaults work as fallbacks. Unset variables stay as raw {{placeholders}} on Telnyx."
+      # ------------------------------------------------------ privacy, compliance
+      - competitor: compliancePlan.hipaaEnabled
+        telnyx: privacy_settings.data_retention
+        notes: "Vapi HIPAA mode stores logs, recordings and transcripts in HIPAA storage and restricts providers. Telnyx exposes data_retention (false = no conversation history or insights stored), pii_redaction and in_transit_data_locality."
+        difference: "No HIPAA mode flag on the Telnyx assistant. BAA scope must be confirmed with Telnyx before migrating PHI workloads (open question)."
+      - competitor: compliancePlan.pciEnabled
+        telnyx: privacy_settings.data_retention + telephony_settings.recording_settings.redaction
+        notes: "Vapi PCI mode keeps no logs or transcripts and restricts providers. On Telnyx: data_retention false, recording redaction [pci] (English speech only), or no recording. Telnyx also has a pay tool for card capture."
+        difference: "Not a one-flag equivalent."
+      - competitor: "compliancePlan.securityFilterPlan / recordingConsentPlan"
+        telnyx: null
+        notes: "No equivalents documented. Recording-consent announcements must go in the greeting or instructions."
+        difference: null
+      # ------------------------------------------------------- post-call analysis
+      - competitor: analysisPlan.summaryPlan
+        telnyx: insight_settings.insight_group_id
+        notes: "import: call analysis carried into insight_settings (importing guide). Manual rebuild: create a free-text insight with the summary prompt, add it to an insight group, and set insight_settings.insight_group_id."
+        difference: "Vapi puts the summary in end-of-call-report.analysis.summary. Telnyx sends a conversation_insight_result webhook to the insight or group webhook URL and a call.conversation_insights.generated call event."
+      - competitor: analysisPlan.structuredDataPlan (schema) / structuredDataMultiPlan
+        telnyx: "insight with json_schema (structured insight)"
+        notes: "import: carried as structured insights per the importing guide. The result is a JSON string when the insight defines json_schema."
+        difference: "Consumers must parse result from the insight webhook instead of call.analysis.structuredData."
+      - competitor: analysisPlan.successEvaluationPlan (rubric)
+        telnyx: "insight (free text or json_schema) in the same group"
+        notes: "import: success criteria carried per the importing guide. Rubric enums such as NumericScale and PassFail become prompt text or a schema."
+        difference: null
+      - competitor: "artifactPlan.structuredOutputIds / structuredOutputs / scorecardIds / analysisPlan.outcomeIds"
+        telnyx: "insights in an insight group"
+        notes: "Export the definitions with GET /structured-output and GET /observability/scorecard, then rebuild them as insights."
+        difference: "Not documented as covered by the import."
+      - competitor: "insight model (none in Vapi; analysis uses Vapi-chosen models)"
+        telnyx: insight_settings.model
+        notes: "zai-org/GLM-5.3-Flash (default on create) or meta-llama/Llama-3.3-70B-Instruct, or null for Telnyx defaults."
+        difference: null
+      # --------------------------------------------------------- observability
+      - competitor: observabilityPlan (provider langfuse)
+        telnyx: observability_settings
+        notes: "Telnyx fields: status, secret_key_ref, public_key_ref, host, prompt_name, prompt_label, prompt_version, prompt_sync. The field set matches Langfuse, but the Telnyx docs do not name the provider (open question)."
+        difference: null
+      - competitor: "monitorPlan (listenEnabled, controlEnabled)"
+        telnyx: websocket_settings
+        notes: "websocket_settings streams conversation and telephony events to a wss:// server the customer hosts (auth_ref sent as a Bearer token). Live control maps to Call Control commands; see calls.yaml."
+        difference: "Vapi listenUrl streams live call audio. Telnyx websocket_settings is documented for events; audio is not confirmed (open question)."
+      - competitor: "credentials / credentialIds (BYO provider keys)"
+        telnyx: "integration secrets (llm_api_key_ref, voice_settings.api_key_ref, transcription.api_key_ref, external_llm.llm_api_key_ref)"
+        notes: "import: placeholder integration secrets are created with the Vapi names; values must be re-entered (importing guide)."
+        difference: null
+      - competitor: "keypadInputPlan (DTMF from caller: enabled, timeoutSeconds, delimiters)"
+        telnyx: telephony_settings.disable_dtmf
+        notes: "Telnyx documents only a switch to disable inbound DTMF (must be true when a pay tool is configured)."
+        difference: "How caller keypresses reach the model on Telnyx, and whether delimiter or timeout settings exist, is not documented (open question)."
+      - competitor: "clientMessages (events to web/mobile SDKs)"
+        telnyx: null
+        notes: "Client event delivery goes through the Telnyx WebRTC SDKs (for example aiAssistantManager transcript updates in telnyx-webrtc-client-ios). Out of scope for voice.ai_agent; see unmapped."
+        difference: null
+      - competitor: "modelOutputInMessagesEnabled, transportConfigurations"
+        telnyx: null
+        notes: "No equivalents. transportConfigurations only apply to Vapi-carried Twilio calls."
+        difference: null
+    gaps:
+      - feature: "LLM, voice and transcriber providers Telnyx doesn't host or document (for example Anthropic hosted inside Vapi; Cartesia, PlayHT, Deepgram, OpenAI, Hume and Rime voices; Gladia and Google STT)"
+        severity: workaround
+        workaround: "Use a Telnyx-hosted model or a documented third-party path (model + llm_api_key_ref, external_llm for any OpenAI-compatible endpoint, ElevenLabs with api_key_ref). Get human approval for voice substitutions because the brand voice changes."
+      - feature: "assistant-request webhook (choose or build the assistant per inbound call)"
+        severity: workaround
+        workaround: "Route inbound calls to a Call Control application, then answer and run ai_assistant_start with the chosen assistant.id. For per-call personalisation only, dynamic_variables_webhook_url is enough."
+      - feature: "Deterministic endCallPhrases, endCallMessage, custom silence-hook messages and barge-in phrase lists"
+        severity: cosmetic
+        workaround: "Move the behaviour into instructions and the hangup tool description, and use user_idle_reply_secs and user_idle_timeout_secs."
+      - feature: "Vapi built-in template variables and LiquidJS logic copied unchanged by the import"
+        severity: workaround
+        workaround: "After import, rewrite {{customer.number}}, {{phoneNumber.number}}, {{call.id}} and {{now}} to Telnyx system variables, and flatten {% if %} blocks."
+      - feature: "HIPAA mode flag"
+        severity: blocker
+        workaround: "Confirm Telnyx BAA coverage for AI Assistants before cutover. Until confirmed, treat PHI workloads as blocked."
+      - feature: "Per-assistant temperature and maxTokens"
+        severity: cosmetic
+        workaround: "Steer length and style in the prompt, or use external_llm and enforce limits in the proxy."
+  - flow: voice.recording
+    constructs:
+      - kind: config
+        name: "assistant.artifactPlan (recordingEnabled, recordingFormat, recordingPath, recordingUseCustomStorageEnabled)"
+        docs: https://docs.vapi.ai/api-reference/assistants/create
+      - kind: rest
+        name: "GET /call/{id}/mono-recording | stereo-recording | customer-recording | assistant-recording"
+        docs: https://docs.vapi.ai/api-reference/calls/create
+    parameters:
+      - competitor: artifactPlan.recordingEnabled
+        telnyx: telephony_settings.recording_settings.enabled
+        notes: "Both default to true. Telnyx-only recording settings (no Vapi parameter): Telnyx: telephony_settings.recording_settings.stop_on_conversation_end / redaction. Telnyx-only. redaction accepts pci, pii, phi (English speech only)."
+        difference: null
+      - competitor: artifactPlan.recordingFormat
+        telnyx: telephony_settings.recording_settings.format
+        notes: "Vapi wav;l16 (default) or mp3. Telnyx wav or mp3 (default mp3)."
+        difference: "Set format wav to keep Vapi's default."
+      - competitor: "artifact.recordingUrl / artifact.stereoRecordingUrl"
+        telnyx: telephony_settings.recording_settings.channels
+        notes: "Stereo vs mono recording endpoints. Telnyx single or dual (default dual)."
+        difference: "Vapi produces mono, stereo and per-party files for every call. Telnyx produces one file in the chosen channel mode."
+      - competitor: "artifactPlan.recordingPath / recordingUseCustomStorageEnabled (S3 or GCP upload)"
+        telnyx: null
+        notes: "No custom-bucket upload documented on the assistant. Download recordings through the Telnyx recordings API and copy them to the bucket."
+        difference: null
+      - competitor: artifactPlan.videoRecordingEnabled
+        telnyx: null
+        notes: "Web-call video only. No equivalent."
+        difference: null
+    gaps:
+      - feature: "Automatic upload of recordings to the customer's S3 or GCP bucket"
+        severity: workaround
+        workaround: "Subscribe to call.conversation.ended or the recording webhooks and copy each file to the bucket."
+  - flow: voice.transcription
+    constructs:
+      - kind: config
+        name: "artifactPlan.transcriptPlan (call.artifact.transcript, end-of-call-report artifact.messages)"
+        docs: https://docs.vapi.ai/api-reference/assistants/create
+    parameters:
+      - competitor: artifactPlan.transcriptPlan.enabled
+        telnyx: privacy_settings.data_retention
+        notes: "Telnyx stores conversation history only when data_retention is true. The full transcript also arrives in the call.conversation.ended webhook (set telephony_settings.conversation_ended_full_history=true to include tool calls and results)."
+        difference: "The payload shape differs from Vapi's end-of-call-report artifact. Rewrite the parser."
+      - competitor: "serverMessages transcript / conversation-update (live)"
+        telnyx: telephony_settings.send_message_history_updates / websocket_settings
+        notes: "send_message_history_updates sends call.ai_gather.message_history_updated webhooks. websocket_settings streams transcript events."
+        difference: null
+    gaps: []
+unmapped:
+  - name: Squads
+    description: "Multi-assistant calls: members, assistantDestinations and handoff tools, with context engineering between members. The nearest Telnyx feature is the handoff tool (type handoff, ai_assistants [{id, name}], voice_mode unified or distinct). The import does not document squad support, so import each member assistant and wire handoff tools by hand."
+    suggested_flow: voice.ai_agent.multi_agent
+  - name: Workflows
+    description: "Node graph assistants. Vapi retired them on 2026-08-18, and Squads is the named replacement. Any remaining workflow JSON (GET /workflow/{id}) could map to Telnyx conversation_flow (prompt, speak and tool nodes), but Telnyx has no global-node concept."
+    suggested_flow: voice.ai_agent.workflow
+  - name: Knowledge bases
+    description: "Vapi-hosted files (v2 knowledge bases, query tool) and custom knowledge-base servers. Telnyx uses storage buckets with a retrieval tool."
+    suggested_flow: voice.ai_agent.knowledge_base
+  - name: Web and mobile client calls (@vapi-ai/web, react-native, Flutter, iOS)
+    description: "Browser and app voice sessions started with a public key. The Telnyx equivalent is the WebRTC SDKs or the AI assistant widget (telephony_settings.supports_unauthenticated_web_calls)."
+    suggested_flow: voice.ai_agent.web_client
+  - name: Evals and simulations
+    description: "/eval and /eval/simulation test suites. Telnyx has assistant tests (POST /ai/assistants/tests, rubric) as a rough equivalent."
+    suggested_flow: voice.ai_agent.testing
+  - name: Chat and sessions
+    description: "Text-channel use of assistants (POST /chat, /chat/responses, /session). Telnyx has /ai/assistants/{id}/chat, chat/sms and chat/whatsapp."
+    suggested_flow: msg.ai_agent
+open_questions:
+  - "Which third-party LLM ids does Telnyx accept with model + llm_api_key_ref (for example openai/gpt-4.1, anthropic/*, google/*)? The choosing-models page lists only GLM models. The outbound skill says openai/gpt-4o is commonly available."
+  - "Does Telnyx have any temperature or max-token control for hosted or third-party models?"
+  - "Can Telnyx greeting take an audio URL (Vapi firstMessage can be a URL)?"
+  - "What is the default of interruption_settings.disable_greeting_interruption?"
+  - "Knowledge bases: the Telnyx importing guide says Vapi-hosted KB files are imported with a retrieval tool; the telnyx-import-vapi skill says KBs are not imported. Which is current?"
+  - "Does the Vapi import translate voice ids for 11labs voices into elevenlabs.<Model>.<VoiceId>, and does it map transcriber, startSpeakingPlan, backgroundSound, maxDurationSeconds or voicemail settings? The guide does not say."
+  - "Exact wire shape of voice_settings.background_audio (type and value keys)."
+  - "Telnyx keyterm string format for several terms (comma separated?)."
+  - "Telnyx date filter syntax for telnyx_current_time, and whether Liquid control flow is supported."
+  - "Do Telnyx websocket_settings streams carry audio, or only events (needed to replace Vapi monitor listenUrl)?"
+  - "How caller DTMF reaches the model on Telnyx (Vapi keypadInputPlan)."
+  - "Telnyx HIPAA/BAA coverage for AI Assistants."
+  - "Vapi transcriptionEndpointingPlan default values (Telnyx defaults 0.1 / 1.5 / 0.5)."

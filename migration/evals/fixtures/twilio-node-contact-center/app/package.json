@@ -1,0 +1,9 @@
+{
+  "name": "acme-contact-center",
+  "private": true,
+  "dependencies": {
+    "fastify": "^4.28.1",
+    "@fastify/formbody": "^7.4.0",
+    "twilio": "^5.3.4"
+  }
+}

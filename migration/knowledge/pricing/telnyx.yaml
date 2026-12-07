@@ -1,0 +1,90 @@
+vendor: telnyx
+currency: USD
+region: US
+verified_on: 2026-12-07
+sources:
+  - https://telnyx.com/pricing/call-control
+  - https://telnyx.com/pricing/elastic-sip
+  - https://telnyx.com/pricing/messaging
+  - https://telnyx.com/pricing/numbers
+  - https://telnyx.com/pricing/voice-ai-agents
+  - https://telnyx.com/pricing/verify-api
+  - https://telnyx.com/pricing/number-lookup
+  - https://telnyx.com/ai/pricing.json
+notes:
+  - "All Telnyx pages say rates are 'Published rates, pay as you go, before volume tiers' and 'Carrier passthrough and taxes vary by destination.' None of the fetched pages states a billing increment (per second vs per minute) for voice or SIP."
+  - "Voice API (Call Control / TeXML) minutes are billed as two lines: a $0.002/min API fee plus the Elastic SIP trunking fee. The voice_* rates below are the sum of those two published lines; the call-control page itself lists 'Telnyx $0.007 out, per min, US, list'."
+  - "verify_sms_per_verification omitted: https://telnyx.com/pricing/verify-api conflicts with itself. The headline says 'From $0.05 a verification' and 'Delivery cost is inside the rate', while the services table says '$0.03 per successful verification + SMS API pricing'."
+  - "lookup_line_type_per_request omitted: https://telnyx.com/pricing/number-lookup lists LRN ($0.0015/query), MCC/MNC ($0.0025/query) and CNAM ($0.003/query) but no line item named line type. Telnyx support content describes carrier lookups as LRN plus MCC/MNC for mobile numbers, so the per-request cost depends on the number type."
+  - "ai_agent_per_min scope conflict: https://telnyx.com/pricing/voice-ai-agents says the $0.05/min covers orchestration, STT and TTS, with LLM tokens and telephony billed as add-ons. https://telnyx.com/ai/pricing.json says the same $0.05/min 'Includes SIP + STT + LLM inference + TTS'. The price agrees; this file follows the pricing page (the narrower scope)."
+  - "https://telnyx.com/pricing/call-control says 'Machine readable: GET /v2/public/pricing', but https://api.telnyx.com/v2/public/pricing returned 404 (Resource not found) on 2026-12-07."
+rates:
+  voice_outbound_local_per_min:
+    price: 0.007
+    source: https://telnyx.com/pricing/call-control
+    notes: "$0.002/min Voice API fee + $0.005/min Elastic SIP outbound local ('starting at'). The page shows the $0.007 US outbound total in its comparison table. Billing increment not stated. Excludes taxes and carrier passthrough."
+  voice_inbound_local_per_min:
+    price: 0.0052
+    source: https://telnyx.com/pricing/call-control
+    notes: "$0.002/min Voice API fee + $0.0032/min Elastic SIP inbound local ('starting at', from https://telnyx.com/pricing/elastic-sip). Billing increment not stated."
+  voice_inbound_tollfree_per_min:
+    price: 0.017
+    source: https://telnyx.com/pricing/call-control
+    notes: "$0.002/min Voice API fee + $0.015/min SIP inbound toll-free. https://telnyx.com/pricing/elastic-sip says the toll-free rate is 'starting at' and 'varies by calling number'. Billing increment not stated."
+  sip_trunk_outbound_per_min:
+    price: 0.005
+    source: https://telnyx.com/pricing/elastic-sip
+    notes: "US outbound local, 'starting at $0.005 per minute'. Outbound calls to toll-free numbers are free. CPS surcharges may apply. Billing increment not stated."
+  sip_trunk_inbound_per_min:
+    price: 0.0032
+    source: https://telnyx.com/pricing/elastic-sip
+    notes: "US inbound local, 'starting at $0.0032 per minute' (metered). The page also offers monthly inbound channel pricing ($12/channel for the first 10) as an alternative. Inbound toll-free is $0.015/min. Billing increment not stated."
+  sms_outbound_per_segment:
+    price: 0.004
+    source: https://telnyx.com/pricing/messaging
+    notes: "10DLC (local) outbound, '$0.004 per message part + carrier fee'. Carrier fees are excluded and listed separately on the page (for example AT&T $0.0035 per part; some carrier groups have no fee). Volume discounts start above 100M parts/month."
+  sms_inbound_per_segment:
+    price: 0.004
+    source: https://telnyx.com/pricing/messaging
+    notes: "10DLC inbound, $0.004 per message part + carrier fee. Carrier fees excluded."
+  mms_outbound_per_message:
+    price: 0.015
+    source: https://telnyx.com/pricing/messaging
+    notes: "10DLC outbound MMS, '$0.015 per message part + carrier fee'. Priced per part, not per message. Carrier fees excluded."
+  mms_inbound_per_message:
+    price: 0.005
+    source: https://telnyx.com/pricing/messaging
+    notes: "10DLC inbound MMS, $0.005 per message part + carrier fee. Priced per part. Carrier fees excluded."
+  number_local_per_month:
+    price: 1.00
+    source: https://telnyx.com/pricing/numbers
+    notes: "Headline is '$1.00 per number/mo'; the table says 'From $1 per month'. Footnote: 'An additional charge of $0.10 per month applies to add SMS and MMS capabilities'. No setup fee listed. E911 is $1.50/number/month extra (elastic-sip page)."
+  number_tollfree_per_month:
+    price: 1.00
+    source: https://telnyx.com/pricing/numbers
+    notes: "'From $1 per month'. Plus $0.10/month to add SMS/MMS. 800-prefix numbers are priced separately: $500 one-time (covers a 12-month term), then $40/month."
+  recording_per_min:
+    price: 0.002
+    source: https://telnyx.com/pricing/call-control
+    notes: "Call recording $0.002/min. Recording storage is listed at $0/min."
+  transcription_per_min:
+    price: 0.015
+    source: https://telnyx.com/pricing/call-control
+    notes: "Telnyx STT $0.015/min. The same page lists cheaper third-party engines (for example Deepgram Nova 3 at $0.005/min), so this is the conservative Telnyx figure."
+  media_stream_per_min:
+    price: 0.0035
+    source: https://telnyx.com/pricing/call-control
+    notes: "'Media Streaming over WebSockets $0.0035 per minute'. On top of call minutes."
+  conference_per_participant_min:
+    price: 0.002
+    source: https://telnyx.com/pricing/call-control
+    notes: "'$0.002 per participant, per minute', on top of each participant's call-leg minutes."
+  amd_per_call:
+    price: 0.002
+    source: https://telnyx.com/pricing/call-control
+    notes: "Standard answering machine detection $0.002 per call. Premium AMD is $0.0065 per call."
+  ai_agent_per_min:
+    includes: [orchestration, speech_to_text, text_to_speech]
+    price: 0.05
+    source: https://telnyx.com/pricing/voice-ai-agents
+    notes: "Voice engine: 'Orchestration, speech-to-text, and text-to-speech in one rate.' LLM tokens are billed per token (the page estimates Kimi at about $0.006/min), and telephony is billed separately ('Starting at $0.0032/min' inbound). Telnyx estimates a production agent at about $0.06/min all-in. The voice engine rounds each call up to 60-second increments. See the scope conflict in notes."

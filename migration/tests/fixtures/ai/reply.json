@@ -1,0 +1,16 @@
+{
+  "executive_summary": "This migration moves 3 Twilio voice flows — an inbound IVR, call forwarding and transfer, and call recording — to Telnyx TeXML. Estimated monthly spend falls from $677.50 to $402.40, a saving of $275.10 per month (41 percent) or $3,301.20 per year, based on list prices. Complexity is Low (score 10) with 7 tasks and no open items or blockers. The main decision is approving the move and confirming recording consent and retention rules for the jurisdictions involved.",
+  "savings": "Estimated monthly spend falls from $677.50 on Twilio to $402.40 on Telnyx, saving $275.10 per month (41 percent) or $3,301.20 per year at list prices verified on 2026-12-07. The biggest line is inbound local calls: 42,000 minutes at $0.0085 versus $0.0052 per minute, a 39 percent saving. Outbound calls save 50 percent ($0.014 to $0.007 across 18,000 minutes), 40 local numbers drop from $46 to $40, and 9,000 recording minutes drop from $22.50 to $18.",
+  "migration_overview": "The three Twilio flows move to Telnyx TeXML, which accepts TwiML-style XML, so the IVR menu, <Dial> based forwarding and transfer, and recording logic carry over with new endpoints and credentials. Numbers are assigned to a TeXML application via its connection_id, and the application's voice URL points to the route that returns the menu. Prompt audio must be hosted at public URLs for <Play>, or replaced with <Say> voices.",
+  "effort": "Complexity is Low (score 10) with 7 tasks, 0 open items, and 0 blockers. Porting the 40 local numbers usually takes the most time, so start it early. No messaging registration is needed because there are no messaging flows.",
+  "risks": "No blockers were identified. The main decisions are confirming recording consent and retention rules for the jurisdictions involved, since nothing in Telnyx changes them, and choosing between hosting prompt audio at public URLs and using <Say> voices.",
+  "next_steps": [
+    "Create a TeXML application and set its voice URL to the route that returns the menu.",
+    "Assign the IVR numbers to the application using its connection_id.",
+    "Host prompt audio at public URLs for <Play>, or use <Say> voices.",
+    "Assign the inbound numbers to the application.",
+    "Confirm recording consent and retention rules for the jurisdictions involved.",
+    "Start porting the 40 local numbers early."
+  ],
+  "developer_notes": "Point your coding agent at AGENT_PROMPT.md and have it convert the 3 Twilio flows to TeXML, update webhook URLs, and wire numbers to the TeXML application. The IVR menu, <Dial> forwarding, and recording verbs carry over with endpoint and credential changes. Test each flow with a live call before cutting over the 40 numbers."
+}

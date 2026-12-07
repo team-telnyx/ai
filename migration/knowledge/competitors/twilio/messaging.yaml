@@ -1,0 +1,373 @@
+competitor: twilio
+product: messaging
+display_name: Programmable Messaging (SMS, MMS, Messaging Services, compliance)
+docs: https://www.twilio.com/docs/messaging
+verified_on: 2026-12-07
+sources:
+  - https://www.twilio.com/docs/messaging/api/message-resource
+  - https://www.twilio.com/docs/messaging/api/service-resource
+  - https://www.twilio.com/docs/messaging/guides/track-outbound-message-status
+  - https://www.twilio.com/docs/messaging/guides/webhook-request
+  - https://www.twilio.com/docs/messaging/twiml
+  - https://www.twilio.com/docs/messaging/tutorials/advanced-opt-out
+  - https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
+  - https://www.twilio.com/docs/messaging/api/tollfree-verification-resource
+  - https://developers.telnyx.com/api-reference/messages/send-a-message
+  - https://developers.telnyx.com/api-reference/messages/send-a-message-using-number-pool
+  - https://developers.telnyx.com/api-reference/messages/cancel-a-scheduled-message
+  - https://developers.telnyx.com/docs/messaging/messages/schedule-message
+  - https://developers.telnyx.com/docs/messaging/messages/send-receive-mms
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out
+  - https://developers.telnyx.com/api-reference/opt-out-management/list-opt-outs
+  - https://developers.telnyx.com/api-reference/messaging-profiles/create-a-messaging-profile
+  - https://developers.telnyx.com/docs/messaging/10dlc/quickstart
+  - https://developers.telnyx.com/api-reference/phone-number-campaigns/create-new-phone-number-campaign
+  - https://developers.telnyx.com/api-reference/campaign/accept-shared-campaign
+  - https://support.telnyx.com/en/articles/6339158-bring-campaigns-to-telnyx
+  - https://developers.telnyx.com/api-reference/verification-requests/submit-verification-request
+  - https://developers.telnyx.com/docs/messaging/messages/short-code
+  - https://developers.telnyx.com/api-reference/whatsapp-messaging/send-a-whatsapp-message
+  - https://developers.telnyx.com/docs/messaging/messages/send-an-rcs-message
+mappings:
+  # ------------------------------------------------------------ outbound
+  - flow: msg.outbound.sms
+    constructs:
+      - kind: rest
+        name: "POST /2010-04-01/Accounts/{AccountSid}/Messages.json"
+        docs: https://www.twilio.com/docs/messaging/api/message-resource
+        example:
+          language: python
+          code: |
+            client.messages.create(
+                to="+15552223333",
+                from_="+15550001111",            # or messaging_service_sid="MG..."
+                body="Your order shipped",
+                media_url=["https://app.example.com/label.png"],
+                status_callback="https://app.example.com/sms-status",
+            )
+      - kind: config
+        name: "Messaging Service (sender pool, sticky sender, geomatch)"
+        docs: https://www.twilio.com/docs/messaging/api/service-resource
+    parameters:
+      - competitor: To
+        telnyx: to
+        notes: "E.164 or short code. Twilio also accepts channel addresses such as whatsapp:+1...; Telnyx uses separate endpoints per channel."
+        difference: null
+      - competitor: From
+        telnyx: from
+        notes: "Required on POST /v2/messages unless sending through the number pool endpoint."
+        difference: null
+      - competitor: MessagingServiceSid
+        telnyx: messaging_profile_id
+        notes: "For pool sending use POST /v2/messages/number_pool with messaging_profile_id and to (no from). On /v2/messages it is required only for alphanumeric sender sends."
+        difference: "Pool sends use a separate endpoint."
+      - competitor: Body
+        telnyx: text
+        notes: "Twilio up to 1600 characters. Telnyx response reports parts (1-25); with auto_detect=true Telnyx rejects text over 765 GSM-7 / 670 UCS-2 characters (error 40328)."
+        difference: null
+      - competitor: MediaUrl
+        telnyx: media_urls
+        notes: "Twilio: up to 10 URLs, 5 MB for jpeg/png/gif, 500 KB other types. Telnyx API reference: up to 10 URLs, combined 5 MiB; the Telnyx MMS guide gives carrier-dependent limits of 1 MB for images and 600 KB for other media. Telnyx also has type (SMS|MMS) and subject."
+        difference: "Telnyx effective per-carrier limits may be smaller; resize media."
+      - competitor: StatusCallback
+        telnyx: webhook_url
+        notes: "Telnyx also has webhook_failover_url and use_profile_webhooks (default true). Message-level webhooks are tried before the profile's."
+        difference: null
+      - competitor: ApplicationSid
+        telnyx: null
+        notes: "Use webhook_url."
+        difference: null
+      - competitor: ValidityPeriod
+        telnyx: validity_period_secs
+        notes: "Twilio seconds, 1-36000, default 36000. The Telnyx API reference says the value is in milliseconds despite the name, default 3600000 (1 hour)."
+        difference: "Units unclear and default differs (10 h vs 1 h); test before relying on it."
+      - competitor: "SendAt + ScheduleType=fixed"
+        telnyx: send_at
+        notes: "Twilio requires a Messaging Service. Telnyx: ISO 8601 UTC, at least 5 minutes and at most 5 days ahead."
+        difference: "Telnyx scheduling window is 5 days; longer schedules need an app-side scheduler."
+      - competitor: "Status=canceled (cancel a scheduled message)"
+        telnyx: "DELETE /v2/messages/{id}"
+        notes: "Only for status scheduled with send_at more than 1 minute away."
+        difference: null
+      - competitor: SmartEncoded
+        telnyx: encoding
+        notes: "Telnyx encoding auto|gsm7|ucs2 (default auto); gsm7 returns 400 for unencodable characters. Profile-level smart_encoding also exists."
+        difference: null
+      - competitor: ShortenUrls
+        telnyx: null
+        notes: "Telnyx link shortening is profile-level (url_shortener_settings)."
+        difference: null
+      - competitor: SendAsMms
+        telnyx: type
+        notes: "type=MMS; semantic equivalence not verified."
+        difference: null
+      - competitor: "MaxPrice, Attempt, ProvideFeedback, MessageIntent, RiskCheck, TrafficType, ContentRetention, AddressRetention, PersistentAction"
+        telnyx: null
+        notes: "No Telnyx fields. Twilio marks MaxPrice obsolete since 2024-06-03."
+        difference: null
+      - competitor: "ContentSid / ContentVariables"
+        telnyx: null
+        notes: "Content templates have no /v2/messages equivalent; WhatsApp templates go through /v2/messages/whatsapp."
+        difference: null
+      - competitor: "Service FriendlyName"
+        telnyx: "messaging profile name"
+        notes: "Telnyx max 200 characters. Telnyx-only setting, messaging profile whitelisted_destinations (no Twilio parameter). Telnyx: messaging profile whitelisted_destinations. Required on Telnyx: ISO alpha-2 country list or ['*']. Sends to other countries fail. New required setting."
+        difference: null
+      - competitor: "Service StickySender"
+        telnyx: "number_pool_settings.sticky_sender"
+        notes: "Requires the number_pool_settings object (toll_free_weight, long_code_weight, skip_unhealthy)."
+        difference: null
+      - competitor: "Service AreaCodeGeomatch"
+        telnyx: "number_pool_settings.geomatch"
+        notes: "NANP only."
+        difference: null
+      - competitor: "Service SmartEncoding"
+        telnyx: "smart_encoding"
+        notes: "Default false."
+        difference: null
+      - competitor: "Service MmsConverter"
+        telnyx: "mms_fall_back_to_sms"
+        notes: "Telnyx also has mms_transcoding for resizing. Semantics differ slightly."
+        difference: null
+      - competitor: "Service ValidityPeriod"
+        telnyx: null
+        notes: "Telnyx has validity only per message."
+        difference: null
+      - competitor: "Service AlphaSenders"
+        telnyx: "alpha_sender"
+        notes: "Up to 11 characters: letters, digits, spaces."
+        difference: null
+    gaps:
+      - feature: "Scheduling more than 5 days ahead"
+        severity: workaround
+        workaround: "Schedule in the app and send at the due time."
+      - feature: "Content API templates (ContentSid)"
+        severity: workaround
+        workaround: "Render templates in the app, or use WhatsApp templates on /v2/messages/whatsapp."
+
+  # ------------------------------------------------------------ inbound
+  - flow: msg.inbound.sms
+    constructs:
+      - kind: webhook
+        name: "Incoming message webhook (form-encoded)"
+        docs: https://www.twilio.com/docs/messaging/guides/webhook-request
+      - kind: markup
+        name: "<Message> reply (MessagingResponse)"
+        docs: https://www.twilio.com/docs/messaging/twiml
+        example:
+          language: javascript
+          code: |
+            app.post("/sms", (req, res) => {
+              const twiml = new MessagingResponse();
+              twiml.message(`You said: ${req.body.Body}`);
+              res.type("text/xml").send(twiml.toString());
+            });
+      - kind: config
+        name: "Advanced Opt-Out"
+        docs: https://www.twilio.com/docs/messaging/tutorials/advanced-opt-out
+    parameters:
+      - competitor: MessageSid
+        telnyx: data.payload.id
+        notes: "Telnyx payload is JSON under data.payload."
+        difference: null
+      - competitor: From
+        telnyx: data.payload.from.phone_number
+        notes: "Telnyx also gives carrier and line_type."
+        difference: null
+      - competitor: To
+        telnyx: "data.payload.to[0].phone_number"
+        notes: "Telnyx 'to' is an array."
+        difference: null
+      - competitor: Body
+        telnyx: data.payload.text
+        notes: null
+        difference: null
+      - competitor: NumMedia
+        telnyx: "length of data.payload.media"
+        notes: null
+        difference: null
+      - competitor: "MediaUrl0 / MediaContentType0 / MediaUrl / MediaContentType"
+        telnyx: "data.payload.media[N].url / content_type"
+        notes: "Indexed fields MediaUrl{N} / MediaContentType{N}, N from 0. Telnyx adds sha256 and size. Telnyx-hosted inbound media links expire after 30 days."
+        difference: "Download media you need to keep."
+      - competitor: NumSegments
+        telnyx: data.payload.parts
+        notes: null
+        difference: null
+      - competitor: MessagingServiceSid
+        telnyx: data.payload.messaging_profile_id
+        notes: null
+        difference: null
+      - competitor: "FromCity, FromState, FromZip, FromCountry, ToCity, ToState, ToZip, ToCountry"
+        telnyx: null
+        notes: "No geographic fields on Telnyx."
+        difference: null
+      - competitor: OptOutType
+        telnyx: data.payload.autoresponse_type
+        notes: "STOP, START, HELP in Telnyx examples."
+        difference: null
+      - competitor: "Message / Redirect"
+        telnyx: null
+        notes: "Messaging TwiML <Message> / <Redirect> returned as the webhook response. Telnyx messaging webhooks expect a 2xx within 10 seconds; no markup reply is documented."
+        difference: "Reply with POST /v2/messages using the inbound 'to' number as 'from'."
+      - competitor: "Default opt-out keywords STOP, UNSUBSCRIBE, END, QUIT, STOPALL, REVOKE, OPTOUT, CANCEL"
+        telnyx: "STOP, STOPALL, STOP ALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, OPTOUT, OPT-OUT; START, UNSTOP; HELP"
+        notes: "Telnyx defaults per the advanced opt-in/out guide."
+        difference: null
+    gaps:
+      - feature: "Advanced Opt-Out custom keywords and replies"
+        severity: workaround
+        workaround: "Telnyx: POST /v2/messaging_profiles/{id}/autoresp_configs {op: start|stop|info, keywords, resp_text, country_code}. Per messaging profile. Telnyx opt-outs are profile-wide: an opt-out on one number blocks all numbers on that profile."
+      - feature: "Twilio messaging cookies (4 h conversation state)"
+        severity: workaround
+        workaround: "Not documented on Telnyx. Keep conversation state server-side."
+      - feature: "TwiML reply to inbound messages"
+        severity: workaround
+        workaround: "Send the reply with the Messages API from the webhook handler."
+
+  # ------------------------------------------------------------ status
+  - flow: msg.status
+    constructs:
+      - kind: webhook
+        name: "Message status callback (MessageStatus)"
+        docs: https://www.twilio.com/docs/messaging/guides/track-outbound-message-status
+        example:
+          language: python
+          code: |
+            @app.post("/sms-status")
+            def status():
+                sid, status = request.form["MessageSid"], request.form["MessageStatus"]
+                if status in ("failed", "undelivered"):
+                    mark_failed(sid, request.form.get("ErrorCode"))
+                return "", 204
+    parameters:
+      - competitor: MessageStatus
+        telnyx: "data.event_type + data.payload.to[].status"
+        notes: "Telnyx events: message.sent (accepted by carrier), message.finalized (terminal). Telnyx to[].status enum: queued, sending, sent, expired, sending_failed, delivery_unconfirmed, delivered, delivery_failed, read."
+        difference: null
+      - competitor: "status queued / sending / sent / delivered / read"
+        telnyx: "queued / sending / sent / delivered / read"
+        notes: "Same names."
+        difference: null
+      - competitor: "status undelivered"
+        telnyx: "delivery_failed or delivery_unconfirmed"
+        notes: "Telnyx separates a failed delivery receipt from a missing one. Mapping is an inference."
+        difference: "Decide how delivery_unconfirmed is treated."
+      - competitor: "status failed"
+        telnyx: "sending_failed or expired"
+        notes: "Mapping is an inference."
+        difference: null
+      - competitor: "status accepted / scheduled / canceled / receiving / received"
+        telnyx: null
+        notes: "accepted is a Messaging Service queue state. 'scheduled' appears in the Telnyx scheduling guide but not in the API enum. Inbound has no status lifecycle on Telnyx."
+        difference: null
+      - competitor: MessageSid
+        telnyx: data.payload.id
+        notes: "Deduplicate webhooks on data.id (the event id)."
+        difference: null
+      - competitor: ErrorCode
+        telnyx: "data.payload.errors[]"
+        notes: "Subfield names not confirmed; Telnyx codes differ from Twilio's."
+        difference: null
+      - competitor: AccountSid
+        telnyx: data.payload.organization_id
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ compliance
+  - flow: msg.compliance
+    constructs:
+      - kind: rest
+        name: "A2P 10DLC: TrustHub CustomerProfile, BrandRegistrations, Usa2p campaign"
+        docs: https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
+      - kind: rest
+        name: "Toll-free verification (POST messaging.twilio.com/v1/Tollfree/Verifications)"
+        docs: https://www.twilio.com/docs/messaging/api/tollfree-verification-resource
+    parameters:
+      - competitor: "TrustHub CustomerProfile + TrustProduct + BrandRegistrations"
+        telnyx: "POST /v2/10dlc/brand (+ /v2/10dlc/brand/{brandId}/vetting)"
+        notes: "Telnyx has no TrustHub layer."
+        difference: null
+      - competitor: "usAppToPerson"
+        telnyx: "POST /v2/10dlc/campaignBuilder"
+        notes: "Twilio endpoint POST /v1/Services/{Sid}/Compliance/Usa2p (SDK messaging.v1.services(sid).usAppToPerson). Telnyx campaigns are not tied to a messaging profile."
+        difference: null
+      - competitor: "Service PhoneNumberSid"
+        telnyx: "POST /v2/10dlc/phone_number_campaigns {phoneNumber, campaignId}"
+        notes: "Campaign number assignment via Services/{Sid}/PhoneNumbers. The Telnyx quickstart shows /v2/10dlc/phoneNumberCampaign; the API reference path is used here."
+        difference: null
+      - competitor: "CampaignId"
+        telnyx: "POST /v2/10dlc/campaign/acceptSharing/{campaignId}"
+        notes: "Existing TCR campaign (CampaignId on the Twilio Usa2p resource). TCR campaign sharing to Telnyx as connectivity partner, for customers who are their own CSP. Shared campaigns cannot be edited in the Telnyx portal."
+        difference: "Not documented for campaigns where Twilio is the CSP."
+      - competitor: "TFV BusinessName / BusinessWebsite / UseCaseCategories / UseCaseSummary / ProductionMessageSample / MessageVolume"
+        telnyx: "businessName / corporateWebsite / useCase / useCaseSummary / productionMessageContent / messageVolume"
+        notes: "POST /v2/messaging_tollfree/verification/requests. useCase is a single enum, not a list."
+        difference: null
+      - competitor: "TFV OptInType / OptInImageUrls / OptInKeywords / OptInConfirmationMessage / HelpMessageSample"
+        telnyx: "optInWorkflow / optInWorkflowImageURLs [{url}] / optInKeywords / optInConfirmationResponse / helpMessageResponse"
+        notes: "optInWorkflow is free text."
+        difference: null
+      - competitor: "TFV TollfreePhoneNumberSid"
+        telnyx: "phoneNumbers [{phoneNumber}]"
+        notes: "Several numbers per request on Telnyx."
+        difference: null
+      - competitor: "TFV BusinessStreetAddress/2, City, StateProvinceRegion, PostalCode"
+        telnyx: "businessAddr1/2, businessCity, businessState, businessZip"
+        notes: null
+        difference: null
+      - competitor: "TFV BusinessContactFirstName/LastName/Email/Phone, AdditionalInformation"
+        telnyx: "businessContactFirstName/LastName/Email/Phone, additionalInformation"
+        notes: "Required on Telnyx."
+        difference: null
+      - competitor: "TFV BusinessType / BusinessRegistrationNumber / BusinessRegistrationAuthority / BusinessRegistrationCountry / DoingBusinessAs"
+        telnyx: "entityType / businessRegistrationNumber / businessRegistrationType / businessRegistrationCountry / doingBusinessAs"
+        notes: null
+        difference: null
+      - competitor: "TFV PrivacyPolicyUrl / TermsAndConditionsUrl / AgeGatedContent"
+        telnyx: "privacyPolicyURL / termsAndConditionURL / ageGatedContent"
+        notes: null
+        difference: null
+      - competitor: "TFV NotificationEmail, CustomerProfileSid, ExternalReferenceId, BusinessCountry, VettingProvider, VettingId"
+        telnyx: null
+        notes: "Use webhookUrl for status notifications."
+        difference: null
+      - competitor: "TFV status PENDING_REVIEW, IN_REVIEW, TWILIO_APPROVED, TWILIO_REJECTED"
+        telnyx: "unconfirmed (Verified, Rejected, Waiting For ..., In Progress seen in search results only)"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Existing Twilio opt-out list (carrier-enforced STOP records)"
+        severity: workaround
+        workaround: "Telnyx: GET /v2/messaging_optouts. Telnyx lists opt-outs per profile; no import endpoint was found. Existing Twilio opt-outs cannot be loaded into Telnyx via API; suppress them in the app."
+      - feature: "10DLC campaigns registered with Twilio as CSP"
+        severity: blocker
+        workaround: "Re-register brand and campaign on Telnyx (vetting and carrier review lead time) unless Telnyx confirms a transfer path."
+      - feature: "Migrating opt-out lists"
+        severity: blocker
+        workaround: "Export opted-out numbers before cutover and enforce suppression in the application."
+      - feature: "Existing toll-free verifications"
+        severity: workaround
+        workaround: "Resubmit on Telnyx with the field mapping above before moving numbers."
+unmapped:
+  - name: "WhatsApp via Messages API (whatsapp: address prefix)"
+    description: "Telnyx uses POST /v2/messages/whatsapp with plain E.164 from/to, a whatsapp_message object and a WABA set up via Embedded Signup."
+    suggested_flow: msg.whatsapp
+  - name: "RCS senders in a Messaging Service"
+    description: "Telnyx uses POST /v2/messages/rcs with agent_id, agent_message and sms_fallback/mms_fallback."
+    suggested_flow: msg.rcs
+  - name: "Short code provisioning"
+    description: "Telnyx short codes are provisioned in the portal (random about 8-10 weeks, vanity about 10-12 weeks) and send with from='12345' on /v2/messages."
+    suggested_flow: msg.compliance
+open_questions:
+  - "Is Telnyx validity_period_secs really milliseconds, as the API reference says?"
+  - "Does a /v2/messages/schedule endpoint exist, or only send_at on /v2/messages?"
+  - "Are 'scheduled' and 'webhook_delivered' valid to[].status values?"
+  - "Is the Twilio-compatible messaging API (webhook_api_version '2010-04-01' on messaging profiles) still supported, and does it accept TwiML replies?"
+  - "Telnyx errors[] subfields and the error code equivalent of Twilio 21610 (unsubscribed recipient)."
+  - "Telnyx MMS size limit: 5 MiB combined (API reference) vs 1 MB image / 600 KB other (MMS guide)."
+  - "Is there a per-number inbound webhook override on Telnyx (Twilio UseInboundWebhookOnNumber)?"
+  - "Can Twilio-as-CSP 10DLC brands/campaigns or existing toll-free verifications be transferred to Telnyx?"
+  - "Is there an opt-out import API on Telnyx?"

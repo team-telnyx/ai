@@ -1,0 +1,68 @@
+flow: voice.transcription
+verified_on: 2026-12-07
+recommended:
+  product: "Post-call: TeXML <Record transcription='true'>. Real-time: Voice API transcription_start or TeXML <Start><Transcription>."
+  why: "<Record> transcribes the recording and posts the result to transcriptionCallback (Twilio transcribe / transcribeCallback). For live transcription, Call Control transcription_start emits call.transcription webhooks and TeXML <Transcription> posts to transcriptionCallback; both let you pick the engine (Google, Telnyx, Deepgram, Azure, and others)."
+alternatives:
+  - product: Call Control start_recording with transcription=true
+    when: "The app records via Call Control and wants the transcript of that recording (call.recording.transcription.saved webhook)."
+  - product: Media streaming to your own STT (voice.media_stream)
+    when: "The app already runs its own speech-to-text pipeline on raw audio."
+  - product: Telnyx STT API (client.ai.audio.transcribe)
+    when: "Transcribing stored audio files outside a live call."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/record
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/transcription
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/start
+  - https://developers.telnyx.com/api-reference/call-commands/transcription-start
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-streaming-python
+  - telnyx-voice-streaming-javascript
+  - telnyx-voice-media-python
+  - telnyx-voice-media-javascript
+  - telnyx-stt-python
+examples:
+  - path: media-stream-live-transcription-python
+    description: "Answers a call and runs real-time transcription with client.calls.actions.start_transcription."
+  - path: ai-voicemail-transcription-forwarding-python
+    description: "Voicemail with start_recording + start_transcription, then summarizes the transcript."
+  - path: edge-call-transcription-agent
+    description: "Live transcription agent on Telnyx Edge Compute that summarizes on hangup."
+setup_steps:
+  - "Expose the transcriptionCallback URL (TeXML) or handle call.transcription events on the Voice API application webhook."
+  - "Some engines need an integration secret for a third-party key (apiKeyRef), and Azure needs a region."
+snippets:
+  python: |
+    POST_CALL = """<Response>
+      <Record channels="single" transcription="true" transcriptionCallback="/texml/transcript"/>
+    </Response>"""
+    LIVE = """<Response>
+      <Start><Transcription transcriptionTracks="both" transcriptionCallback="/texml/live"/></Start>
+      <Dial><Number>+13125550111</Number></Dial>
+    </Response>"""
+
+    # Call Control alternative (answered call):
+    # client.calls.actions.start_transcription(call_control_id=cid, transcription_engine="Deepgram")
+  javascript: |
+    const POST_CALL = `<Response>
+      <Record channels="single" transcription="true" transcriptionCallback="/texml/transcript"/>
+    </Response>`;
+    const LIVE = `<Response>
+      <Start><Transcription transcriptionTracks="both" transcriptionCallback="/texml/live"/></Start>
+      <Dial><Number>+13125550111</Number></Dial>
+    </Response>`;
+
+    // Call Control alternative (answered call):
+    // await client.calls.actions.startTranscription(callControlId, { transcription_engine: 'Deepgram' });
+gotchas:
+  - "Attribute names differ from TwiML: transcribe becomes transcription, transcribeCallback becomes transcriptionCallback."
+  - "<Record> transcriptionEngine defaults to A (Google); B is Telnyx; Deepgram can be paired with transcriptionModel (Deepgram defaults to deepgram/nova-3)."
+  - "<Transcription> defaults: transcriptionTracks=inbound, interimResults=false, transcriptionEngine=Google, language=en. Set transcriptionTracks='both' to match two-party transcripts."
+  - "The TeXML REST endpoints to start/stop real-time transcription on a live call (Twilio Calls/{sid}/Transcriptions) are listed as not supported; use the <Start><Transcription> verb or switch that part to Call Control."
+  - "Real-time transcription stops on hangup or with transcription_stop; webhooks are call.transcription."
+open_questions:
+  - "Payload field names of the TeXML transcriptionCallback (TranscriptionText vs others) and of call.transcription (transcription_data shape) were not confirmed on the pages read."
+  - "Transcription pricing per engine and whether the competitor's language list is covered per engine were not compared."

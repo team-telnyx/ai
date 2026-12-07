@@ -1,0 +1,165 @@
+competitor: sinch
+display_name: Sinch
+docs: https://developers.sinch.com
+verified_on: 2026-12-07
+# Package sources: npm, PyPI, Maven Central, NuGet, RubyGems and Packagist registries, plus the SDK
+# repos github.com/sinch/sinch-sdk-{node,python,java,dotnet}, checked 2026-12-07.
+# Current SDKs: one "core" client per language covering Conversation, SMS, Numbers, Number Lookup,
+# Verification, Voice v1/v2, Fax and Elastic SIP Trunking (Node only; marked deprecated there).
+# The Python SDK 2.x README lists Conversation, SMS, Numbers, Number Lookup and Voice API v2 only;
+# Voice v1 / Verification support in Python is documented on older SDK pages (see RESEARCH.md).
+# Legacy: CLX Communications XMS SDKs (Sinch acquired CLX) and 2014-2015 "sinch-*" npm modules.
+packages:
+  npm:
+    - "@sinch/sdk-core"             # current umbrella SDK (SinchClient)
+    - "@sinch/sdk-client"           # shared HTTP/auth layer used by the scoped packages
+    - "@sinch/voice"
+    - "@sinch/sms"
+    - "@sinch/conversation"
+    - "@sinch/verification"
+    - "@sinch/numbers"
+    - "@sinch/number-lookup"
+    - "@sinch/fax"
+    - "@sinch/elastic-sip-trunking" # npm description: deprecated, removed in SDK v2
+    - "@sinch/functions-runtime"    # Sinch Functions (serverless voice/messaging handlers)
+    - "@sinch/cli"
+    - sinch-rtc                     # In-app (WebRTC) voice/video web SDK
+    - sinch-request                 # legacy request signing helper (2019)
+    - sinch-auth                    # legacy (2014)
+    - sinch-sms                     # legacy (2015)
+    - sinch-messaging               # legacy (2014)
+    - sinch-verification            # legacy (2015)
+    - sinch-ticketgen               # legacy (2014)
+  pypi:
+    - sinch                         # current (import name: sinch)
+    - clx-sdk-xms                   # legacy CLX XMS SMS client (import name: clx.xms)
+  rubygems:
+    - sinch_sms                     # unofficial-looking 2015 gem; no current official Ruby SDK found
+    - sinch_auth
+  maven:
+    - com.sinch.sdk:sinch-sdk-java  # current
+    - com.sinch.sdk:java-sdk        # early artifact (0.x) on Maven Central
+    - com.sinch:sdk-sms             # legacy Java SMS helper (github.com/sinch/sinch-java-sms, package com.sinch.xms)
+    - com.clxcommunications:sdk-xms # legacy CLX XMS Java client
+  go: []                            # no official Go SDK found
+  nuget:
+    - Sinch                         # current .NET SDK (namespace Sinch)
+    - Sinch.ServerSdk               # legacy server SDK (repo archived)
+    - Sinch.SMS                     # legacy, self-described as deprecated in favour of Sinch.ServerSdk
+    - Sinch.Verification            # legacy
+  composer:
+    - clxcommunications/sdk-xms     # legacy CLX XMS PHP client (namespace Clx\Xms); no official current PHP SDK
+imports:
+  javascript:
+    - 'require\([''"]@sinch/[a-z-]+[''"]\)'
+    - 'from [''"]@sinch/[a-z-]+[''"]'
+    - 'require\([''"]sinch-(rtc|request|auth|sms|messaging|verification|ticketgen)[''"]\)'
+    - 'from [''"]sinch-(rtc|request|auth|sms|messaging|verification|ticketgen)[''"]'
+  python:
+    - '^\s*(from|import)\s+sinch\b'
+    - '^\s*(from|import)\s+clx\.xms\b'
+  ruby:
+    - 'require [''"]sinch_(sms|auth)[''"]'
+  java:
+    - 'import com\.sinch\.sdk\.'
+    - 'import com\.sinch\.xms\.'
+    - 'import com\.clxcommunications\.xms\.'
+  go: []
+  csharp:
+    - 'using Sinch(\.[A-Za-z.]+)?;'
+  php:
+    - 'use Clx\\Xms\\'
+api_hosts:
+  - 'calling(-[a-z0-9]+)?\.api\.sinch\.com'       # Voice API v1 (calling, calling-use1/euc1/sae1/apse1/apse2)
+  - 'callingapi\.sinch\.com'                      # Voice API v1 global configuration endpoint
+  - '([a-z0-9]+\.)?voice\.api\.sinch\.com'        # Voice API v2 (voice, us1, eu1, br1, sg1, au1)
+  - '[a-z0-9]+\.vp\.sip\.sinch\.com'              # Voice API SIP termination hosts (use1.vp.sip.sinch.com, ...)
+  - '([a-z]+\.)?sms\.api\.sinch\.com'             # SMS REST API (us, eu, au, br, ca)
+  - '([a-z]+\.)?conversation\.api\.sinch\.com'    # Conversation API (us, eu, br)
+  - 'verification\.api\.sinch\.com'
+  - 'lookup\.api\.sinch\.com'
+  - 'us10dlc\.numbers\.api\.sinch\.com'           # 10DLC brand/campaign and toll-free verification API
+  - 'numbers\.api\.sinch\.com'
+  - 'elastic-trunking\.api\.sinch\.com'
+  - 'elastic-sip\.sinch\.com'                     # EST trunk domains (<host>.elastic-sip.sinch.com)
+  - 'auth\.sinch\.com'                            # OAuth2 token endpoint
+  - '[a-z0-9]+\.mms\.api\.sinch\.com'             # MMS JSON API (au1)
+  - 'api\.ci\.mblox\.com'                         # MMS JSON API US host (legacy mBlox domain)
+  - 'api\.clxcommunications\.com'                 # legacy CLX XMS SMS API
+  - 'ocra(-[a-z0-9]+)?\.api\.sinch\.com'          # In-app calling SDK environment hosts
+env_vars:
+  - '^SINCH_'      # SINCH_PROJECT_ID, SINCH_KEY_ID, SINCH_KEY_SECRET, SINCH_APPLICATION_KEY, SINCH_APPLICATION_SECRET, SINCH_SERVICE_PLAN_ID, SINCH_SMS_API_TOKEN, SINCH_API_TOKEN, SINCH_EVENT_SECRET, SINCH_VOICE_SERVICE_ID, SINCH_VOICE_SERVICE_SECRET (SDK READMEs and llms.txt)
+markup:
+  - name: SVAML (Voice API v1)
+    # SVAML is JSON returned from ICE/ACE/PIE callbacks or embedded in customCallout ice/ace/pie strings,
+    # so it usually lives in source files rather than standalone documents.
+    file_patterns: ['\.(json|js|mjs|cjs|ts|py|java|kt|cs|php|rb|go)$']
+    content_patterns:
+      - '"name"\s*:\s*"(connectPstn|connectSip|connectConf|connectMxp|connectStream|runMenu|playFiles|startRecording|stopRecording|setCookie)"'
+      - '\b(connectPstn|connectConf|connectMxp|runMenu|playFiles)\b'
+      - '"method"\s*:\s*"(ttsCallout|conferenceCallout|customCallout)"'
+      - '#(tts|ssml|href)\['
+      - '"(enableAce|enableDice|enablePie|conferenceDtmfOptions|mainPrompt|repeatPrompt|timeoutMills|maxTimeoutMills|suppressCallbacks)"'
+      - '"event"\s*:\s*"(ice|ace|dice|pie)"'
+      - '\bmenuResult\b'
+  - name: SVAML v2 (Voice API v2)
+    file_patterns: ['\.(json|js|mjs|cjs|ts|py|java|kt|cs|php|rb|go)$']
+    content_patterns:
+      - '"command"\s*:\s*"(gotoMenu|bridgeCall|stopMessages)"'
+      - '"(messagesName|recordingName|bridgeName|dialTimeoutDurationSeconds|maxCallDurationSeconds|voiceRelay)"\s*:'
+      - 'com\.sinch\.voice\.'
+webhook_headers:
+  # Voice v1 and Verification callbacks: Authorization "application <key>:<HMAC-SHA256>" plus x-timestamp.
+  # Voice v2 webhooks: Authorization "service <key>:<sig>" plus x-timestamp and CloudEvents ce-* headers.
+  # Conversation API (and SMS API when HMAC is enabled by the account manager):
+  - x-sinch-webhook-signature
+  - x-sinch-webhook-signature-nonce
+  - x-sinch-webhook-signature-timestamp
+  - x-sinch-webhook-signature-algorithm
+  # Numbers API event destinations:
+  - x-sinch-signature
+console_config:
+  - name: Voice v1 applications (callback URLs and assigned numbers)
+    flow_hint: platform.webhook_payload
+    export: "GET https://callingapi.sinch.com/v1/configuration/callbacks/applications/{applicationkey} returns url.primary / url.fallback; GET https://callingapi.sinch.com/v1/configuration/numbers lists numbers and the applicationkey each is assigned to (application key + secret auth)."
+    docs: https://developers.sinch.com/docs/voice/api-reference/voice
+  - name: Voice v2 services (webhook URLs, call behaviours, service key/secret)
+    flow_hint: platform.webhook_payload
+    export: "GET https://voice.api.sinch.com/v2/projects/{projectId}/services lists services; GET .../services/{serviceId} for each."
+    docs: https://developers.sinch.com/docs/voice-2.0/api-reference/voice
+  - name: Static SIP trunk apps (Voice API SIP origination/termination)
+    flow_hint: voice.sip_trunking
+    export: "Configured per app in the Sinch Build Dashboard; no export API found. Record origination SIP URIs, allowed IPs and the region host ({region}.vp.sip.sinch.com) in use."
+    docs: https://developers.sinch.com/docs/voice/api-reference/sip-trunking
+  - name: Elastic SIP Trunks, endpoints, ACLs and credential lists
+    flow_hint: voice.sip_trunking
+    export: "GET https://elastic-trunking.api.sinch.com/v1/projects/{projectId}/trunks, .../trunks/{id}/endpoints, .../accessControlLists, .../trunks/{id}/credentialLists, .../countryPermissions, .../callBlockingRules."
+    docs: https://developers.sinch.com/docs/est/api-reference/est
+  - name: Active numbers and their SMS / voice configuration
+    flow_hint: platform.numbers
+    export: "GET https://numbers.api.sinch.com/v1/projects/{projectId}/activeNumbers (pageSize, regionCode, type) returns smsConfiguration.servicePlanId / campaignId and voiceConfiguration (RTC appId, EST trunkId, FAX serviceId)."
+    docs: https://developers.sinch.com/docs/numbers/api-reference/numbers
+  - name: SMS service plans (default callback URL, default originator, HMAC/Basic callback auth)
+    flow_hint: msg.status
+    export: "Dashboard only (https://dashboard.sinch.com/sms/api/rest); callback auth options (Basic, OAuth, HMAC, custom headers) are set by the Sinch account manager. Record them before cutover."
+    docs: https://developers.sinch.com/docs/sms/api-reference
+  - name: Conversation API apps, channels and webhooks
+    flow_hint: msg.inbound.sms
+    export: "GET https://{region}.conversation.api.sinch.com/v1/projects/{project_id}/apps, then GET .../apps/{app_id}/webhooks for target URL, triggers and secret (secret is not readable back)."
+    docs: https://developers.sinch.com/docs/conversation/callbacks
+  - name: 10DLC brands, campaigns and toll-free verifications
+    flow_hint: msg.compliance
+    export: "GET https://us10dlc.numbers.api.sinch.com/v1/projects/{projectId}/brandRegistrations, .../campaignRegistrations and .../tfnVerification list submissions with TCR brand and campaign IDs."
+    docs: https://developers.sinch.com/docs/10dlc-registration/api-reference/10dlc-registration
+  - name: Verification apps (callback URL, enabled methods, SMS templates)
+    flow_hint: verify.otp
+    export: "Dashboard only (https://dashboard.sinch.com/verification/apps); no export API found. Record callback URL and per-method settings."
+    docs: https://developers.sinch.com/docs/verification/api-reference/authentication
+  - name: MMS JSON API account settings (postback URL, service-id, fallback SMS)
+    flow_hint: msg.inbound.sms
+    export: "Provisioned by Sinch during onboarding; ask the account manager for the postback URL and source IPs."
+    docs: https://developers.sinch.com/docs/mms/api-reference/mms-mo-postbacks
+  - name: Sinch Functions (hosted voice/messaging handlers)
+    flow_hint: platform.webhook_payload
+    export: "Functions are deployed with the Sinch CLI (@sinch/cli); the source normally lives in the customer repo. Check for sinch.json / function projects and the numbers routed to them."
+    docs: https://developers.sinch.com/docs/functions/functions/quickstart

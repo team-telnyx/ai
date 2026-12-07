@@ -1,0 +1,204 @@
+competitor: sinch
+product: conversation
+display_name: Sinch Conversation API (SMS channel mapped; other channels unmapped)
+docs: https://developers.sinch.com/docs/conversation/overview
+verified_on: 2026-12-07
+# Base URL https://{region}.conversation.api.sinch.com/v1/projects/{project_id}/..., region us | eu | br.
+# The app must live in the same region as its SMS channel. Auth: OAuth2 bearer from project access
+# keys (or Basic with key id/secret). Sinch now routes all new SMS integrations here.
+# Only channel=SMS (and MMS for media) maps to Telnyx Messaging; WhatsApp, RCS, Messenger, Viber,
+# KakaoTalk, LINE, WeChat, Telegram, Instagram and Apple Business Chat are listed under unmapped.
+sources:
+  - https://developers.sinch.com/docs/conversation/overview
+  - https://developers.sinch.com/_bundle/docs/conversation/api-reference/conversation.yaml
+  - https://developers.sinch.com/docs/conversation/callbacks
+  - https://developers.sinch.com/docs/conversation/channel-support/sms/set-up
+  - https://developers.sinch.com/docs/conversation/channel-support/sms/properties
+  - https://github.com/sinch/sinch-sdk-node
+  - https://github.com/sinch/sinch-sdk-python
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+mappings:
+  - flow: msg.outbound.sms
+    constructs:
+      - kind: rest
+        name: "POST /v1/projects/{project_id}/messages:send"
+        docs: https://developers.sinch.com/docs/conversation/channel-support/sms/properties
+        example:
+          language: javascript
+          code: |
+            const sinch = new SinchClient({ projectId, keyId, keySecret, conversationRegion: 'us' });
+            await sinch.conversation.messages.send({ sendMessageRequestBody: {
+              app_id: process.env.SINCH_APP_ID,
+              recipient: { identified_by: { channel_identities: [{ channel: 'SMS', identity: '+15551230001' }] } },
+              message: { text_message: { text: 'Your order shipped' } },
+              channel_priority_order: ['SMS'],
+              channel_properties: { SMS_SENDER: '+15559870000' } } });
+    parameters:
+      - competitor: app_id
+        telnyx: "Messaging messaging_profile_id (nearest)"
+        notes: "The Conversation app owns channels, senders and webhooks; a Telnyx messaging profile owns numbers and webhook URLs."
+        difference: null
+      - competitor: recipient.identified_by.channel_identities
+        telnyx: "Messaging to"
+        notes: "Array of {channel=SMS, identity=MSISDN}. One Telnyx request per recipient number."
+        difference: null
+      - competitor: recipient.contact_id
+        telnyx: null
+        notes: "Sinch stores contacts in CONVERSATION processing mode; Telnyx has no contact store."
+        difference: "Resolve contact_id to a phone number in the app before sending."
+      - competitor: "channel_properties.SMS_SENDER"
+        telnyx: "Messaging from"
+        notes: "Required by Sinch unless a default originator is configured on the SMS channel."
+        difference: null
+      - competitor: "message.text_message.text"
+        telnyx: "Messaging text"
+        notes: null
+        difference: null
+      - competitor: "message.media_message.url (channel MMS or SMS)"
+        telnyx: "Messaging media_urls (type=MMS)"
+        notes: "Telnyx total media must be under 1 MB."
+        difference: null
+      - competitor: "message.template_message / card / choice / carousel / list / location / contact_info"
+        telnyx: null
+        notes: "Rich types are transcoded to plain text on the SMS channel by Sinch."
+        difference: "Render the text the SMS channel would have produced in the app."
+      - competitor: channel_priority_order
+        telnyx: null
+        notes: "For example ['WHATSAPP','SMS'], with delivery-report-based fallback. Sinch can fall back across channels. Telnyx Messaging is SMS/MMS (and separate RCS / WhatsApp products)."
+        difference: "Keep only the SMS leg, or orchestrate multi-channel fallback in the app."
+      - competitor: "channel_properties.SMS_MAX_NUMBER_OF_MESSAGE_PARTS"
+        telnyx: null
+        notes: null
+        difference: "Enforce segment counts in the app."
+      - competitor: "channel_properties.SMS_FLASH_MESSAGE"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: callback_url
+        telnyx: "Messaging webhook_url"
+        notes: "Overrides the app's default delivery-receipt URL; signed with secret_for_overridden_callback_urls if set."
+        difference: null
+      - competitor: "correlation_id / message_metadata"
+        telnyx: null
+        notes: "Echoed on delivery receipts (and correlation_id on MO replies). Telnyx returns a message id on send."
+        difference: "Store correlation_id -> Telnyx message id."
+      - competitor: "ttl (seconds)"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "queue (NORMAL_PRIORITY | HIGH_PRIORITY)"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "processing_strategy (DEFAULT | DISPATCH_ONLY) / conversation_metadata"
+        telnyx: null
+        notes: "Controls whether Sinch stores conversations and contacts."
+        difference: null
+      - competitor: message_content_type
+        telnyx: "Messaging profile opt-out handling (STOP keywords)"
+        notes: "CONTENT_MARKETING | CONTENT_NOTIFICATION, used with consent lists. Sinch consent management blocks marketing to opted-out contacts."
+        difference: "Rely on Telnyx opt-out block rules plus app-side consent records."
+    gaps:
+      - feature: "Contacts, conversations and processing modes (stored history)"
+        severity: workaround
+        workaround: "Keep conversation history in the application database."
+      - feature: "Cross-channel fallback (channel_priority_order with SWITCHING_CHANNEL)"
+        severity: workaround
+        workaround: "App-side orchestration across Telnyx SMS and other channel products."
+
+  - flow: msg.inbound.sms
+    constructs:
+      - kind: webhook
+        name: "MESSAGE_INBOUND trigger (message.contact_message.text_message / media_message)"
+        docs: https://developers.sinch.com/docs/conversation/callbacks
+        example:
+          language: python
+          code: |
+            @app.post("/sinch/conversation")
+            def inbound():
+                ev = request.get_json()
+                msg = ev.get("message")
+                if msg and msg["channel_identity"]["channel"] == "SMS":
+                    handle(msg["channel_identity"]["identity"], msg["contact_message"]["text_message"]["text"])
+                return "", 200
+      - kind: rest
+        name: "POST /v1/projects/{project_id}/webhooks (target, triggers, secret)"
+        docs: https://developers.sinch.com/docs/conversation/callbacks
+    parameters:
+      - competitor: "message.channel_identity.identity (sender MSISDN)"
+        telnyx: "message.received data.payload.from.phone_number"
+        notes: null
+        difference: null
+      - competitor: "message.sender_id (the Sinch number/short code that received it)"
+        telnyx: "data.payload.to[].phone_number"
+        notes: null
+        difference: null
+      - competitor: "message.contact_message.text_message.text"
+        telnyx: "data.payload.text"
+        notes: null
+        difference: null
+      - competitor: "message.contact_message.media_message.url"
+        telnyx: "data.payload.media[].url"
+        notes: null
+        difference: null
+      - competitor: "message.id / accepted_time / event_time / app_id / project_id"
+        telnyx: "data.payload.id / data.payload.received_at / data.occurred_at / messaging_profile_id"
+        notes: null
+        difference: null
+      - competitor: "message.contact_id / conversation_id / correlation_id"
+        telnyx: null
+        notes: "Empty in DISPATCH mode on Sinch too."
+        difference: null
+      - competitor: "webhook triggers (MESSAGE_INBOUND, MESSAGE_DELIVERY, MESSAGE_SUBMIT, EVENT_INBOUND, CONTACT_*, CONVERSATION_*, CAPABILITY ...)"
+        telnyx: "Messaging profile webhook_url (message.received, message.sent, message.finalized)"
+        notes: "Telnyx sends all message events to the profile (or per-message) URL; no trigger subscription list."
+        difference: "Route on data.event_type instead of top-level object keys (message, message_delivery_report)."
+    gaps: []
+
+  - flow: msg.status
+    constructs:
+      - kind: webhook
+        name: "MESSAGE_DELIVERY trigger (message_delivery_report)"
+        docs: https://developers.sinch.com/docs/conversation/callbacks
+    parameters:
+      - competitor: "message_delivery_report.status (QUEUED_ON_CHANNEL | DELIVERED | READ | FAILED | SWITCHING_CHANNEL)"
+        telnyx: "message.sent / message.finalized data.payload.to[].status (queued | sending | sent | delivered | sending_failed | delivery_failed | delivery_unconfirmed)"
+        notes: "QUEUED_ON_CHANNEL -> sent (message.sent); DELIVERED -> delivered; FAILED -> delivery_failed or sending_failed; READ and SWITCHING_CHANNEL have no SMS equivalent."
+        difference: "Sinch typically sends three receipts per message (queued, read/delivered, success/failure); Telnyx sends message.sent then message.finalized."
+      - competitor: "message_delivery_report.reason.code (RECIPIENT_NOT_REACHABLE, CHANNEL_FAILURE, ...) / reason.sub_code / reason.channel_code"
+        telnyx: "data.payload.errors[].code / title"
+        notes: "Different code sets."
+        difference: "Rewrite failure branching."
+      - competitor: "message_delivery_report.message_id / metadata / correlation_id"
+        telnyx: "data.payload.id"
+        notes: null
+        difference: null
+      - competitor: "MESSAGE_SUBMIT trigger (submitted to channel)"
+        telnyx: "message.sent"
+        notes: null
+        difference: null
+    gaps: []
+unmapped:
+  - name: "WhatsApp channel (templates, interactive messages, 24 h window)"
+    description: "channel=WHATSAPP sends and inbound; Template Management API."
+    suggested_flow: msg.whatsapp
+  - name: "RCS channel (cards, carousels, suggestions)"
+    description: "channel=RCS with SMS fallback."
+    suggested_flow: msg.rcs
+  - name: "Messenger, Instagram, Viber Business, KakaoTalk, LINE, WeChat, Telegram, Apple Business Chat channels"
+    description: "Other OTT channels reachable through the same send endpoint."
+    suggested_flow: msg.ott
+  - name: "Contacts, conversations, consents and capability queries"
+    description: "Contact store, conversation history, consent lists (opt-in/opt-out audit), channel capability lookups."
+    suggested_flow: msg.contacts
+  - name: "Conversation Batch API and Template Management API"
+    description: "Bulk sends and stored omni-channel templates."
+    suggested_flow: msg.templates
+  - name: "Provisioning API (senders, channels, apps and webhooks in code)"
+    description: "Programmatic setup of Conversation apps and channels, including SMS app provisioning."
+    suggested_flow: platform.numbers
+open_questions:
+  - "Exact Sinch-to-Telnyx status mapping for READ and SWITCHING_CHANNEL on SMS (are they emitted for SMS at all?)."
+  - "Does the Conversation SMS channel accept media_message on channel SMS (MMS conversion) or only on channel MMS?"
+  - "Telnyx RCS/WhatsApp products could cover some unmapped channels; mapping not researched here."

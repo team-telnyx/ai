@@ -1,0 +1,49 @@
+flow: lookup.number
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx Number Lookup API (GET /number_lookup/{phone_number})
+  why: "One GET returns validation and formatting (country_code, national_format, phone_number, valid_number) and NANP portability; the optional type parameter adds carrier and line type (type=carrier), caller name (type=caller-name), enhanced caller name or caller identity. Covers Twilio Lookup v2 line_type_intelligence / caller_name and Bandwidth number lookups."
+alternatives:
+  - product: CNAM on inbound calls
+    when: "The app only needs caller name for incoming calls; check whether the number's CNAM / caller ID settings cover it before adding lookups."
+docs:
+  - https://developers.telnyx.com/docs/identity/number-lookup
+  - https://developers.telnyx.com/docs/identity/number-lookup/quickstart
+  - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
+skills:
+  - telnyx-verify-python
+  - telnyx-verify-javascript
+  - telnyx-twilio-migration
+examples:
+  - path: phone-number-lookup-python
+    description: "Carrier, line type and portability lookup with client.number_lookup.retrieve and a 24-hour cache."
+  - path: phone-number-lookup-nodejs
+    description: "Express endpoint using client.numberLookup.retrieve."
+  - path: number-lookup-fraud-screener-python
+    description: "Screens numbers by line type and carrier."
+  - path: cnam-caller-id-lookup-enrichment-python
+    description: "CNAM lookups for inbound callers to enrich CRM records."
+setup_steps:
+  - "No application or profile is needed; lookups use the API key. Check pricing per data type, since carrier and caller-name data are separate request types."
+snippets:
+  python: |
+    info = client.number_lookup.retrieve("+13125550199", type="carrier")
+    d = info.data
+    print(d.valid_number, d.national_format)
+    print(d.carrier.name, d.carrier.type)          # Twilio: line_type_intelligence
+    # caller name: client.number_lookup.retrieve(number, type="caller-name") -> d.caller_name.caller_name
+  javascript: |
+    const { data: d } = await client.numberLookup.retrieve('+13125550199', { type: 'carrier' });
+    console.log(d.valid_number, d.national_format);
+    console.log(d.carrier.name, d.carrier.type); // Twilio: line_type_intelligence
+    // caller name: client.numberLookup.retrieve(number, { type: 'caller-name' }) -> d.caller_name.caller_name
+gotchas:
+  - "Without type the lookup returns only validation/formatting and portability (NANP); request type=carrier for carrier and line type, type=caller-name for CNAM."
+  - "Line type values are Telnyx's (for example mobile, fixed line, voip, toll free) and do not match the competitor's enum strings. Map them explicitly."
+  - "caller_name is an object; the name itself is caller_name.caller_name. carrier has name, normalized_carrier, type, mobile_country_code, mobile_network_code and error_code."
+  - "Standard CNAM (caller_name) is for US numbers; enhanced-caller-name has broader coverage."
+  - "MCC/MNC fields are only returned on accounts enabled for that data."
+  - "Cache results the way the competitor code did (the phone-number-lookup-python example uses a 24-hour cache); check pricing before removing a cache."
+open_questions:
+  - "The REST API accepts type more than once (?type=carrier&type=enhanced-caller-name), but the Python SDK types the parameter as a single value; how to request several types in one SDK call was not confirmed."
+  - "Twilio Lookup add-ons (SIM swap, identity match, reassigned number) have no confirmed Telnyx equivalent beyond caller-identity."

@@ -1,0 +1,77 @@
+flow: msg.compliance
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx 10DLC (brand + campaign + number assignment) and Toll-Free Verification
+  why: "US A2P traffic on long codes needs a registered brand and campaign with numbers assigned; toll-free numbers need toll-free verification. Telnyx exposes both through the API and portal, so registrations done at Twilio or Bandwidth must be recreated (or the campaign shared/imported) on Telnyx before cutover."
+alternatives:
+  - product: Short codes
+    when: "The competitor sent from a short code; short codes are provisioned separately and attached to a messaging profile."
+  - product: Sole proprietor 10DLC
+    when: "The sender is an individual without an EIN."
+  - product: ISV / reseller onboarding
+    when: "The app registers brands and campaigns on behalf of its own customers."
+docs:
+  - https://developers.telnyx.com/docs/messaging/10dlc/quickstart
+  - https://developers.telnyx.com/docs/messaging/10dlc/brand-registration
+  - https://developers.telnyx.com/docs/messaging/10dlc/campaign-registration
+  - https://developers.telnyx.com/docs/messaging/10dlc/phone-number-assignment
+  - https://developers.telnyx.com/docs/messaging/10dlc/sole-proprietor
+  - https://developers.telnyx.com/docs/messaging/10dlc/isv-reseller-onboarding
+  - https://developers.telnyx.com/docs/messaging/10dlc/event-notifications
+  - https://developers.telnyx.com/docs/messaging/toll-free-verification
+  - https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out
+skills:
+  - telnyx-10dlc-python
+  - telnyx-10dlc-javascript
+  - telnyx-messaging-hosted-python
+  - telnyx-messaging-hosted-javascript
+  - telnyx-messaging-profiles-python
+  - telnyx-messaging-profiles-javascript
+  - telnyx-kit-guardrails
+examples:
+  - path: toll-free-sms-campaign-manager-python
+    description: "Toll-free messaging campaign management."
+  - path: hosted-messaging-campaign-manager-python
+    description: "Hosted messaging campaigns with opt-in/out tracking (REST via requests)."
+  - path: sms-opt-out-management-python
+    description: "Opt-out handling that complements registration requirements."
+setup_steps:
+  - "Inventory every sending number and its registration at the competitor (10DLC campaign, toll-free verification, short code)."
+  - "10DLC: create the brand, vet it if the use case needs it, create the campaign, then assign numbers (per number or via the messaging profile)."
+  - "Toll-free: submit toll-free verification. From February 17th, 2026 new requests need businessRegistrationNumber, businessRegistrationType and businessRegistrationCountry unless entityType is SOLE_PROPRIETOR; entityType is always required."
+  - "Subscribe to 10DLC event notifications to learn when brand and campaign status change."
+  - "Plan for review time: do not cut over until the campaign or verification is approved."
+snippets:
+  python: |
+    brand = client.messaging_10dlc.brand.create(
+        country="US", display_name="Acme", email="support@acme.example",
+        entity_type="PRIVATE_PROFIT", vertical="TECHNOLOGY",
+    )
+    campaign = client.messaging_10dlc.campaign_builder.submit(
+        brand_id=brand.brand_id, usecase="2FA",
+        description="Login verification codes", sample1="Your Acme code is 123456",
+    )
+    client.messaging_10dlc.phone_number_campaigns.create(
+        campaign_id=campaign.campaign_id, phone_number="+13125550100",
+    )
+  javascript: |
+    const brand = await client.messaging10dlc.brand.create({
+      country: 'US', displayName: 'Acme', email: 'support@acme.example',
+      entityType: 'PRIVATE_PROFIT', vertical: 'TECHNOLOGY',
+    });
+    const campaign = await client.messaging10dlc.campaignBuilder.submit({
+      brandId: brand.brandId, usecase: '2FA',
+      description: 'Login verification codes', sample1: 'Your Acme code is 123456',
+    });
+    await client.messaging10dlc.phoneNumberCampaigns.create({
+      campaignId: campaign.campaignId, phoneNumber: '+13125550100',
+    });
+gotchas:
+  - "Registrations do not transfer automatically between providers; budget time for brand vetting and campaign review."
+  - "Unregistered US A2P long-code traffic is blocked or heavily filtered by carriers."
+  - "10DLC API field casing differs by SDK: the Node 10DLC resources use camelCase body fields (campaignId, phoneNumber) while Python uses snake_case keywords. Copy from the skill for the language in use."
+  - "Opt-out handling is part of compliance: Telnyx applies default STOP/START keywords per messaging profile; campaign HELP/STOP responses must match what the campaign declares."
+open_questions:
+  - "Node response field casing (brand.brandId, campaign.campaignId) is taken from the telnyx-10dlc-javascript skill, not from the SDK source."
+  - "Whether an existing TCR campaign registered via Twilio or Bandwidth can be moved to Telnyx (campaign sharing / CSP change) instead of re-registered was not confirmed."
+  - "Typical review times and vetting fees were not checked."

@@ -1,0 +1,117 @@
+competitor: vonage
+product: sip-trunking
+display_name: Vonage SIP Trunking and Programmable SIP
+docs: https://developer.vonage.com/en/sip/overview
+verified_on: 2026-12-07
+# Two products share one domain model:
+#   SIP Trunking (SIP Dashboard; Programmable SIP domain_type=trunk): PBX <-> PSTN through a trunk
+#     domain such as yourcompany.sip-us.vonage.com, digest users and/or IP ACL.
+#   Programmable SIP (domain_type=app): SIP INVITEs to sip:number@domain.sip-<region>.vonage.com
+#     hit the linked Voice application's answer_url (NCCO); NCCO connect type=sip dials out.
+# Older "SIP Connect" accounts authenticated with the account API key/secret as digest credentials
+# (sip.nexmo.com era); the technical-details page says this moved to trunk users.
+sources:
+  - https://developer.vonage.com/en/sip/technical-details
+  - https://developer.vonage.com/en/sip/sip-dashboard
+  - https://developer.vonage.com/en/api/psip
+  - https://developer.vonage.com/en/voice/voice-api/concepts/programmable-sip
+  - https://developer.vonage.com/en/getting-started/concepts/authentication
+  - https://developer.vonage.com/en/api/numbers#updateANumber
+  - https://developers.telnyx.com/docs/voice/sip-trunking/get-started
+  - https://developers.telnyx.com/docs/voice/sip-trunking/authentication/credential-types
+  - https://developers.telnyx.com/docs/voice/sip-trunking/configuration/outbound-voice-profiles
+  - https://developers.telnyx.com/docs/voice/sip-trunking/network-configuration/ip-whitelisting
+mappings:
+  - flow: voice.sip_trunking
+    constructs:
+      - kind: config
+        name: "SIP Dashboard trunk (domain, credentials, ACL, numbers, inbound SIP URIs)"
+        docs: https://developer.vonage.com/en/sip/sip-dashboard
+      - kind: rest
+        name: "Programmable SIP API: POST/GET/PUT/DELETE https://api.nexmo.com/v1/psip/ (+ /{domain}/users, /{domain}/endpoints), Basic auth"
+        docs: https://developer.vonage.com/en/api/psip
+        example:
+          language: bash
+          code: |
+            curl -u "$VONAGE_API_KEY:$VONAGE_API_SECRET" https://api.nexmo.com/v1/psip/ \
+              -H 'Content-Type: application/json' \
+              -d '{"name":"acmepbx","application_id":"'$VONAGE_APPLICATION_ID'",
+                   "domain_type":"trunk","tls":"always","srtp":"optional",
+                   "digest_auth":true,"acl":["203.0.113.0/24"]}'
+      - kind: config
+        name: "Number voiceCallbackType=sip + voiceCallbackValue (route a DID straight to a SIP URI)"
+        docs: https://developer.vonage.com/en/api/numbers#updateANumber
+    parameters:
+      - competitor: name
+        telnyx: connection_name
+        notes: "Vonage: 5-32 characters, becomes <name>.sip-<region>.vonage.com (PSIP examples show <name>.sip-eu.nexmo.com)."
+        difference: "Telnyx PBXs register to sip.telnyx.com (or regional proxies) instead of a customer-named domain; update the PBX outbound proxy."
+      - competitor: domain_type
+        telnyx: "Credential / IP / FQDN connection (trunk) vs Call Control or TeXML application (app)"
+        notes: "app routes SIP calls into a Voice API application; trunk is plain SIP trunking."
+        difference: "For domain_type=app, inbound SIP lands on a TeXML/Call Control application; for trunk, on a SIP connection."
+      - competitor: application_id
+        telnyx: "connection_id of the TeXML / Call Control application"
+        notes: "Required on Vonage for both domain types."
+        difference: null
+      - competitor: acl
+        telnyx: "IP connection + POST /v2/ips {connection_id, ip_address, port}"
+        notes: "Vonage accepts CIDR ranges. Telnyx IP authentication lists individual IPs per connection (CIDR support unconfirmed)."
+        difference: "Expand CIDR ranges if Telnyx requires single IPs."
+      - competitor: digest_auth / users (key, secret)
+        telnyx: "Credential connection user_name + password"
+        notes: "Vonage allows up to 200 digest users per domain. A Telnyx credential connection has one user name/password; more users means more connections or Telnyx telephony credentials."
+        difference: "Secrets cannot be exported from Vonage; issue new passwords."
+      - competitor: "API key / secret as digest credentials (older SIP Connect accounts)"
+        telnyx: "Credential connection user_name + password"
+        notes: "Vonage authentication guide still lists digest with API key as username and secret as password for SIP trunking."
+        difference: "Stop sharing the account API secret with the PBX."
+      - competitor: tls
+        telnyx: "connection transport_protocol=TLS"
+        notes: "Vonage always | never | optional (default optional); TLS 1.2 on 5061."
+        difference: null
+      - competitor: srtp
+        telnyx: "connection encrypted_media=SRTP"
+        notes: "Vonage always | never | optional (default optional); AES_CM_128_HMAC_SHA1_80 only."
+        difference: null
+      - competitor: "endpoints.uri / endpoints.priority"
+        telnyx: "FQDN connection + inbound default_primary/secondary/tertiary_fqdn_id, default_routing_method"
+        notes: "Vonage priority max 100, lower is higher priority."
+        difference: "Telnyx supports up to three ordered targets per connection."
+      - competitor: "domain region"
+        telnyx: "connection inbound.sip_region / anchorsite_override"
+        notes: "Regional hosts sip-us, sip-eu, sip-ap (.vonage.com); Vonage fails Request URIs without a regional component."
+        difference: null
+      - competitor: "number voiceCallbackType=sip / voiceCallbackValue"
+        telnyx: "phone number connection_id (assign the DID to the SIP connection)"
+        notes: null
+        difference: null
+      - competitor: "Codecs PCMA, PCMU, iLBC, G729, G722, Speex16"
+        telnyx: "connection inbound.codecs"
+        notes: "iLBC and Speex16 support on Telnyx unconfirmed."
+        difference: null
+      - competitor: "dtmf"
+        telnyx: "connection dtmf_type=RFC 2833"
+        notes: "Vonage: out-of-band DTMF per RFC 4733."
+        difference: null
+      - competitor: "Caller ID in From header, E.164"
+        telnyx: "Outbound Voice Profile + number ownership"
+        notes: null
+        difference: null
+      - competitor: "SipHeader_X-"
+        telnyx: "Custom SIP headers on Call Control call.initiated (custom_headers)"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Up to 200 digest users per domain"
+        severity: workaround
+        workaround: "Create Telnyx telephony credentials or several credential connections."
+      - feature: "Customer-branded trunk domain (<name>.sip-us.vonage.com)"
+        severity: cosmetic
+        workaround: "Point the PBX at Telnyx SIP proxies."
+unmapped: []
+open_questions:
+  - "Does Telnyx IP authentication accept CIDR ranges, or only single IPs (Vonage acl uses CIDR)?"
+  - "Are iLBC and Speex16 offered on Telnyx SIP connections?"
+  - "Which Vonage accounts still authenticate SIP with API key/secret (pre-trunk-user migration), and does Vonage enforce the move?"
+  - "Hostname variants: docs show yourcompany.sip-us.vonage.com, a 2025 blog shows <domain>.sip-us-3.vonage.com:5061, PSIP API shows mydomain.sip-eu.nexmo.com. Scan for all three."

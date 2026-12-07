@@ -1,0 +1,62 @@
+flow: voice.queue
+verified_on: 2026-12-07
+recommended:
+  product: TeXML <Enqueue> with <Dial><Queue> for agents
+  why: "Covers the simple FIFO case directly: <Enqueue> puts the caller in a named queue with waitUrl hold audio, maxWaitTimeSecs and an action callback; an agent leg dequeues with <Dial><Queue>. Twilio-compatible Queue and Member REST resources exist for inspection."
+alternatives:
+  - product: Voice API / Call Control queues
+    when: "Event-driven apps: client.calls.actions.enqueue(queue_name=...) adds a call, client.calls.actions.bridge(..., queue=name) bridges an agent to the head of the queue, client.queues.calls.list inspects waiting calls."
+  - product: Custom routing on Call Control + your own datastore
+    when: "Skills-based routing (Twilio TaskRouter, Flex). Telnyx has no TaskRouter equivalent; keep worker/skill state in the app and bridge calls with Call Control or conferences."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/enqueue
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/leave
+  - https://developers.telnyx.com/docs/voice/programmable-voice/queueing-calls
+  - https://developers.telnyx.com/docs/voice/programmable-voice/call-center
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-conferencing-python
+  - telnyx-voice-conferencing-javascript
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-twilio-migration
+examples:
+  - path: call-queue-with-hold-music-python
+    description: "Queues callers with position announcements and hold music, then routes to agents. Implements the queue in app state with Call Control (playback, speak, transfer), not the enqueue command."
+setup_steps:
+  - "Create a TeXML (or Voice API) application and assign the queue's inbound numbers."
+  - "Host the waitUrl TeXML (hold music loop) and any hold audio files at public URLs."
+  - "Give agents a way to dequeue: an agent number/SIP endpoint whose TeXML runs <Dial><Queue>, or a Call Control bridge triggered by your agent UI."
+snippets:
+  python: |
+    CALLER = """<Response>
+      <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>
+    </Response>"""
+    AGENT = """<Response><Dial><Queue>support</Queue></Dial></Response>"""
+
+    # Call Control alternative:
+    # client.calls.actions.enqueue(call_control_id=caller_id, queue_name="support")
+    # client.calls.actions.bridge(call_control_id_to_bridge=agent_id, queue="support")
+  javascript: |
+    const CALLER = `<Response>
+      <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>
+    </Response>`;
+    const AGENT = '<Response><Dial><Queue>support</Queue></Dial></Response>';
+
+    // Call Control alternative:
+    // await client.calls.actions.enqueue(callerId, { queue_name: 'support' });
+    // await client.calls.actions.bridge(agentId, { queue: 'support' });
+gotchas:
+  - "The waitUrl TeXML is re-requested after it finishes, so it loops; only a subset of verbs is allowed in it (see the Enqueue page)."
+  - "maxWaitTimeSecs defaults to 14400 s. When it expires the call leaves the queue and the action URL is called."
+  - "Call Control: enqueue on a call that is bridged unbridges it; enqueue to an unknown queue_name creates the queue; empty queues are garbage-collected after inactivity."
+  - "A call dequeued by max_wait_time_secs (Call Control) stays parked; your app must decide what to do with it."
+  - "Telnyx has no equivalent of TaskRouter workflows, task attributes, worker activities or Flex. These need application code."
+  - "The docs' Python queueing tutorial uses a legacy object style (call.enqueue(...)); use client.calls.actions.enqueue with the v4 SDK."
+open_questions:
+  - "Whether the queue name goes in the <Enqueue> element body exactly as in TwiML: the Enqueue page's example is an empty <Enqueue/> and lists no name attribute."
+  - "Queue position / average wait announcements (Twilio QueuePosition, AvgQueueTime in waitUrl requests) were not confirmed for TeXML."
+  - "Exact JS signature of calls.actions.bridge with queue (positional call control id + { queue }) inferred from the Python skill's api-details; not tested."

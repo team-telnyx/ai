@@ -1,0 +1,52 @@
+vendor: vonage
+currency: USD
+region: US
+verified_on: 2026-12-07
+sources:
+  - https://www.vonage.com/communications-apis/voice/pricing/
+  - https://www.vonage.com/communications-apis/sms/pricing/
+  - https://www.vonage.com/communications-apis/verify/pricing/
+notes:
+  - "Pages are JavaScript-rendered behind a Cloudflare check. They were read in a real browser with Country/Region set to United States. Vonage says 'Pricing is updated periodically. Refer to your customer dashboard at the time of purchase for the most accurate pricing.'"
+  - "Voice billing: the voice page says 'Billing down to the second'."
+  - "voice_outbound_local_per_min / voice_inbound_local_per_min omitted: for the US, the 'Domestic calling (PSTN)' block (outbound to US from $0.00849/min, inbound $0.00485/min) says 'To get access to these rates, please contact sales'. A separate 'International calling (PSTN)' block shows different rates for the same destination (outbound to US from $0.01446/min, inbound $0.00495/min). The self-serve US rate is therefore ambiguous."
+  - "number_local_per_month omitted: the prices conflict. The voice page shows a local number at $1.06/month; the SMS page shows a virtual number at $1.28/month (initial setup fee $1.09)."
+  - "verify_sms_per_verification omitted: the Verify page shows '$0.06084 per successful verification' plus 'Additional Messaging & Voice rates', and the messaging rate used for Verify (short code or long code) is not stated."
+  - "MMS (Messages API page), SIP trunking and line-type lookup were not collected from a Vonage pricing page; those keys are omitted."
+rates:
+  voice_inbound_tollfree_per_min:
+    price: 0.0154
+    source: https://www.vonage.com/communications-apis/voice/pricing/
+    notes: "Toll Free Calling (PSTN), receive a call 'from $0.01540' per minute. Per-second billing."
+  sms_outbound_per_segment:
+    price: 0.0086
+    source: https://www.vonage.com/communications-apis/sms/pricing/
+    notes: "Virtual phone number (long code), send a message, $0.0086 'per message' (segmenting not stated). Long code carrier fees are excluded (for example Verizon $0.005, T-Mobile $0.0045, AT&T $0.0035 on registered 10DLC)."
+  sms_inbound_per_segment:
+    price: 0.00691
+    source: https://www.vonage.com/communications-apis/sms/pricing/
+    notes: "Receive a message, $0.00691 per message. AT&T adds a $0.0035 inbound carrier fee (excluded)."
+  number_tollfree_per_month:
+    price: 2.12
+    source: https://www.vonage.com/communications-apis/voice/pricing/
+    notes: "Toll-free number, $2.12/month; the SMS page shows the same. Initial setup fee of $2.12 includes the first month's rent."
+  recording_per_min:
+    price: 0.0
+    source: https://www.vonage.com/communications-apis/voice/pricing/
+    notes: "Mono/stereo and multichannel recording listed at $0.00000 per minute."
+  transcription_per_min:
+    price: 0.0451
+    source: https://www.vonage.com/communications-apis/voice/pricing/
+    notes: "Call recording transcription, $0.04510/min."
+  media_stream_per_min:
+    price: 0.00492
+    source: https://www.vonage.com/communications-apis/voice/pricing/
+    notes: "'Websocket call', $0.00492/min. Vonage bills a WebSocket as its own call leg, so this may be charged alongside the PSTN leg."
+  conference_per_participant_min:
+    price: 0.0
+    source: https://www.vonage.com/communications-apis/voice/pricing/
+    notes: "Conference calling (up to 200 participants), $0.00000 per participant per minute; participant call legs are still billed."
+  amd_per_call:
+    price: 0.0
+    source: https://www.vonage.com/communications-apis/voice/pricing/
+    notes: "Standard Machine Detection, $0.00000 per call. Advanced Machine Detection is $0.00843 per call."

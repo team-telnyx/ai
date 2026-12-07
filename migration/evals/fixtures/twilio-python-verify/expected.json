@@ -1,0 +1,13 @@
+{
+  "description": "FastAPI one-time codes with Twilio Verify, blocking VoIP numbers with Lookup line type intelligence.",
+  "providers": ["twilio"],
+  "files": ["auth/otp.py"],
+  "flows": {
+    "schema_version": 1,
+    "flows": [
+      { "id": "g1", "flow": "platform.auth", "competitor": "twilio", "summary": "Client built from account SID and auth token.", "locations": [{ "path": "auth/otp.py" }], "confidence": "high" },
+      { "id": "g2", "flow": "verify.otp", "competitor": "twilio", "summary": "Sends and checks one-time codes over SMS or voice.", "locations": [{ "path": "auth/otp.py" }], "parameters": { "channel": "sms", "locale": "en" }, "confidence": "high" },
+      { "id": "g3", "flow": "lookup.number", "competitor": "twilio", "summary": "Rejects VoIP numbers before sending a code.", "locations": [{ "path": "auth/otp.py" }], "parameters": { "fields": "line_type_intelligence" }, "confidence": "high" }
+    ]
+  }
+}

@@ -1,0 +1,77 @@
+vendor: signalwire
+currency: USD
+region: US
+verified_on: 2026-12-07
+sources:
+  - https://signalwire.com/pricing
+notes:
+  - "All rates are from the single SignalWire pricing page (https://signalwire.com/pricing). It does not state a voice billing increment. Several features are billed in 15-second units, noted per rate."
+  - "sip_trunk_outbound_per_min / sip_trunk_inbound_per_min omitted: the page's 'SIP API' rate ($0.003/min in and out) covers SIP-endpoint legs, not PSTN termination or origination. PSTN legs are billed at the PSTN API rates already recorded under voice_*."
+  - "lookup_line_type_per_request omitted: the page lists 'Number Lookup $0.00500' without saying whether it returns line type."
+  - "The page shows two different one-time short code setup fees ($750 and $850). Short codes are not a rate key here, but the inconsistency is worth knowing."
+rates:
+  voice_outbound_local_per_min:
+    price: 0.008
+    source: https://signalwire.com/pricing
+    notes: "PSTN API outbound (10DLC/local), $0.00800/min. Hawaii, Alaska and high-rate destinations cost more. Billing increment not stated."
+  voice_inbound_local_per_min:
+    price: 0.0066
+    source: https://signalwire.com/pricing
+    notes: "PSTN API inbound (10DLC/local), $0.00660/min."
+  voice_inbound_tollfree_per_min:
+    price: 0.0147
+    source: https://signalwire.com/pricing
+    notes: "PSTN API inbound toll-free, $0.01470/min."
+  sms_outbound_per_segment:
+    price: 0.00415
+    source: https://signalwire.com/pricing
+    notes: "Local (10DLC) outbound SMS, $0.00415 per segment ('Text messages are charged per segment'). Carrier fees are excluded and listed separately."
+  sms_inbound_per_segment:
+    price: 0.00415
+    source: https://signalwire.com/pricing
+    notes: "Local (10DLC) inbound SMS, $0.00415 per segment. Carrier fees excluded."
+  mms_outbound_per_message:
+    price: 0.02
+    source: https://signalwire.com/pricing
+    notes: "Local (10DLC) outbound MMS, $0.02000. Carrier fees excluded."
+  mms_inbound_per_message:
+    price: 0.01
+    source: https://signalwire.com/pricing
+    notes: "Local (10DLC) inbound MMS, $0.01000. Carrier fees excluded."
+  number_local_per_month:
+    price: 0.50
+    source: https://signalwire.com/pricing
+    notes: "Local (10DLC) number, $0.50/month. Port-in is free; port-out costs $5.00 per number."
+  number_tollfree_per_month:
+    price: 0.80
+    source: https://signalwire.com/pricing
+    notes: "Toll-free number, $0.80/month."
+  recording_per_min:
+    price: 0.002
+    source: https://signalwire.com/pricing
+    notes: "Cloud Call Recording API, $0.00200/min."
+  transcription_per_min:
+    price: 0.08
+    source: https://signalwire.com/pricing
+    notes: "Cloud Call Recording Transcription API, '$0.02000 /15 seconds', converted to $0.08/min and billed in 15-second units. Live Transcription is $0.065 per minute per direction ($0.13/min for both sides of a call)."
+  media_stream_per_min:
+    price: 0.003
+    source: https://signalwire.com/pricing
+    notes: "Audio <Stream> / Tap, $0.00300/min."
+  conference_per_participant_min:
+    price: 0.0018
+    source: https://signalwire.com/pricing
+    notes: "Audio Conferencing, $0.0018 per minute per participant, on top of call legs."
+  amd_per_call:
+    price: 0.006
+    source: https://signalwire.com/pricing
+    notes: "AMD, '$0.00600 per one-time per call'."
+  verify_sms_per_verification:
+    price: 0.04415
+    source: https://signalwire.com/pricing
+    notes: "MFA API, $0.04 per verification request ('covers the verification API call only'), plus 'Standard voice or SMS delivery charges', here one local SMS at $0.00415. Charged per request, not per successful verification. Carrier fees excluded."
+  ai_agent_per_min:
+    includes: [orchestration, speech_to_text, llm, text_to_speech]
+    price: 0.16
+    source: https://signalwire.com/pricing
+    notes: "SignalWire AI Agent Runtime, $0.16/min. Includes real-time STT, LLM and standard TTS. Premium TTS costs extra per character. Voice transport (SIP/PSTN/WebRTC) is 'billed at standard rates' on top; the page cites an all-in of about $0.163-$0.168/min."

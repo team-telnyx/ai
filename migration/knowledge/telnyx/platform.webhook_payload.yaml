@@ -1,0 +1,62 @@
+flow: platform.webhook_payload
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx v2 JSON event envelope (Messaging, Voice API / Call Control, Verify, AI Assistants)
+  why: "Most Telnyx webhooks are JSON with a data envelope: data.event_type, data.id, data.occurred_at and the event fields under data.payload. The SDK's webhooks.unwrap() returns this as a typed event, so handlers switch on event.data.event_type."
+alternatives:
+  - product: TeXML callbacks (form-encoded)
+    when: "The app is migrated to TeXML. TeXML callbacks stay form-encoded with Twilio-like field names (CallSid, From, To, AccountSid), so existing TwiML-style handlers need fewer changes."
+docs:
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/data/webhook-events.json
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/receiving-webhooks
+skills:
+  - telnyx-twilio-migration
+  - telnyx-kit-twilio-switch
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+examples:
+  - path: sms-delivery-receipts-python
+    description: "Switches on message.finalized and reads data.payload.to[].status."
+  - path: build-ivr-phone-menu-python
+    description: "Call Control handler switching on call.initiated / call.answered / call.gather.ended."
+  - path: texml-dynamic-call-router-python
+    description: "TeXML app reading form-encoded callback fields and returning XML."
+setup_steps:
+  - "Set the webhook URL (and a failover URL) on each messaging profile, Call Control application or TeXML application. Messaging also accepts per-message webhook_url / webhook_failover_url."
+  - "Capture one real webhook per consumed event type in a test account and save it as a fixture for the handler tests."
+snippets:
+  python: |
+    event = client.webhooks.unwrap(raw_body, headers=headers)  # see platform.webhook_security
+    kind = event.data.event_type          # e.g. 'message.received', 'call.answered'
+    payload = event.data.payload
+    if kind == "message.received":
+        sender = payload.from_.phone_number   # Twilio: From
+        text = payload.text                   # Twilio: Body
+    elif kind == "call.initiated":
+        call_id = payload.call_control_id     # Twilio: CallSid (Call Control)
+  javascript: |
+    const event = client.webhooks.unwrap(rawBody, { headers }); // see platform.webhook_security
+    const { event_type: kind, payload } = event.data;
+    if (kind === 'message.received') {
+      const sender = payload.from.phone_number; // Twilio: From
+      const text = payload.text;                // Twilio: Body
+    } else if (kind === 'call.initiated') {
+      const callId = payload.call_control_id;   // Twilio: CallSid (Call Control)
+    }
+gotchas:
+  - "The envelope is not universal: the docs say TeXML callbacks can be form-encoded and product families define different fields. Check the media type per event in the webhook event catalog."
+  - "Messaging 'from' is an object (payload.from.phone_number) and 'to' is an array of objects with a per-recipient status, unlike Twilio's flat From/To strings."
+  - "Voice API events are keyed by call_control_id (for commands), call_leg_id and call_session_id (for correlation). There is no single CallSid."
+  - "client_state set on a command is echoed (base64) on later webhooks; use it in place of query-string state the competitor app put on callback URLs."
+  - "Messaging webhooks must be acknowledged with 2xx within 10 seconds; on failure Telnyx tries the failover URL, then retries the sequence once more immediately."
+  - "meta.attempt is 1 for the primary URL and 2 for the failover URL; it does not increase on retries, so dedupe on data.id."
+open_questions:
+  - "Python attribute name for the messaging 'from' object on the typed event (from_ vs from) was inferred from the SDK's keyword convention, not confirmed; fall back to dict access if needed."
+  - "Retry schedule and timeout for Voice API webhooks (webhook_timeout_secs is configurable 0-30 on the application) were not fully documented on the pages read."

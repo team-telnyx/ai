@@ -1,0 +1,17 @@
+vendor: elevenlabs
+currency: USD
+region: US
+verified_on: 2026-12-07
+sources:
+  - https://elevenlabs.io/pricing/agents
+notes:
+  - "ElevenAgents is subscription-based (Free $0 with 15 min; Starter $6/month with 75 min; Creator $22/month with 275 min; up to Business $990/month with 12,375 min). Minutes beyond the quota, and Free / pay-as-you-go usage, cost $0.08/min funded by credits. The plan fees are excluded here."
+  - "No telephony keys: 'ElevenLabs doesn't add a telephony fee. Telephony is billed at cost'; with your own provider (Twilio or a SIP trunk), that provider bills you directly."
+  - "Burst calls above the concurrency limit cost $0.16/min. Text messages cost $0.010 each."
+  - "Billing increment not stated on the page."
+rates:
+  ai_agent_per_min:
+    includes: [orchestration, speech_to_text, text_to_speech]
+    price: 0.08
+    source: https://elevenlabs.io/pricing/agents
+    notes: "Call minute $0.08 (pay-as-you-go and additional minutes on every plan). Includes ElevenLabs hosting, TTS, STT, knowledge base/RAG and realtime configs. Excludes LLM usage ('Based on usage and varies by model') and telephony ('At cost')."

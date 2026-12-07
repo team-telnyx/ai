@@ -1,0 +1,97 @@
+competitor: twilio
+product: lookup
+display_name: Lookup v2
+docs: https://www.twilio.com/docs/lookup/v2-api
+verified_on: 2026-12-07
+sources:
+  - https://www.twilio.com/docs/lookup/v2-api
+  - https://www.twilio.com/docs/lookup/v2-api/line-type-intelligence
+  - https://www.twilio.com/docs/lookup/v2-api/caller-name
+  - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
+mappings:
+  - flow: lookup.number
+    constructs:
+      - kind: rest
+        name: "GET lookups.twilio.com/v2/PhoneNumbers/{PhoneNumber}?Fields=..."
+        docs: https://www.twilio.com/docs/lookup/v2-api
+        example:
+          language: javascript
+          code: |
+            const r = await client.lookups.v2.phoneNumbers("+15552223333")
+              .fetch({ fields: "line_type_intelligence,caller_name" });
+            const isMobile = r.lineTypeIntelligence?.type === "mobile";
+    parameters:
+      - competitor: "PhoneNumber / lookups.v2.phoneNumbers"
+        telnyx: "GET /v2/number_lookup/{phone_number}"
+        notes: "Lookup v2 endpoint GET /v2/PhoneNumbers/{PhoneNumber}; the number is a path parameter."
+        difference: null
+      - competitor: "Fields=line_type_intelligence"
+        telnyx: "type=carrier"
+        notes: null
+        difference: null
+      - competitor: "Fields=caller_name"
+        telnyx: "type=caller-name"
+        notes: "Telnyx also offers type=enhanced-caller-name (caller_name, entity_type)."
+        difference: null
+      - competitor: "Fields=validation"
+        telnyx: null
+        notes: "Telnyx always returns valid_number."
+        difference: null
+      - competitor: "Fields=identity_match"
+        telnyx: "type=caller-identity (nearest)"
+        notes: "Telnyx returns name, address and a confidence score for US/CA numbers; it does not match supplied input."
+        difference: "Different semantics; not a drop-in replacement."
+      - competitor: "Fields=sim_swap, call_forwarding, line_status, reassigned_number, sms_pumping_risk, phone_number_quality_score, pre_fill"
+        telnyx: null
+        notes: "No Telnyx equivalent found."
+        difference: null
+      - competitor: CountryCode
+        telnyx: null
+        notes: "Send E.164."
+        difference: "Normalise national-format input before calling Telnyx."
+      - competitor: valid
+        telnyx: valid_number
+        notes: null
+        difference: null
+      - competitor: validation_errors
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "phone_number / national_format / country_code"
+        telnyx: "phone_number / national_format / country_code"
+        notes: "national_format string formatting may differ."
+        difference: null
+      - competitor: calling_country_code
+        telnyx: null
+        notes: "Derive from the number."
+        difference: null
+      - competitor: "line_type_intelligence.carrier_name"
+        telnyx: "carrier.name"
+        notes: "Telnyx also has carrier.normalized_carrier and a portability object (lrn, ported_status, spid, ocn...)."
+        difference: null
+      - competitor: "line_type_intelligence.mobile_country_code / mobile_network_code"
+        telnyx: "carrier.mobile_country_code / carrier.mobile_network_code"
+        notes: "MNC format may differ (Telnyx example '0866')."
+        difference: null
+      - competitor: "line_type_intelligence.type"
+        telnyx: "carrier.type"
+        notes: "mobile->mobile, landline->'fixed line', fixedVoip and nonFixedVoip->voip, tollFree->'toll free', premium->'premium rate', sharedCost->'shared cost', personal->'personal number', pager, uan, voicemail, unknown unchanged. Telnyx adds 'fixed line or mobile'."
+        difference: "Telnyx does not distinguish fixed from non-fixed VoIP; value strings contain spaces."
+      - competitor: "caller_name.caller_name"
+        telnyx: "caller_name.caller_name"
+        notes: null
+        difference: null
+      - competitor: "caller_name.caller_type (BUSINESS/CONSUMER)"
+        telnyx: "enhanced caller name entity_type (nearest)"
+        notes: "Value equivalence unconfirmed."
+        difference: null
+    gaps:
+      - feature: "Non-fixed VoIP detection (fraud screening)"
+        severity: workaround
+        workaround: "Treat all 'voip' results as risky, or keep a separate fraud-scoring provider."
+      - feature: "SIM swap, call forwarding, line status, reassigned number, SMS pumping risk, identity match"
+        severity: blocker
+        workaround: "No Telnyx equivalent; keep Twilio Lookup or another provider for these packages."
+unmapped: []
+open_questions:
+  - "Do Telnyx enhanced-caller-name entity_type values align with Twilio caller_type BUSINESS/CONSUMER?"

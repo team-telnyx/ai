@@ -1,0 +1,55 @@
+flow: msg.status
+verified_on: 2026-12-07
+recommended:
+  product: Messaging delivery webhooks (message.sent, message.finalized)
+  why: "Telnyx posts message.sent when the message leaves for the carrier and message.finalized with the final per-recipient status in data.payload.to[].status. Webhook URLs come from the per-message webhook_url or the messaging profile."
+alternatives:
+  - product: Polling (client.messages.retrieve)
+    when: "The app polls message status by ID instead of consuming callbacks."
+docs:
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/send-message
+  - https://developers.telnyx.com/docs/messaging/messages/messaging-profiles-overview
+skills:
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+examples:
+  - path: sms-delivery-receipts-python
+    description: "Stores message.finalized delivery receipts in SQLite and serves status over HTTP."
+  - path: sms-delivery-receipts-nodejs
+    description: "Express version: send, receive finalized receipts, look up per-message status."
+  - path: long-sms-chunking-and-tracking-nodejs
+    description: "Tracks delivery of long, multi-part messages."
+setup_steps:
+  - "Set webhook_url on the messaging profile, or pass webhook_url / webhook_failover_url per message where the competitor used a per-message StatusCallback."
+  - "Map the competitor's status names to Telnyx statuses in one place before cutover."
+snippets:
+  python: |
+    STATUS_MAP = {"delivered": "delivered", "sent": "sent", "sending_failed": "failed",
+                  "delivery_failed": "undelivered", "delivery_unconfirmed": "sent"}
+
+    event = client.webhooks.unwrap(raw_body, headers=headers)
+    if event.data.event_type == "message.finalized":
+        p = event.data.payload
+        for rcpt in p.to:
+            save_status(p.id, rcpt.phone_number, STATUS_MAP.get(rcpt.status, rcpt.status), p.errors)
+  javascript: |
+    const STATUS_MAP = { delivered: 'delivered', sent: 'sent', sending_failed: 'failed',
+      delivery_failed: 'undelivered', delivery_unconfirmed: 'sent' };
+
+    const event = client.webhooks.unwrap(rawBody, { headers });
+    if (event.data.event_type === 'message.finalized') {
+      const p = event.data.payload;
+      for (const rcpt of p.to) {
+        await saveStatus(p.id, rcpt.phone_number, STATUS_MAP[rcpt.status] ?? rcpt.status, p.errors);
+      }
+    }
+gotchas:
+  - "Telnyx statuses: queued, sending, sent, delivered, sending_failed, delivery_failed, delivery_unconfirmed. The STATUS_MAP in the snippet is a migration choice, not a Telnyx mapping; adjust it to what the app's downstream logic expects."
+  - "Status is per recipient (to[] array), not one field on the message."
+  - "Per-message webhook_url overrides the profile URL; meta.attempt is 1 for the primary URL and 2 for the failover URL."
+  - "Webhooks can repeat or arrive out of order; store the latest status by occurred_at and dedupe on data.id."
+  - "Failed sends carry error codes in payload errors; the receiving-webhooks page lists common delivery failure codes."
+open_questions:
+  - "Whether message.finalized is sent for every message (including delivery_unconfirmed) and how long Telnyx waits for a carrier receipt before finalizing was not confirmed."
+  - "The mapping of Twilio ErrorCode values to Telnyx error codes was not compiled (the telnyx-twilio-migration skill has an error-code-mapping reference to check)."
