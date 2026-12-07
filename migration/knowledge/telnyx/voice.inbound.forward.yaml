@@ -20,6 +20,15 @@ skills:
   - telnyx-voice-javascript
   - telnyx-numbers-config-python
   - telnyx-numbers-config-javascript
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+  - telnyx-numbers-config-go
+  - telnyx-numbers-config-java
+  - telnyx-numbers-config-ruby
 examples:
   - path: call-forwarding-python
     description: "Answers and forwards inbound calls with client.calls.actions.transfer (Call Control)."
@@ -58,6 +67,74 @@ snippets:
     // Call Control alternative, inside the call.initiated handler:
     // await client.calls.actions.answer(callControlId);
     // await client.calls.actions.transfer(callControlId, { to: '+13125550111', timeout_secs: 20 });
+  go: |
+    const forwardTeXML = `<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+        <Number>+13125550111</Number>
+        <Number>+13125550122</Number>
+      </Dial>
+    </Response>` // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler:
+    // client.Calls.Actions.Answer(ctx, callControlID, telnyx.CallActionAnswerParams{})
+    // client.Calls.Actions.Transfer(ctx, callControlID, telnyx.CallActionTransferParams{To: "+13125550111", TimeoutSecs: telnyx.Int(20)})
+  java: |
+    static final String FORWARD = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Response>
+          <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+            <Number>+13125550111</Number>
+            <Number>+13125550122</Number>
+          </Dial>
+        </Response>"""; // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler:
+    // client.calls().actions().answer(callControlId);
+    // client.calls().actions().transfer(callControlId, ActionTransferParams.builder().to("+13125550111").timeoutSecs(20).build());
+  ruby: |
+    FORWARD = <<~XML # add sequential="true" to ring one after another
+      <?xml version="1.0" encoding="UTF-8"?>
+      <Response>
+        <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+          <Number>+13125550111</Number>
+          <Number>+13125550122</Number>
+        </Dial>
+      </Response>
+    XML
+
+    # Call Control alternative, inside the call.initiated handler:
+    # client.calls.actions.answer(call_control_id)
+    # client.calls.actions.transfer(call_control_id, to: "+13125550111", timeout_secs: 20)
+  php: |
+    const FORWARD = <<<XML
+    <?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+        <Number>+13125550111</Number>
+        <Number>+13125550122</Number>
+      </Dial>
+    </Response>
+    XML; // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler:
+    // $client->calls->actions->answer($callControlId);
+    // $client->calls->actions->transfer($callControlId, to: '+13125550111', timeoutSecs: 20);
+  csharp: |
+    const string Forward = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Response>
+          <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+            <Number>+13125550111</Number>
+            <Number>+13125550122</Number>
+          </Dial>
+        </Response>
+        """; // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler (Telnyx.net 3.1.0):
+    // var cc = new CallControlService { CallControlId = callControlId };
+    // cc.Answer(new CallControlAnswerOptions());
+    // cc.Transfer(new CallControlTransferOptions { To = "+13125550111", TimeoutSecs = 20 });
 gotchas:
   - "<Dial> timeout defaults to 30 s (range 5-120) and timeLimit to 14400 s (range 60-14400)."
   - "<Dial> recording defaults: record='do-not-record', recordingChannels='single', recordMaxLength='0' (unlimited). Use record-from-answer-dual for two-channel recordings."

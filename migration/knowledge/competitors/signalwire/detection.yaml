@@ -55,6 +55,15 @@ sources:
   - https://github.com/signalwire/signalwire-golang
   - https://github.com/signalwire/signalwire-java
   - https://unpkg.com/@signalwire/compatibility-api@3.2.1/lib/webhooks/webhooks.js
+  - https://github.com/signalwire/signalwire-js
+  - https://github.com/signalwire/signalwire-browser-sdk
+  - https://github.com/signalwire/signalwire-react-native-unofficial
+  - https://github.com/signalwire/signalwire-typescript
+  - https://github.com/signalwire/signalwire-ruby
+  - https://registry.npmjs.org/@signalwire/react-native
+  - https://registry.npmjs.org/@signalwire/client
+  - https://registry.npmjs.org/@signalwire/web-components
+  - https://repo1.maven.org/maven2/com/signalwire/signalwire-sdk/maven-metadata.xml
 packages:
   npm:
     - "@signalwire/compatibility-api"   # Compatibility (Twilio-shaped) REST client + cXML builders; superseded, no longer developed
@@ -64,6 +73,10 @@ packages:
     - "@signalwire/swaig"               # SWAIG helper package
     - "@signalwire/js"                  # Browser SDK (Video, Chat, calling in the browser)
     - "@signalwire/webrtc"
+    - "@signalwire/client"              # Call Fabric client SDK (early releases)
+    - "@signalwire/signalwire-js"       # Browser SDK package name used by github.com/signalwire/signalwire-browser-sdk (dev releases only)
+    - "@signalwire/web-components"      # UI components for the browser SDK
+    - "@signalwire/react-native"        # React Native SDK (signalwire-react-native-unofficial repo; older 1.x from signalwire-node)
     - signalwire                        # legacy package (LaML + REST); depends on 'twilio'
   pypi:
     - signalwire                        # Compatibility SDK + legacy RELAY consumer (2.x); pins twilio==6.54.0
@@ -73,7 +86,7 @@ packages:
     - signalwire-swaig                  # third-party SWAIG helper (github.com/briankwest)
   rubygems:
     - signalwire                        # Compatibility SDK + RELAY; depends on twilio-ruby
-    - signalwire-sdk                    # Ruby AI Agents framework
+    - signalwire-sdk                    # Ruby AI Agents framework (require 'signalwire')
   nuget:
     - SignalWire-DotNet                 # RELAY .NET SDK (github.com/signalwire/signalwire-dotnet)
   composer:
@@ -83,10 +96,10 @@ packages:
     - github.com/signalwire/signalwire-go       # current Go SDK (module path ends /v3)
     - github.com/signalwire/signalwire-golang   # older RELAY Go SDK
   maven:
-    - "com.signalwire:signalwire-sdk"   # from the repo's build.gradle; not found on Maven Central (see open_questions)
+    - "com.signalwire:signalwire-sdk"   # Java SDK; on Maven Central (2.0.2 metadata checked 2026-12-07), README shows 4.0.0
 imports:
   javascript:
-    - '[''"]@signalwire/(compatibility-api|realtime-api|node|sdk|swaig|js|webrtc)(/[^''"]*)?[''"]'
+    - '[''"]@signalwire/(compatibility-api|realtime-api|node|sdk|swaig|js|signalwire-js|webrtc|client|web-components|react-native)(/[^''"]*)?[''"]'
     - 'require\(\s*[''"]signalwire[''"]\s*\)'
     - '\bRestClient\.LaML\.(VoiceResponse|MessagingResponse|FaxResponse)\b'
   python:
@@ -105,6 +118,8 @@ imports:
     - '"github\.com/signalwire/signalwire-go(lang)?(/[^"]*)?"'
   java:
     - '^\s*import\s+(static\s+)?com\.signalwire\.'
+  kotlin:
+    - '^\s*import\s+com\.signalwire\.'     # the Java SDK used from Kotlin; SignalWire publishes no Android/iOS native SDK
 api_hosts:
   - '\b[a-z0-9-]+\.signalwire\.com/api/(laml|calling|messaging|relay|fabric|video|voice|chat|datasphere)\b'
   - '/api/laml/2010-04-01/Accounts\b'
@@ -204,7 +219,5 @@ console_config:
     docs: https://signalwire.com/docs/apis/rest/ai-agents/ai-agents-dialogflow/list-dialogflow-agents
 open_questions:
   - "Whether SignalWire sends X-Twilio-Signature in addition to X-SignalWire-Signature on Compatibility API webhooks. The compat SDK middleware accepts either header, and the Agents SDK accepts X-Twilio-Signature as an alias, but no page states that SignalWire sends it."
-  - "The Java SDK coordinates com.signalwire:signalwire-sdk come from the GitHub build.gradle; a Maven Central search for groupId com.signalwire returned nothing, so the artifact may only be published elsewhere."
   - "The PHP compat client class name (SignalWire\\Rest\\Client) was inferred from the PSR-4 'SignalWire\\' namespace; no PHP page was opened."
-  - "The Ruby signalwire-sdk gem's require path was not confirmed; the docs' Ruby examples use require 'signalwire/sdk' from the older signalwire gem."
   - "Legacy RELAY realtime SDK (v3/v4) and @signalwire/node (v2) reference pages are no longer served (developer.signalwire.com/sdks/reference/realtime-sdk redirects to the docs root). Method names here come from the published TypeScript declarations on unpkg."

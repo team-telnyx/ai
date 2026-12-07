@@ -7,6 +7,15 @@ verified_on: 2026-12-07
 # Current SDKs are OpenAPI-generated from one spec (bandwidth.yml) covering Voice, Messaging,
 # MFA, Phone Number Lookup, Toll-Free Verification and Endpoints. Number ordering and porting
 # ("Dashboard"/"Iris" API) live in separate *-iris / numbers SDKs.
+sources:
+  # BandwidthRTC / WebRTC client SDKs, checked 2026-12-07 against npm and the repos' READMEs.
+  - https://github.com/Bandwidth/javascript-brtc-sdk
+  - https://github.com/Bandwidth/swift-brtc-sdk
+  - https://github.com/Bandwidth/kotlin-brtc-sdk
+  - https://github.com/Bandwidth/webrtc-browser
+  - https://github.com/Bandwidth/bandwidth-webrtc-swift
+  - https://www.npmjs.com/package/bandwidth-rtc
+  - https://www.npmjs.com/package/@bandwidth/webrtc-browser
 packages:
   npm:
     - bandwidth-sdk            # current, all products except numbers (github.com/Bandwidth/node-sdk)
@@ -16,6 +25,8 @@ packages:
     - "@bandwidth/mfa"         # deprecated on npm
     - "@bandwidth/bxml"        # deprecated BXML generator
     - "@bandwidth/webrtc"      # WebRTC API client
+    - "@bandwidth/webrtc-browser" # WebRTC browser SDK (repo archived)
+    - bandwidth-rtc            # BandwidthRTC JavaScript client SDK (github.com/Bandwidth/javascript-brtc-sdk)
     - node-bandwidth           # legacy Catapult (v1) SDK, deprecated
     - bandwidth-iris           # legacy numbers SDK, renamed to @bandwidth/numbers
   pypi:
@@ -31,6 +42,8 @@ packages:
     - com.bandwidth.sdk:bandwidth-java-sdk        # legacy Catapult SDK, deprecated
     - com.bandwidth.sdk:messaging                 # older split artifact seen on Maven Central
     - com.bandwidth.sdk:numbers                   # older split artifact seen on Maven Central
+    # The Android BandwidthRTC SDK (github.com/Bandwidth/kotlin-brtc-sdk) ships as a local .aar
+    # (libs/BandwidthRTC-*.aar), not a Maven artifact; the com.bandwidth.rtc import catches it.
   go: []                       # no official Go SDK found on github.com/Bandwidth
   nuget:
     - Bandwidth.Sdk            # current (assembly Bandwidth.Sdk, namespace Bandwidth.Standard)
@@ -40,11 +53,15 @@ packages:
     - bandwidth/sdk            # current; namespace Bandwidth\ (v15+), BandwidthLib\ (v13 and earlier)
     - bandwidth/iris           # Numbers (Iris) SDK
     - bandwidth/catapult       # legacy Catapult SDK, deprecated
+  swiftpm:
+    - github.com/bandwidth/swift-brtc-sdk         # BandwidthRTC iOS SDK, product BandwidthRTC
+    - github.com/bandwidth/bandwidth-webrtc-swift # older WebRTC iOS SDK (repo archived), module BandwidthWebRTC
 imports:
   javascript:
     - 'require\([''"]bandwidth-sdk[''"]\)'
     - 'from [''"]bandwidth-sdk[''"]'
-    - '[''"]@bandwidth/(numbers|voice|messaging|mfa|bxml|webrtc)[''"]'
+    - '[''"]@bandwidth/(numbers|voice|messaging|mfa|bxml|webrtc|webrtc-browser)[''"]'
+    - '[''"]bandwidth-rtc[''"]'
     - 'require\([''"](node-bandwidth|bandwidth-iris)[''"]\)'
     - 'from [''"](node-bandwidth|bandwidth-iris)[''"]'
   python:
@@ -55,7 +72,11 @@ imports:
     - 'require [''"](bandwidth-sdk|bandwidth|ruby-bandwidth|ruby-bandwidth-iris)[''"]'
     - '\bBandwidth::[A-Z]'
   java:
-    - 'import com\.bandwidth\.'
+    - 'import com\.bandwidth\.'      # server SDKs and the Android BandwidthRTC SDK (com.bandwidth.rtc)
+  kotlin:
+    - '^\s*import\s+com\.bandwidth\.'
+  swift:
+    - '^\s*(@testable\s+)?import\s+(BandwidthRTC|BandwidthWebRTC)\b'
   go: []
   csharp:
     - 'using Bandwidth\.(Standard|Iris|Sdk)\b'

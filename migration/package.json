@@ -18,7 +18,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test tests/*.test.ts",
     "eval": "tsx evals/run.ts",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "eval:corpus": "tsx evals/corpus/run.ts"
   },
   "engines": {
     "node": ">=20"

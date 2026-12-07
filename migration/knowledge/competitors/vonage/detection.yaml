@@ -2,6 +2,25 @@ competitor: vonage
 display_name: Vonage (formerly Nexmo)
 docs: https://developer.vonage.com
 verified_on: 2026-12-07
+sources:
+  # Client / mobile / video SDKs, checked 2026-12-07 against npm, Maven Central (repo1 metadata),
+  # trunk.cocoapods.org and the repos' Package.swift files.
+  - https://github.com/Vonage/vonage-client-sdk-ios
+  - https://github.com/Vonage/vonage-ios-client-library
+  - https://github.com/Vonage/vonage-android-client-library
+  - https://github.com/Vonage/vonage-kotlin-sdk
+  - https://github.com/Vonage/vonage-video-client-sdk-swift
+  - https://github.com/Vonage/vonage-video-react-native-sdk
+  - https://github.com/Vonage/vonage-php-sdk-video
+  - https://github.com/opentok/opentok-ios-sdk
+  - https://github.com/opentok/vonage-client-sdk-video
+  - https://github.com/opentok/Opentok-Java-SDK
+  - https://github.com/opentok/OpenTok-Ruby-SDK
+  - https://github.com/opentok/OpenTok-PHP-SDK
+  - https://github.com/opentok/Opentok-.NET-SDK
+  - https://repo1.maven.org/maven2/com/vonage/client-sdk-voice/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/nexmo/android/client-sdk/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/opentok/android/opentok-android-sdk/maven-metadata.xml
 # Package names and latest versions checked on 2026-12-07 against npm, PyPI, RubyGems,
 # Maven Central, NuGet, Packagist and proxy.golang.org.
 # Current Node SDK is a monorepo (github.com/Vonage/vonage-node-sdk): @vonage/server-sdk wraps the
@@ -39,6 +58,11 @@ packages:
     - "@vonage/network-sim-swap"
     - "@vonage/identity-insights"
     - "@vonage/client-sdk"           # browser/mobile Client SDK (in-app voice/chat)
+    - nexmo-client                   # legacy Nexmo Client SDK for JavaScript
+    - "@vonage/client-sdk-video-react-native"  # Video React Native SDK, unmapped
+    - opentok-react-native           # older name of the Video React Native SDK, unmapped
+    - "@vonage/video-client"         # Video browser SDK (OpenTok.js), unmapped
+    - "@opentok/client"              # Video browser SDK (OpenTok.js), unmapped
     - "@vonage/vcr-sdk"              # Vonage Cloud Runtime
     - nexmo                          # legacy SDK, deprecated on npm ("Package no longer supported")
     - opentok                        # Video API server SDK (former TokBox), unmapped
@@ -68,17 +92,27 @@ packages:
     - vonage                         # github.com/Vonage/vonage-ruby-sdk
     - vonage-jwt
     - nexmo                          # legacy (github.com/Nexmo/nexmo-ruby)
+    - opentok                        # Video API server SDK, unmapped
   maven:
     - com.vonage:server-sdk          # current Java SDK, package com.vonage.client
     - com.vonage:client              # older artifact id of the same SDK (seen on Maven Central)
     - com.vonage:server-sdk-kotlin
     - com.nexmo:client               # legacy, package com.nexmo.client
+    - com.vonage:client-sdk-voice    # Android Client SDK, voice (package com.vonage.voice / com.vonage.clientcore)
+    - com.vonage:client-sdk          # Android Client SDK, voice + chat
+    - com.vonage:client-sdk-chat
+    - com.vonage:client-library      # Android silent auth / number verification client library
+    - com.nexmo.android:client-sdk   # legacy Nexmo Android Client SDK (last release 2022)
+    - com.vonage:client-sdk-video    # Android Video SDK, unmapped
+    - com.opentok.android:opentok-android-sdk   # Android Video SDK (OpenTok), unmapped
+    - com.tokbox:opentok-server-sdk  # Video API Java server SDK, unmapped
   go:
     - github.com/vonage/vonage-go-sdk          # last release v0.14.0 (2021-12-01)
     - github.com/nexmo-community/nexmo-go      # legacy
   nuget:
     - Vonage                         # namespace Vonage
     - Nexmo.Csharp.Client            # legacy, namespace Nexmo.Api
+    - OpenTok                        # Video API .NET server SDK (namespace OpenTokSDK), unmapped
   composer:
     - vonage/client                  # namespace Vonage\
     - vonage/client-core
@@ -87,31 +121,64 @@ packages:
     - nexmo/client                   # legacy, namespace Nexmo\
     - nexmo/client-core              # abandoned on Packagist
     - nexmo/laravel                  # abandoned, replaced by vonage/vonage-laravel
+    - vonage/video                   # Video API PHP SDK, unmapped
+    - opentok/opentok                # Video API PHP server SDK, unmapped
+  cocoapods:
+    - VonageClientSDKVoice           # iOS Client SDK, voice
+    - VonageClientSDK                # iOS Client SDK, voice + chat
+    - VonageClientSDKChat
+    - VonageClientSDKEmergency
+    - VonageClientLibrary            # iOS silent auth / number verification client library
+    - NexmoClient                    # legacy Nexmo iOS Client SDK (last release 2022)
+    - VonageClientSDKVideo           # iOS Video SDK, unmapped
+    - OTXCFramework                  # iOS Video SDK (OpenTok), unmapped
+    - VonageXCFramework              # older iOS Video SDK pod, unmapped
+    - VonageVideoSDK                 # older iOS Video SDK pod, unmapped
+    - OpenTok                        # legacy iOS Video SDK pod, unmapped
+  swiftpm:
+    - github.com/vonage/vonage-client-sdk-ios          # products VonageClientSDKVoice, VonageClientSDKChat, VonageClientSDK
+    - github.com/vonage/vonage-ios-client-library
+    - github.com/vonage/vonage-video-client-sdk-swift  # Video, unmapped
+    - github.com/opentok/vonage-client-sdk-video       # Video (archived), unmapped
+    - github.com/opentok/opentok-ios-sdk               # Video, unmapped
 imports:
   javascript:
     - 'require\([''"]@vonage/[a-z0-9-]+[''"]\)'
     - 'from [''"]@vonage/[a-z0-9-]+[''"]'
-    - 'require\([''"](nexmo|opentok)[''"]\)'
-    - 'from [''"](nexmo|opentok)[''"]'
+    - 'require\([''"](nexmo|nexmo-client|opentok|opentok-react-native)[''"]\)'
+    - 'from [''"](nexmo|nexmo-client|opentok|opentok-react-native)[''"]'
+    - '[''"]@opentok/client[''"]'
   python:
     - '^\s*(from|import)\s+vonage(_[a-z_]+)?\b'
     - '^\s*(from|import)\s+nexmo\b'
     - '^\s*(from|import)\s+opentok\b'
   ruby:
-    - 'require [''"](vonage|nexmo)[''"]'
+    - 'require [''"](vonage|nexmo|opentok)[''"]'
     - '\b(Vonage|Nexmo)::Client\b'
   java:
-    - 'import com\.vonage\.'
-    - 'import com\.nexmo\.'
+    - 'import com\.vonage\.'          # server SDK (com.vonage.client) and Android Client SDK
+    - 'import com\.nexmo\.'           # legacy server SDK and legacy Android Client SDK (com.nexmo.client)
+    - '^\s*import\s+com\.opentok\.'   # Video Android SDK (com.opentok.android) and Java server SDK (com.opentok), unmapped
+  kotlin:
+    - '^\s*import\s+com\.vonage\.'    # Kotlin server SDK (com.vonage.client.kt) and Android Client SDK
+    - '^\s*import\s+com\.nexmo\.'
+    - '^\s*import\s+com\.opentok\.'
+  swift:
+    - '^\s*(@testable\s+)?import\s+(VonageClientSDK(Voice|Chat|Emergency|Video)?|VonageClientLibrary|VonageClientSDKNumberVerification|VonageClientSDKSilentAuth|NexmoClient|OpenTok)\b'
+  objc:
+    - '^\s*#import\s+[<"](VonageClientSDK(Voice|Chat|Emergency|Video)?|NexmoClient|OpenTok)/'
+    - '^\s*@import\s+(VonageClientSDK(Voice|Chat|Emergency|Video)?|NexmoClient|OpenTok)\s*;'
   go:
     - '"github\.com/vonage/vonage-go-sdk'
     - '"github\.com/nexmo-community/nexmo-go'
   csharp:
     - 'using Vonage(\.|;)'
     - 'using Nexmo\.Api'
+    - '^\s*using\s+OpenTokSDK\b'      # Video .NET server SDK, unmapped
   php:
     - 'use Vonage\\'
     - 'use Nexmo\\'
+    - '^\s*use\s+OpenTok\\'          # Video PHP server SDK, unmapped
 api_hosts:
   - 'api(-(eu|us|ap))?\.nexmo\.com'   # Voice (/v1/calls), Messages (/v1/messages), Verify, NI, Applications, PSIP; regional api-eu/api-us/api-ap for Messages
   - 'rest\.nexmo\.com'                # legacy SMS (/sms/json), Numbers (/number/*, /account/numbers), Account

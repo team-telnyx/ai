@@ -21,6 +21,15 @@ skills:
   - telnyx-messaging-javascript
   - telnyx-texml-python
   - telnyx-texml-javascript
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+  - telnyx-messaging-go
+  - telnyx-messaging-java
+  - telnyx-messaging-ruby
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
 examples:
   - path: sms-delivery-receipts-python
     description: "Switches on message.finalized and reads data.payload.to[].status."
@@ -49,6 +58,71 @@ snippets:
       const text = payload.text;                // Twilio: Body
     } else if (kind === 'call.initiated') {
       const callId = payload.call_control_id;   // Twilio: CallSid (Call Control)
+    }
+  go: |
+    event, err := client.Webhooks.Unwrap(body, r.Header) // see platform.webhook_security
+    if err != nil {
+    	http.Error(w, "invalid signature", http.StatusBadRequest)
+    	return
+    }
+    kind := event.Data.EventType // e.g. "message.received", "call.answered"
+    payload := event.Data.Payload
+    switch kind {
+    case "message.received":
+    	sender := payload.From.PhoneNumber // Twilio: From
+    	text := payload.Text               // Twilio: Body
+    	log.Println(sender, text)
+    case "call.initiated":
+    	callID := payload.CallControlID // Twilio: CallSid (Call Control)
+    	log.Println(callID)
+    }
+  java: |
+    UnwrapWebhookEvent event = client.webhooks().unwrap(params); // see platform.webhook_security
+    if (event.isInboundMessage()) {                                // 'message.received'
+        var payload = event.asInboundMessage().data().orElseThrow().payload().orElseThrow();
+        String sender = payload.from().flatMap(f -> f.phoneNumber()).orElse(null); // Twilio: From
+        String text = payload.text().orElse(null);                                    // Twilio: Body
+    } else if (event.isCallInitiated()) {                          // 'call.initiated'
+        String callId = event.asCallInitiated().data().orElseThrow()
+            .payload().orElseThrow().callControlId().orElseThrow();   // Twilio: CallSid (Call Control)
+    }
+  ruby: |
+    event = client.webhooks.unwrap(raw_body, headers: headers) # see platform.webhook_security
+    kind = event.data.event_type.to_s # known types arrive as Symbols, e.g. :"message.received"
+    payload = event.data.payload
+    case kind
+    when "message.received"
+      sender = payload.from.phone_number # Twilio: From
+      text = payload.text                # Twilio: Body
+    when "call.initiated"
+      call_id = payload.call_control_id  # Twilio: CallSid (Call Control)
+    end
+  php: |
+    $event = $client->webhooks->unwrap($rawBody, $headers); // see platform.webhook_security
+    $kind = $event->data->eventType;                         // e.g. 'message.received', 'call.answered'
+    $payload = $event->data->payload;
+    if ($kind === 'message.received') {
+        $sender = $payload->from->phoneNumber; // Twilio: From
+        $text = $payload->text;                // Twilio: Body
+    } elseif ($kind === 'call.initiated') {
+        $callId = $payload->callControlID;     // Twilio: CallSid (Call Control)
+    }
+  csharp: |
+    using Newtonsoft.Json.Linq;
+    using Telnyx.net.Entities.Enum.Webhooks;
+    using Telnyx.net.Infrastructure.Public;
+
+    var evt = Webhook.ConstructEvent(body, signature, timestamp, publicKey); // see platform.webhook_security
+    var payload = (JObject)evt.Data.Payload; // Telnyx.net leaves the payload untyped
+    switch (evt.Data.EventType)              // unrecognised types map to EventType.Unknown
+    {
+        case EventType.MessageReceived:
+            var sender = (string)payload["from"]?["phone_number"]; // Twilio: From
+            var text = (string)payload["text"];                    // Twilio: Body
+            break;
+        case EventType.CallInitiated:
+            var callId = (string)payload["call_control_id"];       // Twilio: CallSid (Call Control)
+            break;
     }
 gotchas:
   - "The envelope is not universal: the docs say TeXML callbacks can be form-encoded and product families define different fields. Check the media type per event in the webhook event catalog."

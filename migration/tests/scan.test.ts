@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { scan } from '../src/scan.js';
 import { fixtureKnowledge, prepareApp } from './helpers.js';
@@ -74,4 +76,63 @@ test('markup limited to config files never matches ordinary source files', () =>
   gated.competitors[0].detection.markup = [{ name: 'Serverless config', file_patterns: ['\\.twilioserverlessrc$'], content_patterns: ['.'] }];
   const inventory = scan({ root, knowledge: gated });
   assert.ok(!inventory.files.some((f) => f.signals.some((s) => s.kind === 'markup')));
+});
+
+test('scan reads mobile manifests and client SDK imports (CocoaPods, SwiftPM, Gradle catalogs, pub)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'telnyx-migrate-mobile-'));
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  write('ios/Podfile', "platform :ios, '15.0'\ntarget 'App' do\n  pod 'TwilioVoice', '~> 6.12'\n  pod 'TwilioVoiceLookalike'\nend\n");
+  write('ios/App.xcodeproj/project.pbxproj', 'repositoryURL = "https://github.com/twilio/twilio-voice-ios.git";\n');
+  write('ios/App/CallManager.swift', 'import UIKit\nimport TwilioVoice\n');
+  write('android/gradle/libs.versions.toml', '[libraries]\ntwilio-voice = { group = "com.twilio", name = "voice-android", version.ref = "twilio" }\n');
+  write('android/app/src/main/java/com/acme/Calls.kt', 'package com.acme\nimport com.twilio.voice.Voice\n');
+  write('flutter/pubspec.yaml', 'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  twilio_voice: ^0.2.0\n');
+  write('flutter/lib/calls.dart', "import 'package:twilio_voice/twilio_voice.dart';\n");
+
+  const inventory = scan({ root, knowledge: fixtureKnowledge(), toolVersion: 'test' });
+  const packages = inventory.providers.find((p) => p.competitor === 'twilio')?.packages ?? [];
+  const byEcosystem = Object.fromEntries(packages.map((p) => [p.ecosystem, p]));
+  assert.equal(byEcosystem.cocoapods?.name, 'TwilioVoice');
+  assert.equal(byEcosystem.cocoapods?.version, '~> 6.12');
+  assert.equal(byEcosystem.swiftpm?.name, 'github.com/twilio/twilio-voice-ios');
+  assert.equal(byEcosystem.maven?.manifest, 'android/gradle/libs.versions.toml');
+  assert.equal(byEcosystem.pub?.version, '^0.2.0');
+  assert.equal(packages.length, 4, 'the look-alike pod must not match');
+
+  const languages = Object.fromEntries(inventory.files.map((f) => [f.path, f.language]));
+  assert.equal(languages['ios/App/CallManager.swift'], 'swift');
+  assert.equal(languages['android/app/src/main/java/com/acme/Calls.kt'], 'kotlin');
+  assert.equal(languages['flutter/lib/calls.dart'], 'dart');
+  for (const path of ['android/app/src/main/java/com/acme/Calls.kt', 'ios/App/CallManager.swift', 'flutter/lib/calls.dart']) {
+    const file = inventory.files.find((f) => f.path === path);
+    assert.ok(file?.signals.some((s) => s.kind === 'import'), `${path} should have an import signal`);
+  }
+});
+
+test('Android resource XML never counts as call-control markup', () => {
+  const root = mkdtempSync(join(tmpdir(), 'telnyx-migrate-android-res-'));
+  mkdirSync(join(root, 'app/src/main/res/layout'), { recursive: true });
+  writeFileSync(
+    join(root, 'app/src/main/res/layout/main.xml'),
+    '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android">\n  <EditText android:inputType="phone" />\n  <Gather />\n</LinearLayout>\n',
+  );
+  const inventory = scan({ root, knowledge: fixtureKnowledge(), toolVersion: 'test' });
+  assert.equal(inventory.providers.length, 0);
+});
+
+test('a file that only names a provider is weak evidence, kept only when the provider is confirmed elsewhere', () => {
+  const root = mkdtempSync(join(tmpdir(), 'telnyx-migrate-mentions-'));
+  writeFileSync(join(root, 'notify.py'), 'from twilio.rest import Client\n');
+  writeFileSync(join(root, 'handlers.py'), 'def handle(event):\n    # Twilio posts form data here\n    return event\n');
+  writeFileSync(join(root, 'twilionator.py'), 'TWILIONATOR = 1\n');
+  writeFileSync(join(root, 'other.py'), 'plivo_backup = None  # plivo is not used elsewhere\n');
+  const inventory = scan({ root, knowledge: fixtureKnowledge(), toolVersion: 'test' });
+  const byPath = Object.fromEntries(inventory.files.map((f) => [f.path, f]));
+  assert.deepEqual(byPath['handlers.py']?.signals.map((s) => [s.kind, s.line]), [['mention', 2]]);
+  assert.equal(byPath['twilionator.py'], undefined, 'word boundaries');
+  assert.equal(byPath['other.py'], undefined, 'unconfirmed providers are dropped');
+  assert.deepEqual(inventory.providers.map((p) => p.competitor), ['twilio']);
 });

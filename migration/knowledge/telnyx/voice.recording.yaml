@@ -24,6 +24,15 @@ skills:
   - telnyx-voice-media-javascript
   - telnyx-sip-integrations-python
   - telnyx-sip-integrations-javascript
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-media-go
+  - telnyx-voice-media-java
+  - telnyx-voice-media-ruby
+  - telnyx-sip-integrations-go
+  - telnyx-sip-integrations-java
+  - telnyx-sip-integrations-ruby
 examples:
   - path: record-phone-calls-python
     description: "Dials out, starts and stops recording with Call Control, handles call.recording.saved."
@@ -55,6 +64,66 @@ snippets:
 
     // Call Control alternative (on a live call):
     // await client.calls.actions.startRecording(callControlId, { channels: 'dual', format: 'mp3' });
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+  go: |
+    const voicemailTeXML = `<Response>
+      <Say>Leave a message after the beep.</Say>
+      <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+              action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+    </Response>`
+
+    // Call Control alternative (on a live call):
+    // client.Calls.Actions.StartRecording(ctx, callControlID, telnyx.CallActionStartRecordingParams{
+    //	Channels: telnyx.CallActionStartRecordingParamsChannelsDual, Format: telnyx.CallActionStartRecordingParamsFormatMP3})
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+  java: |
+    static final String VOICEMAIL = """
+        <Response>
+          <Say>Leave a message after the beep.</Say>
+          <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+                  action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+        </Response>""";
+
+    // Call Control alternative (on a live call):
+    // client.calls().actions().startRecording(callControlId, ActionStartRecordingParams.builder()
+    //     .channels(ActionStartRecordingParams.Channels.DUAL).format(ActionStartRecordingParams.Format.MP3).build());
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+  ruby: |
+    VOICEMAIL = <<~XML
+      <Response>
+        <Say>Leave a message after the beep.</Say>
+        <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+                action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+      </Response>
+    XML
+
+    # Call Control alternative (on a live call):
+    # client.calls.actions.start_recording(call_control_id, channels: :dual, format_: :mp3)
+    # then download data.payload.recording_urls from the call.recording.saved webhook
+  php: |
+    const VOICEMAIL = <<<XML
+    <Response>
+      <Say>Leave a message after the beep.</Say>
+      <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+              action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+    </Response>
+    XML;
+
+    // Call Control alternative (on a live call):
+    // $client->calls->actions->startRecording($callControlId, channels: 'dual', format: 'mp3');
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+  csharp: |
+    const string Voicemail = """
+        <Response>
+          <Say>Leave a message after the beep.</Say>
+          <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+                  action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+        </Response>
+        """;
+
+    // Call Control alternative (on a live call; Telnyx.net 3.1.0):
+    // new CallControlService { CallControlId = callControlId }.RecordStart(new RecordStartOptions
+    //     { Channels = RecordStartOptions.ChannelEnum.DualEnum, Format = RecordStartOptions.FormatEnum.Mp3Enum });
     // then download data.payload.recording_urls from the call.recording.saved webhook
 gotchas:
   - "TeXML <Record> defaults to channels='dual' (stereo, first leg on channel A). Set channels='single' when the competitor produced mono recordings."

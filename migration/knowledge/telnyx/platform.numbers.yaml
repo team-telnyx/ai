@@ -28,6 +28,21 @@ skills:
   - telnyx-porting-in-javascript
   - telnyx-messaging-hosted-python
   - telnyx-messaging-hosted-javascript
+  - telnyx-numbers-go
+  - telnyx-numbers-java
+  - telnyx-numbers-ruby
+  - telnyx-numbers-config-go
+  - telnyx-numbers-config-java
+  - telnyx-numbers-config-ruby
+  - telnyx-numbers-compliance-go
+  - telnyx-numbers-compliance-java
+  - telnyx-numbers-compliance-ruby
+  - telnyx-porting-in-go
+  - telnyx-porting-in-java
+  - telnyx-porting-in-ruby
+  - telnyx-messaging-hosted-go
+  - telnyx-messaging-hosted-java
+  - telnyx-messaging-hosted-ruby
 examples:
   - path: number-search-and-purchase-api-python
     description: "Search, filter and buy numbers (calls the REST API with requests, not the SDK)."
@@ -59,6 +74,77 @@ snippets:
       phone_numbers: [{ phone_number: number }],
       connection_id: process.env.TELNYX_CONNECTION_ID, // voice routing
       messaging_profile_id: process.env.TELNYX_MESSAGING_PROFILE_ID,
+    });
+  go: |
+    found, err := client.AvailablePhoneNumbers.List(ctx, telnyx.AvailablePhoneNumberListParams{
+    	Filter: telnyx.AvailablePhoneNumberListParamsFilter{
+    		CountryCode: telnyx.String("US"),
+    		Features:    []string{"voice", "sms"},
+    		Limit:       telnyx.Int(1),
+    	},
+    })
+    if err != nil {
+    	return err
+    }
+    number := found.Data[0].PhoneNumber
+    _, err = client.NumberOrders.New(ctx, telnyx.NumberOrderNewParams{
+    	PhoneNumbers:       []telnyx.NumberOrderNewParamsPhoneNumber{{PhoneNumber: number}},
+    	ConnectionID:       telnyx.String(os.Getenv("TELNYX_CONNECTION_ID")), // voice routing
+    	MessagingProfileID: telnyx.String(os.Getenv("TELNYX_MESSAGING_PROFILE_ID")),
+    })
+  java: |
+    import com.telnyx.sdk.models.availablephonenumbers.AvailablePhoneNumberListParams;
+    import com.telnyx.sdk.models.numberorders.NumberOrderCreateParams;
+
+    var found = client.availablePhoneNumbers().list(AvailablePhoneNumberListParams.builder()
+        .filter(AvailablePhoneNumberListParams.Filter.builder()
+            .countryCode("US")
+            .addFeature(AvailablePhoneNumberListParams.Filter.Feature.VOICE)
+            .addFeature(AvailablePhoneNumberListParams.Filter.Feature.SMS)
+            .limit(1L)
+            .build())
+        .build());
+    String number = found.data().orElseThrow().get(0).phoneNumber().orElseThrow();
+    client.numberOrders().create(NumberOrderCreateParams.builder()
+        .addPhoneNumber(NumberOrderCreateParams.PhoneNumber.builder().phoneNumber(number).build())
+        .connectionId(System.getenv("TELNYX_CONNECTION_ID")) // voice routing
+        .messagingProfileId(System.getenv("TELNYX_MESSAGING_PROFILE_ID"))
+        .build());
+  ruby: |
+    found = client.available_phone_numbers.list(
+      filter: {country_code: "US", features: [:voice, :sms], limit: 1}
+    )
+    number = found.data.first.phone_number
+    client.number_orders.create(
+      phone_numbers: [{phone_number: number}],
+      connection_id: ENV["TELNYX_CONNECTION_ID"], # voice routing
+      messaging_profile_id: ENV["TELNYX_MESSAGING_PROFILE_ID"]
+    )
+  php: |
+    $found = $client->availablePhoneNumbers->list(
+        filter: ['countryCode' => 'US', 'features' => ['voice', 'sms'], 'limit' => 1],
+    );
+    $number = $found->data[0]->phoneNumber;
+    $client->numberOrders->create(
+        phoneNumbers: [['phoneNumber' => $number]],
+        connectionID: getenv('TELNYX_CONNECTION_ID'), // voice routing
+        messagingProfileID: getenv('TELNYX_MESSAGING_PROFILE_ID'),
+    );
+  csharp: |
+    using Telnyx; // Telnyx.net 3.1.0; reads the key set via TelnyxConfiguration.SetApiKey
+
+    var found = new NumberSearchService().List(new NumberSearchOptions
+    {
+        CountryCode = "US",
+        Features = new List<string> { "voice", "sms" },
+        Limit = 1,
+    });
+    var number = found.Data[0].PhoneNumber;
+    new NumberOrderService().Create(new NumberOrderCreateOptions
+    {
+        PhoneNumbers = new List<PhoneNumber> { new PhoneNumber { Phone_Number = number } },
+        ConnectionId = Environment.GetEnvironmentVariable("TELNYX_CONNECTION_ID"), // voice routing
+        MessagingProfileId = Guid.Parse(Environment.GetEnvironmentVariable("TELNYX_MESSAGING_PROFILE_ID")),
     });
 gotchas:
   - "Searching is free; creating a number order purchases numbers and is billed."

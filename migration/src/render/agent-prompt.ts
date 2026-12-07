@@ -10,7 +10,14 @@ const SNIPPET_LANGUAGE: Record<string, string> = {
   go: 'go',
   csharp: 'csharp',
   php: 'php',
+  kotlin: 'kotlin',
+  swift: 'swift',
+  objc: 'objectivec',
+  dart: 'dart',
 };
+
+/** Languages whose snippets also serve another language when it has none of its own. */
+const SNIPPET_FALLBACK: Record<string, string> = { kotlin: 'java', objc: 'swift' };
 
 /** "The IVR is…" → "the IVR is…", but leaves acronyms and code ("TeXML", "SIP") alone. */
 function lowerFirst(text: string): string {
@@ -26,7 +33,9 @@ function telnyxCell(value: string | null | undefined): string {
 function snippetsFor(task: PlanTask, languages: string[]): [string, string][] {
   const snippets = Object.entries(task.target?.snippets ?? {});
   if (snippets.length === 0) return [];
-  const wanted = languages.length > 0 ? snippets.filter(([language]) => languages.includes(language)) : snippets;
+  const keys = new Set(snippets.map(([language]) => language));
+  const accepted = new Set(languages.map((l) => (keys.has(l) ? l : SNIPPET_FALLBACK[l] ?? l)));
+  const wanted = languages.length > 0 ? snippets.filter(([language]) => accepted.has(language)) : snippets;
   return (wanted.length > 0 ? wanted : snippets).sort(([a], [b]) => compareText(a, b));
 }
 

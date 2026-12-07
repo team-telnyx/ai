@@ -21,6 +21,12 @@ skills:
   - telnyx-account-access-javascript
   - telnyx-oauth-python
   - telnyx-oauth-javascript
+  - telnyx-account-access-go
+  - telnyx-account-access-java
+  - telnyx-account-access-ruby
+  - telnyx-oauth-go
+  - telnyx-oauth-java
+  - telnyx-oauth-ruby
 examples:
   - path: send-sms-python
     description: "Builds the v4 Python client from TELNYX_API_KEY in a Flask app."
@@ -50,6 +56,71 @@ snippets:
     // read-only smoke test (GET /v2/balance)
     const { data } = await client.balance.retrieve();
     console.log(data);
+  go: |
+    // go get github.com/team-telnyx/telnyx-go/v4
+    package main
+
+    import (
+    	"context"
+    	"fmt"
+    	"os"
+
+    	"github.com/team-telnyx/telnyx-go/v4"
+    	"github.com/team-telnyx/telnyx-go/v4/option"
+    )
+
+    func main() {
+    	client := telnyx.NewClient(option.WithAPIKey(os.Getenv("TELNYX_API_KEY"))) // env var is also the default
+
+    	// read-only smoke test (GET /v2/balance)
+    	balance, err := client.Balance.Get(context.TODO())
+    	if err != nil {
+    		panic(err)
+    	}
+    	fmt.Printf("%+v\n", balance.Data)
+    }
+  java: |
+    // implementation("com.telnyx.sdk:telnyx:6.100.0")
+    import com.telnyx.sdk.client.TelnyxClient;
+    import com.telnyx.sdk.client.okhttp.TelnyxOkHttpClient;
+
+    TelnyxClient client = TelnyxOkHttpClient.builder()
+        .apiKey(System.getenv("TELNYX_API_KEY")) // TelnyxOkHttpClient.fromEnv() reads the same env var
+        .build();
+
+    // read-only smoke test (GET /v2/balance)
+    System.out.println(client.balance().retrieve().data());
+  ruby: |
+    # gem install telnyx   (v5 client style)
+    require "telnyx"
+
+    client = Telnyx::Client.new(api_key: ENV["TELNYX_API_KEY"]) # env var is also the default
+
+    # read-only smoke test (GET /v2/balance)
+    puts client.balance.retrieve.data
+  php: |
+    <?php
+    // composer require telnyx/telnyx-php
+    require 'vendor/autoload.php';
+
+    use Telnyx\Client;
+
+    $client = new Client(apiKey: getenv('TELNYX_API_KEY') ?: null); // env var is also the default
+
+    // read-only smoke test (GET /v2/balance)
+    var_dump($client->balance->retrieve()->data);
+  csharp: |
+    // dotnet add package Telnyx.net   (3.1.0, the legacy hand-written SDK)
+    using System.Net.Http.Headers;
+    using Telnyx;
+
+    var apiKey = Environment.GetEnvironmentVariable("TELNYX_API_KEY");
+    TelnyxConfiguration.SetApiKey(apiKey); // Telnyx.net falls back to a "TelnyxApiKey" env var, not TELNYX_API_KEY
+
+    // read-only smoke test (GET /v2/balance). Telnyx.net has no balance service, so call REST directly.
+    using var http = new HttpClient();
+    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+    Console.WriteLine(await http.GetStringAsync("https://api.telnyx.com/v2/balance"));
 gotchas:
   - "There is no account SID / auth token pair and no HTTP Basic auth: send 'Authorization: Bearer <key>'. Code that builds Basic auth headers by hand must be rewritten, not just re-keyed."
   - "The docs say not to place API keys in browser JavaScript, mobile apps, URLs or logs. Client-side voice uses WebRTC tokens minted server-side."

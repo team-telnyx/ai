@@ -18,37 +18,109 @@ sources:
   - https://www.twilio.com/docs/usage/webhooks/webhooks-security
   - https://www.twilio.com/docs/usage/webhooks/webhooks-connection-overrides
   - https://www.twilio.com/docs/usage/security
+  # Client / mobile SDKs (package names checked 2026-12-07 against npm, Maven Central
+  # repo1.maven.org metadata, trunk.cocoapods.org and pub.dev)
+  - https://github.com/twilio/twilio-voice-ios
+  - https://github.com/twilio/twilio-voice-android
+  - https://github.com/twilio/twilio-voice-react-native
+  - https://github.com/twilio/twilio-video-ios
+  - https://github.com/twilio/twilio-video-android
+  - https://github.com/twilio/react-native-twilio-video-webrtc
+  - https://github.com/twilio/conversations-ios
+  - https://github.com/twilio/twilio-sync-sdk
+  - https://github.com/twilio/twilio-sync-ios
+  - https://github.com/twilio/twilio-verify-ios
+  - https://github.com/twilio/twilio-verify-android
+  - https://github.com/twilio/twilio-verify-sna-ios
+  - https://github.com/twilio/twilio-verify-sna-android
+  - https://github.com/twilio/twilio-verify-passkeys
+  - https://github.com/twilio/twilio-verify-for-react-native
+  - https://github.com/twilio/audioswitch
+  - https://github.com/twilio/twilio-taskrouter.js
+  - https://pub.dev/packages/twilio_voice
+  - https://pub.dev/packages/twilio_programmable_video
 packages:
   npm:
     - twilio                          # server SDK (6.x at time of research)
     - "@twilio/voice-sdk"             # browser Voice SDK (client side)
     - twilio-client                   # deprecated browser Voice SDK, end of life 2025-04-01
+    - "@twilio/voice-react-native-sdk" # React Native Voice SDK
     - "@twilio/conversations"
     - twilio-video
+    - "@twilio/video-react-native-sdk" # React Native Video SDK (official since 3.x)
+    - react-native-twilio-video-webrtc # community predecessor of @twilio/video-react-native-sdk
+    - twilio-chat                     # Programmable Chat (end of life)
+    - twilio-sync
+    - twilio-taskrouter
+    - "@twilio/flex-ui"               # Flex contact center UI and plugins
+    - "@twilio/twilio-verify-for-react-native" # installed from the GitHub repo, not published on npm
     - twilio-cli
     - twilio-run                      # Serverless toolkit (Functions)
     - "@twilio-labs/plugin-serverless"
+    - "@twilio-labs/serverless-runtime-types"
     - "@twilio/runtime-handler"       # Functions runtime stub
   pypi: [twilio]
   rubygems: [twilio-ruby]
-  maven: ["com.twilio.sdk:twilio"]
+  maven:
+    - "com.twilio.sdk:twilio"         # server SDK
+    - "com.twilio:voice-android"      # Android Voice SDK
+    - "com.twilio:video-android"
+    - "com.twilio:video-android-ktx"
+    - "com.twilio:conversations-android"
+    - "com.twilio:chat-android"       # Programmable Chat (end of life)
+    - "com.twilio:sync-android"
+    - "com.twilio:sync-android-java"
+    - "com.twilio:sync-android-kt"
+    - "com.twilio:audioswitch"        # audio routing helper used with the Voice/Video SDKs
+    - "com.twilio:twilio-verify-android"          # Verify Push
+    - "com.twilio:twilio-verify-sna-android"      # Verify Silent Network Auth
+    - "com.twilio:twilio-verify-passkeys-android"
   go: [github.com/twilio/twilio-go]
   nuget: [Twilio, Twilio.AspNet.Core, Twilio.AspNet.Mvc]
   composer: [twilio/sdk]
+  cocoapods:
+    - TwilioVoice
+    - TwilioVoice-static
+    - TwilioVideo
+    - TwilioVideo-static
+    - TwilioConversationsClient
+    - TwilioChatClient                # Programmable Chat (end of life)
+    - TwilioSyncClient
+    - TwilioVerify                    # Verify Push
+  swiftpm:
+    - github.com/twilio/twilio-voice-ios
+    - github.com/twilio/twilio-video-ios
+    - github.com/twilio/conversations-ios
+    - github.com/twilio/twilio-sync-ios
+    - github.com/twilio/twilio-verify-ios
+    - github.com/twilio/twilio-verify-sna-ios
+    - github.com/twilio/twilio-verify-passkeys-ios
+  pub:
+    - twilio_voice                    # community (cybex-dev/twilio_voice), wraps the native Voice SDKs
+    - twilio_programmable_video       # community (gitlab.com/twilio-flutter), wraps the native Video SDKs
 imports:
   javascript:
     - 'require\(\s*[''"]twilio(/[^''"]*)?[''"]\s*\)'
     - 'from\s+[''"]twilio(/[^''"]*)?[''"]'
     - 'import\s+[''"]twilio[''"]'
-    - '[''"]@twilio/(voice-sdk|conversations|runtime-handler)[''"]'
-    - '[''"](twilio-client|twilio-video)[''"]'
+    - '[''"]@twilio/(voice-sdk|voice-react-native-sdk|video-react-native-sdk|conversations|runtime-handler|flex-ui|twilio-verify-for-react-native)(/[^''"]*)?[''"]'
+    - '[''"](twilio-client|twilio-video|twilio-chat|twilio-sync|twilio-taskrouter|react-native-twilio-video-webrtc)[''"]'
   python:
     - '^\s*(from|import)\s+twilio\b'
   ruby:
     - 'require\s+[''"]twilio-ruby[''"]'
     - '\bTwilio::(REST|TwiML|Security|JWT)::'
   java:
-    - '^\s*import\s+(static\s+)?com\.twilio\.'
+    - '^\s*import\s+(static\s+)?com\.twilio\.'   # server SDK (com.twilio.rest, ...) and Android SDKs (com.twilio.voice, com.twilio.video, ...)
+  kotlin:
+    - '^\s*import\s+com\.twilio\.'
+  swift:
+    - '^\s*(@testable\s+)?import\s+(TwilioVoice|TwilioVideo|TwilioConversationsClient|TwilioChatClient|TwilioSyncClient|TwilioSync|TwilioVerifySDK|TwilioVerify|TwilioVerifySNA|TwilioPasskeys[A-Za-z]*)\b'
+  objc:
+    - '^\s*#import\s+[<"](TwilioVoice|TwilioVideo|TwilioConversationsClient|TwilioChatClient|TwilioSyncClient|TwilioVerify)/'
+    - '^\s*@import\s+(TwilioVoice|TwilioVideo|TwilioConversationsClient|TwilioChatClient|TwilioSyncClient|TwilioVerify)\s*;'
+  dart:
+    - '^\s*import\s+[''"]package:(twilio_voice|twilio_programmable_video)/'
   go:
     - '"github\.com/twilio/twilio-go(/[^"]*)?"'
   csharp:

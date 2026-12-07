@@ -43,6 +43,12 @@ export interface Detection {
   env_vars?: string[];
   markup?: MarkupDetection[];
   webhook_headers?: string[];
+  /**
+   * Case-insensitive patterns for code that names the provider without importing
+   * its SDK (wrappers, handlers, settings). Weak evidence: only reported for
+   * providers that also have strong signals. Default: the id as a word.
+   */
+  mentions?: string[];
   console_config?: ConsoleConfig[];
 }
 
@@ -163,6 +169,7 @@ function checkDetection(path: string, detection: Detection, problems: string[]):
   }
   checkRegexes(`${path} api_hosts`, detection.api_hosts, problems);
   checkRegexes(`${path} env_vars`, detection.env_vars, problems);
+  checkRegexes(`${path} mentions`, detection.mentions, problems);
   for (const markup of detection.markup ?? []) {
     checkRegexes(`${path} markup ${markup.name} file_patterns`, markup.file_patterns, problems);
     checkRegexes(`${path} markup ${markup.name} content_patterns`, markup.content_patterns, problems);

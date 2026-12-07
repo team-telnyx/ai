@@ -13,6 +13,23 @@ verified_on: 2026-12-07
 # Package names were checked against npm, PyPI, pub.dev and the Go module proxy on 2026-12-07.
 # The product was renamed from "Conversational AI" to "Agents Platform" / "ElevenAgents"; the API
 # path prefix stays /v1/convai and the SDKs still expose client.conversational_ai / conversationalAi.
+sources:
+  # Ruby, PHP, .NET, Java, Android, Swift and Flutter SDKs, checked 2026-12-07 against the repos and
+  # RubyGems, Packagist, NuGet, Maven Central (repo1 metadata) and pub.dev.
+  - https://github.com/elevenlabs/elevenlabs-ruby
+  - https://github.com/elevenlabs/elevenlabs-php
+  - https://github.com/elevenlabs/elevenlabs-dotnet
+  - https://github.com/elevenlabs/elevenlabs-java
+  - https://github.com/elevenlabs/elevenlabs-android
+  - https://github.com/elevenlabs/elevenlabs-swift-sdk
+  - https://github.com/elevenlabs/elevenlabs-flutter
+  - https://github.com/elevenlabs/packages
+  - https://rubygems.org/gems/elevenlabs-ruby-sdk
+  - https://www.nuget.org/packages/ElevenLabs.Net
+  - https://www.nuget.org/packages/ElevenLabs-DotNet
+  - https://packagist.org/packages/elevenlabs/elevenlabs-php
+  - https://repo1.maven.org/maven2/io/elevenlabs/elevenlabs-java/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/elevenlabs/elevenlabs-android/maven-metadata.xml
 packages:
   npm:
     - "@elevenlabs/elevenlabs-js"        # server SDK (REST: agents, TTS, STT, webhooks.constructEvent)
@@ -31,11 +48,18 @@ packages:
     - elevenlabs                         # server SDK; imported as `elevenlabs` (client.conversational_ai, conversational_ai.conversation)
     - elevenlabs-mcp                     # ElevenLabs MCP server
   maven:
-    - "io.elevenlabs:elevenlabs-java"    # per the elevenlabs-java README; Maven Central search did not return it (open question)
+    - "io.elevenlabs:elevenlabs-java"    # Java server SDK (package com.elevenlabs.api); on Maven Central (1.1.0, checked 2026-12-07)
     - "io.elevenlabs:elevenlabs-android" # Kotlin agent SDK, per the elevenlabs-android README
   go: [github.com/elevenlabs/elevenlabs-go]   # official, v1.1.0 on the Go proxy
   pub: [elevenlabs_agents]                    # Flutter agent SDK (github.com/elevenlabs/elevenlabs-flutter)
-  swift: ["https://github.com/elevenlabs/elevenlabs-swift-sdk"]  # SwiftPM URL; library `ElevenLabs`
+  swiftpm: [github.com/elevenlabs/elevenlabs-swift-sdk]  # library `ElevenLabs`
+  rubygems:
+    - elevenlabs-ruby-sdk                # official Ruby SDK (github.com/elevenlabs/elevenlabs-ruby); require "elevenlabs"
+    - elevenlabs                         # community gem (github.com/ktamulonis/elevenlabs), also require "elevenlabs"
+  nuget:
+    - ElevenLabs.Net                     # official .NET SDK (github.com/elevenlabs/elevenlabs-dotnet), namespace ElevenLabs
+    - ElevenLabs-DotNet                  # community SDK (RageAgainstThePixel), also namespace ElevenLabs
+  composer: [elevenlabs/elevenlabs-php]  # official PHP SDK, namespace ElevenLabs\
 imports:
   javascript:
     - "from ['\"]@elevenlabs/[a-z-]+['\"]"
@@ -47,8 +71,11 @@ imports:
     - "\\bnew ElevenLabsClient\\("
   python:
     - "^\\s*(from|import)\\s+elevenlabs\\b"
-  java: ["import com\\.elevenlabs\\.api\\."]   # package used by elevenlabs-java (README)
-  kotlin: ["import io\\.elevenlabs\\."]        # elevenlabs-android (README)
+  java: ["import com\\.elevenlabs\\.api\\.", "^\\s*import\\s+io\\.elevenlabs\\."]   # elevenlabs-java (README); elevenlabs-android from Java
+  kotlin: ["import io\\.elevenlabs\\.", "^\\s*import\\s+com\\.elevenlabs\\.api\\."]   # elevenlabs-android (README); elevenlabs-java from Kotlin
+  ruby: ["^\\s*require\\s+['\"]elevenlabs(/[a-z_/]+)?['\"]"]
+  csharp: ["^\\s*using\\s+(static\\s+)?([A-Za-z_][A-Za-z0-9_]*\\s*=\\s*)?ElevenLabs(\\.[A-Za-z0-9_.]+)?\\s*;"]
+  php: ["^\\s*use\\s+ElevenLabs\\\\"]
   go: ["\"github\\.com/elevenlabs/elevenlabs-go"]
   swift: ["^\\s*import\\s+ElevenLabs\\b", "import\\s+ElevenLabsWidget\\b"]
   dart: ["package:elevenlabs_agents/"]

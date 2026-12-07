@@ -25,6 +25,15 @@ skills:
   - telnyx-voice-python
   - telnyx-voice-javascript
   - telnyx-twilio-migration
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-gather-go
+  - telnyx-voice-gather-java
+  - telnyx-voice-gather-ruby
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
 examples:
   - path: build-ivr-phone-menu-python
     description: "Call Control IVR: answer, gather_using_speak for DTMF, transfer to sales or support."
@@ -61,6 +70,86 @@ snippets:
     });
     // Call Control alternative:
     // await client.calls.actions.gatherUsingSpeak(callControlId, { payload: 'Press 1...', voice: 'male', valid_digits: '12', maximum_digits: 1 });
+  go: |
+    const menuTeXML = `<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+        <Say>Press 1 or say sales. Press 2 or say support.</Say>
+      </Gather>
+      <Redirect>/texml/menu</Redirect>
+    </Response>`
+
+    http.HandleFunc("POST /texml/menu", func(w http.ResponseWriter, r *http.Request) {
+    	w.Header().Set("Content-Type", "application/xml")
+    	io.WriteString(w, menuTeXML)
+    })
+    // Call Control alternative:
+    // client.Calls.Actions.GatherUsingSpeak(ctx, callControlID, telnyx.CallActionGatherUsingSpeakParams{
+    //	Payload: "Press 1...", Voice: "male", ValidDigits: telnyx.String("12"), MaximumDigits: telnyx.Int(1)})
+  java: |
+    // Spring controller returning TeXML; any servlet framework works the same way.
+    @RestController
+    class TexmlMenuController {
+        @PostMapping(value = "/texml/menu", produces = "application/xml")
+        String menu() {
+            return """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <Response>
+                  <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+                    <Say>Press 1 or say sales. Press 2 or say support.</Say>
+                  </Gather>
+                  <Redirect>/texml/menu</Redirect>
+                </Response>""";
+        }
+    }
+    // Call Control alternative:
+    // client.calls().actions().gatherUsingSpeak(callControlId, ActionGatherUsingSpeakParams.builder()
+    //     .payload("Press 1...").voice("male").validDigits("12").maximumDigits(1).build());
+  ruby: |
+    # Sinatra route returning TeXML; a Rails controller can `render xml:` the same string.
+    post "/texml/menu" do
+      content_type "application/xml"
+      <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Response>
+          <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+            <Say>Press 1 or say sales. Press 2 or say support.</Say>
+          </Gather>
+          <Redirect>/texml/menu</Redirect>
+        </Response>
+      XML
+    end
+    # Call Control alternative:
+    # client.calls.actions.gather_using_speak(call_control_id, payload: "Press 1...", voice: "male", valid_digits: "12", maximum_digits: 1)
+  php: |
+    <?php
+    // texml/menu.php
+    header('Content-Type: application/xml');
+    echo <<<XML
+    <?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+        <Say>Press 1 or say sales. Press 2 or say support.</Say>
+      </Gather>
+      <Redirect>/texml/menu</Redirect>
+    </Response>
+    XML;
+    // Call Control alternative:
+    // $client->calls->actions->gatherUsingSpeak($callControlId, payload: 'Press 1...', voice: 'male', validDigits: '12', maximumDigits: 1);
+  csharp: |
+    // ASP.NET Core minimal API
+    app.MapPost("/texml/menu", () => Results.Content("""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Response>
+          <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+            <Say>Press 1 or say sales. Press 2 or say support.</Say>
+          </Gather>
+          <Redirect>/texml/menu</Redirect>
+        </Response>
+        """, "application/xml"));
+    // Call Control alternative (Telnyx.net 3.1.0):
+    // new CallControlService { CallControlId = callControlId }.GatherUsingSpeak(new CallControlGatherUsingSpeakOptions
+    //     { Payload = "Press 1...", Voice = "male", ValidDigits = "12", MaximumDigits = 1 });
 gotchas:
   - "<Gather> input defaults to dtmf; set input='dtmf speech' for both. timeout defaults to 5 s (range 1-120), finishOnKey defaults to '#', language defaults to en-US."
   - "speechTimeout is a number of seconds; the docs do not list Twilio's 'auto' value."

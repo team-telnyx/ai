@@ -350,7 +350,7 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
   );
 
   const languages = [...new Set((inventory?.files ?? []).map((f) => f.language))]
-    .filter((l) => ['javascript', 'python', 'ruby', 'java', 'go', 'csharp', 'php'].includes(l))
+    .filter((l) => ['javascript', 'python', 'ruby', 'java', 'kotlin', 'go', 'csharp', 'php', 'swift', 'objc', 'dart'].includes(l))
     .sort();
 
   const knowledgeDates: { file: string; verified_on: string }[] = [];

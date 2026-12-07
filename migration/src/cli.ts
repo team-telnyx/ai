@@ -15,6 +15,7 @@ import { DEFAULT_MODEL, buildChatRequest, requestAiProse, type Fetch } from './r
 import { buildFacts, defaultProse } from './report/model.js';
 import { renderReport } from './report/render.js';
 import { scan, type Inventory } from './scan.js';
+import { Ui, plural, seconds } from './ui.js';
 
 export const DEFAULT_OUT_DIR = 'telnyx-migration';
 
@@ -48,6 +49,7 @@ Options:
   --model <id>        Model for --ai (default: ${DEFAULT_MODEL})
   --print-request     With --ai, print the request instead of sending it
   --knowledge <dir>   Use a different knowledge base folder
+  --no-color          Plain output (also NO_COLOR=1; plain when not a terminal)
   -h, --help          Show this help
   -v, --version       Show the version
 `;
@@ -64,6 +66,8 @@ function packageVersion(): string {
 export interface Io {
   out: (text: string) => void;
   err: (text: string) => void;
+  /** Whether stdout / stderr are interactive terminals. Omitted means plain output. */
+  tty?: { out: boolean; err: boolean };
 }
 
 export interface Deps {
@@ -75,7 +79,16 @@ export interface Deps {
 const defaultIo: Io = {
   out: (text) => process.stdout.write(`${text}\n`),
   err: (text) => process.stderr.write(`${text}\n`),
+  tty: { out: Boolean(process.stdout.isTTY), err: Boolean(process.stderr.isTTY) },
 };
+
+/** "TeXML outbound call (POST /texml/calls/{id})" → "TeXML outbound call"; long names are cut at 56 characters. */
+function shortProductName(name: string): string {
+  const base = name.replace(/\s*\(.*\)\s*$/, '');
+  return base.length > 56 ? `${base.slice(0, 55)}…` : base;
+}
+
+const TAGLINE = 'Plan your move to Telnyx. Runs locally; your code never leaves this machine.';
 
 function display(path: string): string {
   const rel = relative(process.cwd(), path);
@@ -160,6 +173,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
         ai: { type: 'boolean' },
         model: { type: 'string' },
         'print-request': { type: 'boolean' },
+        'no-color': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -169,13 +183,16 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     return 1;
   }
   const { values, positionals } = parsed;
+  const env = deps.env ?? process.env;
+  const ui = Ui.detect(env, { noColor: values['no-color'] }, io.out, io.tty?.out ?? false, io.tty?.err ?? false);
   if (values.version) {
     io.out(packageVersion());
     return 0;
   }
   const command = positionals[0];
   if (values.help || !command) {
-    io.out(HELP);
+    ui.banner(packageVersion(), TAGLINE);
+    io.out(ui.rich ? HELP.replace(/^(\s+)(telnyx-migrate [\w-]+)/gm, (_, space, cmd) => `${space}${ui.green(cmd)}`).replace(/^(Usage|Options):/gm, (h) => ui.bold(h)) : HELP);
     return command || values.help ? 0 : 1;
   }
 
@@ -183,7 +200,6 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
   const knowledge = loadKnowledge(knowledgeRoot);
   const root = resolve(values.root ?? '.');
   const outDir = resolve(values.out ?? join(root, DEFAULT_OUT_DIR));
-  const env = deps.env ?? process.env;
   const today = deps.today ?? (() => new Date().toISOString().slice(0, 10));
 
   if (command === 'validate-knowledge') {
@@ -194,7 +210,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       for (const problem of problems) io.err(`  - ${problem}`);
       return 1;
     }
-    io.out(
+    ui.success(
       `Knowledge base OK: ${knowledge.flows.length} flow types, ${knowledge.competitors.length} competitors, ${knowledge.telnyx.size} Telnyx targets, ${pricing.vendors.size} price lists.`,
     );
     const warnings = lintKnowledge(knowledge);
@@ -214,12 +230,47 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       io.err(`No such directory: ${root}`);
       return 1;
     }
-    const inventory = scan({ root, knowledge, toolVersion: packageVersion(), exclude: [outDir] });
+    ui.banner(packageVersion(), TAGLINE);
+    const started = Date.now();
+    const spinner = ui.spinner(`Scanning ${display(root)}`);
+    const inventory = scan({
+      root,
+      knowledge,
+      toolVersion: packageVersion(),
+      exclude: [outDir],
+      onProgress: (count, path) => spinner.update(`Scanning ${plural(count, 'file')}  ${ui.dim(path)}`),
+    });
     mkdirSync(outDir, { recursive: true });
     const inventoryPath = join(outDir, 'inventory.json');
     const promptPath = join(outDir, 'CLASSIFY_PROMPT.md');
     writeFileSync(inventoryPath, `${JSON.stringify(inventory, null, 2)}\n`);
     writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, display(outDir)));
+    if (ui.rich) {
+      spinner.succeed(`Scanned ${plural(inventory.stats.files_scanned, 'file')} in ${seconds(Date.now() - started)}`);
+      if (inventory.providers.length === 0) {
+        ui.warn('No supported provider found. Supported: ' + knowledge.competitors.map((c) => c.detection.display_name ?? c.id).join(', ') + '.');
+      } else {
+        ui.heading('Providers found');
+        ui.table(
+          inventory.providers.map((p) => [
+            ui.bold(p.display_name),
+            plural(p.files, 'file'),
+            ui.dim([...new Set(p.packages.map((pkg) => pkg.name))].slice(0, 3).join(', ')),
+          ]),
+          { bullet: '●' },
+        );
+      }
+      ui.heading('Wrote');
+      ui.files([display(inventoryPath), display(promptPath)]);
+      ui.heading('Next');
+      ui.steps([
+        `Ask your coding agent: ${ui.code(`Follow ${display(promptPath)}`)}`,
+        `Run ${ui.code('telnyx-migrate plan')}`,
+      ]);
+      ui.line();
+      return 0;
+    }
+    spinner.stop();
     if (inventory.providers.length === 0) {
       io.out(`No supported provider found in ${inventory.stats.files_scanned} files.`);
     } else {
@@ -234,6 +285,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     const loaded = loadInputs(io, knowledge, outDir, values.flows, values.usage);
     if (typeof loaded === 'number') return loaded;
     const { plan, flowIds, usage } = loaded;
+    ui.banner(packageVersion(), TAGLINE);
     const costs = estimateCosts(loadPricing(knowledgeRoot), plan.providers.map((p) => p.id), flowIds, usage);
     const facts = buildFacts(plan, costs);
     let prose = defaultProse(facts);
@@ -251,12 +303,16 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
         io.err('--ai needs a Telnyx API key in the TELNYX_API_KEY environment variable. Nothing was sent.');
         return 1;
       }
+      const spinner = ui.spinner(`Writing report summaries with ${model} on Telnyx Inference (only computed facts are sent)`);
       try {
         const result = await requestAiProse(facts, prose, { apiKey, model, fetch: deps.fetch });
         prose = result.prose;
         aiModel = model;
+        if (ui.rich) spinner.succeed(`Summaries written by ${model}`);
+        else spinner.stop();
         for (const reason of result.rejected) io.err(`Kept the default text for ${reason}.`);
       } catch (error) {
+        spinner.stop();
         io.err(`${(error as Error).message}\nWrote the report with default text instead.`);
       }
     }
@@ -265,7 +321,31 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     const reportPath = join(outDir, 'MIGRATION_REPORT.html');
     writeFileSync(reportPath, renderReport(facts, prose, { date: today(), aiModel }));
 
+    const savingsLine = () => {
+      if (!ui.rich) return;
+      const c = facts.costs;
+      ui.heading('Estimated cost');
+      if (c.hasUsage && c.monthlyCurrent > 0) {
+        const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: c.currency });
+        ui.table([
+          ['Today', fmt(c.monthlyCurrent) + ui.dim(' / month')],
+          ['On Telnyx', ui.green(fmt(c.monthlyTelnyx)) + ui.dim(' / month')],
+          ['Saving', ui.bold(ui.green(`${fmt(c.annualSavings)} a year`)) + ui.dim(` (${Math.round(c.savingsPercent)}%)${c.totalsIncludeBundled ? ' *includes voice AI prices that bundle different components' : ''}`)],
+        ]);
+      } else {
+        ui.line(`  ${ui.dim('Per-unit list prices only. Add monthly volumes with')} ${ui.code('--usage usage.json')} ${ui.dim('for totals.')}`);
+      }
+    };
+
     if (command === 'report') {
+      if (ui.rich) {
+        ui.success(`Report ready${aiModel ? ui.dim(` (text by ${aiModel})`) : ''}`);
+        savingsLine();
+        ui.heading('Wrote');
+        ui.files([display(reportPath)]);
+        ui.line();
+        return 0;
+      }
       io.out(`Wrote ${display(reportPath)}${aiModel ? ` (text by ${aiModel})` : ''}.`);
       if (!facts.costs.hasUsage) io.out(`Tip: add monthly volumes with --usage (see \`telnyx-migrate --help\`) to estimate savings.`);
       return 0;
@@ -276,6 +356,34 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       ['MIGRATION_GUIDE.md', toMarkdown(buildGuide(plan))],
     ] as const;
     for (const [name, content] of written) writeFileSync(join(outDir, name), content);
+    if (ui.rich) {
+      ui.success(`Planned ${plural(plan.tasks.length, 'task')} with ${plural(plan.openItems.length, 'open item')}`);
+      ui.heading('Tasks');
+      ui.table(
+        plan.tasks.map((task) => [
+          ui.dim(String(task.number).padStart(2)),
+          task.flow.name,
+          ui.dim('→'),
+          ui.green(shortProductName(task.target?.recommended.product ?? 'no Telnyx target yet')),
+        ]),
+      );
+      if (plan.openItems.length > 0) {
+        ui.heading('Needs a decision');
+        for (const item of plan.openItems.slice(0, 5)) ui.warn(item.text.length > 140 ? `${item.text.slice(0, 139)}…` : item.text);
+        if (plan.openItems.length > 5) ui.line(ui.dim(`  …and ${plan.openItems.length - 5} more in MIGRATION_GUIDE.md`));
+      }
+      savingsLine();
+      ui.heading('Wrote');
+      ui.files([...written.map(([name]) => display(join(outDir, name))), display(reportPath)]);
+      ui.heading('Next');
+      ui.steps([
+        `Ask your coding agent: ${ui.code(`Follow ${display(join(outDir, 'AGENT_PROMPT.md'))}`)}`,
+        `Share ${display(reportPath)} with your team`,
+        `Optional: ${ui.code('telnyx-migrate report --ai')} for written summaries`,
+      ]);
+      ui.line();
+      return 0;
+    }
     io.out(`Planned ${plan.tasks.length} tasks with ${plan.openItems.length} open item(s).`);
     io.out(`Wrote ${[...written.map(([name]) => display(join(outDir, name))), display(reportPath)].join(', ')}.`);
     io.out(`Next: ask your coding agent to follow ${display(join(outDir, 'AGENT_PROMPT.md'))}. Share MIGRATION_REPORT.html with your team; \`telnyx-migrate report --ai\` adds written summaries.`);

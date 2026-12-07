@@ -2,6 +2,14 @@ competitor: sinch
 display_name: Sinch
 docs: https://developers.sinch.com
 verified_on: 2026-12-07
+sources:
+  # In-app voice/video (RTC) and Verification client SDKs, checked 2026-12-07 against Maven Central
+  # (repo1 metadata), trunk.cocoapods.org and the repos' Package.swift / podspec files.
+  - https://github.com/sinch/sinch-ios-sdk-spm
+  - https://github.com/sinch/rtc-reference-applications
+  - https://github.com/sinch/verification-android-sdk
+  - https://github.com/sinch/verification-ios-sdk
+  - https://repo1.maven.org/maven2/com/sinch/android/sdk/verification/verification-all/maven-metadata.xml
 # Package sources: npm, PyPI, Maven Central, NuGet, RubyGems and Packagist registries, plus the SDK
 # repos github.com/sinch/sinch-sdk-{node,python,java,dotnet}, checked 2026-12-07.
 # Current SDKs: one "core" client per language covering Conversation, SMS, Numbers, Number Lookup,
@@ -41,6 +49,14 @@ packages:
     - com.sinch.sdk:java-sdk        # early artifact (0.x) on Maven Central
     - com.sinch:sdk-sms             # legacy Java SMS helper (github.com/sinch/sinch-java-sms, package com.sinch.xms)
     - com.clxcommunications:sdk-xms # legacy CLX XMS Java client
+    # Android In-app Voice & Video SDK is shipped as an .aar download (sinch-android-rtc-*.aar), not on
+    # Maven Central; it is caught by the com.sinch.android.rtc import below.
+    - com.sinch.android.sdk.verification:verification-all
+    - com.sinch.android.sdk.verification:verification-core
+    - com.sinch.android.sdk.verification:verification-sms
+    - com.sinch.android.sdk.verification:verification-flashcall
+    - com.sinch.android.sdk.verification:verification-callout
+    - com.sinch.android.sdk.verification:verification-seamless
   go: []                            # no official Go SDK found
   nuget:
     - Sinch                         # current .NET SDK (namespace Sinch)
@@ -49,6 +65,14 @@ packages:
     - Sinch.Verification            # legacy
   composer:
     - clxcommunications/sdk-xms     # legacy CLX XMS PHP client (namespace Clx\Xms); no official current PHP SDK
+  cocoapods:
+    - SinchRTC                      # iOS In-app Voice & Video SDK (pod last updated 2022; SwiftPM is current)
+    - SinchVerificationSDK          # iOS Verification SDK 3.x
+    - SinchVerification             # legacy iOS Verification SDK (2018)
+    - SinchVerification-Swift       # legacy iOS Verification SDK (2018)
+  swiftpm:
+    - github.com/sinch/sinch-ios-sdk-spm      # product SinchRTC
+    - github.com/sinch/verification-ios-sdk   # product Verification
 imports:
   javascript:
     - 'require\([''"]@sinch/[a-z-]+[''"]\)'
@@ -62,8 +86,17 @@ imports:
     - 'require [''"]sinch_(sms|auth)[''"]'
   java:
     - 'import com\.sinch\.sdk\.'
+    - '^\s*import\s+com\.sinch\.android\.rtc\b'     # Android In-app Voice & Video SDK
+    - '^\s*import\s+com\.sinch\.verification\b'      # Android Verification SDK
     - 'import com\.sinch\.xms\.'
     - 'import com\.clxcommunications\.xms\.'
+  kotlin:
+    - '^\s*import\s+com\.sinch\.(sdk|android\.rtc|verification|xms)\b'
+  swift:
+    - '^\s*(@testable\s+)?import\s+(SinchRTC|SinchVerificationSDK|SinchVerification)\b'
+  objc:
+    - '^\s*#import\s+[<"](SinchRTC|Sinch|SinchVerification)/'
+    - '^\s*@import\s+(SinchRTC|SinchVerification)\s*;'
   go: []
   csharp:
     - 'using Sinch(\.[A-Za-z.]+)?;'

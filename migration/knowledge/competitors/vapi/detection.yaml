@@ -7,6 +7,17 @@ verified_on: 2026-12-07
 # https://docs.vapi.ai/server-url/server-authentication (webhook auth headers).
 # Package names were cross-checked against the public registries on 2026-12-07
 # (npm, PyPI, RubyGems, NuGet, pub.dev, Go module proxy). See RESEARCH.md.
+sources:
+  # Mobile client SDKs and the PHP / Swift / Java server SDKs, checked 2026-12-07 against the repos,
+  # Packagist and Maven Central (repo1 metadata).
+  - https://github.com/VapiAI/client-sdk-ios
+  - https://github.com/VapiAI/client-sdk-android
+  - https://github.com/VapiAI/client-sdk-flutter
+  - https://github.com/VapiAI/server-sdk-swift
+  - https://github.com/VapiAI/server-sdk-php
+  - https://github.com/VapiAI/server-sdk-java
+  - https://repo1.maven.org/maven2/ai/vapi/android/vapi/maven-metadata.xml
+  - https://packagist.org/packages/vapi/vapi
 packages:
   npm:
     - "@vapi-ai/server-sdk"          # server SDK (TypeScript)
@@ -19,10 +30,18 @@ packages:
     - vapi_server_sdk                # server SDK, imported as `vapi`
     - vapi_python                    # Python client SDK (starts calls from Python)
   rubygems: [vapi_server_sdk]
-  maven: ["ai.vapi:server-sdk"]      # per docs; not found on Maven Central, see open questions
+  maven:
+    - "ai.vapi:server-sdk"           # per docs; not found on Maven Central, see open questions
+    - "dev.vapi:server-sdk"          # per the (archived) server-sdk-java README; not found on Maven Central
+    - "ai.vapi.android:vapi"         # Android client SDK (Maven Central)
   go: [github.com/VapiAI/server-sdk-go]
   nuget: [Vapi.Net]
   pub: [vapi]                        # Flutter client SDK; docs name it vapi_flutter, pub.dev package is `vapi`
+  composer: [vapi/vapi]              # PHP server SDK (namespace Vapi\)
+  swiftpm:
+    - github.com/vapiai/ios              # iOS client SDK URL from its README (redirects to client-sdk-ios); product Vapi
+    - github.com/vapiai/client-sdk-ios
+    - github.com/vapiai/server-sdk-swift # Swift server SDK; library Vapi
 imports:
   javascript:
     - "from ['\"]@vapi-ai/[a-z-]+['\"]"
@@ -34,11 +53,15 @@ imports:
     - "^\\s*import\\s+vapi\\b"
     - "^\\s*(from|import)\\s+vapi_python\\b"
   ruby: ["require ['\"]vapi['\"]", "require ['\"]vapi_server_sdk['\"]"]
-  java: ["import ai\\.vapi\\."]      # does not match VMware's unrelated com.vmware.vapi packages
+  java:
+    - "import ai\\.vapi\\."          # Android client SDK (ai.vapi.android); does not match VMware's com.vmware.vapi
+    - "^\\s*import\\s+com\\.vapi\\.api\\."   # archived Java server SDK
+  kotlin: ["^\\s*import\\s+ai\\.vapi\\.", "^\\s*import\\s+com\\.vapi\\.api\\."]
   go: ["\"github\\.com/VapiAI/server-sdk-go"]
   csharp: ["^\\s*using\\s+Vapi\\s*;", "^\\s*using\\s+Vapi\\."]
-  swift: ["^\\s*import\\s+VapiSDK\\b"]
-  dart: ["package:vapi/"]
+  swift: ["^\\s*(@testable\\s+)?import\\s+Vapi\\b"]   # module of both the iOS client SDK and the Swift server SDK
+  dart: ["^\\s*import\\s+['\"]package:vapi/"]
+  php: ["^\\s*use\\s+Vapi\\\\"]
 api_hosts:
   - "api\\.vapi\\.ai"                # REST API base URL (OpenAPI servers[0])
   - "mcp\\.vapi\\.ai"                # Vapi MCP server (management via MCP)

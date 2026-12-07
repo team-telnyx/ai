@@ -2,6 +2,16 @@ competitor: plivo
 display_name: Plivo
 docs: https://plivo.com/docs
 verified_on: 2026-12-07
+sources:
+  # Client / mobile SDKs, checked 2026-12-07 against npm, Maven Central (repo1 metadata),
+  # trunk.cocoapods.org and the repos' Package.swift files.
+  - https://github.com/plivo/Plivo-Browser-SDK-v2
+  - https://github.com/plivo/PlivoVoiceKit-ios
+  - https://github.com/plivo/plivo-webrtc-ios
+  - https://github.com/plivo/plivo-android-sdk
+  - https://github.com/plivo/plivo-android-quickstart-app
+  - https://www.npmjs.com/package/plivo-browser-sdk
+  - https://repo1.maven.org/maven2/com/plivo/endpoint/endpoint/maven-metadata.xml
 # Sources for package names: the public registries (npm, PyPI, RubyGems, Maven Central, NuGet,
 # Packagist, proxy.golang.org) and the SDK repositories on github.com/plivo, checked 2026-12-07.
 # Current server SDKs: plivo (npm 4.79.0), plivo (PyPI 4.63.x), plivo (RubyGems 4.63.x),
@@ -14,6 +24,7 @@ packages:
     - plivo-node               # old "Plivo NodeJS helper library" (0.2.x, published by plivocloud); legacy
     - plivo-stream-sdk-node    # Audio Streaming WebSocket SDK (install name in the Plivo Stream SDK guide)
     - "@plivo/plivo-stream-sdk" # import name shown in the same guide's code sample; not found on npm (see RESEARCH.md)
+    - plivo-browser-sdk        # Browser (WebRTC) Voice SDK v2
   pypi:
     - plivo                    # current; legacy majors (<4) used the same name with plivo.RestAPI and a top-level plivoxml module
     - plivo-stream-sdk         # Audio Streaming SDK on PyPI (import name plivo_stream); the guide says "pip install plivo-stream", which is not on PyPI
@@ -23,6 +34,7 @@ packages:
   maven:
     - com.plivo:plivo-java          # current (com.plivo.api.*); 3.x/legacy used com.plivo.helper.*
     - com.plivo:plivo-stream-sdk    # Audio Streaming SDK (com.plivo.stream.*), from the Plivo Stream SDK guide
+    - com.plivo.endpoint:endpoint   # Android Voice SDK (package com.plivo.endpoint)
   go:
     - github.com/plivo/plivo-go     # module path is github.com/plivo/plivo-go/v7 for current releases; v4/v5 tags are +incompatible
   nuget:
@@ -30,12 +42,19 @@ packages:
   composer:
     - plivo/plivo-php          # current (namespace Plivo\)
     - plivo/php-sdk            # older Packagist name for the same repository (github.com/plivo/plivo-php)
+  cocoapods:
+    - PlivoVoiceKit            # iOS Voice SDK
+    - PlivoWebRTC              # Plivo's WebRTC build, required by PlivoVoiceKit
+  swiftpm:
+    - github.com/plivo/plivovoicekit-ios     # Package.swift with product PlivoVoiceKit
+    - github.com/plivo/plivo-ios-sdk-webrtc  # URL as written in the PlivoVoiceKit-ios README; repo not publicly visible
+    - github.com/plivo/plivo-webrtc-ios      # PlivoWebRTC
 imports:
   javascript:
     - 'require\([''"]plivo[''"]\)'
     - 'from [''"]plivo[''"]'
     - '[''"]plivo-node[''"]'
-    - '[''"](plivo-stream-sdk-node|@plivo/plivo-stream-sdk)[''"]'
+    - '[''"](plivo-stream-sdk-node|@plivo/plivo-stream-sdk|plivo-browser-sdk)[''"]'
     - '\bplivo\.(Client|RestClient|PhloClient|Response|validateV3Signature|validateSignature)\b'
   python:
     - '^\s*(from|import)\s+plivo\b'
@@ -47,7 +66,14 @@ imports:
     - '\bPlivo::(RestClient|XML|Utils|Phlo|RestAPI)\b'
     - 'include Plivo\b'
   java:
-    - 'import com\.plivo\.'
+    - 'import com\.plivo\.'          # server SDK (com.plivo.api) and Android SDK (com.plivo.endpoint)
+  kotlin:
+    - '^\s*import\s+com\.plivo\.'
+  swift:
+    - '^\s*(@testable\s+)?import\s+PlivoVoiceKit\b'
+  objc:
+    - '^\s*#import\s+[<"]PlivoVoiceKit/'
+    - '^\s*@import\s+PlivoVoiceKit\s*;'
   go:
     - '"github\.com/plivo/plivo-go'
   csharp:

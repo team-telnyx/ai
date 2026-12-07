@@ -89,6 +89,11 @@ export function renderClassifyPrompt(inventory: Inventory, knowledge: Knowledge,
   push('## Where providers are used', '');
   if (inventory.files.length === 0) {
     push('No files with provider signals were found.', '');
+  } else if (inventory.files.some((f) => f.signals.some((s) => s.kind === 'mention'))) {
+    push(
+      'Signal kinds: `import`, `api_host`, `markup`, `env_var` and `webhook_header` are direct use. `mention` means the file only names the provider (a wrapper, webhook handler, settings or provider switch); read it to decide whether it implements a flow, and ignore it if the name is incidental.',
+      '',
+    );
   }
   for (const file of inventory.files) {
     const lineList = [...new Set(file.signals.map((s) => s.line))].slice(0, 25).join(', ');

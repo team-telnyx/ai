@@ -23,6 +23,15 @@ skills:
   - telnyx-voice-python
   - telnyx-voice-javascript
   - telnyx-twilio-migration
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-conferencing-go
+  - telnyx-voice-conferencing-java
+  - telnyx-voice-conferencing-ruby
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
 examples:
   - path: call-queue-with-hold-music-python
     description: "Queues callers with position announcements and hold music, then routes to agents. Implements the queue in app state with Call Control (playback, speak, transfer), not the enqueue command."
@@ -49,6 +58,62 @@ snippets:
     // Call Control alternative:
     // await client.calls.actions.enqueue(callerId, { queue_name: 'support' });
     // await client.calls.actions.bridge(agentId, { queue: 'support' });
+  go: |
+    const callerTeXML = `<Response>
+      <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>
+    </Response>`
+    const agentTeXML = `<Response><Dial><Queue>support</Queue></Dial></Response>`
+
+    // Call Control alternative:
+    // client.Calls.Actions.Enqueue(ctx, callerID, telnyx.CallActionEnqueueParams{QueueName: "support"})
+    // CallActionBridgeParams always serializes its required call_control_id, so send queue-only via param.Override:
+    // client.Calls.Actions.Bridge(ctx, agentID, param.Override[telnyx.CallActionBridgeParams](map[string]any{"queue": "support"}))
+  java: |
+    static final String CALLER = """
+        <Response>
+          <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>
+        </Response>""";
+    static final String AGENT = "<Response><Dial><Queue>support</Queue></Dial></Response>";
+
+    // Call Control alternative:
+    // client.calls().actions().enqueue(callerId, ActionEnqueueParams.builder().queueName("support").build());
+    // ActionBridgeParams requires callControlId (6.100.0), so bridge-to-queue goes over REST:
+    // POST https://api.telnyx.com/v2/calls/{agentId}/actions/bridge  {"queue": "support"}
+  ruby: |
+    CALLER = <<~XML
+      <Response>
+        <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>
+      </Response>
+    XML
+    AGENT = '<Response><Dial><Queue>support</Queue></Dial></Response>'
+
+    # Call Control alternative:
+    # client.calls.actions.enqueue(caller_id, queue_name: "support")
+    # client.calls.actions.bridge(agent_id, queue: "support")
+  php: |
+    const CALLER = <<<XML
+    <Response>
+      <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>
+    </Response>
+    XML;
+    const AGENT = '<Response><Dial><Queue>support</Queue></Dial></Response>';
+
+    // Call Control alternative:
+    // $client->calls->actions->enqueue($callerId, queueName: 'support');
+    // bridge() requires callControlIDToBridgeWith, so bridge-to-queue goes over REST:
+    // POST https://api.telnyx.com/v2/calls/{agentId}/actions/bridge  {"queue": "support"}
+  csharp: |
+    const string Caller = """
+        <Response>
+          <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>
+        </Response>
+        """;
+    const string Agent = "<Response><Dial><Queue>support</Queue></Dial></Response>";
+
+    // Call Control alternative: Telnyx.net 3.1.0 has no enqueue and no bridge-to-queue, so call REST directly.
+    // `http` = HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    // await http.PostAsJsonAsync($"calls/{callerId}/actions/enqueue", new { queue_name = "support" });
+    // await http.PostAsJsonAsync($"calls/{agentId}/actions/bridge", new { queue = "support" });
 gotchas:
   - "The waitUrl TeXML is re-requested after it finishes, so it loops; only a subset of verbs is allowed in it (see the Enqueue page)."
   - "maxWaitTimeSecs defaults to 14400 s. When it expires the call leaves the queue and the action URL is called."

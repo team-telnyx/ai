@@ -5,7 +5,7 @@ import { compareText } from './order.js';
 
 export const INVENTORY_SCHEMA_VERSION = 1;
 
-export type SignalKind = 'import' | 'api_host' | 'markup' | 'webhook_header' | 'env_var';
+export type SignalKind = 'import' | 'api_host' | 'markup' | 'webhook_header' | 'env_var' | 'mention';
 
 export interface Signal {
   competitor: string;
@@ -49,15 +49,19 @@ export interface Inventory {
 
 const SKIP_DIRS = new Set([
   'node_modules', 'vendor', 'dist', 'build', 'target', 'obj', 'coverage',
-  'venv', '__pycache__', 'site-packages', 'bower_components',
+  'venv', '__pycache__', 'site-packages', 'bower_components', 'Pods', 'Carthage', 'DerivedData',
 ]);
 
 const LANGUAGE_BY_EXTENSION: Record<string, string> = {
   '.js': 'javascript', '.mjs': 'javascript', '.cjs': 'javascript', '.jsx': 'javascript',
   '.ts': 'javascript', '.tsx': 'javascript', '.mts': 'javascript', '.cts': 'javascript',
-  '.py': 'python', '.rb': 'ruby', '.java': 'java', '.kt': 'java', '.kts': 'java',
+  '.py': 'python', '.rb': 'ruby', '.java': 'java', '.kt': 'kotlin', '.kts': 'kotlin',
   '.go': 'go', '.cs': 'csharp', '.php': 'php',
+  '.swift': 'swift', '.m': 'objc', '.mm': 'objc', '.dart': 'dart',
 };
+
+/** Import patterns written for one language also apply to these (Kotlin can import Java packages). */
+const IMPORT_FALLBACK: Record<string, string[]> = { kotlin: ['kotlin', 'java'], objc: ['objc', 'swift'] };
 
 const DATA_EXTENSIONS = new Set(['.xml', '.json', '.yaml', '.yml', '.html', '.htm', '.twiml', '.bxml']);
 
@@ -91,6 +95,8 @@ export interface ScanOptions {
   maxFileBytes?: number;
   /** Absolute directory paths to leave out, such as the CLI's own output folder. */
   exclude?: string[];
+  /** Called after each file is read, for progress display. */
+  onProgress?: (scanned: number, path: string) => void;
 }
 
 interface CompiledCompetitor {
@@ -101,6 +107,7 @@ interface CompiledCompetitor {
   envVars: RegExp[];
   markup: { name: string; files: RegExp[]; content: RegExp[] }[];
   webhookHeaders: RegExp[];
+  mentions: RegExp[];
 }
 
 function compile(patterns: string[] | undefined, flags = ''): RegExp[] {
@@ -126,6 +133,7 @@ function compileCompetitor(id: string, detection: Detection): CompiledCompetitor
       content: compile(m.content_patterns),
     })),
     webhookHeaders: (detection.webhook_headers ?? []).map((h) => new RegExp(escapeRegex(h), 'i')),
+    mentions: compile(detection.mentions ?? [`(?<![A-Za-z0-9])${escapeRegex(id)}(?![A-Za-z0-9])`], 'i'),
   };
 }
 
@@ -174,7 +182,9 @@ function isManifest(name: string): boolean {
     name === 'pyproject.toml' || name === 'setup.py' || name === 'setup.cfg' ||
     /^requirements.*\.txt$/.test(name) || name === 'pom.xml' ||
     name === 'build.gradle' || name === 'build.gradle.kts' ||
-    name.endsWith('.csproj') || name === 'packages.config'
+    name.endsWith('.csproj') || name === 'packages.config' ||
+    name === 'libs.versions.toml' || name === 'Podfile' || name === 'Package.swift' ||
+    name === 'project.pbxproj' || name === 'pubspec.yaml'
   );
 }
 
@@ -184,7 +194,10 @@ function ecosystemOf(name: string): string | null {
   if (name === 'go.mod') return 'go';
   if (name === 'Gemfile' || name.endsWith('.gemspec')) return 'rubygems';
   if (name === 'Pipfile' || name === 'pyproject.toml' || name === 'setup.py' || name === 'setup.cfg' || /^requirements.*\.txt$/.test(name)) return 'pypi';
-  if (name === 'pom.xml' || name.startsWith('build.gradle')) return 'maven';
+  if (name === 'pom.xml' || name.startsWith('build.gradle') || name === 'libs.versions.toml') return 'maven';
+  if (name === 'Podfile') return 'cocoapods';
+  if (name === 'Package.swift' || name === 'project.pbxproj') return 'swiftpm';
+  if (name === 'pubspec.yaml') return 'pub';
   if (name.endsWith('.csproj') || name === 'packages.config') return 'nuget';
   return null;
 }
@@ -221,7 +234,27 @@ function packagesInManifest(
       const [group, artifact] = pkg.split(':');
       const hasPom = name === 'pom.xml' && text.includes(`<groupId>${group}</groupId>`) && text.includes(`<artifactId>${artifact}</artifactId>`);
       const hasGradle = name.startsWith('build.gradle') && text.includes(`${group}:${artifact}`);
-      if (hasPom || hasGradle) found.push({ name: pkg, version: null });
+      const hasCatalog = name === 'libs.versions.toml' && (
+        text.includes(`"${group}:${artifact}`) ||
+        new RegExp(`group\\s*=\\s*"${escapeRegex(group)}"\\s*,\\s*name\\s*=\\s*"${escapeRegex(artifact)}"`).test(text)
+      );
+      if (hasPom || hasGradle || hasCatalog) found.push({ name: pkg, version: null });
+      continue;
+    }
+    if (ecosystem === 'cocoapods') {
+      const line = new RegExp(`^\\s*pod\\s+['"]${escapeRegex(pkg)}(?:/[^'"]*)?['"](?:\\s*,\\s*['"]([^'"]+)['"])?`, 'm').exec(text);
+      if (line) found.push({ name: pkg, version: line[1] ?? null });
+      continue;
+    }
+    if (ecosystem === 'swiftpm') {
+      const urls = text.match(/(?:https?:\/\/|git@)github\.com[/:][\w.-]+\/[\w.-]+/gi) ?? [];
+      const normalised = urls.map((u) => u.replace(/^(?:https?:\/\/|git@)/i, '').replace(':', '/').replace(/\.git$/i, '').toLowerCase());
+      if (normalised.includes(pkg.toLowerCase())) found.push({ name: pkg, version: null });
+      continue;
+    }
+    if (ecosystem === 'pub') {
+      const line = new RegExp(`^[ \\t]+${escapeRegex(pkg)}:[ \\t]*([^\\s#]*)`, 'm').exec(text);
+      if (line) found.push({ name: pkg, version: /^[\\^~<>=\\d]/.test(line[1]) ? line[1] : null });
       continue;
     }
     const flags = ecosystem === 'pypi' ? 'im' : 'm';
@@ -285,6 +318,7 @@ export function scan(options: ScanOptions): Inventory {
       }
       scanned += 1;
       const path = toPosix(relative(root, absolute));
+      options.onProgress?.(scanned, path);
 
       if (manifest) {
         const ecosystem = ecosystemOf(name);
@@ -309,8 +343,10 @@ export function scan(options: ScanOptions): Inventory {
         signals.push(signal);
       };
       const lines = text.split(/\r?\n/);
+      // Android resource XML (layouts, manifests) shares attribute names such as inputType= with call-control markup.
+      const platformXml = ext === '.xml' && /xmlns:android=/.test(text);
       const markupApplies = competitors.map((c) =>
-        c.markup.filter((m) => m.files.length === 0 || m.files.some((re) => re.test(path))),
+        platformXml ? [] : c.markup.filter((m) => m.files.length === 0 || m.files.some((re) => re.test(path))),
       );
 
       lines.forEach((rawLine, index) => {
@@ -329,7 +365,7 @@ export function scan(options: ScanOptions): Inventory {
 
         competitors.forEach((competitor, i) => {
           if (language) {
-            for (const re of competitor.imports.get(language) ?? []) {
+            for (const re of (IMPORT_FALLBACK[language] ?? [language]).flatMap((l) => competitor.imports.get(l) ?? [])) {
               const match = re.exec(line);
               if (match) add({ competitor: competitor.id, kind: 'import', line: lineNumber, match: truncate(line) });
             }
@@ -358,6 +394,15 @@ export function scan(options: ScanOptions): Inventory {
         });
       });
 
+      // Weak evidence: a code file that names a provider but matched nothing else for it.
+      if (language) {
+        for (const competitor of competitors) {
+          if (signals.some((s) => s.competitor === competitor.id)) continue;
+          const index = lines.findIndex((l) => competitor.mentions.some((re) => re.test(l.length > MAX_LINE ? l.slice(0, MAX_LINE) : l)));
+          if (index >= 0) add({ competitor: competitor.id, kind: 'mention', line: index + 1, match: truncate(lines[index]) });
+        }
+      }
+
       if (signals.length > 0) {
         files.push({
           path,
@@ -373,6 +418,18 @@ export function scan(options: ScanOptions): Inventory {
   );
 
   files.sort((a, b) => compareText(a.path, b.path));
+
+  // Mentions only count for providers that strong evidence (packages or other signals) confirms.
+  const confirmed = new Set([
+    ...packages.keys(),
+    ...files.flatMap((f) => f.signals.filter((s) => s.kind !== 'mention').map((s) => s.competitor)),
+  ]);
+  for (let i = files.length - 1; i >= 0; i -= 1) {
+    const file = files[i];
+    file.signals = file.signals.filter((s) => s.kind !== 'mention' || confirmed.has(s.competitor));
+    file.competitors = [...new Set(file.signals.map((s) => s.competitor))].sort();
+    if (file.signals.length === 0) files.splice(i, 1);
+  }
 
   const providers: ProviderSummary[] = [];
   for (const competitor of competitors) {

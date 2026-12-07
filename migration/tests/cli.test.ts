@@ -87,3 +87,34 @@ test('help, version, unknown commands and knowledge validation', async () => {
   assert.equal(await main(['validate-knowledge', '--knowledge', FIXTURE_KNOWLEDGE], valid.io), 0);
   assert.ok(valid.out[0].startsWith('Knowledge base OK: 6 flow types, 1 competitors, 2 Telnyx targets, 2 price lists.'));
 });
+
+test('interactive terminals get the branded output; NO_COLOR, --no-color and pipes stay plain', async () => {
+  const ESC = '\u001b[';
+  const root = prepareApp('twilio-node');
+  const tty = () => {
+    const run = capture();
+    return { ...run, io: { ...run.io, tty: { out: true, err: false } } };
+  };
+
+  const rich = tty();
+  assert.equal(await main(['scan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], rich.io, { env: {} }), 0);
+  const richText = rich.out.join('\n');
+  assert.ok(richText.includes(ESC), 'colour codes on a terminal');
+  assert.ok(richText.includes('Providers found'));
+  assert.ok(richText.includes('█'), 'banner');
+
+  for (const [args, env] of [[['--no-color'], {}], [[], { NO_COLOR: '1' }], [[], { TERM: 'dumb' }]] as const) {
+    const plain = tty();
+    assert.equal(await main(['scan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE, ...args], plain.io, { env }), 0);
+    assert.ok(!plain.out.join('\n').includes(ESC), `no colour with ${JSON.stringify({ args, env })}`);
+    assert.ok(plain.out[0].startsWith('Found Twilio'));
+  }
+
+  const piped = capture();
+  assert.equal(await main(['scan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], piped.io, { env: {} }), 0);
+  assert.ok(!piped.out.join('\n').includes(ESC), 'no colour when not a terminal');
+
+  const forced = capture();
+  assert.equal(await main(['--help'], forced.io, { env: { FORCE_COLOR: '1' } }), 0);
+  assert.ok(forced.out.join('\n').includes(ESC), 'FORCE_COLOR turns colour on');
+});

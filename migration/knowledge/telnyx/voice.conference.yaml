@@ -18,6 +18,15 @@ skills:
   - telnyx-voice-conferencing-javascript
   - telnyx-voice-advanced-python
   - telnyx-voice-advanced-javascript
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-conferencing-go
+  - telnyx-voice-conferencing-java
+  - telnyx-voice-conferencing-ruby
+  - telnyx-voice-advanced-go
+  - telnyx-voice-advanced-java
+  - telnyx-voice-advanced-ruby
 examples:
   - path: build-conference-calling-python
     description: "Flask app that dials participants with Call Control and manages a conference."
@@ -55,6 +64,79 @@ snippets:
     // Call Control alternative (from a live, answered call):
     // const conf = await client.conferences.create({ call_control_id: cid, name: 'team-standup' });
     // await client.conferences.actions.join(conf.data.id, { call_control_id: otherCid });
+  go: |
+    const joinTeXML = `<Response>
+      <Dial>
+        <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                    statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                    record="record-from-start">team-standup</Conference>
+      </Dial>
+    </Response>`
+
+    // Call Control alternative (from a live, answered call):
+    // conf, err := client.Conferences.New(ctx, telnyx.ConferenceNewParams{CallControlID: cid, Name: "team-standup"})
+    // client.Conferences.Actions.Join(ctx, conf.Data.ID, telnyx.ConferenceActionJoinParams{CallControlID: otherCid})
+    // client.Conferences.Actions.Mute(ctx, conf.Data.ID, telnyx.ConferenceActionMuteParams{}) // optional CallControlIDs to target legs
+  java: |
+    static final String JOIN = """
+        <Response>
+          <Dial>
+            <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                        statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                        record="record-from-start">team-standup</Conference>
+          </Dial>
+        </Response>""";
+
+    // Call Control alternative (from a live, answered call):
+    // var conf = client.conferences().create(ConferenceCreateParams.builder().callControlId(cid).name("team-standup").build());
+    // String confId = conf.data().orElseThrow().id();
+    // client.conferences().actions().join(confId, ActionJoinParams.builder().callControlId(otherCid).build());
+    // client.conferences().actions().mute(confId); // optional callControlIds to target legs
+  ruby: |
+    JOIN = <<~XML
+      <Response>
+        <Dial>
+          <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                      statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                      record="record-from-start">team-standup</Conference>
+        </Dial>
+      </Response>
+    XML
+
+    # Call Control alternative (from a live, answered call):
+    # conf = client.conferences.create(call_control_id: cid, name: "team-standup")
+    # client.conferences.actions.join(conf.data.id, call_control_id: other_cid)
+    # client.conferences.actions.mute(conf.data.id) # optional call_control_ids: to target legs
+  php: |
+    const JOIN = <<<XML
+    <Response>
+      <Dial>
+        <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                    statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                    record="record-from-start">team-standup</Conference>
+      </Dial>
+    </Response>
+    XML;
+
+    // Call Control alternative (from a live, answered call):
+    // $conf = $client->conferences->create(callControlID: $cid, name: 'team-standup');
+    // $client->conferences->actions->join($conf->data->id, callControlID: $otherCid);
+    // $client->conferences->actions->mute($conf->data->id); // optional callControlIDs: to target legs
+  csharp: |
+    const string Join = """
+        <Response>
+          <Dial>
+            <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                        statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                        record="record-from-start">team-standup</Conference>
+          </Dial>
+        </Response>
+        """;
+
+    // Call Control alternative (from a live, answered call; Telnyx.net 3.1.0):
+    // var conf = new ConferenceCommandsService().Create(new CreateConferenceOptions { CallControlId = cid, Name = "team-standup" });
+    // new JoinConferenceService().Create(conf.Id.ToString(), new JoinConferenceOptions { CallControlId = otherCid });
+    // new MuteConferenceService().Create(conf.Id.ToString(), new MuteConferenceOptions());
 gotchas:
   - "<Conference> defaults: muted=false, startConferenceOnEnter=true, endConferenceOnExit=false, beep=true, maxParticipants=250 (range 2-250), record=do-not-record, trim=do-not-trim."
   - "Conference recording options are do-not-record or record-from-start only."
