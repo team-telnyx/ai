@@ -27,6 +27,15 @@ skills:
   - telnyx-messaging-hosted-javascript
   - telnyx-messaging-profiles-python
   - telnyx-messaging-profiles-javascript
+  - telnyx-10dlc-go
+  - telnyx-10dlc-java
+  - telnyx-10dlc-ruby
+  - telnyx-messaging-hosted-go
+  - telnyx-messaging-hosted-java
+  - telnyx-messaging-hosted-ruby
+  - telnyx-messaging-profiles-go
+  - telnyx-messaging-profiles-java
+  - telnyx-messaging-profiles-ruby
   - telnyx-kit-guardrails
 examples:
   - path: toll-free-sms-campaign-manager-python
@@ -66,6 +75,91 @@ snippets:
     await client.messaging10dlc.phoneNumberCampaigns.create({
       campaignId: campaign.campaignId, phoneNumber: '+13125550100',
     });
+  go: |
+    brand, err := client.Messaging10dlc.Brand.New(ctx, telnyx.Messaging10dlcBrandNewParams{
+    	Country: "US", DisplayName: "Acme", Email: "support@acme.example",
+    	EntityType: telnyx.EntityTypePrivateProfit, Vertical: telnyx.VerticalTechnology,
+    })
+    if err != nil {
+    	return err
+    }
+    campaign, err := client.Messaging10dlc.CampaignBuilder.Submit(ctx, telnyx.Messaging10dlcCampaignBuilderSubmitParams{
+    	BrandID: brand.BrandID, Usecase: "2FA",
+    	Description: "Login verification codes", Sample1: telnyx.String("Your Acme code is 123456"),
+    })
+    if err != nil {
+    	return err
+    }
+    _, err = client.Messaging10dlc.PhoneNumberCampaigns.New(ctx, telnyx.Messaging10dlcPhoneNumberCampaignNewParams{
+    	PhoneNumberCampaignCreate: telnyx.PhoneNumberCampaignCreateParam{
+    		CampaignID: campaign.CampaignID, PhoneNumber: "+13125550100",
+    	},
+    })
+  java: |
+    import com.telnyx.sdk.models.messaging10dlc.brand.*;
+    import com.telnyx.sdk.models.messaging10dlc.campaign.TelnyxCampaignCsp;
+    import com.telnyx.sdk.models.messaging10dlc.campaignbuilder.*;
+    import com.telnyx.sdk.models.messaging10dlc.phonenumbercampaigns.*;
+
+    TelnyxBrand brand = client.messaging10dlc().brand().create(BrandCreateParams.builder()
+        .country("US").displayName("Acme").email("support@acme.example")
+        .entityType(EntityType.PRIVATE_PROFIT).vertical(Vertical.TECHNOLOGY)
+        .build());
+    TelnyxCampaignCsp campaign = client.messaging10dlc().campaignBuilder().submit(CampaignBuilderSubmitParams.builder()
+        .brandId(brand.brandId().orElseThrow()).usecase("2FA")
+        .description("Login verification codes").sample1("Your Acme code is 123456")
+        .build());
+    client.messaging10dlc().phoneNumberCampaigns().create(PhoneNumberCampaignCreate.builder()
+        .campaignId(campaign.campaignId()).phoneNumber("+13125550100")
+        .build());
+  ruby: |
+    brand = client.messaging_10dlc.brand.create(
+      country: "US", display_name: "Acme", email: "support@acme.example",
+      entity_type: :PRIVATE_PROFIT, vertical: :TECHNOLOGY
+    )
+    campaign = client.messaging_10dlc.campaign_builder.submit(
+      brand_id: brand.brand_id, usecase: "2FA",
+      description: "Login verification codes", sample1: "Your Acme code is 123456"
+    )
+    client.messaging_10dlc.phone_number_campaigns.create(
+      campaign_id: campaign.campaign_id, phone_number: "+13125550100"
+    )
+  php: |
+    $brand = $client->messaging10dlc->brand->create(
+        country: 'US', displayName: 'Acme', email: 'support@acme.example',
+        entityType: 'PRIVATE_PROFIT', vertical: 'TECHNOLOGY',
+    );
+    $campaign = $client->messaging10dlc->campaignBuilder->submit(
+        brandID: $brand->brandID, usecase: '2FA',
+        description: 'Login verification codes', sample1: 'Your Acme code is 123456',
+    );
+    $client->messaging10dlc->phoneNumberCampaigns->create(
+        campaignID: $campaign->campaignID, phoneNumber: '+13125550100',
+    );
+  csharp: |
+    // Telnyx.net has no 10DLC brand or campaign-builder service, so call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    var brand = await PostJson("10dlc/brand", new
+    {
+        country = "US", displayName = "Acme", email = "support@acme.example",
+        entityType = "PRIVATE_PROFIT", vertical = "TECHNOLOGY",
+    });
+    var campaign = await PostJson("10dlc/campaignBuilder", new
+    {
+        brandId = brand.GetProperty("brandId").GetString(), usecase = "2FA",
+        description = "Login verification codes", sample1 = "Your Acme code is 123456",
+    });
+    await PostJson("10dlc/phone_number_campaigns", new
+    {
+        campaignId = campaign.GetProperty("campaignId").GetString(), phoneNumber = "+13125550100",
+    });
+
+    async Task<JsonElement> PostJson(string path, object body)
+    {
+        var res = await http.PostAsJsonAsync(path, body);
+        res.EnsureSuccessStatusCode();
+        return await res.Content.ReadFromJsonAsync<JsonElement>();
+    }
 gotchas:
   - "Registrations do not transfer automatically between providers; budget time for brand vetting and campaign review."
   - "Unregistered US A2P long-code traffic is blocked or heavily filtered by carriers."

@@ -23,6 +23,15 @@ skills:
   - telnyx-messaging-profiles-javascript
   - telnyx-10dlc-python
   - telnyx-10dlc-javascript
+  - telnyx-messaging-go
+  - telnyx-messaging-java
+  - telnyx-messaging-ruby
+  - telnyx-messaging-profiles-go
+  - telnyx-messaging-profiles-java
+  - telnyx-messaging-profiles-ruby
+  - telnyx-10dlc-go
+  - telnyx-10dlc-java
+  - telnyx-10dlc-ruby
 examples:
   - path: send-sms-python
     description: "Sends an SMS with client.messages.send and handles delivery webhooks."
@@ -59,6 +68,60 @@ snippets:
       webhook_url: 'https://example.com/webhooks/messaging', // optional per-message override
     });
     console.log(msg.id);
+  go: |
+    msg, err := client.Messages.Send(ctx, telnyx.MessageSendParams{
+    	From:       telnyx.String("+13125550100"), // or MessagingProfileID with Number Pool
+    	To:         "+13125550199",
+    	Text:       telnyx.String("Your order has shipped."),
+    	MediaURLs:  []string{"https://example.com/receipt.png"},             // MMS, optional
+    	WebhookURL: telnyx.String("https://example.com/webhooks/messaging"), // optional per-message override
+    })
+    if err != nil {
+    	return err
+    }
+    fmt.Println(msg.Data.ID)
+  java: |
+    import com.telnyx.sdk.models.messages.*;
+
+    MessageSendResponse msg = client.messages().send(MessageSendParams.builder()
+        .from("+13125550100") // or .messagingProfileId(...) with Number Pool
+        .to("+13125550199")
+        .text("Your order has shipped.")
+        .mediaUrls(List.of("https://example.com/receipt.png")) // MMS, optional
+        .webhookUrl("https://example.com/webhooks/messaging") // optional per-message override
+        .build());
+    System.out.println(msg.data().orElseThrow().id().orElseThrow());
+  ruby: |
+    msg = client.messages.send_( # trailing underscore: avoids Object#send
+      from: "+13125550100", # or messaging_profile_id: with Number Pool
+      to: "+13125550199",
+      text: "Your order has shipped.",
+      media_urls: ["https://example.com/receipt.png"], # MMS, optional
+      webhook_url: "https://example.com/webhooks/messaging" # optional per-message override
+    )
+    puts msg.data.id
+  php: |
+    $msg = $client->messages->send(
+        to: '+13125550199',
+        from: '+13125550100', // or messagingProfileID: with Number Pool
+        text: 'Your order has shipped.',
+        mediaURLs: ['https://example.com/receipt.png'], // MMS, optional
+        webhookURL: 'https://example.com/webhooks/messaging', // optional per-message override
+    );
+    echo $msg->data->id, PHP_EOL;
+  csharp: |
+    using Telnyx;
+
+    // TelnyxConfiguration.SetApiKey(...) once at startup
+    var msg = await new MessageService().CreateAsync(new NewMessage
+    {
+        From = "+13125550100", // or MessagingProfileId with Number Pool
+        To = "+13125550199",
+        Text = "Your order has shipped.",
+        MediaUrls = new List<string> { "https://example.com/receipt.png" }, // MMS, optional
+        WebhookUrl = "https://example.com/webhooks/messaging", // optional per-message override
+    });
+    Console.WriteLine(msg.Id);
 gotchas:
   - "The number must be assigned to a messaging profile before it can send."
   - "US A2P long-code traffic must complete 10DLC registration first or carriers block or heavily filter it."

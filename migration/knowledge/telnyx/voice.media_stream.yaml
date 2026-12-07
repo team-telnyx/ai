@@ -20,6 +20,15 @@ skills:
   - telnyx-voice-javascript
   - telnyx-texml-python
   - telnyx-texml-javascript
+  - telnyx-voice-streaming-go
+  - telnyx-voice-streaming-java
+  - telnyx-voice-streaming-ruby
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
 examples:
   - path: media-stream-custom-audio-mixer-python
     description: "Mixes custom audio into live calls over a media-stream WebSocket (calls the REST API with requests)."
@@ -52,6 +61,70 @@ snippets:
     // WebSocket handler: msg.event is connected | start | media | stop;
     // const audio = Buffer.from(msg.media.payload, 'base64'); reply with
     // ws.send(JSON.stringify({ event: 'media', media: { payload: b64Audio } }));
+  go: |
+    // In the call.initiated webhook handler:
+    _, err := client.Calls.Actions.Answer(ctx, callControlID, telnyx.CallActionAnswerParams{
+    	StreamURL:                telnyx.String("wss://example.com/media"),
+    	StreamTrack:              telnyx.CallActionAnswerParamsStreamTrackBothTracks,
+    	StreamBidirectionalMode:  telnyx.StreamBidirectionalModeRtp, // omit for listen-only
+    	StreamBidirectionalCodec: telnyx.StreamBidirectionalCodecPcmu,
+    })
+    // WebSocket handler: msg.Event is connected | start | media | stop;
+    // audio, _ := base64.StdEncoding.DecodeString(msg.Media.Payload); reply with
+    // conn.WriteJSON(map[string]any{"event": "media", "media": map[string]string{"payload": b64Audio}})
+  java: |
+    import com.telnyx.sdk.models.calls.*;
+    import com.telnyx.sdk.models.calls.actions.*;
+
+    // In the call.initiated webhook handler:
+    client.calls().actions().answer(callControlId, ActionAnswerParams.builder()
+        .streamUrl("wss://example.com/media")
+        .streamTrack(ActionAnswerParams.StreamTrack.BOTH_TRACKS)
+        .streamBidirectionalMode(StreamBidirectionalMode.RTP) // omit for listen-only
+        .streamBidirectionalCodec(StreamBidirectionalCodec.PCMU)
+        .build());
+    // WebSocket handler: msg.get("event") is connected | start | media | stop;
+    // byte[] audio = Base64.getDecoder().decode(msg.get("media").get("payload").asText()); reply with
+    // {"event": "media", "media": {"payload": b64Audio}} as a text frame
+  ruby: |
+    # In the call.initiated webhook handler:
+    client.calls.actions.answer(
+      call_control_id,
+      stream_url: "wss://example.com/media",
+      stream_track: :both_tracks,
+      stream_bidirectional_mode: :rtp, # omit for listen-only
+      stream_bidirectional_codec: :PCMU
+    )
+    # WebSocket handler: msg["event"] is connected | start | media | stop;
+    # audio = Base64.decode64(msg["media"]["payload"]); reply with
+    # ws.send({event: "media", media: {payload: b64_audio}}.to_json)
+  php: |
+    // In the call.initiated webhook handler:
+    $client->calls->actions->answer(
+        $callControlId,
+        streamURL: 'wss://example.com/media',
+        streamTrack: 'both_tracks',
+        streamBidirectionalMode: 'rtp', // omit for listen-only
+        streamBidirectionalCodec: 'PCMU',
+    );
+    // WebSocket handler: $msg['event'] is connected | start | media | stop;
+    // $audio = base64_decode($msg['media']['payload']); reply with
+    // $conn->send(json_encode(['event' => 'media', 'media' => ['payload' => $b64Audio]]));
+  csharp: |
+    // Telnyx.net's CallControlAnswerOptions has no stream_* fields, so answer via the REST API.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    // In the call.initiated webhook handler:
+    var res = await http.PostAsJsonAsync($"calls/{Uri.EscapeDataString(callControlId)}/actions/answer", new
+    {
+        stream_url = "wss://example.com/media",
+        stream_track = "both_tracks",
+        stream_bidirectional_mode = "rtp", // omit for listen-only
+        stream_bidirectional_codec = "PCMU",
+    });
+    res.EnsureSuccessStatusCode();
+    // WebSocket handler: msg.GetProperty("event") is connected | start | media | stop;
+    // var audio = Convert.FromBase64String(msg.GetProperty("media").GetProperty("payload").GetString()); reply with
+    // JsonSerializer.Serialize(new { @event = "media", media = new { payload = b64Audio } }) as a text frame
 gotchas:
   - "Default track is inbound_track for both Call Control and TeXML <Stream>. Set both_tracks if the handler expects both sides of the call."
   - "TeXML <Stream> codec defaults to 'default' (the call's codec when transcoding is not possible), bidirectionalMode to mp3, bidirectionalCodec to PCMU and bidirectionalSamplingRate to 8000; enableReconnect defaults to true."

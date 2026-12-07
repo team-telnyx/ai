@@ -16,6 +16,9 @@ docs:
 skills:
   - telnyx-verify-python
   - telnyx-verify-javascript
+  - telnyx-verify-go
+  - telnyx-verify-java
+  - telnyx-verify-ruby
   - telnyx-twilio-migration
 examples:
   - path: verify-phone-number-otp-flow-python
@@ -56,6 +59,80 @@ snippets:
       verify_profile_id: profileId,
     });
     const ok = result.data.response_code === 'accepted';
+  go: |
+    profileID := os.Getenv("TELNYX_VERIFY_PROFILE_ID")
+
+    // start (Twilio: verifications.create(channel='sms'))
+    _, err := client.Verifications.TriggerSMS(ctx, telnyx.VerificationTriggerSMSParams{
+    	CreateVerificationRequestSMS: telnyx.CreateVerificationRequestSMSParam{
+    		PhoneNumber: "+13125550199", VerifyProfileID: profileID,
+    	},
+    })
+    // other channels: TriggerCall, TriggerWhatsappVerification, TriggerFlashcall
+
+    // check (Twilio: verification_checks.create)
+    result, err := client.Verifications.ByPhoneNumber.Actions.Verify(ctx, "+13125550199",
+    	telnyx.VerificationByPhoneNumberActionVerifyParams{Code: userCode, VerifyProfileID: profileID})
+    if err != nil {
+    	return err
+    }
+    ok := result.Data.ResponseCode == "accepted"
+  java: |
+    import com.telnyx.sdk.models.verifications.*;
+    import com.telnyx.sdk.models.verifications.byphonenumber.actions.*;
+
+    String profileId = System.getenv("TELNYX_VERIFY_PROFILE_ID");
+
+    // start (Twilio: verifications.create(channel='sms'))
+    client.verifications().triggerSms(CreateVerificationRequestSms.builder()
+        .phoneNumber("+13125550199").verifyProfileId(profileId).build());
+    // other channels: triggerCall, triggerWhatsappVerification, triggerFlashcall
+
+    // check (Twilio: verificationChecks.create)
+    VerifyVerificationCodeResponse result = client.verifications().byPhoneNumber().actions().verify(
+        "+13125550199", ActionVerifyParams.builder().code(userCode).verifyProfileId(profileId).build());
+    boolean ok = result.data().responseCode().equals(VerifyVerificationCodeResponse.Data.ResponseCode.ACCEPTED);
+  ruby: |
+    profile_id = ENV.fetch("TELNYX_VERIFY_PROFILE_ID")
+
+    # start (Twilio: verifications.create(channel: "sms"))
+    client.verifications.trigger_sms(phone_number: "+13125550199", verify_profile_id: profile_id)
+    # other channels: trigger_call, trigger_whatsapp_verification, trigger_flashcall
+
+    # check (Twilio: verification_checks.create)
+    result = client.verifications.by_phone_number.actions.verify(
+      "+13125550199", code: user_code, verify_profile_id: profile_id
+    )
+    ok = result.data.response_code == :accepted
+  php: |
+    $profileId = getenv('TELNYX_VERIFY_PROFILE_ID');
+
+    // start (Twilio: verifications->create(channel: 'sms'))
+    $client->verifications->triggerSMS(phoneNumber: '+13125550199', verifyProfileID: $profileId);
+    // other channels: triggerCall, triggerWhatsappVerification, triggerFlashcall
+
+    // check (Twilio: verificationChecks->create)
+    $result = $client->verifications->byPhoneNumber->actions->verify(
+        '+13125550199', code: $userCode, verifyProfileID: $profileId,
+    );
+    $ok = $result->data->responseCode === 'accepted';
+  csharp: |
+    // Telnyx.net's Verify service predates /verifications/sms and verify_profile_id on code checks,
+    // so call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    var profileId = Environment.GetEnvironmentVariable("TELNYX_VERIFY_PROFILE_ID");
+
+    // start (Twilio: VerificationResource.Create(channel: "sms"))
+    (await http.PostAsJsonAsync("verifications/sms",
+        new { phone_number = "+13125550199", verify_profile_id = profileId })).EnsureSuccessStatusCode();
+    // other channels: verifications/call, verifications/whatsapp, verifications/flashcall
+
+    // check (Twilio: VerificationCheckResource.Create)
+    var res = await http.PostAsJsonAsync($"verifications/by_phone_number/{Uri.EscapeDataString("+13125550199")}/actions/verify",
+        new { code = userCode, verify_profile_id = profileId });
+    res.EnsureSuccessStatusCode();
+    var result = await res.Content.ReadFromJsonAsync<JsonElement>();
+    var ok = result.GetProperty("data").GetProperty("response_code").GetString() == "accepted";
 gotchas:
   - "Check results are response_code 'accepted' or 'rejected', not Twilio's status 'approved' / 'pending'."
   - "Each Verify Profile can have one configuration per method; the docs recommend a separate profile per application."

@@ -24,6 +24,15 @@ skills:
   - telnyx-sip-integrations-javascript
   - telnyx-numbers-config-python
   - telnyx-numbers-config-javascript
+  - telnyx-sip-go
+  - telnyx-sip-java
+  - telnyx-sip-ruby
+  - telnyx-sip-integrations-go
+  - telnyx-sip-integrations-java
+  - telnyx-sip-integrations-ruby
+  - telnyx-numbers-config-go
+  - telnyx-numbers-config-java
+  - telnyx-numbers-config-ruby
   - telnyx-twilio-migration
 examples:
   - path: setup-sip-trunk-python
@@ -59,6 +68,65 @@ snippets:
     const ovp = await client.outboundVoiceProfiles.create({ name: 'office-pbx-outbound' });
     // Attach conn.data.id to ovp (connection outbound settings) and assign numbers:
     // await client.phoneNumbers.update(numberId, { connection_id: conn.data.id });
+  go: |
+    conn, err := client.CredentialConnections.New(ctx, telnyx.CredentialConnectionNewParams{
+    	ConnectionName: "office-pbx",
+    	UserName:       os.Getenv("PBX_SIP_USER"),
+    	Password:       os.Getenv("PBX_SIP_PASSWORD"),
+    })
+    if err != nil {
+    	return err
+    }
+    ovp, err := client.OutboundVoiceProfiles.New(ctx, telnyx.OutboundVoiceProfileNewParams{Name: "office-pbx-outbound"})
+    // Attach conn.Data.ID to ovp (connection outbound settings) and assign numbers:
+    // client.PhoneNumbers.Update(ctx, numberID, telnyx.PhoneNumberUpdateParams{ConnectionID: telnyx.String(conn.Data.ID)})
+  java: |
+    import com.telnyx.sdk.models.credentialconnections.*;
+    import com.telnyx.sdk.models.outboundvoiceprofiles.*;
+    import com.telnyx.sdk.models.phonenumbers.PhoneNumberUpdateParams;
+
+    CredentialConnectionCreateResponse conn = client.credentialConnections().create(
+        CredentialConnectionCreateParams.builder()
+            .connectionName("office-pbx")
+            .userName(System.getenv("PBX_SIP_USER"))
+            .password(System.getenv("PBX_SIP_PASSWORD"))
+            .build());
+    OutboundVoiceProfileCreateResponse ovp = client.outboundVoiceProfiles().create(
+        OutboundVoiceProfileCreateParams.builder().name("office-pbx-outbound").build());
+    // Attach conn.data().get().id() to ovp (connection outbound settings) and assign numbers:
+    // client.phoneNumbers().update(numberId, PhoneNumberUpdateParams.builder().connectionId(connectionId).build());
+  ruby: |
+    conn = client.credential_connections.create(
+      connection_name: "office-pbx",
+      user_name: ENV.fetch("PBX_SIP_USER"),
+      password: ENV.fetch("PBX_SIP_PASSWORD")
+    )
+    ovp = client.outbound_voice_profiles.create(name: "office-pbx-outbound")
+    # Attach conn.data.id to ovp (connection outbound settings) and assign numbers:
+    # client.phone_numbers.update(phone_number_id, connection_id: conn.data.id)
+  php: |
+    $conn = $client->credentialConnections->create(
+        connectionName: 'office-pbx',
+        password: getenv('PBX_SIP_PASSWORD'),
+        userName: getenv('PBX_SIP_USER'),
+    );
+    $ovp = $client->outboundVoiceProfiles->create(name: 'office-pbx-outbound');
+    // Attach $conn->data->id to $ovp (connection outbound settings) and assign numbers:
+    // $client->phoneNumbers->update($phoneNumberId, connectionID: $conn->data->id);
+  csharp: |
+    using Telnyx.net.Services.Connections.CredentialConnections;
+    using Telnyx.net.Services.OutboundVoiceProfiles;
+
+    // TelnyxConfiguration.SetApiKey(...) once at startup
+    var conn = await new CredentialConnectionService().CreateCredentialConnectionAsync(new UpsertCredentialConnectionOptions
+    {
+        ConnectionName = "office-pbx",
+        UserName = Environment.GetEnvironmentVariable("PBX_SIP_USER"),
+        Password = Environment.GetEnvironmentVariable("PBX_SIP_PASSWORD"),
+    }); // Telnyx.net also sends its non-nullable bools (active=true, comfort noise/contact header=false)
+    var ovp = await new OutboundVoiceProfileService().CreateAsync(new CreateOutboundVoiceProfileOptions { Name = "office-pbx-outbound" });
+    // Attach conn.Id to ovp (connection outbound settings) and assign numbers:
+    // new NumberConfigurationService().UpdatePhoneNumberSettings(numberId, new NumberConfigurationOptions { ConnectionId = conn.Id });
 gotchas:
   - "Outbound calls fail until the connection has an Outbound Voice Profile; the profile also enforces destination whitelists and a daily spend cap."
   - "IP-authenticated trunks need IPs added to the connection (client.ips.create) and the PBX's public IP to match."

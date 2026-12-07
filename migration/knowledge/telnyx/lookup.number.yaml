@@ -13,6 +13,9 @@ docs:
 skills:
   - telnyx-verify-python
   - telnyx-verify-javascript
+  - telnyx-verify-go
+  - telnyx-verify-java
+  - telnyx-verify-ruby
   - telnyx-twilio-migration
 examples:
   - path: phone-number-lookup-python
@@ -37,6 +40,46 @@ snippets:
     console.log(d.valid_number, d.national_format);
     console.log(d.carrier.name, d.carrier.type); // Twilio: line_type_intelligence
     // caller name: client.numberLookup.retrieve(number, { type: 'caller-name' }) -> d.caller_name.caller_name
+  go: |
+    info, err := client.NumberLookup.Get(ctx, "+13125550199", telnyx.NumberLookupGetParams{
+    	Type: telnyx.NumberLookupGetParamsTypeCarrier,
+    })
+    if err != nil {
+    	return err
+    }
+    d := info.Data
+    fmt.Println(d.ValidNumber, d.NationalFormat)
+    fmt.Println(d.Carrier.Name, d.Carrier.Type) // Twilio: line_type_intelligence
+    // caller name: Type: telnyx.NumberLookupGetParamsTypeCallerName -> d.CallerName.CallerName
+  java: |
+    import com.telnyx.sdk.models.numberlookup.*;
+
+    NumberLookupRetrieveResponse.Data d = client.numberLookup().retrieve("+13125550199",
+            NumberLookupRetrieveParams.builder().type(NumberLookupRetrieveParams.Type.CARRIER).build())
+        .data().orElseThrow();
+    System.out.println(d.validNumber().orElse(false) + " " + d.nationalFormat().orElse(""));
+    d.carrier().ifPresent(c -> System.out.println(c.name().orElse("") + " " + c.type().orElse(null))); // Twilio: line_type_intelligence
+    // caller name: .type(NumberLookupRetrieveParams.Type.CALLER_NAME) -> d.callerName().flatMap(c -> c.callerName())
+  ruby: |
+    info = client.number_lookup.retrieve("+13125550199", type: :carrier)
+    d = info.data
+    puts d.valid_number, d.national_format
+    puts d.carrier.name, d.carrier.type # Twilio: line_type_intelligence
+    # caller name: client.number_lookup.retrieve(number, type: :"caller-name") -> d.caller_name.caller_name
+  php: |
+    $d = $client->numberLookup->retrieve('+13125550199', type: 'carrier')->data;
+    var_dump($d->validNumber, $d->nationalFormat);
+    var_dump($d->carrier->name, $d->carrier->type); // Twilio: line_type_intelligence
+    // caller name: $client->numberLookup->retrieve($number, type: 'caller-name') -> $d->callerName->callerName
+  csharp: |
+    // Telnyx.net's NumberLookupRecord has no valid_number, so call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    var d = (await http.GetFromJsonAsync<JsonElement>($"number_lookup/{Uri.EscapeDataString("+13125550199")}?type=carrier"))
+        .GetProperty("data");
+    Console.WriteLine($"{d.GetProperty("valid_number")} {d.GetProperty("national_format")}");
+    var carrier = d.GetProperty("carrier");
+    Console.WriteLine($"{carrier.GetProperty("name")} {carrier.GetProperty("type")}"); // Twilio: line_type_intelligence
+    // caller name: ?type=caller-name -> d.GetProperty("caller_name").GetProperty("caller_name")
 gotchas:
   - "Without type the lookup returns only validation/formatting and portability (NANP); request type=carrier for carrier and line type, type=caller-name for CNAM."
   - "Line type values are Telnyx's (for example mobile, fixed line, voip, toll free) and do not match the competitor's enum strings. Map them explicitly."
