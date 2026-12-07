@@ -468,23 +468,6 @@ client.messaging_tollfree.verification.requests.delete(
 )
 ```
 
-## Get Verification Request Status History
-
-Get the history of status changes for a verification request. Returns a paginated list of historical status changes including the reason for each change and when it occurred.
-
-`GET /messaging_tollfree/verification/requests/{id}/status_history`
-
-```python
-response = client.messaging_tollfree.verification.requests.retrieve_status_history(
-    id="182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
-    page_number=1,
-    page_size=1,
-)
-print(response.records)
-```
-
-Returns: `records` (array[object]), `total_records` (integer)
-
 ## List messaging URL domains
 
 Returns the URL domains available to the authenticated account for message URL shortening.
