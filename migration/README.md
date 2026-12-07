@@ -66,9 +66,13 @@ npx @telnyx/migrate report --ai --print-request      # show exactly what --ai wo
 
 With `--ai`, the CLI makes one chat completions call to Telnyx Inference (`zai-org/GLM-5.3-Flash` by default; change it with `--model`) using your Telnyx API key. It sends only the computed facts (flow types, counts, prices, open items), never code or file paths. The model returns text for each section as JSON; the CLI escapes it into the template and keeps the template wording for any section that is missing, too long, or mentions a number that isn't in the facts. Costs use published list prices with the dates shown in the report.
 
+### Terminal output
+
+In an interactive terminal the CLI shows a Telnyx-branded banner, progress while scanning, and summaries of providers, tasks and estimated savings with next steps. Output is plain text when piped, in CI, with `NO_COLOR` or `TERM=dumb`, or with `--no-color`; `FORCE_COLOR=1` turns colour on.
+
 ### What the scan reads
 
-Source files (JavaScript/TypeScript, Python, Ruby, Java/Kotlin, Go, C#, PHP), dependency manifests, markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It skips `.env` and `.env.local` (they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, hidden folders and files over 1 MB.
+Source files (JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift, Objective-C, Dart), dependency manifests (npm, PyPI, RubyGems, Maven and Gradle including version catalogs, Go modules, NuGet, Composer, CocoaPods, Swift Package Manager, pub), markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It skips `.env` and `.env.local` (they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, hidden folders and files over 1 MB.
 
 ## Development
 
@@ -78,6 +82,7 @@ npm ci
 npm test          # unit tests
 npm run typecheck
 npm run eval      # scan accuracy and knowledge coverage on the fixture apps
+evals/corpus/fetch.sh && npm run eval:corpus   # the same on 24 pinned public repos
 npm run build     # compile to dist/ (needed for the bin and evals/classify.sh)
 ```
 

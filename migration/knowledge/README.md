@@ -39,6 +39,10 @@ packages:                          # dependency names, per ecosystem
   go: [github.com/twilio/twilio-go]
   nuget: [Twilio]
   composer: [twilio/sdk]
+  cocoapods: [TwilioVoice]         # pod names in a Podfile
+  swiftpm: [github.com/twilio/twilio-voice-ios]  # repository URL, lowercase, no scheme or .git
+  pub: [twilio_voice]              # pubspec.yaml dependency names
+  # maven also covers Android: build.gradle(.kts) and gradle/libs.versions.toml
 imports:                           # regexes (JavaScript syntax) matched per source line
   javascript: ["require\\(['\"]twilio['\"]\\)", "from ['\"]twilio['\"]"]
   python: ["^\\s*(from|import)\\s+twilio\\b"]
@@ -47,6 +51,10 @@ imports:                           # regexes (JavaScript syntax) matched per sou
   go: ["\"github\\.com/twilio/twilio-go"]
   csharp: ["using Twilio"]
   php: ["use Twilio\\\\"]
+  kotlin: ["^\\s*import\\s+com\\.twilio\\.voice\\."]   # Kotlin files also use the java patterns
+  swift: ["^\\s*import\\s+TwilioVoice\\b"]                 # Objective-C (objc) files also use the swift patterns
+  objc: ["#import\\s+<TwilioVoice/"]
+  dart: ["package:twilio_voice/"]
 api_hosts: ["api\\.twilio\\.com"]  # regexes for raw HTTP usage without an SDK
 env_vars: ["^TWILIO_"]             # regexes for environment variable names
 markup:                            # provider XML or JSON markup languages
@@ -54,6 +62,9 @@ markup:                            # provider XML or JSON markup languages
     file_patterns: ["\\.xml$"]     # regexes on file path
     content_patterns: ["<Response>", "<Gather\\b", "<Dial\\b"]  # any match flags the file
 webhook_headers: [X-Twilio-Signature]
+mentions: ["(?<![A-Za-z0-9])twilio(?![A-Za-z0-9])"]  # optional, case-insensitive; default is the id as a word.
+                                   # Weak evidence for wrappers and handlers that name the provider
+                                   # without importing it; only kept when the provider has strong signals.
 console_config:                    # configuration that lives in the vendor dashboard, not in code
   - name: Studio flows
     flow_hint: voice.inbound.ivr
@@ -126,6 +137,8 @@ snippets:                          # minimal Telnyx implementation per language
     ...
   javascript: |
     ...
+  # also: go, java, ruby, php, csharp (server SDKs); swift, kotlin, dart for client SDKs.
+  # Kotlin repos fall back to the java snippet and Objective-C repos to swift.
 gotchas:
   - "TeXML <Record> defaults to dual-channel."
 open_questions: []

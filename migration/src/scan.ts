@@ -60,6 +60,9 @@ const LANGUAGE_BY_EXTENSION: Record<string, string> = {
   '.swift': 'swift', '.m': 'objc', '.mm': 'objc', '.dart': 'dart',
 };
 
+/** Copyright and licence headers name vendors without using them. */
+const NOT_A_MENTION = /copyright|\u00a9|\(c\)\s*\d{4}|all rights reserved|licen[cs]ed? under/i;
+
 /** Import patterns written for one language also apply to these (Kotlin can import Java packages). */
 const IMPORT_FALLBACK: Record<string, string[]> = { kotlin: ['kotlin', 'java'], objc: ['objc', 'swift'] };
 
@@ -398,7 +401,7 @@ export function scan(options: ScanOptions): Inventory {
       if (language) {
         for (const competitor of competitors) {
           if (signals.some((s) => s.competitor === competitor.id)) continue;
-          const index = lines.findIndex((l) => competitor.mentions.some((re) => re.test(l.length > MAX_LINE ? l.slice(0, MAX_LINE) : l)));
+          const index = lines.findIndex((l) => !NOT_A_MENTION.test(l) && competitor.mentions.some((re) => re.test(l.length > MAX_LINE ? l.slice(0, MAX_LINE) : l)));
           if (index >= 0) add({ competitor: competitor.id, kind: 'mention', line: index + 1, match: truncate(lines[index]) });
         }
       }

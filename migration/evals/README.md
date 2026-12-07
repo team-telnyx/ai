@@ -46,3 +46,14 @@ npm run eval
 ```
 
 Run each fixture with two or three agents before changing the classify prompt, so you can tell whether a change helps every agent or just one.
+
+## Public repos
+
+`evals/corpus/corpus.json` pins 24 public GitHub repos by commit, chosen for variety: Twilio, Vonage, Plivo, Bandwidth, SignalWire, Sinch, Vapi and ElevenLabs; JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift and Android; sample apps, libraries and real products. Each repo is labelled by hand with its providers and flows (main file paths and notable parameters), with notes where the label is a judgement call.
+
+```bash
+evals/corpus/fetch.sh        # clones each repo at its commit into evals/.corpus/ (gitignored)
+npm run eval:corpus          # providers, labelled files flagged, knowledge coverage
+```
+
+The repos are third-party code: they are read locally and never committed. To score an agent's classification, save its `flows.json` as `evals/.out/corpus-candidates/<id>/<label>.json`; golden flows are built from the labels, and labelled parameters match by name only.

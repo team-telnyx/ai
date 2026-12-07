@@ -128,11 +128,13 @@ test('a file that only names a provider is weak evidence, kept only when the pro
   writeFileSync(join(root, 'notify.py'), 'from twilio.rest import Client\n');
   writeFileSync(join(root, 'handlers.py'), 'def handle(event):\n    # Twilio posts form data here\n    return event\n');
   writeFileSync(join(root, 'twilionator.py'), 'TWILIONATOR = 1\n');
+  writeFileSync(join(root, 'header.py'), '# Copyright (c) 2019 Twilio, Inc. All rights reserved.\nx = 1\n');
   writeFileSync(join(root, 'other.py'), 'plivo_backup = None  # plivo is not used elsewhere\n');
   const inventory = scan({ root, knowledge: fixtureKnowledge(), toolVersion: 'test' });
   const byPath = Object.fromEntries(inventory.files.map((f) => [f.path, f]));
   assert.deepEqual(byPath['handlers.py']?.signals.map((s) => [s.kind, s.line]), [['mention', 2]]);
   assert.equal(byPath['twilionator.py'], undefined, 'word boundaries');
+  assert.equal(byPath['header.py'], undefined, 'copyright headers are not usage');
   assert.equal(byPath['other.py'], undefined, 'unconfirmed providers are dropped');
   assert.deepEqual(inventory.providers.map((p) => p.competitor), ['twilio']);
 });
