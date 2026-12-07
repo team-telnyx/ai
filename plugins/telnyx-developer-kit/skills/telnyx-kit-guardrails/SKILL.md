@@ -36,7 +36,7 @@ documents before processing:
   `telnyx-timestamp`; public key from the portal (`TELNYX_PUBLIC_KEY` env).
   The signed payload is `timestamp|raw_body` (the exact bytes received). The
   SDK helpers (`client.webhooks.unwrap()` in Node.js) verify this and reject
-  timestamps more than 5 minutes from now, which blocks replays.
+  timestamps more than 5 minutes old or more than 5 minutes in the future, which blocks replays.
 - Parse only after verification and branch by API family: API v2 events are
   JSON under `data.*`; TeXML callbacks use flat, form-encoded PascalCase
   fields.

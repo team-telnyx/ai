@@ -167,6 +167,8 @@ npx skills add team-telnyx/ai --skill telnyx-messaging-python --agent cursor
 | `telnyx-email-inbound-curl` | Manage inboxes, list/search messages, threads, reply/forward |
 | `telnyx-email-domains-curl` | Manage sending domains, DNS verification, health, domain webhooks |
 | `telnyx-email-suppressions-curl` | Suppression lists, import/export, unsubscribe groups |
+| `telnyx-email-javascript` | Send email with the Node.js SDK: single, batch, templates, scheduling, sandbox, status, domain setup |
+| `telnyx-email-python` | Send email with the Python SDK: single, batch, templates, scheduling, sandbox, status, domain setup |
 | `telnyx-storage-*` | S3-compatible cloud storage |
 | `telnyx-video-*` | Video rooms and conferencing |
 | `telnyx-fax-*` | Programmable fax |
@@ -266,6 +268,7 @@ Telnyx ships one plugin per product area, so you install only the skills your pr
 **Step 2.** Install the plugins you need — pick one or more:
 
 ```bash
+/plugin install telnyx-developer-kit@telnyx  # Curated build workflow, hosted MCP access, and Twilio switching
 /plugin install telnyx-messaging@telnyx  # SMS / MMS
 /plugin install telnyx-voice@telnyx      # Voice API (call control, AMD, recording, etc.)
 /plugin install telnyx-whatsapp@telnyx   # WhatsApp Business API

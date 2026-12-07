@@ -5,10 +5,16 @@
     "email": "support@telnyx.com"
   },
   "metadata": {
-    "description": "Official Telnyx plugin marketplace for AI coding agents — modular plugins for WhatsApp, Voice, SMS, Email, TTS, STT, Verify, AI, Numbers, WebRTC, and platform services",
-    "version": "0.4.0"
+    "description": "Official Telnyx plugin marketplace for AI coding agents — the telnyx-developer-kit starter plus modular plugins for WhatsApp, Voice, SMS, Email, TTS, STT, Verify, AI, Numbers, WebRTC, and platform services",
+    "version": "0.5.0"
   },
   "plugins": [
+    {
+      "name": "telnyx-developer-kit",
+      "source": "./providers/claude/plugins/telnyx-developer-kit",
+      "description": "The one-install starter kit: six focused build skills, the telnyx-builder agent, and the OAuth-authenticated hosted Telnyx MCP connector (preview.8) with docs search, account reads and approval-gated writes (assistants, numbers, SMS/MMS, AI calls). Add product plugins for other API coverage.",
+      "version": "0.3.0"
+    },
     {
       "name": "telnyx-whatsapp",
       "source": "./providers/claude/plugins/telnyx-whatsapp",
@@ -55,7 +61,7 @@
       "name": "telnyx-ai",
       "source": "./providers/claude/plugins/telnyx-ai",
       "description": "Telnyx AI — LLM inference, chat completions, embeddings, AI assistants, Meeting Bot, conversation insights",
-      "version": "0.4.1"
+      "version": "0.4.2"
     },
     {
       "name": "telnyx-numbers",
