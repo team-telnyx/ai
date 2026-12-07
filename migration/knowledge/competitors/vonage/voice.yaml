@@ -751,4 +751,3 @@ open_questions:
   - "How inbound SIP X- headers are exposed to TeXML (Vonage SipHeader_X-*)."
   - "Does TeXML <Say> accept SSML (Vonage talk@text accepts <speak> SSML)?"
   - "Telnyx voice equivalents for Vonage talk language+style combinations (no published mapping)."
-  - "MachineDetectionTimeout default: TeXML REST spec says 30000 ms, the <Number> noun table says 3500 ms. Partly answered from public docs (2026-12-07, low confidence): The docs conflict. The TeXML REST outbound-call spec gives MachineDetectionTimeout a default of 30000 ms (range 500-60000), while the <Dial> <Number>/<Sip> table gives 3500 ms. Call Control's total_analysis_time_millis also defaults to 3500. Set the value explicitly. Source: https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call, https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial."

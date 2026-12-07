@@ -101,7 +101,7 @@ mappings:
         difference: "Use webhook_url or the messaging profile webhook."
       - competitor: "ValidityPeriod (1-172800 s, default 14400)"
         telnyx: validity_period_secs
-        notes: "Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast)."
+        notes: "Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast). Newly added: absent from the 1 Dec 2026 public OpenAPI spec, so test before relying on it."
         difference: "Multiply SignalWire seconds by 1000. Default drops from 4 h to 1 h."
       - competitor: "MaxPrice"
         telnyx: null

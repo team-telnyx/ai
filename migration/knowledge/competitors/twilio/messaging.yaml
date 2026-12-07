@@ -80,7 +80,7 @@ mappings:
         difference: null
       - competitor: ValidityPeriod
         telnyx: validity_period_secs
-        notes: "Twilio seconds, 1-36000, default 36000. Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast)."
+        notes: "Twilio seconds, 1-36000, default 36000. Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast). Newly added: absent from the 1 Dec 2026 public OpenAPI spec, so test before relying on it."
         difference: "Multiply Twilio seconds by 1000. Default drops from 10 h to 1 h."
       - competitor: "SendAt + ScheduleType=fixed"
         telnyx: send_at
