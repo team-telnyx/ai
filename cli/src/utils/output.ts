@@ -139,6 +139,7 @@ const COMMAND_BOOLEAN_FLAGS = new Map<string, Set<string>>([
     "mms-transcoding", "mobile-only", "smart-encoding",
   ])],
   ["update-portout-status", new Set(["host-messaging"])],
+  ["create-ai-sandbox", new Set(["block-network"])],
 ]);
 
 export function isBooleanFlag(command: string, key: string): boolean {
