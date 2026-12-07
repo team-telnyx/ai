@@ -425,8 +425,29 @@ describe("Edge Compute guide regression", () => {
     assert.match(guide, /build failure has no revision and cannot be a rollback target/);
   });
 
+  it("documents the released v0.8.0 private networking, tunnel, restore, and update surfaces", () => {
+    assert.match(guide, /### CPU sandboxes and private ingress$/m);
+    assert.match(guide, /sandbox-cpu create .*--private-network <network-uuid>/);
+    assert.match(guide, /sandbox-cpu batch .*--private-network <network-uuid>/);
+    assert.match(guide, /sandbox-cpu fork job --private-network none/);
+    assert.match(guide, /sandbox-cpu network set job --egress allowlist --allow-out api\.example\.com --private-network <network-uuid>/);
+    assert.match(guide, /network set.*replaces the entire egress policy.*--allow-out/s);
+    assert.match(guide, /automatic for TCP, UDP, and ICMP/);
+    assert.match(guide, /macOS reports an ICMP socket privilege error/);
+    assert.match(guide, /sudo env TELNYX_TUNNEL_TOKEN=.*telnyx-edge tunnel run/);
+    assert.match(guide, /network route add my-network 10\.20\.0\.0\/16 --tunnel local-dc/);
+    assert.match(guide, /network interface create my-network --region <cloud-vpn-region> --wait/);
+    assert.match(guide, /network peer create <interface> laptop --config \.\/laptop\.conf/);
+    assert.match(guide, /network router create my-network --region <tailscale-region> --route 172\.27\.0\.0\/24 --auth-key-file \.\/tailscale\.key --wait/);
+    assert.match(guide, /### Large SQL restore and CLI update$/m);
+    assert.match(guide, /storage sqldb import "\$SQLDB_ID" --file \.\/database\.sql --yes/);
+    assert.match(guide, /storage sqldb import "\$SQLDB_ID" --from-export <export-id> --yes/);
+    assert.match(guide, /up to 100 MiB/);
+    assert.match(guide, /telnyx-edge update --yes/);
+  });
+
   it("documents the released v0.7.3 CPU and GPU sandbox surfaces", () => {
-    assert.match(guide, /### CPU and GPU sandboxes \(v0\.7\.3\)/);
+    assert.match(guide, /### CPU and GPU sandboxes$/m);
     assert.match(guide, /sandbox-cpu create --image docker\.io\/library\/python:3\.13-slim.*--region us-east-2/s);
     assert.match(guide, /sandbox-cpu (?:list|get job|pause job|resume job|terminate job --yes)/);
     assert.match(guide, /sandbox-cpu logs job --follow/);
