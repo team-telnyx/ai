@@ -290,7 +290,6 @@ unmapped:
     suggested_flow: voice.ai_agent.integrations
 open_questions:
   - "How does Telnyx use a sync webhook tool's response body (passed verbatim to the model? size limit?)"
-  - "Does Telnyx sign webhook tool requests or send identifying headers on sync calls (x-telnyx-call-control-id is documented for async)?"
   - "Can webhook.headers reference integration secrets ({{#integration_secret}}id{{/integration_secret}} is documented for external_llm.extra_headers)?"
   - "store_fields_as_variables schema, to map variableExtractionPlan exactly."
   - "Does Telnyx import apiRequest, dtmf, query, sms and handoff tools, or only hangup, transfer and webhook?"

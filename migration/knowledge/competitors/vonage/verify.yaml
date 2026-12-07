@@ -218,8 +218,6 @@ unmapped:
     description: "CAMARA-based carrier APIs."
     suggested_flow: verify.silent_auth
 open_questions:
-  - "Does Telnyx Verify accept alphanumeric custom_code values (Vonage code/pin_code allow alphanumeric)?"
   - "Telnyx behaviour when a second verification is triggered for a number with one pending (Vonage returns 409)."
   - "Maximum wrong-code attempts on Telnyx (Vonage: 3) and whether a rejected check ends the verification."
   - "Can Telnyx messaging templates carry an Android app hash and custom variables (for app_hash and PSD2 wording)?"
-  - "Is there a Telnyx API to cancel a pending verification?"

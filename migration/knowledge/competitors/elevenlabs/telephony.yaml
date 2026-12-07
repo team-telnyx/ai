@@ -225,6 +225,5 @@ unmapped: []
 open_questions:
   - "Does TeXML ai_calls accept a SIP URI in To, for agents that dialled SIP destinations?"
   - "How does Telnyx name dynamic variables created from X- SIP headers (to replace ElevenLabs {{sip_<name>}})?"
-  - "Response fields of POST /v2/texml/ai_calls."
   - "Is Telnyx Missions a fit for ElevenLabs batch calls and outbound campaigns?"
   - "What exactly does the ElevenLabs native Twilio integration change on the Twilio number (voice URL, status callback), so the cutover can restore or replace it?"

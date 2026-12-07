@@ -354,7 +354,6 @@ unmapped:
     suggested_flow: msg.ai_agent
 open_questions:
   - "Exact Telnyx webhook-tool request headers that carry the call id for synchronous tools (needed to replace SWAIG call_id)."
-  - "Whether Telnyx exposes temperature or max_tokens for hosted models."
   - "Mapping of SignalWire voice strings (for example 'elevenlabs.rachel', 'rime.spore') to Telnyx voice ids for the same provider voice."
   - "Payload of Telnyx call.conversation.ended versus SWML hangup_hook and post_prompt_url bodies."
   - "Meaning of the Agents SDK @tool secure=True flag (per-call function tokens) and whether any client depends on it."

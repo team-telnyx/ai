@@ -225,7 +225,6 @@ unmapped: []
 open_questions:
   - "Are TeXML instruction fetches signed with telnyx-signature-ed25519, and over which bytes for form bodies?"
   - "Content type of TeXML status callbacks (form-encoded vs JSON); docs conflict."
-  - "Does telnyx-node client.webhooks.unwrap accept the telnyx-signature-ed25519 headers as sent (a third-party report suggests a Standard Webhooks header mismatch)?"
   - "Telnyx webhook retry counts: pages say 2 or 3 attempts per URL; meta.attempt semantics differ between messaging and voice docs."
   - "Does PATCH/DELETE /v2/phone_numbers/{id} accept an E.164 number as id?"
   - "Telnyx equivalent of Twilio subaccounts."

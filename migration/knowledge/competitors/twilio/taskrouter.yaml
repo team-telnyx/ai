@@ -92,4 +92,3 @@ unmapped:
     suggested_flow: contact_center.agent_desktop
 open_questions:
   - "Twilio Workflow target fields order_by, skip_if and known_worker_sid were not covered by the page read."
-  - "Telnyx queue inspection paths (/v2/queues/{name}, /v2/queues/{name}/calls) came from search results only."

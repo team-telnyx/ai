@@ -64,7 +64,7 @@ gotchas:
   - "Recording URLs are valid for 10 minutes after the call ends. Download and store them promptly instead of saving the URL."
   - "Call Control start_recording requires format and channels; recordings are delivered via call.recording.saved with recording_urls and public_recording_urls."
   - "Silence timeout on <Record> uses transcription to detect silence, and the docs say the related charge applies."
+  - "call.recording.saved carries recording_urls as an object {mp3, wav} valid for 10 minutes, and public_recording_urls valid for as long as the file exists. Download promptly or use the public URLs (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
 open_questions:
   - "Exact TeXML recordingStatusCallback field names (RecordingUrl, RecordingSid, RecordingDuration) were not confirmed on the docs pages read."
-  - "Whether the 10-minute URL validity also applies to Call Control recording_urls (the storage page says the link is active for 10 minutes) or only to TeXML is not spelled out per product."
   - "Bulk delete semantics of client.recordings.actions.delete were not checked."

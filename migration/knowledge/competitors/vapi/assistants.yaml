@@ -421,14 +421,10 @@ unmapped:
     description: "Text-channel use of assistants (POST /chat, /chat/responses, /session). Telnyx has /ai/assistants/{id}/chat, chat/sms and chat/whatsapp."
     suggested_flow: msg.ai_agent
 open_questions:
-  - "Which third-party LLM ids does Telnyx accept with model + llm_api_key_ref (for example openai/gpt-4.1, anthropic/*, google/*)? The choosing-models page lists only GLM models. The outbound skill says openai/gpt-4o is commonly available."
-  - "Does Telnyx have any temperature or max-token control for hosted or third-party models?"
-  - "Can Telnyx greeting take an audio URL (Vapi firstMessage can be a URL)?"
   - "What is the default of interruption_settings.disable_greeting_interruption?"
   - "Knowledge bases: the Telnyx importing guide says Vapi-hosted KB files are imported with a retrieval tool; the telnyx-import-vapi skill says KBs are not imported. Which is current?"
   - "Does the Vapi import translate voice ids for 11labs voices into elevenlabs.<Model>.<VoiceId>, and does it map transcriber, startSpeakingPlan, backgroundSound, maxDurationSeconds or voicemail settings? The guide does not say."
   - "Exact wire shape of voice_settings.background_audio (type and value keys)."
-  - "Telnyx keyterm string format for several terms (comma separated?)."
   - "Telnyx date filter syntax for telnyx_current_time, and whether Liquid control flow is supported."
   - "Do Telnyx websocket_settings streams carry audio, or only events (needed to replace Vapi monitor listenUrl)?"
   - "How caller DTMF reaches the model on Telnyx (Vapi keypadInputPlan)."

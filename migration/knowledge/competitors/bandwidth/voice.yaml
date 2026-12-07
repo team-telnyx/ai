@@ -968,7 +968,6 @@ open_questions:
   - "Does TeXML <Say> accept SSML in its body?"
   - "Do TeXML conference status callbacks accept TeXML in the response?"
   - "Name of the custom-parameter field in the Telnyx WebSocket 'start' message, and whether TeXML <Stream> supports an auth token attribute."
-  - "Telnyx Call Control dial.timeout_secs maximum (spec gives only a default of 30)."
   - "MachineDetectionTimeout default: the TeXML REST spec says 30000 ms while the <Dial><Number> docs say 3500 ms."
   - "TeXML attributes of <Start><Recording> (docs page /texml-verbs/recording was linked but not reviewed)."
   - "Bandwidth <Refer> attributes and callbacks were not reviewed in this pass."

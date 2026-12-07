@@ -312,9 +312,7 @@ unmapped:
     description: "RBM rich cards, suggestions, location requests and SMS/MMS fallback in one request."
     suggested_flow: msg.rcs
 open_questions:
-  - "Does Telnyx /v2/messages accept a tag/tags field, and is there an expiration (valid_until) request field?"
   - "Can an approved Bandwidth toll-free verification be transferred with the number, or must it be resubmitted on Telnyx?"
   - "For campaigns built in the Bandwidth CSP portal (Bandwidth as CSP), can they be shared to Telnyx, or must the brand/campaign be re-registered?"
   - "How does Bandwidth assign numbers to campaigns (tnOptions, Locations, or campaign API)?"
   - "Does Telnyx handle STOP/HELP opt-out keywords automatically for 10DLC and toll-free, and does Bandwidth?"
-  - "Telnyx maximum text length per /v2/messages request (Bandwidth: 2048 characters)."

@@ -374,4 +374,3 @@ unmapped:
 open_questions:
   - "Does Telnyx offer an outbound WebSocket channel for Call Control events, so RELAY apps without public endpoints can migrate without adding a webhook?"
   - "Exact option names for @signalwire/sdk joinConference, queueEnter and ai (only the method list was read)."
-  - "Telnyx leave_queue command slug was not opened."

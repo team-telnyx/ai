@@ -53,23 +53,36 @@ snippets:
     const client = new Telnyx(); // reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
     const app = express();
 
-    app.post('/webhooks/telnyx', express.text({ type: 'application/json' }), (req, res) => {
+    app.post('/webhooks/telnyx', express.text({ type: 'application/json' }), async (req, res) => {
       try {
-        const event = client.webhooks.unwrap(req.body, { headers: req.headers });
+        const event = await client.webhooks.unwrap(req.body, { headers: req.headers }); // async in telnyx-node 7.x
         res.sendStatus(200); // queue event.data for async processing
       } catch {
         res.sendStatus(400);
       }
     });
+
+    // TeXML callbacks are form-encoded: unwrap() verifies, then JSON.parse()s the body and throws.
+    // Verify with the lower-level class, then parse the form yourself.
+    import { TelnyxWebhook } from 'telnyx/lib/webhooks';
+    const verifier = new TelnyxWebhook(process.env.TELNYX_PUBLIC_KEY);
+    app.post('/texml/status', express.text({ type: 'application/x-www-form-urlencoded' }), async (req, res) => {
+      try {
+        await verifier.verify(req.body, req.headers);
+      } catch {
+        return res.sendStatus(400);
+      }
+      const params = new URLSearchParams(req.body); // CallSid, CallStatus, From, To ...
+      res.sendStatus(200);
+    });
 gotchas:
   - "Verification needs the exact bytes received. Parsing JSON and re-serializing it before verifying breaks the signature."
   - "Without TELNYX_PUBLIC_KEY every valid webhook fails verification. The key is the account public key, not the API key."
   - "webhooks.unsafe_unwrap() (Python) / webhooks.unsafeUnwrap() (Node) parse without checking the signature; use them only in tests."
-  - "The docs tell receivers to reject signatures outside the application's replay window, using telnyx-timestamp. The SDK docs do not say what window unwrap() applies, so add an explicit timestamp check if the competitor code had one."
+  - "The signed message is '{telnyx-timestamp}|{raw body}' (Ed25519; the signature header is base64 of 64 bytes; the timestamp is Unix seconds). unwrap() rejects timestamps more than 300 seconds from the server clock in either direction (telnyx-node 7.33 src/lib/webhooks.ts). Hand-rolled verifiers should apply the same window."
   - "Deliveries can be duplicated, delayed or out of order. Deduplicate on data.id and reconcile with occurred_at."
   - "Media-stream WebSocket connections are also signed: the signature covers '{telnyx-timestamp}|{stream_url}', including any query string."
-  - "The Node docs call unwrap() synchronously while the generated skills use 'await client.webhooks.unwrap(...)'. Awaiting a non-promise is harmless, so either form works."
+  - "In telnyx-node 7.x, client.webhooks.unwrap() is async and returns a Promise. Always await it inside try/catch. Without await, a bad signature becomes an unhandled rejection and the handler still returns 200, so verification silently does nothing."
+  - "unwrap() only handles JSON bodies: it verifies the signature and then JSON.parse()s the body. For form-encoded TeXML callbacks, verify with TelnyxWebhook from 'telnyx/lib/webhooks' (Node) or a manual Ed25519 check, then parse the form."
 open_questions:
-  - "TeXML callbacks are form-encoded. The webhook event catalog says they carry the same telnyx-timestamp / telnyx-signature-ed25519 headers, but whether client.webhooks.unwrap() accepts a form-encoded body was not confirmed. If not, verify manually and parse the form yourself."
-  - "The exact signed-message format for HTTP webhooks ('{timestamp}|{raw_body}') appears in the bundled telnyx-twilio-migration skill's Go example; no developers.telnyx.com page states it for HTTP webhooks. Confirm before hand-rolling verification."
-  - "Replay window enforced by the SDK helpers (if any) is undocumented."
+  - "Whether TeXML instruction fetches (the request to the TeXML application's voice_url, not only status callbacks) carry telnyx-signature-ed25519 was not confirmed; no Telnyx example verifies them. Test with a real call before relying on it."

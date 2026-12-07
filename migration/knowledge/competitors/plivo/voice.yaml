@@ -1017,4 +1017,3 @@ open_questions:
   - "Telnyx DialCallStatus value set and the TeXML partial speech result callback fields are not documented."
   - "Whether TeXML <Dial>/<Sip> can set custom SIP headers (Plivo sipHeaders)."
   - "Telnyx Call Control playback_start: whether call audio continues to be heard during playback (Plivo mix=true default) is not stated; overlay is a different feature."
-  - "Telnyx endpoint for listing active calls (Plivo GET /Call/?status=live) was not confirmed on an opened page."

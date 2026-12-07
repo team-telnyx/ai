@@ -37,7 +37,7 @@ snippets:
     const STATUS_MAP = { delivered: 'delivered', sent: 'sent', sending_failed: 'failed',
       delivery_failed: 'undelivered', delivery_unconfirmed: 'sent' };
 
-    const event = client.webhooks.unwrap(rawBody, { headers });
+    const event = await client.webhooks.unwrap(rawBody, { headers }); // async: rejects on a bad signature
     if (event.data.event_type === 'message.finalized') {
       const p = event.data.payload;
       for (const rcpt of p.to) {

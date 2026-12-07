@@ -272,6 +272,4 @@ open_questions:
   - "Does the Telnyx ElevenLabs import convert skip_turn, play_keypad_touch_tone, voicemail_detection, language_detection, transfer_to_agent and client tools, or only end_call, transfer_to_number and webhook tools?"
   - "Does the import convert ElevenLabs api_schema property dialect (constant_value, dynamic_variable) into Telnyx preset fields, and do preset_body_fields render {{variables}}?"
   - "Telnyx webhook tool maximum timeout_ms (60000 per earlier research) and support for form-encoded bodies."
-  - "Can Telnyx webhook.headers reference integration secrets directly?"
-  - "Does Telnyx sign webhook tool requests (to replace ElevenLabs secret headers or auth connections)?"
   - "send_dtmf transport (RFC 2833/4733 vs in-band) on Telnyx."

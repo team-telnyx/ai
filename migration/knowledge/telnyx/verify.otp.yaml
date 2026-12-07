@@ -63,6 +63,10 @@ gotchas:
   - "Codes can also be checked by verification ID (client.verifications.actions.verify) instead of by phone number."
   - "Email is not listed among Verify channels (SMS, call, WhatsApp, flash call). Twilio Verify email flows need another approach."
   - "Flash call delivers the code in the caller ID of a short call; the app must read it on the device."
+  - "Endpoints: POST /v2/verifications/sms | call | flashcall | whatsapp; GET /v2/verifications/{id}; check by id with POST /v2/verifications/{id}/actions/verify or by number with POST /v2/verifications/by_phone_number/{phone}/actions/verify (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "There is no endpoint to cancel a pending verification; let it expire (verify profile default_verification_timeout_secs) (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "A check returns response_code accepted or rejected only; there is no max_attempts_exceeded code. Verification status is pending | accepted | invalid | expired | error (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "custom_code is a self-generated numeric code; alphanumeric codes (Vonage, some Twilio setups) are not supported (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
 open_questions:
   - "Twilio Verify features without a confirmed Telnyx equivalent: email channel, TOTP factors, Silent Network Auth, push. Treat as gaps until confirmed."
   - "Defaults for code length and timeout when a profile does not set them were not found; the quickstart example uses code_length 5 and default_timeout_secs 300 (SMS) / 600 (call)."

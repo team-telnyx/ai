@@ -66,6 +66,10 @@ gotchas:
   - "The send response means accepted, not delivered. Delivery arrives later as message.sent and message.finalized webhooks (see msg.status)."
   - "MMS is supported on US/Canada long codes, toll-free and short codes."
   - "Sends to a recipient who replied STOP are rejected synchronously with error 40300 'Blocked due to STOP message'."
+  - "POST /v2/messages has no tags, valid_until or validity-period field on send (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec); tags and valid_until exist only on message payloads. Competitor validity periods (Twilio ValidityPeriod, Plivo/Sinch expiry, Vonage ttl) and per-message tags/client refs have no send-side equivalent: keep them in the application."
+  - "Send also accepts encoding (auto | gsm7 | ucs2), send_at (scheduled send, minute precision), auto_detect, use_profile_webhooks and an Idempotency-Key header (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "auto_detect: true rejects text longer than 765 characters (GSM-7) or 670 (other encodings) with error 40328 (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "MMS: total media size must be under 1 MB (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec). Resize or link larger media."
 open_questions:
   - "Exact semantics of sending with messaging_profile_id and no 'from' (number pool selection) should be confirmed on the number-pool page before replacing a Twilio Messaging Service."
   - "Per-message size/segment limits and smart-encoding behaviour vs Twilio were not compared."

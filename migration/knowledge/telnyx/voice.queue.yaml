@@ -56,6 +56,8 @@ gotchas:
   - "A call dequeued by max_wait_time_secs (Call Control) stays parked; your app must decide what to do with it."
   - "Telnyx has no equivalent of TaskRouter workflows, task attributes, worker activities or Flex. These need application code."
   - "The docs' Python queueing tutorial uses a legacy object style (call.enqueue(...)); use client.calls.actions.enqueue with the v4 SDK."
+  - "TeXML exposes Queues create/get/update/delete/list only (/v2/texml/Accounts/{account_sid}/Queues); there are no Members endpoints. For per-caller queue inspection use Call Control: GET /v2/queues/{name}, GET/PATCH/DELETE /v2/queues/{name}/calls[/{call_control_id}] (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Call Control has a leave_queue action to remove a call from a queue (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
 open_questions:
   - "Whether the queue name goes in the <Enqueue> element body exactly as in TwiML: the Enqueue page's example is an empty <Enqueue/> and lists no name attribute."
   - "Queue position / average wait announcements (Twilio QueuePosition, AvgQueueTime in waitUrl requests) were not confirmed for TeXML."

@@ -68,6 +68,10 @@ gotchas:
   - "Telnyx adds validDigits, invalidDigitsAction, minDigits (default 1) and maxDigits (default 128), which have no Twilio equivalent."
   - "Call Control gather commands require the call to be answered first (client.calls.actions.answer); the result arrives as call.gather.ended with data.payload.digits."
   - "TwiML <Say> voice names (Polly.*, alice) do not exist on Telnyx; pick a Telnyx voice."
+  - "Call Control speak payloads (text or SSML) are limited to 3,000 characters (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Call Control gather terminating_digit set to an empty string disables the terminating digit (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "call.gather.ended carries digits and status (valid | invalid | call_hangup | cancelled | cancelled_amd | timeout) only, with no speech result. For speech input use gather_using_ai (call.ai_gather.ended) or TeXML <Gather input=\"speech\"> (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "send_dtmf accepts 0-9, A-D, * and #; pauses are w (0.5 s) and W (1 s) (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
 open_questions:
   - "Whether TeXML <Gather> accepts speechTimeout='auto' (Twilio default for speech) is undocumented; set an explicit number until tested."
   - "Exact TeXML <Gather> callback field names for speech results (SpeechResult, Confidence) were not confirmed on the docs pages read."

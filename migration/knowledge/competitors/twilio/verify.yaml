@@ -134,8 +134,6 @@ unmapped:
     description: "Telnyx-only channel (POST /v2/verifications/flashcall); no Twilio construct maps to it."
     suggested_flow: verify.otp
 open_questions:
-  - "Telnyx maximum check attempts, and whether max_attempts_exceeded is a real response_code (it appears in a guide but not the API enum)."
-  - "Does a Telnyx verify-by-verification-id endpoint exist?"
   - "What happens to a Telnyx verification after it is accepted (Twilio deletes it and returns 404)?"
   - "Twilio CodeLength default (commonly 6) was not stated on the Service page."
   - "Twilio check-attempt limit (5) came from an error-page search summary, not an opened page."

@@ -100,9 +100,9 @@ mappings:
         notes: null
         difference: "Use webhook_url or the messaging profile webhook."
       - competitor: "ValidityPeriod (1-172800 s, default 14400)"
-        telnyx: validity_period_secs
-        notes: "Telnyx unit and default are unclear (see twilio/messaging.yaml)."
-        difference: "Test before relying on it."
+        telnyx: null
+        notes: "No Telnyx equivalent: the telnyx-node 7.33 SDK (generated from the OpenAPI spec) has no validity-period field on the send request or messaging profile."
+        difference: "Drop ValidityPeriod and enforce any expiry in the application."
       - competitor: "MaxPrice"
         telnyx: null
         notes: null

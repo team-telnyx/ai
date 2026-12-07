@@ -55,6 +55,6 @@ gotchas:
   - "The docs say not to place API keys in browser JavaScript, mobile apps, URLs or logs. Client-side voice uses WebRTC tokens minted server-side."
   - "The current SDKs are client-instance style (Python 'from telnyx import Telnyx; client = Telnyx()', Node 'new Telnyx({ apiKey })'). Older snippets that set a module-level telnyx.api_key or call telnyx.Call.create(...) are the legacy style; do not copy them."
   - "Python method arguments that collide with keywords are suffixed, for example from_= in calls.dial and messages.send."
+  - "In TeXML Twilio-compatible paths, account_sid is the Telnyx account UUID (not a Twilio AC... SID). It must match the account that owns the API key, otherwise the API returns 404. The same value arrives as AccountSid in TeXML webhooks (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
 open_questions:
-  - "The TeXML Twilio-compatible REST paths (/v2/texml/Accounts/{account_sid}/...) need an account_sid value. The bundled telnyx-twilio-migration skill says it is the Telnyx account user_id; not confirmed on developers.telnyx.com."
   - "Whether API keys can be scoped to a subset of products or permissions was not checked."

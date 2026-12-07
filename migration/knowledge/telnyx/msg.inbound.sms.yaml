@@ -47,7 +47,12 @@ snippets:
         return "", 200
   javascript: |
     app.post('/webhooks/messaging', express.text({ type: 'application/json' }), async (req, res) => {
-      const event = client.webhooks.unwrap(req.body, { headers: req.headers });
+      let event;
+      try {
+        event = await client.webhooks.unwrap(req.body, { headers: req.headers });
+      } catch {
+        return res.sendStatus(400); // bad or missing signature
+      }
       res.sendStatus(200); // ack fast, then process
       if (event.data.event_type === 'message.received') {
         const p = event.data.payload;

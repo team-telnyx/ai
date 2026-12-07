@@ -42,7 +42,7 @@ snippets:
     elif kind == "call.initiated":
         call_id = payload.call_control_id     # Twilio: CallSid (Call Control)
   javascript: |
-    const event = client.webhooks.unwrap(rawBody, { headers }); // see platform.webhook_security
+    const event = await client.webhooks.unwrap(rawBody, { headers }); // async; see platform.webhook_security
     const { event_type: kind, payload } = event.data;
     if (kind === 'message.received') {
       const sender = payload.from.phone_number; // Twilio: From

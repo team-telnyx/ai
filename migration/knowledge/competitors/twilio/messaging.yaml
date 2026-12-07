@@ -79,9 +79,9 @@ mappings:
         notes: "Use webhook_url."
         difference: null
       - competitor: ValidityPeriod
-        telnyx: validity_period_secs
-        notes: "Twilio seconds, 1-36000, default 36000. The Telnyx API reference says the value is in milliseconds despite the name, default 3600000 (1 hour)."
-        difference: "Units unclear and default differs (10 h vs 1 h); test before relying on it."
+        telnyx: null
+        notes: "Twilio seconds, 1-36000, default 36000. No Telnyx equivalent: the telnyx-node 7.33 SDK (generated from the OpenAPI spec) has no validity-period field on the send request or messaging profile."
+        difference: "Drop ValidityPeriod. If expiry matters (OTPs, time-boxed offers), check freshness in the application before sending, or use send_at for scheduled sends."
       - competitor: "SendAt + ScheduleType=fixed"
         telnyx: send_at
         notes: "Twilio requires a Messaging Service. Telnyx: ISO 8601 UTC, at least 5 minutes and at most 5 days ahead."
@@ -362,12 +362,10 @@ unmapped:
     description: "Telnyx short codes are provisioned in the portal (random about 8-10 weeks, vanity about 10-12 weeks) and send with from='12345' on /v2/messages."
     suggested_flow: msg.compliance
 open_questions:
-  - "Is Telnyx validity_period_secs really milliseconds, as the API reference says?"
   - "Does a /v2/messages/schedule endpoint exist, or only send_at on /v2/messages?"
   - "Are 'scheduled' and 'webhook_delivered' valid to[].status values?"
   - "Is the Twilio-compatible messaging API (webhook_api_version '2010-04-01' on messaging profiles) still supported, and does it accept TwiML replies?"
   - "Telnyx errors[] subfields and the error code equivalent of Twilio 21610 (unsubscribed recipient)."
-  - "Telnyx MMS size limit: 5 MiB combined (API reference) vs 1 MB image / 600 KB other (MMS guide)."
   - "Is there a per-number inbound webhook override on Telnyx (Twilio UseInboundWebhookOnNumber)?"
   - "Can Twilio-as-CSP 10DLC brands/campaigns or existing toll-free verifications be transferred to Telnyx?"
   - "Is there an opt-out import API on Telnyx?"

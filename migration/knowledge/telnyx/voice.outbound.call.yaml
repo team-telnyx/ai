@@ -63,6 +63,10 @@ gotchas:
   - "Call Control AMD modes differ from Twilio: detect, detect_beep, detect_words, premium, premium_ios_call_screening_detection (the enum has more values; check the dial reference). Results arrive as call.machine.detection.ended / call.machine.greeting.ended, or call.machine.premium.* for premium."
   - "TeXML <Dial machineDetection> accepts Enable, DetectMessageEnd or Disable (default Disable); add 'amd' to statusCallbackEvent to receive the result."
   - "After calls.dial nothing happens on the call until your webhook handler issues commands (speak, gather, bridge...) with the returned call_control_id."
+  - "Call Control dial and transfer timeout_secs accept 5-600 seconds (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "AMD results: standard detection sends call.machine.detection.ended with result human | machine | not_sure; premium sends call.machine.premium.detection.ended with human_residence | human_business | machine | silence | fax_detected | not_sure (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "The current TeXML outbound path is POST /v2/texml/calls/{connection_id}, where connection_id is the TeXML application id (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "To list calls in progress, use GET /v2/connections/{connection_id}/active_calls (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
 open_questions:
   - "Twilio's machineDetection result values (human, machine_start, machine_end_beep...) vs Telnyx premium results (human_residence, human_business, machine, silence, fax_detected, not_sure): a value-by-value mapping was not verified."
   - "Python texml.calls.create was checked against the SDK source (positional connection_id, from_, to, url, texml, method); the account-scoped texml.accounts.calls.calls() takes a 'body' dict in the SDK source while the generated skill shows 'params=' - confirm before using it."

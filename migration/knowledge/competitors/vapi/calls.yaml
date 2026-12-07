@@ -239,7 +239,6 @@ mappings:
         workaround: "Confirm that Call Control streaming_start works during ai_assistant_start before relying on it."
 unmapped: []
 open_questions:
-  - "Response fields of POST /v2/texml/ai_calls (call_sid, call_control_id, conversation id?)."
   - "Does ai_assistant_add_messages trigger an assistant reply?"
   - "Can Telnyx media streaming fork audio while an AI assistant is active on the leg?"
   - "Is Telnyx Missions a fit for Vapi campaigns (batch dialing with pacing)?"
