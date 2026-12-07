@@ -104,6 +104,4 @@ mappings:
 unmapped: []
 open_questions:
   - "List endpoints for Zentrunk credentials lists, IP ACLs and origination URIs (referenced by trunks) were not found in the docs index."
-  - "Telnyx termination host names and REFER support on SIP connections."
-  - "SIP REFER for mid-call transfer: Plivo Zentrunk supports REFER (and TeXML Dial@referUrl exists for TeXML calls). REFER handling on Telnyx SIP connections was not confirmed; no Telnyx mapping recorded."
-  - "Whether a Telnyx connection can authenticate the outbound leg with both IP and credentials at once."
+  - "Whether a Telnyx connection can authenticate the outbound leg with both IP and credentials at once. Partly answered from public docs (2026-12-07, low confidence): Nothing in the docs or spec describes requiring both IP and username/password on one connection. Each connection type uses one outbound authentication method: credential connections use credentials; IP connections use IP plus tech-prefix, P-Charge-Info or X-Telnyx-Token; FQDN connections choose credential-authentication or ip-authentication. IP + Token is the closest dual-factor option, and it rejects any IP mismatch. Source: https://developers.telnyx.com/api-reference/fqdn-connections/create-an-fqdn-connection, https://developers.telnyx.com/docs/voice/sip-trunking/authentication/ip-authentication-token."

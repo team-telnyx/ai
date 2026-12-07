@@ -87,5 +87,4 @@ mappings:
 unmapped: []
 open_questions:
   - "Full Sinch line.type value set (spec gives examples only: wireless, mobile, fixed)."
-  - "Is Telnyx portability.ported_status populated outside NANP, where Sinch reports line.ported?"
   - "Voice v1 query number response fields (capability, rate) and whether any code relies on them."

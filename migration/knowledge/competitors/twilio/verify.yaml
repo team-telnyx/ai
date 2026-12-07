@@ -134,6 +134,6 @@ unmapped:
     description: "Telnyx-only channel (POST /v2/verifications/flashcall); no Twilio construct maps to it."
     suggested_flow: verify.otp
 open_questions:
-  - "What happens to a Telnyx verification after it is accepted (Twilio deletes it and returns 404)?"
+  - "What happens to a Telnyx verification after it is accepted (Twilio deletes it and returns 404)? Partly answered from public docs (2026-12-07, low confidence): Nothing documents deletion after success. The Verification status enum includes 'accepted' (alongside pending, invalid, expired, error), which implies the record stays and can be retrieved with that status rather than returning 404. Whether the accepted code can be checked again is not stated. Source: https://developers.telnyx.com/api-reference/verify/retrieve-verification."
   - "Twilio CodeLength default (commonly 6) was not stated on the Service page."
   - "Twilio check-attempt limit (5) came from an error-page search summary, not an opened page."

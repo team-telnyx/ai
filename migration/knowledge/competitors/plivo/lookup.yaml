@@ -79,6 +79,4 @@ mappings:
         severity: cosmetic
         workaround: "Format with libphonenumber."
 unmapped: []
-open_questions:
-  - "Telnyx inbound CNAM (dip on incoming calls) setting name and callback field were not confirmed."
-  - "Telnyx carrier.type exact enum strings and portability field names should be checked against a live response."
+open_questions: []

@@ -233,6 +233,4 @@ mappings:
 unmapped: []
 open_questions:
   - "Plivo legacy X-Plivo-Signature (V1) header and its use in old SDKs were not found in current docs; very old codebases may check it."
-  - "Telnyx TeXML application field names (voice_url, voice_fallback_url, status_callback) should be confirmed against the TeXML applications API."
-  - "Telnyx Direction values on TeXML callbacks and the parent-call field name."
-  - "Whether Telnyx managed accounts are a fit for Plivo subaccount-per-customer designs."
+  - "Telnyx Direction values on TeXML callbacks and the parent-call field name. Partly answered from public docs (2026-12-07, medium confidence): The documented instruction-fetch parameters and TeXML callback schemas include no Direction field; CallingPartyType (sip/pstn) is sent instead. The parent-call field is ParentCallSid (plus ParentCallSidLegacy), present on outbound legs created by Dial. Only the REST call resource has a lowercase direction field with values inbound/outbound. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching, https://developers.telnyx.com/api-reference/callbacks/texml-call-initiated."

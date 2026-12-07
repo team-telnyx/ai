@@ -295,6 +295,5 @@ unmapped:
     description: "Send/receive fax (Numbers voiceConfiguration type=FAX)."
     suggested_flow: fax.send
 open_questions:
-  - "Telnyx connection webhook timeout vs Sinch callback response timeouts (Sinch does not document the seconds)."
   - "Which Sinch events are signed for SMS when HMAC is enabled: inbound and delivery reports both?"
   - "Numbers API provisioning callback event types (sent to callbackUrl / event destinations) were not enumerated here."

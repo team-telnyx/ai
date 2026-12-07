@@ -378,8 +378,4 @@ unmapped:
     description: "Sender pools; closest Telnyx feature is the messaging-profile number pool."
     suggested_flow: msg.outbound.sms
 open_questions:
-  - "Does Telnyx /v2/messages offer any per-message reference that is echoed on webhooks (Vonage client_ref)? The send schema has none, but the message payload schema carries `tags` and `valid_until`; whether either can be set at send time (for client_ref and ttl) is unconfirmed."
-  - "Can Vonage-registered (Vonage as CSP) 10DLC campaigns be shared to Telnyx, or must they be re-registered?"
-  - "Telnyx support for India DLT entity/template IDs per message."
-  - "Telnyx field that best matches Vonage verification_email for PUBLIC_PROFIT brands (businessContactEmail assumed)."
-  - "Whether Telnyx can send binary SMS / UDH (needed by apps using type=binary on the legacy SMS API)."
+  - "Can Vonage-registered (Vonage as CSP) 10DLC campaigns be shared to Telnyx, or must they be re-registered? Partly answered from public docs (2026-12-07, low confidence): Telnyx only documents campaign sharing from an upstream CSP you control: you give Telnyx your own TCR CSP ID, then pick Telnyx as connectivity partner in the TCR CSP portal, and Telnyx accepts it (shared campaigns are then managed at the upstream CSP). Where Bandwidth, Sinch, Vonage or Twilio is the CSP, no Telnyx page says the campaign can be shared directly. Bandwidth's own guide describes a TCR 'CSP migration' to your own CSP ID as the step before any CNP move, so otherwise plan to re-register on Telnyx. Source: https://developers.telnyx.com/docs/messaging/10dlc/isv-reseller-onboarding, https://support.telnyx.com/en/articles/6339158-bring-campaigns-registered-with-the-campaign-registry-to-your-telnyx-account."

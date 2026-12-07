@@ -65,6 +65,7 @@ gotchas:
   - "Call Control start_recording requires format and channels; recordings are delivered via call.recording.saved with recording_urls and public_recording_urls."
   - "Silence timeout on <Record> uses transcription to detect silence, and the docs say the related charge applies."
   - "call.recording.saved carries recording_urls as an object {mp3, wav} valid for 10 minutes, and public_recording_urls valid for as long as the file exists. Download promptly or use the public URLs (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "<Start><Recording> is non-blocking and accepts recordingStatusCallback, recordingStatusCallbackMethod (default POST), recordingStatusCallbackEvent (in-progress, completed, absent; default completed), channels (mono/single/dual; default dual), track (inbound/outbound/both; default both), trim (trim-silence) and format (mp3/wav; default mp3). It stops at hangup or with Stop Recording. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/recording."
+  - "Recording completed callbacks carry RecordingUrl (when available), RecordingSid, RecordingDuration, RecordingStatus, RecordingChannels (1/2) and RecordingSource. They also carry AccountSid, CallSid, CallSidLegacy and ConnectionId; in-progress callbacks omit duration and URL. Source: https://developers.telnyx.com/api-reference/callbacks/texml-recording-completed."
 open_questions:
-  - "Exact TeXML recordingStatusCallback field names (RecordingUrl, RecordingSid, RecordingDuration) were not confirmed on the docs pages read."
   - "Bulk delete semantics of client.recordings.actions.delete were not checked."

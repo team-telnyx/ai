@@ -63,6 +63,6 @@ gotchas:
   - "<Transcription> defaults: transcriptionTracks=inbound, interimResults=false, transcriptionEngine=Google, language=en. Set transcriptionTracks='both' to match two-party transcripts."
   - "The TeXML REST endpoints to start/stop real-time transcription on a live call (Twilio Calls/{sid}/Transcriptions) are listed as not supported; use the <Start><Transcription> verb or switch that part to Call Control."
   - "Real-time transcription stops on hangup or with transcription_stop; webhooks are call.transcription."
+  - "The TeXML transcription callback carries TranscriptionText, TranscriptionStatus, TranscriptionSid, RecordingSid, RecordingUrl, CallStatus, From, To, AccountSid, CallSid and CallSidLegacy. Call Control call.transcription puts payload.transcription_data at {transcript, confidence, is_final, transcription_track}. Source: https://developers.telnyx.com/api-reference/callbacks/texml-transcription, https://developers.telnyx.com/api-reference/call-commands/transcription-start."
 open_questions:
-  - "Payload field names of the TeXML transcriptionCallback (TranscriptionText vs others) and of call.transcription (transcription_data shape) were not confirmed on the pages read."
   - "Transcription pricing per engine and whether the competitor's language list is covered per engine were not compared."

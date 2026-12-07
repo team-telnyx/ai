@@ -566,5 +566,4 @@ unmapped:
     suggested_flow: msg.outbound.sms
 open_questions:
   - "Whether TeXML <Gather> plus server-side branching can reproduce every SWML switch/cond pattern found in real scripts, or whether Call Control should be the default target for SWML."
-  - "Exact Telnyx forking_start parameters for RTP targets equivalent to SWML tap rtp://."
-  - "SWML play 'ring:' and 'silence:' schemes: Telnyx TeXML <Play> ringTone support was not confirmed on the current Play page."
+  - "Exact Telnyx forking_start parameters for RTP targets equivalent to SWML tap rtp://. Partly answered from public docs (2026-12-07, high confidence): fork_start takes rx and tx as udp:<ip>:<port> targets for the incoming and outgoing RTP legs. stream_type 'decrypted' requires rx and tx. The description also mentions a 'target' attribute that the current schema does not list. Only one streaming or fork operation is allowed per call, and a fork replaces an active WebSocket stream. Source: https://developers.telnyx.com/api-reference/call-commands/forking-start, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."

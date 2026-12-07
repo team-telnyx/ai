@@ -108,6 +108,4 @@ mappings:
         workaround: "Record in the PBX or use Call Control recording."
 unmapped: []
 open_questions:
-  - "Telnyx termination host names per region (sip.telnyx.com and regional variants) were not confirmed on an opened page."
-  - "Telnyx CNAM lookup on inbound calls for SIP connections."
   - "Twilio Recording resource enum names (the recording-resource page returned 404)."

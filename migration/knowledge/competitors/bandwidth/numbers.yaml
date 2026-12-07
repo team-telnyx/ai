@@ -159,6 +159,4 @@ mappings:
         workaround: "No equivalent found; keep logic that depends on them behind a feature flag."
 unmapped: []
 open_questions:
-  - "Telnyx filter[phone_number_type] value for toll-free searches."
-  - "Is there a Telnyx bulk number-lookup endpoint comparable to Bandwidth /phoneNumberLookup/bulk?"
   - "Does Bandwidth's newer host (api.bandwidth.com/api/accounts) fully replace dashboard.bandwidth.com/v1.0 for every Numbers SDK version still in use?"

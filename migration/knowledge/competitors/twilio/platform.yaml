@@ -223,8 +223,5 @@ mappings:
     gaps: []
 unmapped: []
 open_questions:
-  - "Are TeXML instruction fetches signed with telnyx-signature-ed25519, and over which bytes for form bodies?"
-  - "Content type of TeXML status callbacks (form-encoded vs JSON); docs conflict."
-  - "Telnyx webhook retry counts: pages say 2 or 3 attempts per URL; meta.attempt semantics differ between messaging and voice docs."
+  - "Are TeXML instruction fetches signed with telnyx-signature-ed25519, and over which bytes for form bodies? Partly answered from public docs (2026-12-07, medium confidence): The TeXML OpenAPI spec declares telnyx-timestamp and telnyx-signature-ed25519 headers on TeXML webhooks, including the Gather action request (which returns TeXML), with the signature over 'timestamp|payload' (the raw form-encoded body). No page documents signing for the initial fetch from the application's voice_url; the instruction-fetching page lists parameters only, so verify with a real call. Source: https://developers.telnyx.com/api-reference/callbacks/texml-gather, https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching."
   - "Does PATCH/DELETE /v2/phone_numbers/{id} accept an E.164 number as id?"
-  - "Telnyx equivalent of Twilio subaccounts."

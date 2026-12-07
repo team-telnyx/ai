@@ -72,7 +72,8 @@ gotchas:
   - "Call Control gather terminating_digit set to an empty string disables the terminating digit (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
   - "call.gather.ended carries digits and status (valid | invalid | call_hangup | cancelled | cancelled_amd | timeout) only, with no speech result. For speech input use gather_using_ai (call.ai_gather.ended) or TeXML <Gather input=\"speech\"> (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
   - "send_dtmf accepts 0-9, A-D, * and #; pauses are w (0.5 s) and W (1 s) (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "The Gather action callback carries SpeechResult and Confidence (when input is speech), and Digits (when input is dtmf). It also carries AccountSid, CallSid, CallSidLegacy, From and To. Source: https://developers.telnyx.com/api-reference/callbacks/texml-gather."
+  - "Yes. TeXML <Play> supports a ringTone attribute (country codes such as us, uk, de) that plays a ringback tone, with loop=\"0\" for indefinite play. It cannot be combined with an audio body or used inside <Conference>. For silence, use <Pause length=...>. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/play."
 open_questions:
   - "Whether TeXML <Gather> accepts speechTimeout='auto' (Twilio default for speech) is undocumented; set an explicit number until tested."
-  - "Exact TeXML <Gather> callback field names for speech results (SpeechResult, Confidence) were not confirmed on the docs pages read."
-  - "Mapping of Twilio <Say> voice and language codes to Telnyx voice identifiers was not compiled."
+  - "Mapping of Twilio <Say> voice and language codes to Telnyx voice identifiers was not compiled. Partly answered from public docs (2026-12-07, medium confidence): <Say> accepts Twilio-style man, woman and alice (language applies to alice; man/woman are en-US only), and Polly.VoiceId / Polly.VoiceId-Neural names. Twilio Polly voice names can therefore usually carry over, but Telnyx publishes no full mapping table. The default voice is man. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/say."

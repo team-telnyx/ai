@@ -93,5 +93,4 @@ mappings:
         severity: blocker
         workaround: "No Telnyx equivalent; keep Twilio Lookup or another provider for these packages."
 unmapped: []
-open_questions:
-  - "Do Telnyx enhanced-caller-name entity_type values align with Twilio caller_type BUSINESS/CONSUMER?"
+open_questions: []

@@ -100,9 +100,9 @@ mappings:
         notes: null
         difference: "Use webhook_url or the messaging profile webhook."
       - competitor: "ValidityPeriod (1-172800 s, default 14400)"
-        telnyx: null
-        notes: "No Telnyx equivalent: the telnyx-node 7.33 SDK (generated from the OpenAPI spec) has no validity-period field on the send request or messaging profile."
-        difference: "Drop ValidityPeriod and enforce any expiry in the application."
+        telnyx: validity_period_secs
+        notes: "Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast)."
+        difference: "Multiply SignalWire seconds by 1000. Default drops from 4 h to 1 h."
       - competitor: "MaxPrice"
         telnyx: null
         notes: null
@@ -273,6 +273,5 @@ unmapped:
     description: "Telnyx documents RCS sending; not compared."
     suggested_flow: msg.rcs
 open_questions:
-  - "Whether SignalWire applies any default opt-out keyword handling comparable to Telnyx's profile-wide STOP handling; the messaging pages read did not state it."
-  - "Exact Telnyx parameter for message-level metadata similar to custom_variables."
+  - "Whether SignalWire applies any default opt-out keyword handling comparable to Telnyx's profile-wide STOP handling; the messaging pages read did not state it. Partly answered from public docs (2026-12-07, low confidence): SignalWire's Messaging Requirements PDF says carrier-level STOP opt-out is on by default for all accounts, but its API docs were not found to describe a profile-wide auto-block and auto-reply like Telnyx's. On the Telnyx side, block rules are created automatically and apply across the messaging profile. Source: https://share.signalwire.com/hubfs/PDFs/Messaging-Requirements-and-Code-of-Conduct.pdf, https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out."
   - "SignalWire compat MediaUrl limit (8) versus REST media limit (7): which applies to compat sends routed through a Number Group."

@@ -962,13 +962,11 @@ unmapped:
     suggested_flow: platform.usage_stats
 open_questions:
   - "Does TeXML <Gather> accept finishOnKey=\"\" to disable the terminating key? Bandwidth's default is no terminating digit."
-  - "What happens in TeXML when <Gather>, <Dial> or <Record> has no action URL: does execution continue with the next verb, as Bandwidth does when gatherUrl/transferCompleteUrl is absent?"
+  - "What happens in TeXML when <Gather>, <Dial> or <Record> has no action URL: does execution continue with the next verb, as Bandwidth does when gatherUrl/transferCompleteUrl is absent? Partly answered from public docs (2026-12-07, low confidence): The docs describe action as optional on Dial and Record and say a Gather callback is sent only if action is set, but no page says what happens without action. The <Connect> page is the only one that documents continuation: without action, the instructions after the verb run when the service stops. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/gather, https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial."
   - "Default caller ID for TeXML <Dial> when callerId is omitted (Bandwidth passes the original caller's number)."
   - "Maximum number of <Number>/<Sip> nouns in one TeXML <Dial> (Bandwidth allows 8)."
   - "Does TeXML <Say> accept SSML in its body?"
-  - "Do TeXML conference status callbacks accept TeXML in the response?"
-  - "Name of the custom-parameter field in the Telnyx WebSocket 'start' message, and whether TeXML <Stream> supports an auth token attribute."
-  - "MachineDetectionTimeout default: the TeXML REST spec says 30000 ms while the <Dial><Number> docs say 3500 ms."
-  - "TeXML attributes of <Start><Recording> (docs page /texml-verbs/recording was linked but not reviewed)."
+  - "Do TeXML conference status callbacks accept TeXML in the response? Partly answered from public docs (2026-12-07, medium confidence): Conference statusCallback events (start, end, join, leave, speaker) are documented as webhooks only, and the webhook guide says Telnyx ignores the response body of ordinary event notifications. No page says a conference status callback response is run as TeXML. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference, https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks."
+  - "MachineDetectionTimeout default: the TeXML REST spec says 30000 ms while the <Dial><Number> docs say 3500 ms. Partly answered from public docs (2026-12-07, low confidence): The docs conflict. The TeXML REST outbound-call spec gives MachineDetectionTimeout a default of 30000 ms (range 500-60000), while the <Dial> <Number>/<Sip> table gives 3500 ms. Call Control's total_analysis_time_millis also defaults to 3500. Set the value explicitly. Source: https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call, https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial."
   - "Bandwidth <Refer> attributes and callbacks were not reviewed in this pass."
   - "Can TeXML URLs carry Basic-auth credentials (https://user:pass@host) for customers who rely on Bandwidth-style callback auth?"

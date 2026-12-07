@@ -94,9 +94,9 @@ mappings:
         notes: "Plivo default POST. Telnyx messaging webhooks are always JSON POSTs."
         difference: "GET-based status handlers must accept JSON POST."
       - competitor: message_expiry
-        telnyx: null
-        notes: "Plivo seconds 5-10,799, default 10,800 (3 h). No Telnyx equivalent: the telnyx-node 7.33 SDK (generated from the OpenAPI spec) has no validity-period field on the send request or messaging profile."
-        difference: "Drop message_expiry and enforce any expiry in the application."
+        telnyx: validity_period_secs
+        notes: "Plivo seconds 5-10,799, default 10,800 (3 h). Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast)."
+        difference: "Multiply Plivo seconds by 1000. Default drops from 3 h to 1 h."
       - competitor: log
         telnyx: null
         notes: "Plivo true (default), false, content_only, number_only redact message records. No per-message redaction flag found on Telnyx."
@@ -353,6 +353,4 @@ unmapped:
 open_questions:
   - "Whether Plivo inbound message webhooks are always form-encoded (the receive guide parses urlencoded bodies; one Go signature sample parses JSON)."
   - "Full list of inbound message parameters (the API page lists From, To, Text, Type, MessageUUID, Media0..N; older payloads may include Units, TotalRate, PowerpackUUID)."
-  - "Telnyx 10DLC campaignBuilder field names for each Plivo attribute were not checked one by one."
-  - "Whether Telnyx number pool geomatch falls back to same-state numbers like Plivo Local Connect."
-  - "Exact Telnyx endpoint for accepting a shared 10DLC campaign was taken from the Twilio research sources, not re-opened here."
+  - "Telnyx 10DLC campaignBuilder field names for each Plivo attribute were not checked one by one. Partly answered from public docs (2026-12-07, high confidence): Telnyx campaignBuilder (POST /10dlc/campaignBuilder) takes these camelCase fields: brandId, usecase, subUsecases, description, messageFlow, sample1-5, subscriberOptin/Optout/Help, optinKeywords/optinMessage, optoutKeywords/optoutMessage, helpKeywords/helpMessage, embeddedLink, embeddedLinkSample, embeddedPhone, numberPool, ageGated, directLending, termsAndConditions, privacyPolicyLink, termsAndConditionsLink, autoRenewal, mnoIds, referenceId, resellerId, tag, webhookURL, webhookFailoverURL. The list comes from the spec. A one-by-one mapping to Plivo's attributes was not done. Source: https://developers.telnyx.com/api-reference/campaign/submit-campaign."

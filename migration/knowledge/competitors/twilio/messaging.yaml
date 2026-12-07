@@ -79,9 +79,9 @@ mappings:
         notes: "Use webhook_url."
         difference: null
       - competitor: ValidityPeriod
-        telnyx: null
-        notes: "Twilio seconds, 1-36000, default 36000. No Telnyx equivalent: the telnyx-node 7.33 SDK (generated from the OpenAPI spec) has no validity-period field on the send request or messaging profile."
-        difference: "Drop ValidityPeriod. If expiry matters (OTPs, time-boxed offers), check freshness in the application before sending, or use send_at for scheduled sends."
+        telnyx: validity_period_secs
+        notes: "Twilio seconds, 1-36000, default 36000. Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast)."
+        difference: "Multiply Twilio seconds by 1000. Default drops from 10 h to 1 h."
       - competitor: "SendAt + ScheduleType=fixed"
         telnyx: send_at
         notes: "Twilio requires a Messaging Service. Telnyx: ISO 8601 UTC, at least 5 minutes and at most 5 days ahead."
@@ -365,7 +365,4 @@ open_questions:
   - "Does a /v2/messages/schedule endpoint exist, or only send_at on /v2/messages?"
   - "Are 'scheduled' and 'webhook_delivered' valid to[].status values?"
   - "Is the Twilio-compatible messaging API (webhook_api_version '2010-04-01' on messaging profiles) still supported, and does it accept TwiML replies?"
-  - "Telnyx errors[] subfields and the error code equivalent of Twilio 21610 (unsubscribed recipient)."
-  - "Is there a per-number inbound webhook override on Telnyx (Twilio UseInboundWebhookOnNumber)?"
-  - "Can Twilio-as-CSP 10DLC brands/campaigns or existing toll-free verifications be transferred to Telnyx?"
-  - "Is there an opt-out import API on Telnyx?"
+  - "Can Twilio-as-CSP 10DLC brands/campaigns or existing toll-free verifications be transferred to Telnyx? Partly answered from public docs (2026-12-07, low confidence): Twilio-as-CSP 10DLC campaigns: Telnyx documents only sharing from a CSP you control (your own TCR CSP ID), so a Twilio-owned campaign needs a TCR CSP migration to your own CSP first, or re-registration on Telnyx; no Telnyx page covers a Twilio transfer. Toll-free verifications: no Telnyx page says they carry over. Twilio's ported-number article says a new verification must still be requested after a port, so plan to resubmit on Telnyx once the port completes. Source: https://support.telnyx.com/en/articles/6339158-bring-campaigns-registered-with-the-campaign-registry-to-your-telnyx-account, https://support.twilio.com/hc/en-us/articles/19613116154907-Toll-Free-Verification-for-Hosted-and-Ported-Numbers."

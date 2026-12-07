@@ -65,6 +65,8 @@ gotchas:
   - "answerOnBridge defaults to false; set it to true to keep ringback until the target answers; copy the competitor's setting explicitly."
   - "TeXML does not support the <Client> noun. Browser/mobile targets need <Sip> to a Telnyx WebRTC credential (credential connection) instead."
   - "The Dial action callback reports the outcome; use it for voicemail or next-target fallback exactly as with Twilio DialCallStatus."
+  - "Dial the telephony credential's SIP username: <Sip>sip:gencredXXXX@sip.telnyx.com</Sip>. For JWT logins, use the parent telephony credential's sip_username. For a credential connection, use the connection's SIP user name. Source: https://developers.telnyx.com/docs/voice/webrtc/sdk-commonalities, https://developers.telnyx.com/docs/voice/webrtc/js-sdk/demo-app."
+  - "No. If from is omitted on transfer, the new leg's caller ID defaults to the original call's 'to' number (the Telnyx number that was called), not the original caller. Pass from (and from_display_name) explicitly to present the original caller. Source: https://developers.telnyx.com/api-reference/call-commands/transfer-call."
 open_questions:
   - "The exact field name and values of the Dial outcome in the action callback (Twilio DialCallStatus) were not confirmed on the docs pages read."
   - "Shape of the phone_numbers.voice call_forwarding object (fields, conditions) was not checked."

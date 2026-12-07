@@ -292,7 +292,7 @@ open_questions:
   - "How does Telnyx use a sync webhook tool's response body (passed verbatim to the model? size limit?)"
   - "Can webhook.headers reference integration secrets ({{#integration_secret}}id{{/integration_secret}} is documented for external_llm.extra_headers)?"
   - "store_fields_as_variables schema, to map variableExtractionPlan exactly."
-  - "Does Telnyx import apiRequest, dtmf, query, sms and handoff tools, or only hangup, transfer and webhook?"
+  - "Does Telnyx import apiRequest, dtmf, query, sms and handoff tools, or only hangup, transfer and webhook? Partly answered from public docs (2026-12-07, medium confidence): The docs list only hangup, transfer and webhook tools (plus MCP integrations and knowledge-base retrieval) as imported. Nothing documents converting ElevenLabs skip_turn, play_keypad_touch_tone, voicemail_detection, language_detection, transfer_to_agent or client tools, or Vapi apiRequest, dtmf, query, sms or handoff tools. Exception: ElevenLabs workflow hand-offs become flow edges. Telnyx has native equivalents (skip_turn, send_dtmf, handoff, client-side tools, voicemail_detection), but you must recreate them by hand. Source: https://developers.telnyx.com/docs/inference/ai-assistants/importing."
   - "Is transfer.targets[].message spoken to the destination only, or also to the caller?"
   - "send_dtmf parameters and transport (RFC 2833 or SIP INFO)."
   - "send_message prerequisites (messaging profile, enabled_features messaging)."

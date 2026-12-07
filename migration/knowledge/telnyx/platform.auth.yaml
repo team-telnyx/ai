@@ -56,5 +56,6 @@ gotchas:
   - "The current SDKs are client-instance style (Python 'from telnyx import Telnyx; client = Telnyx()', Node 'new Telnyx({ apiKey })'). Older snippets that set a module-level telnyx.api_key or call telnyx.Call.create(...) are the legacy style; do not copy them."
   - "Python method arguments that collide with keywords are suffixed, for example from_= in calls.dial and messages.send."
   - "In TeXML Twilio-compatible paths, account_sid is the Telnyx account UUID (not a Twilio AC... SID). It must match the account that owns the API key, otherwise the API returns 404. The same value arrives as AccountSid in TeXML webhooks (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Managed Accounts are Telnyx's subaccount equivalent. A manager account (Telnyx must approve it) creates customer accounts with POST /v2/managed_accounts. Each has its own api_key, balance and optional rollup_billing, and can be disabled or enabled per customer, which fits a subaccount-per-customer design. The manager org owner acts as superuser in each managed org. Source: https://developers.telnyx.com/api-reference/managed-accounts/create-a-new-managed-account, https://developers.telnyx.com/docs/iam/scenarios/customer-organizations."
 open_questions:
   - "Whether API keys can be scoped to a subset of products or permissions was not checked."

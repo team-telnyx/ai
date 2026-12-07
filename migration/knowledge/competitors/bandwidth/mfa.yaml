@@ -89,6 +89,5 @@ mappings:
 unmapped: []
 open_questions:
   - "Bandwidth spec text says digits range 2-8 but the schema minimum is 4; which applies?"
-  - "Telnyx Verify sender selection for US SMS (which number or short code sends the code) and whether a customer number can be used."
-  - "Telnyx code_length allowed range."
-  - "Rate limits on Bandwidth MFA (linked from the MFA page, not reviewed) vs Telnyx Verify."
+  - "Telnyx Verify sender selection for US SMS (which number or short code sends the code) and whether a customer number can be used. Partly answered from public docs (2026-12-07, medium confidence): The SMS verification request and the SMS Verify-profile settings have no from/sender-number field. The only sender setting is alpha_sender (default 'Telnyx'), used for destinations that require an alphanumeric sender ID, so Telnyx chooses the US sender. Choosing your own number is documented only for WhatsApp (sender_phone_number). Which US number or short code Telnyx uses is not documented. Source: https://developers.telnyx.com/api-reference/verify/create-a-verify-profile."
+  - "Rate limits on Bandwidth MFA (linked from the MFA page, not reviewed) vs Telnyx Verify. Partly answered from public docs (2026-12-07, medium confidence): Telnyx does not publish Verify-specific API rate limits. Its Verify docs tell you to enforce your own limits, suggesting 3 requests per phone number per 10 minutes and 10 per IP per hour, plus whitelisted_destinations country controls. Bandwidth MFA limits were not checked. Source: https://developers.telnyx.com/docs/identity/verify/security-best-practices, https://developers.telnyx.com/docs/identity/verify/rate-limiting-fraud-prevention."

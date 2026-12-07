@@ -240,6 +240,5 @@ mappings:
 unmapped: []
 open_questions:
   - "Does ai_assistant_add_messages trigger an assistant reply?"
-  - "Can Telnyx media streaming fork audio while an AI assistant is active on the leg?"
-  - "Is Telnyx Missions a fit for Vapi campaigns (batch dialing with pacing)?"
-  - "Is there a Telnyx equivalent to Vapi's free inbound SIP URI on provider=vapi numbers?"
+  - "Can Telnyx media streaming fork audio while an AI assistant is active on the leg? Partly answered from public docs (2026-12-07, low confidence): Unconfirmed for assistant legs. The media streaming doc says only one streaming or fork operation is allowed per call. No doc says whether streaming_start or fork_start works while ai_assistant_start is active. Source: https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "Is there a Telnyx equivalent to Vapi's free inbound SIP URI on provider=vapi numbers? Partly answered from public docs (2026-12-07, medium confidence): Telnyx supports SIP URI calling to username@sip.telnyx.com through a credential connection with no phone number. The call.conversation.ended example shows an assistant-scoped SIP address (name@assistant-<id>.sip.telnyx.com), but no doc describes provisioning or pricing it as a free inbound URI. Source: https://developers.telnyx.com/docs/voice/sip-trunking/features/sip-uri-calling, https://developers.telnyx.com/api-reference/callbacks/call-conversation-ended."

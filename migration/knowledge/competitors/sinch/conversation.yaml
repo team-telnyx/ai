@@ -199,6 +199,6 @@ unmapped:
     description: "Programmatic setup of Conversation apps and channels, including SMS app provisioning."
     suggested_flow: platform.numbers
 open_questions:
-  - "Exact Sinch-to-Telnyx status mapping for READ and SWITCHING_CHANNEL on SMS (are they emitted for SMS at all?)."
+  - "Exact Sinch-to-Telnyx status mapping for READ and SWITCHING_CHANNEL on SMS (are they emitted for SMS at all?). Partly answered from public docs (2026-12-07, medium confidence): On the Telnyx side, SMS/MMS statuses are queued, sending, sent, delivered, sending_failed, delivery_failed, delivery_unconfirmed and expired, with no read or channel-switch status. A read status exists only for RCS and WhatsApp (message.read). So READ and SWITCHING_CHANNEL have no SMS equivalent on Telnyx. Whether Sinch emits them for SMS was not checked. Source: https://developers.telnyx.com/docs/messaging/whatsapp/quickstart."
   - "Does the Conversation SMS channel accept media_message on channel SMS (MMS conversion) or only on channel MMS?"
-  - "Telnyx RCS/WhatsApp products could cover some unmapped channels; mapping not researched here."
+  - "Telnyx RCS/WhatsApp products could cover some unmapped channels; mapping not researched here. Partly answered from public docs (2026-12-07, medium confidence): Telnyx has RCS (with read receipts and typing indicators) and WhatsApp messaging products, and both can route to AI Assistants. Mapping them to specific unmapped Sinch channels was not done. Source: https://developers.telnyx.com/docs/messaging/messages/rcs-getting-started, https://developers.telnyx.com/docs/messaging/whatsapp/ai-assistant-conversations."

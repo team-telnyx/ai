@@ -310,6 +310,4 @@ unmapped:
     description: "Vonage-hosted serverless runtime; code there must be redeployed elsewhere."
     suggested_flow: platform.hosting
 open_questions:
-  - "Does Telnyx number search accept national digits or full E.164 in filter[phone_number][starts_with]?"
-  - "Telnyx equivalent of Vonage subaccounts (managed accounts?)."
   - "Porting from Vonage: does Vonage require an account PIN or specific LOA details? Not documented on developer.vonage.com."

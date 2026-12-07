@@ -67,7 +67,8 @@ gotchas:
   - "There is no endpoint to cancel a pending verification; let it expire (verify profile default_verification_timeout_secs) (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
   - "A check returns response_code accepted or rejected only; there is no max_attempts_exceeded code. Verification status is pending | accepted | invalid | expired | error (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
   - "custom_code is a self-generated numeric code; alphanumeric codes (Vonage, some Twilio setups) are not supported (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Verify profile code_length is documented as 4-10 digits; the API spec gives a default of 5 but no min/max in the schema. Source: https://developers.telnyx.com/docs/identity/verify/rate-limiting-fraud-prevention, https://developers.telnyx.com/api-reference/verify/create-a-verify-profile."
+  - "Confirmed gaps: the Verify API offers sms, call, flashcall and whatsapp channels, plus the DTMF Confirm call flow. The Verify spec has no endpoint for email, TOTP factors, Silent Network Auth or push. Source: https://developers.telnyx.com/docs/identity/verify, https://developers.telnyx.com/docs/identity/verify/dtmf-confirm."
 open_questions:
-  - "Twilio Verify features without a confirmed Telnyx equivalent: email channel, TOTP factors, Silent Network Auth, push. Treat as gaps until confirmed."
   - "Defaults for code length and timeout when a profile does not set them were not found; the quickstart example uses code_length 5 and default_timeout_secs 300 (SMS) / 600 (call)."
   - "Maximum check attempts per verification and rate limits are described on the rate-limiting page but were not read in detail."

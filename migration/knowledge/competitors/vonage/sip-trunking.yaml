@@ -111,7 +111,6 @@ mappings:
         workaround: "Point the PBX at Telnyx SIP proxies."
 unmapped: []
 open_questions:
-  - "Does Telnyx IP authentication accept CIDR ranges, or only single IPs (Vonage acl uses CIDR)?"
-  - "Are iLBC and Speex16 offered on Telnyx SIP connections?"
+  - "Does Telnyx IP authentication accept CIDR ranges, or only single IPs (Vonage acl uses CIDR)? Partly answered from public docs (2026-12-07, medium confidence): Only single IPs are documented. The IP resource (POST /v2/ips) takes one ip_address plus a port, and no page mentions CIDR for SIP IP authentication. The CIDR lists on the IP-whitelisting page are Telnyx's own webhook and AI source ranges, and the Mission Control CIDR allowlist is for API access, not SIP. Assume one IP per entry unless Telnyx support confirms otherwise. Source: https://developers.telnyx.com/api-reference/ips/create-an-ip, https://developers.telnyx.com/docs/voice/sip-trunking/network-configuration/ip-whitelisting."
   - "Which Vonage accounts still authenticate SIP with API key/secret (pre-trunk-user migration), and does Vonage enforce the move?"
   - "Hostname variants: docs show yourcompany.sip-us.vonage.com, a 2025 blog shows <domain>.sip-us-3.vonage.com:5061, PSIP API shows mydomain.sip-eu.nexmo.com. Scan for all three."

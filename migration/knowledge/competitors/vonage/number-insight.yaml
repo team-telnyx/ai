@@ -143,5 +143,4 @@ unmapped:
     description: "Aggregated identity and number intelligence."
     suggested_flow: lookup.fraud_score
 open_questions:
-  - "Value set of Telnyx caller_identity.entity_type, to map Vonage caller_type business/consumer."
-  - "Coverage and price of Telnyx type=caller-identity compared with Vonage cnam (US only)."
+  - "Coverage and price of Telnyx type=caller-identity compared with Vonage cnam (US only). Partly answered from public docs (2026-12-07, high confidence): Coverage: caller-identity covers the United States and Canada, while standard CNAM and enhanced caller name are US-only. Canadian lookups need account enablement, or they return 422. Pricing is per lookup and per data set on the Number Lookup pricing page; no figure is given in the docs. Source: https://developers.telnyx.com/docs/identity/number-lookup."

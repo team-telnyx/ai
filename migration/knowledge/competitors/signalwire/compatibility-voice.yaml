@@ -616,7 +616,4 @@ unmapped:
     suggested_flow: fax.send_receive
 open_questions:
   - "Is the inline cXML create-call field named Laml, Twiml or both? The SignalWire Url description mentions both, but no field is listed."
-  - "Does Telnyx TeXML accept Conference beep='onEnter'/'onExit'?"
-  - "Does Telnyx TeXML <Stream codec> accept L16 at 16 or 24 kHz?"
-  - "Do Telnyx TeXML Bins support mustache-style substitution like SignalWire cXML Scripts?"
   - "SignalWire Record@timeout default is not stated on the cXML page."

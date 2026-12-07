@@ -135,6 +135,6 @@ mappings:
 unmapped: []
 open_questions:
   - "Telnyx flash call: does the app submit the full caller ID or a digit subset as code?"
-  - "Telnyx Verify allowed code_length range and whether custom_code accepts non-numeric values."
+  - "Telnyx Verify allowed code_length range and whether custom_code accepts non-numeric values. Partly answered from public docs (2026-12-07, medium confidence): code_length is an integer, default 5, and examples use 5 or 6; the spec gives no min or max. custom_code is described as a self-generated numeric code, so non-numeric codes are not supported per the spec. When custom_code is used, your app can report accepted/rejected itself through the status field on the verify-by-ID call. Source: https://developers.telnyx.com/api-reference/verify/create-a-verify-profile, https://developers.telnyx.com/api-reference/verify/trigger-sms-verification."
   - "Sinch Verification mobile SDK (Android interception) users: is there a Telnyx mobile SDK path?"
   - "Sinch default SMS expiry and default code length when smsOptions are omitted (not stated in the spec)."

@@ -383,5 +383,5 @@ unmapped:
     suggested_flow: platform.routing
 open_questions:
   - "Does SignalWire send X-Twilio-Signature on compat webhooks, and does it sign compat (cXML) fetches with the same key and algorithm as the SDK validators assume?"
-  - "Telnyx max verification attempts setting equivalent to SignalWire max_attempts."
+  - "Telnyx max verification attempts setting equivalent to SignalWire max_attempts. Partly answered from public docs (2026-12-07, low confidence): Telnyx publishes no max-attempts number, and Verify profiles have no max-attempts setting (the spec has code_length, timeout and templates only). The quickstart lists a max_attempts_exceeded response code, but the spec's response_code enum is only accepted/rejected, so the docs conflict. Telnyx's security guide has apps lock out after 5 failed checks themselves. Whether one rejected check ends the verification is not stated; the 'rejected' code just means the code was wrong. Source: https://developers.telnyx.com/docs/identity/verify/quickstart, https://developers.telnyx.com/api-reference/verify/verify-verification-code-by-id."
   - "Whether Telnyx accepts basic-auth credentials embedded in webhook URLs."

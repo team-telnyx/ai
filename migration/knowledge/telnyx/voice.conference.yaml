@@ -61,6 +61,7 @@ gotchas:
   - "Twilio coaching (coach / callSidToCoach) maps to Call Control supervisor roles (conferences.actions.update / calls.actions.switch_supervisor_role), not to a TeXML attribute."
   - "Call Control conferences are created from an existing call_control_id; there is no empty-room create."
   - "Conference resources are identified by Telnyx IDs; code that looks conferences up by FriendlyName must list and filter (client.conferences.list or the TeXML list endpoint)."
+  - "Yes. The <Conference> beep attribute accepts true, false, onEnter and onExit (default true), and the REST Participants API accepts the same values. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference."
 open_questions:
-  - "Whether TeXML <Conference> supports Twilio's coach / callSidToCoach attributes was not confirmed; the attribute list on the docs page does not include them."
+  - "Whether TeXML <Conference> supports Twilio's coach / callSidToCoach attributes was not confirmed; the attribute list on the docs page does not include them. Partly answered from public docs (2026-12-07, medium confidence): The <Conference> noun lists no coach or callSidToCoach attribute. Coaching is documented only on the TeXML REST Participants API, as Coaching plus CallSidToCoach on create and update participant. Source: https://developers.telnyx.com/api-reference/texml-rest-commands/dial-a-new-conference-participant, https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference."
   - "Exact parameter names for targeting specific legs in conferences.actions.mute (call_control_ids) were taken from the skill and not tested."

@@ -745,12 +745,10 @@ unmapped:
     description: "Call detail lookup; Telnyx equivalent is the call/CDR reporting APIs."
     suggested_flow: platform.usage_stats
 open_questions:
-  - "Can Call Control commands (speak, playback_start, send_dtmf) be issued against a call created through TeXML, using the CallControlId in TeXML callbacks? This decides whether apps mixing NCCO with PUT /v1/calls/{uuid}/talk can stay on TeXML."
+  - "Can Call Control commands (speak, playback_start, send_dtmf) be issued against a call created through TeXML, using the CallControlId in TeXML callbacks? This decides whether apps mixing NCCO with PUT /v1/calls/{uuid}/talk can stay on TeXML. Partly answered from public docs (2026-12-07, low confidence): TeXML callbacks describe CallSid as the call_control_id, and the completed callback also carries CallControlId. No page confirms that Call Control commands (speak, playback_start, send_dtmf) work on a call while TeXML controls it, so test it. Source: https://developers.telnyx.com/api-reference/callbacks/texml-call-completed."
   - "Does TeXML <Gather finishOnKey=\"\"> disable the terminating key? Vonage's default (submitOnHash false) collects '#' as an ordinary key."
   - "TeXML <Gather> speechTimeout default, and whether timeout applies to waiting for speech to start (Vonage startTimeout default 10 s)."
   - "How inbound SIP X- headers are exposed to TeXML (Vonage SipHeader_X-*)."
-  - "Is the Telnyx WebSocket 'dtmf' event emitted on media streams, and with which fields?"
-  - "TeXML <Start><Recording> attributes (channels, format, callbacks) were not reviewed; the page is referenced from <Start> but not in the full-text export."
   - "Does TeXML <Say> accept SSML (Vonage talk@text accepts <speak> SSML)?"
   - "Telnyx voice equivalents for Vonage talk language+style combinations (no published mapping)."
-  - "MachineDetectionTimeout default: TeXML REST spec says 30000 ms, the <Number> noun table says 3500 ms."
+  - "MachineDetectionTimeout default: TeXML REST spec says 30000 ms, the <Number> noun table says 3500 ms. Partly answered from public docs (2026-12-07, low confidence): The docs conflict. The TeXML REST outbound-call spec gives MachineDetectionTimeout a default of 30000 ms (range 500-60000), while the <Dial> <Number>/<Sip> table gives 3500 ms. Call Control's total_analysis_time_millis also defaults to 3500. Set the value explicitly. Source: https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call, https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial."
