@@ -14,6 +14,9 @@ Any other tag fails the publish workflows without publishing anything, as does a
 tag whose version doesn't match the manifest. The mapping lives in
 [`bin/release-target`](bin/release-target).
 
+Version agreement, install smoke tests and other repo checks are described in
+[MAINTAINING.md](MAINTAINING.md).
+
 ## Steps
 
 1. Open a PR that bumps the version and moves the package's `Unreleased`

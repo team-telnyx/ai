@@ -1,0 +1,131 @@
+# Weekly install smoke test of the PUBLISHED packages. See .github/MAINTAINING.md.
+#
+# Installs each package's `latest` from npm / PyPI into a clean directory and
+# checks it imports and lists its tools. Nothing is checked out from this
+# repo, no API key is used and the Telnyx API is never called.
+# A scheduled failure opens (or comments on) the issue "Install smoke failing".
+name: Install smoke
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-smoke
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    name: npm (Node ${{ matrix.node }})
+    if: github.repository == 'team-telnyx/ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["20.20.2", "22"]
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Prepare a clean project
+        run: |
+          mkdir "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          npm init -y > /dev/null
+
+      - name: "@telnyx/agent-cli"
+        working-directory: ${{ runner.temp }}/smoke
+        run: |
+          npm i --no-fund --no-audit @telnyx/agent-cli@latest
+          npx --no-install telnyx-agent --version
+          npx --no-install telnyx-agent capabilities --json > caps.json
+          node -e 'const c = JSON.parse(require("fs").readFileSync("caps.json", "utf8")); const n = Object.keys(c).length; if (!n) throw new Error("capabilities --json is empty"); console.log(`capabilities: ${n} top-level keys`)'
+          test -x node_modules/@telnyx/agent-cli/vendor/telnyx || { echo "::error::vendor/telnyx missing: postinstall did not fetch the Telnyx CLI"; exit 1; }
+
+      - name: "@telnyx/agent-toolkit"
+        working-directory: ${{ runner.temp }}/smoke
+        run: |
+          npm i --no-fund --no-audit @telnyx/agent-toolkit@latest
+          node --input-type=module -e '
+            const tk = await import("@telnyx/agent-toolkit");
+            const n = Object.keys(tk.TOOL_DEFINITIONS ?? {}).length;
+            if (!n) throw new Error("TOOL_DEFINITIONS is empty");
+            // The constructor makes no network calls; the key is a placeholder.
+            const tools = new tk.TelnyxAgentToolkit("KEY_placeholder").getOpenAITools();
+            if (tools.length !== n) throw new Error(`getOpenAITools() returned ${tools.length}, expected ${n}`);
+            for (const sub of ["openai", "vercel-ai", "langchain"]) await import(`@telnyx/agent-toolkit/${sub}`);
+            console.log(`agent-toolkit: ${n} tools`);
+          '
+
+      - name: "@telnyx/opencode"
+        working-directory: ${{ runner.temp }}/smoke
+        run: |
+          npm i --no-fund --no-audit @telnyx/opencode@latest
+          node --input-type=module -e '
+            const m = await import("@telnyx/opencode/server");
+            if (typeof m.default !== "function") throw new Error("default export is not a plugin function");
+            console.log("opencode: plugin export ok");
+          '
+
+  pypi:
+    name: PyPI (Python ${{ matrix.python }})
+    if: github.repository == 'team-telnyx/ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: telnyx-agent-toolkit
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv smoke-venv
+          smoke-venv/bin/pip install --quiet --disable-pip-version-check telnyx-agent-toolkit
+          smoke-venv/bin/python -I -c '
+          import importlib.metadata as md
+          import telnyx_agent_toolkit as t
+          # The constructor makes no network calls; the key is a placeholder.
+          tk = t.TelnyxAgentToolkit("KEY_placeholder")
+          n = len(tk.enabled_tools)
+          assert n > 0, "no tools"
+          assert len(tk.get_openai_tools()) == n
+          version = md.version("telnyx-agent-toolkit")
+          print(f"telnyx-agent-toolkit {version}: {n} tools")
+          '
+
+  report:
+    name: open issue on scheduled failure
+    needs: [npm, pypi]
+    if: failure() && github.event_name == 'schedule' && github.repository == 'team-telnyx/ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update "Install smoke failing"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Install smoke failing"
+          body="The weekly install smoke test of the published packages failed: $RUN_URL"
+          # Only trust issues this workflow opened: anyone can open one with this title.
+          number=$(gh issue list --state open --author app/github-actions --search "in:title \"$title\"" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
