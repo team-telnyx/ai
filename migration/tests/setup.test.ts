@@ -102,6 +102,22 @@ test('setup --apply reports what a failed run already created, with a script to 
   assert.match(errors, /Created before the failure, and not deleted: 1 resource/);
   assert.match(readFileSync(join(outDir, 'telnyx-undo.sh'), 'utf8'), /outbound-voice-profiles delete --id "outbound-voice-profiles-id"/);
   assert.ok(!existsSync(join(outDir, 'telnyx.env')));
+
+  // A retry must not create a second set and overwrite the first run's undo script.
+  const callsBefore = readFileSync(log, 'utf8');
+  const retry = capture();
+  assert.equal(await main(['setup', '--apply', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], retry.io, { env: { ...env, FAIL_ON: '' } }), 1);
+  assert.match(retry.err.join('\n'), /already exist from an earlier run\. Nothing was created[\s\S]*telnyx-undo\.sh/);
+  assert.equal(readFileSync(log, 'utf8'), callsBefore, 'no telnyx calls on a refused retry');
+  assert.match(readFileSync(join(outDir, 'telnyx-undo.sh'), 'utf8'), /outbound-voice-profiles-id/);
+});
+
+test('the apply script records each undo right after its create, before any follow-up call', async () => {
+  const { setupScript } = await import('../src/render/setup.js');
+  const script = setupScript(['ovp', 'credential_connection', 'telephony_credential'], 'apply');
+  const undo = script.findIndex((l) => l.startsWith('echo "UNDO:telnyx telephony-credentials delete'));
+  const retrieve = script.findIndex((l) => l.includes('telephony-credentials retrieve'));
+  assert.ok(undo > 0 && undo < retrieve, 'a failing retrieve still leaves the credential in the undo script');
 });
 
 test('setup --apply stops before creating anything without the telnyx CLI or an API key', async () => {

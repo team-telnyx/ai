@@ -85,7 +85,7 @@ npx @telnyx/migrate setup             # lists what it would create; creates noth
 TELNYX_API_KEY=... npx @telnyx/migrate setup --apply
 ```
 
-It reads `PREFIX` (default `migration`), `COUNTRY` (default `US`) and the webhook URLs that `SETUP.md` names from the environment, and refuses to run until every URL is set. `--apply` creates only free configuration. It writes the IDs to `telnyx-migration/telnyx.env` (readable only by you, and added to `.gitignore`) and a `telnyx-undo.sh` that deletes everything it created, newest first. If a step fails, it says what was already created and writes `telnyx-undo.sh` for that part. Buying or porting numbers and registrations stay with a person.
+It reads `PREFIX` (default `migration`), `COUNTRY` (default `US`) and the webhook URLs that `SETUP.md` names from the environment, and refuses to run until every URL is set. `--apply` creates only free configuration. It writes the IDs to `telnyx-migration/telnyx.env` (readable only by you, and added to `.gitignore`) and a `telnyx-undo.sh` that deletes everything it created, newest first. If a step fails, it says what was already created and writes `telnyx-undo.sh` for that part. It won't run again while `telnyx.env` or `telnyx-undo.sh` is there, so a retry can't orphan what an earlier run created. Buying or porting numbers and registrations stay with a person.
 
 ### Dashboard configuration
 

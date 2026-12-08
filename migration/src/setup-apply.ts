@@ -54,6 +54,13 @@ export function runSetup(plan: Plan, options: SetupOptions): number {
     return 0;
   }
 
+  // A second run would create a second set and overwrite the IDs and undo script of the first.
+  const earlier = ['telnyx.env', 'telnyx-undo.sh'].filter((name) => existsSync(join(outDir, name)));
+  if (earlier.length > 0) {
+    err(`${earlier.map((name) => join(outDir, name)).join(' and ')} already exist from an earlier run. Nothing was created.`);
+    err(`Run \`bash ${join(outDir, 'telnyx-undo.sh')}\` to delete what that run created, or move these files away, then try again.`);
+    return 1;
+  }
   if (!env.TELNYX_API_KEY) {
     err('Set TELNYX_API_KEY first. Nothing was created.');
     return 1;

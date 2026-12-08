@@ -41,7 +41,8 @@ const URLS: Record<string, string> = {
   VERIFY_WEBHOOK_URL: 'Verify events',
 };
 
-const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]; urls?: string[]; undo: string }> = {
+/** command ends with the create; then runs after it (in apply mode, after its undo is recorded). */
+const STEPS: Record<Resource, { title: string; command: string[]; then?: string[]; env?: string[]; urls?: string[]; undo: string }> = {
   ovp: {
     title: 'Outbound Voice Profile (which countries outbound calls may reach)',
     command: [
@@ -89,8 +90,8 @@ const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]
     command: [
       'TELEPHONY_CREDENTIAL_ID=$(telnyx telephony-credentials create --connection-id "$CREDENTIAL_CONNECTION_ID" \\',
       '  --name "$PREFIX-test-user" --transform data.id -r)',
-      'SIP_USERNAME=$(telnyx telephony-credentials retrieve --id "$TELEPHONY_CREDENTIAL_ID" --transform data.sip_username -r)',
     ],
+    then: ['SIP_USERNAME=$(telnyx telephony-credentials retrieve --id "$TELEPHONY_CREDENTIAL_ID" --transform data.sip_username -r)'],
     env: ['TELNYX_TELEPHONY_CREDENTIAL_ID=$TELEPHONY_CREDENTIAL_ID', 'TELNYX_SIP_USERNAME=$SIP_USERNAME'],
     undo: 'telnyx telephony-credentials delete --id "$TELEPHONY_CREDENTIAL_ID"',
   },
@@ -168,10 +169,10 @@ export function setupScript(resources: Resource[], mode: 'document' | 'apply'): 
   const envLines = (resource: Resource) => STEPS[resource].env ?? [];
   for (const resource of resources) {
     script.push(`# ${STEPS[resource].title}`, ...STEPS[resource].command);
-    if (mode === 'apply') {
-      script.push(`echo "UNDO:${STEPS[resource].undo.replace(/"/g, '\\"')}"`);
-      for (const line of envLines(resource)) script.push(`echo "ENV:${line}"`);
-    }
+    // Recorded as soon as the create succeeds, so a later failing step can't lose it.
+    if (mode === 'apply') script.push(`echo "UNDO:${STEPS[resource].undo.replace(/"/g, '\\"')}"`);
+    script.push(...(STEPS[resource].then ?? []));
+    if (mode === 'apply') for (const line of envLines(resource)) script.push(`echo "ENV:${line}"`);
     script.push('');
   }
   if (mode === 'document') {
