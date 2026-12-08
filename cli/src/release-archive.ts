@@ -7,6 +7,9 @@
 import { createHash } from "node:crypto";
 import { gunzipSync, inflateRawSync } from "node:zlib";
 
+/** Upper bound for any decompressed archive or entry (the real CLI binary is ~55 MB). */
+export const MAX_DECOMPRESSED_BYTES = 256 * 1024 * 1024;
+
 export class IntegrityError extends Error {
   constructor(message: string) {
     super(message);
@@ -85,7 +88,7 @@ function parsePaxPath(data: Buffer): string | undefined {
 
 /** Return the contents of the regular file `entryName` from a gzip-compressed tar archive. */
 export function extractFileFromTarGz(archive: Uint8Array, entryName: string): Buffer {
-  const tar = gunzipSync(archive);
+  const tar = gunzipSync(archive, { maxOutputLength: MAX_DECOMPRESSED_BYTES });
   const wanted = normalizeEntryName(entryName);
   let offset = 0;
   let pendingName: string | undefined;
@@ -168,7 +171,7 @@ export function extractFileFromZip(archive: Uint8Array, entryName: string): Buff
 
     let contents: Buffer;
     if (method === 0) contents = Buffer.from(compressed);
-    else if (method === 8) contents = inflateRawSync(compressed);
+    else if (method === 8) contents = inflateRawSync(compressed, { maxOutputLength: MAX_DECOMPRESSED_BYTES });
     else throw new Error(`Unsupported zip compression method ${method} for ${name}`);
 
     if (contents.length !== uncompressedSize) throw new Error(`Size mismatch extracting ${name}`);

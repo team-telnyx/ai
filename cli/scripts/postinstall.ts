@@ -21,6 +21,7 @@ import { extractFileFromArchive, IntegrityError, verifyReleaseArchive } from "..
 const VERSION = TELNYX_CLI_VERSION; // Includes messages whatsapp and the advanced messaging sender actions
 
 const SKIP_ENV = "TELNYX_AGENT_CLI_SKIP_DOWNLOAD";
+const VENDOR_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "vendor");
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 
 /**
@@ -35,6 +36,9 @@ async function download(url: string, dest: string): Promise<Buffer> {
     });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    if (["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].some((name) => process.env[name])) {
+      console.warn("⚠ curl not found; falling back to Node fetch, which does not use the HTTPS_PROXY/HTTP_PROXY settings.");
+    }
     const response = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`GET ${url} returned HTTP ${response.status}`);
     writeFileSync(dest, new Uint8Array(await response.arrayBuffer()));
@@ -49,7 +53,7 @@ async function main() {
     return;
   }
 
-  const binDir = join(dirname(fileURLToPath(import.meta.url)), "..", "vendor");
+  const binDir = VENDOR_DIR;
   const binaryPath = vendoredTelnyxCliPath(binDir, process.platform);
   const vendorExists = existsSync(binaryPath);
 
@@ -122,10 +126,15 @@ async function main() {
 
 main().catch((err) => {
   if (err instanceof IntegrityError) {
+    const kept = existsSync(vendoredTelnyxCliPath(VENDOR_DIR, process.platform));
     // A checksum failure means the bytes we received are not the published release. Fail the install loudly
     // instead of falling back, and never write the unverified binary.
     console.error(`✖ telnyx CLI v${VERSION} failed integrity verification: ${err.message}`);
-    console.error("  The downloaded files were deleted and nothing was installed.");
+    console.error(
+      kept
+        ? "  The downloaded files were deleted. The existing vendored telnyx CLI was kept unchanged."
+        : "  The downloaded files were deleted and nothing was installed.",
+    );
     console.error(
       `  Retry the install. If it keeps failing, report it at https://github.com/team-telnyx/ai/issues, or set ${SKIP_ENV}=1 and install the telnyx CLI yourself.`,
     );

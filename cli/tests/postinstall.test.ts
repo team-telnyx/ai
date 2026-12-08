@@ -285,12 +285,15 @@ describe("postinstall integrity verification", () => {
     assert.match(result.stderr, /failed integrity verification/);
     assert.match(result.stderr, /SHA-256 mismatch/);
     assert.match(result.stderr, /TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1/);
+    assert.match(result.stderr, /nothing was installed/);
     assert.deepEqual(result.vendorFiles, []);
   });
 
   it("does not replace an existing vendored binary on a checksum mismatch", () => {
     const result = runPostinstall({ vendorOutput: "telnyx version 0.21.0", checksums: "mismatch" });
     assert.equal(result.status, 1);
+    assert.match(result.stderr, /existing vendored telnyx CLI was kept unchanged/);
+    assert.doesNotMatch(result.stderr, /nothing was installed/);
     assert.match(result.installedVersion, /0\.21\.0/);
     assert.deepEqual(result.vendorFiles, ["telnyx"]);
   });
@@ -364,6 +367,26 @@ describe("release archive helpers", () => {
     assert.equal(extractFileFromTarGz(archive, "telnyx").toString(), "binary-a");
     assert.equal(extractFileFromTarGz(archive, "telnyx-pax").toString(), "binary-b");
     assert.throws(() => extractFileFromTarGz(archive, "telnyx.exe"), /not found/);
+  });
+
+  it("never matches traversal or absolute entry names", () => {
+    const names = ["../telnyx", "/telnyx", "..\\telnyx", "bin/../../telnyx"];
+    const files = names.map((name) => ({ name, data: "evil" }));
+    for (const archive of [buildTarGz(files), buildZip(files)]) {
+      const extract = archive[0] === 0x1f ? extractFileFromTarGz : extractFileFromZip;
+      assert.throws(() => extract(archive, "telnyx"), /not found/);
+      assert.throws(() => extract(archive, "telnyx.exe"), /not found/);
+    }
+  });
+
+  it("skips tar symlink and hardlink entries named telnyx", () => {
+    for (const type of ["1", "2"]) {
+      const archive = buildTarGz([{ name: "telnyx", data: "", type }]);
+      assert.throws(() => extractFileFromTarGz(archive, "telnyx"), /not found/);
+    }
+    // A real file after a link entry is still found.
+    const archive = buildTarGz([{ name: "telnyx", data: "", type: "2" }, { name: "telnyx", data: "real" }]);
+    assert.equal(extractFileFromTarGz(archive, "telnyx").toString(), "real");
   });
 
   it("extracts deflated and stored entries from a zip", () => {

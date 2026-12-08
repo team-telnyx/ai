@@ -49,13 +49,20 @@ describe("resolveWalletKey", () => {
   });
 
   it("--wallet-key-stdin reads and trims stdin", async () => {
-    const res = await resolveWalletKey({ "wallet-key-stdin": true }, {}, async () => `${TEST_KEY}\n`);
+    const res = await resolveWalletKey({ "wallet-key-stdin": true }, {}, async () => `${TEST_KEY}\n`, false);
     assert.equal(res.key, TEST_KEY);
     assert.equal(res.source, "stdin");
   });
 
+  it("--wallet-key-stdin refuses a terminal instead of waiting with the key echoed", async () => {
+    const res = await resolveWalletKey({ "wallet-key-stdin": true }, {}, noStdin, true);
+    assert.equal(res.key, undefined);
+    assert.match(res.error ?? "", /expects the key piped on stdin/);
+    assert.match(res.error ?? "", /TELNYX_WALLET_PRIVATE_KEY/);
+  });
+
   it("--wallet-key-stdin with empty stdin is an error", async () => {
-    const res = await resolveWalletKey({ "wallet-key-stdin": true }, {}, async () => "  \n");
+    const res = await resolveWalletKey({ "wallet-key-stdin": true }, {}, async () => "  \n", false);
     assert.match(res.error ?? "", /nothing was read from stdin/);
   });
 

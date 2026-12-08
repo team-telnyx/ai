@@ -63,6 +63,7 @@ export async function resolveWalletKey(
   flags: Record<string, string | boolean>,
   env: NodeJS.ProcessEnv = process.env,
   readStdin: () => Promise<string> = readAllStdin,
+  stdinIsTTY: boolean = Boolean(process.stdin.isTTY),
 ): Promise<WalletKeyResolution> {
   const warnings: string[] = [];
   const inline = flags["wallet-key"];
@@ -86,6 +87,15 @@ export async function resolveWalletKey(
   }
 
   if (fromStdin) {
+    // In a terminal, reading stdin would wait for Ctrl-D while echoing the key on screen.
+    if (stdinIsTTY) {
+      return {
+        error: "--wallet-key-stdin expects the key piped on stdin, e.g. "
+          + "`<your-secret-store> get wallet-key | telnyx-agent fund-account --amount 50.00 --wallet-key-stdin`, "
+          + `or set ${WALLET_KEY_ENV} and pass --sign.`,
+        warnings,
+      };
+    }
     const key = (await readStdin()).trim();
     if (!key) return { error: "--wallet-key-stdin was set but nothing was read from stdin.", warnings };
     return { key, source: "stdin", warnings };
