@@ -1,0 +1,65 @@
+name: CLI install
+
+# Packs @telnyx/agent-cli and installs the tarball in a clean project on
+# Linux, macOS and Windows. This runs the real postinstall: download the
+# bundled Telnyx CLI, verify it against the pinned checksums, extract it.
+
+on:
+  pull_request:
+    paths:
+      - 'cli/**'
+      - '.github/workflows/cli-install.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'cli/**'
+      - '.github/workflows/cli-install.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Install packed CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Pack
+        working-directory: cli
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg"
+          npm pack --pack-destination "$RUNNER_TEMP/pkg"
+      - name: Install the tarball in a clean project
+        run: |
+          app="$RUNNER_TEMP/app"
+          mkdir -p "$app" && cd "$app"
+          npm init -y > /dev/null
+          npm install --no-fund --no-audit "$RUNNER_TEMP"/pkg/telnyx-agent-cli-*.tgz
+      - name: Check the bundled CLI and the launcher
+        run: |
+          cd "$RUNNER_TEMP/app"
+          bin=node_modules/@telnyx/agent-cli/vendor/telnyx
+          if [ "$RUNNER_OS" = "Windows" ]; then bin="$bin.exe"; fi
+          test -f "$bin" || { echo "::error::bundled telnyx CLI missing at $bin"; ls -la node_modules/@telnyx/agent-cli/vendor || true; exit 1; }
+          "$bin" --version
+          npx --no-install telnyx-agent --version
+          npx --no-install telnyx-agent capabilities --json > caps.json
+          node -e "const c=require('./caps.json'); if (!c || typeof c !== 'object') process.exit(1)"
