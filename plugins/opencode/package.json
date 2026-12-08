@@ -19,7 +19,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/team-telnyx/ai.git",
+    "url": "git+https://github.com/team-telnyx/ai.git",
     "directory": "plugins/opencode"
   },
   "bugs": {
@@ -40,13 +40,14 @@
     "build:types": "tsup src/index.ts src/tui.tsx --dts-only --format esm --out-dir dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test test/run.ts",
-    "test:stream-args": "node test/streamed-tool-args.ts"
+    "test:stream-args": "node test/streamed-tool-args.ts",
+    "test:unit": "tsx --test test/models-config.test.ts"
   },
   "peerDependencies": {
+    "@opencode-ai/plugin": ">=1.2.27",
     "@opentui/core": ">=0.1.101",
     "@opentui/solid": ">=0.1.101",
-    "solid-js": ">=1.9.0",
-    "@opencode-ai/plugin": ">=1.2.27"
+    "solid-js": ">=1.9.0"
   },
   "peerDependenciesMeta": {
     "@opentui/core": {
@@ -63,13 +64,14 @@
     }
   },
   "devDependencies": {
-    "tsup": "^8.3.0",
-    "typescript": "^5.9.3",
-    "@types/node": "^22.0.0",
+    "@opencode-ai/plugin": "^1.2.27",
     "@opentui/core": "^0.5.4",
     "@opentui/solid": "^0.5.4",
+    "@types/node": "^22.0.0",
     "solid-js": "^1.9.0",
-    "@opencode-ai/plugin": "^1.2.27"
+    "tsup": "^8.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
   },
   "overrides": {
     "zod": "^4.6.6",
