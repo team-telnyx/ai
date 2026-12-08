@@ -42,13 +42,11 @@
     "test": "node --test test/run.ts",
     "test:stream-args": "node test/streamed-tool-args.ts"
   },
-  "dependencies": {
-    "@opencode-ai/plugin": "^1.2.27"
-  },
   "peerDependencies": {
     "@opentui/core": ">=0.1.101",
     "@opentui/solid": ">=0.1.101",
-    "solid-js": ">=1.9.0"
+    "solid-js": ">=1.9.0",
+    "@opencode-ai/plugin": ">=1.2.27"
   },
   "peerDependenciesMeta": {
     "@opentui/core": {
@@ -59,6 +57,9 @@
     },
     "solid-js": {
       "optional": true
+    },
+    "@opencode-ai/plugin": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -67,6 +68,13 @@
     "@types/node": "^22.0.0",
     "@opentui/core": "^0.5.4",
     "@opentui/solid": "^0.5.4",
-    "solid-js": "^1.9.0"
+    "solid-js": "^1.9.0",
+    "@opencode-ai/plugin": "^1.2.27"
+  },
+  "overrides": {
+    "zod": "^4.6.6",
+    "cross-spawn": "^7.1.1",
+    "effect": "^4.0.0",
+    "toml": "^5.0.1"
   }
 }
