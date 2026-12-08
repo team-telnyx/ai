@@ -9,11 +9,11 @@
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.99.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.99.0")
 ```
 
 ## Setup
@@ -378,43 +378,6 @@ Primary response fields:
 - `response.data.direction`
 - `response.data.text`
 
-### Schedule a message
-
-Queue a message for future delivery instead of sending immediately.
-
-`client.messages().schedule()` — `POST /messages/schedule`
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `to` | string (E.164) | Yes | Receiving address (+E.164 formatted phone number or short co... |
-| `messagingProfileId` | string (UUID) | No | Unique identifier for a messaging profile. |
-| `mediaUrls` | array[string] | No | A list of media URLs. |
-| `webhookUrl` | string (URL) | No | The URL where webhooks related to this message will be sent. |
-| ... | | | +8 optional params in the Optional Parameters section below and the shared SDK API Details reference |
-
-```java
-import com.telnyx.sdk.models.messages.MessageScheduleParams;
-import com.telnyx.sdk.models.messages.MessageScheduleResponse;
-
-MessageScheduleParams params = MessageScheduleParams.builder()
-    .to("+18445550001")
-    .from("+18005550101")
-
-    .text("Appointment reminder")
-
-    .sendAt("2027-01-15T15:00:00Z")
-    .build();
-MessageScheduleResponse response = client.messages().schedule(params);
-```
-
-Primary response fields:
-- `response.data.id`
-- `response.data.to`
-- `response.data.from`
-- `response.data.type`
-- `response.data.direction`
-- `response.data.text`
-
 ### Send a WhatsApp message
 
 Send WhatsApp traffic instead of SMS/MMS.
@@ -455,6 +418,26 @@ Primary response fields:
 - `response.data.direction`
 - `response.data.body`
 
+### Retrieve a message
+
+Fetch the current state before updating, deleting, or making control-flow decisions.
+
+`client.messages().retrieve()` — `GET /messages/{id}`
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | string (UUID) | Yes | The id of the message |
+
+```java
+import com.telnyx.sdk.models.messages.MessageRetrieveParams;
+import com.telnyx.sdk.models.messages.MessageRetrieveResponse;
+
+MessageRetrieveResponse message = client.messages().retrieve("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e");
+```
+
+Primary response fields:
+- `message.data`
+
 ---
 
 ## Additional Operations
@@ -464,7 +447,6 @@ Before using any operation below, read the Optional Parameters section below and
 
 | Operation | SDK method | Endpoint | Use when | Required params |
 |-----------|------------|----------|----------|-----------------|
-| Retrieve a message | `client.messages().retrieve()` | `GET /messages/{id}` | Fetch the current state before updating, deleting, or making control-flow decisions. | `id` |
 | Cancel a scheduled message | `client.messages().cancelScheduled()` | `DELETE /messages/{id}` | Remove, detach, or clean up an existing resource. | `id` |
 | List alphanumeric sender IDs | `client.alphanumericSenderIds().list()` | `GET /alphanumeric_sender_ids` | Inspect available resources or choose an existing resource before mutating it. | None |
 | Create an alphanumeric sender ID | `client.alphanumericSenderIds().create()` | `POST /alphanumeric_sender_ids` | Create or provision an additional resource when the core tasks do not cover this flow. | `alphanumericSenderId`, `messagingProfileId` |
@@ -519,7 +501,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `webhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `useProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `autoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `autoDetect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `sendAt` | string (date-time) | ISO 8601 formatted date indicating when to send the message - accurate up til... |
 | `encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
@@ -556,7 +538,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `webhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `useProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `autoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `autoDetect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
 
@@ -571,25 +553,9 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `webhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `useProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `autoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `autoDetect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
-
-### Schedule a message — `client.messages().schedule()`
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `from` | string (E.164) | Sending address (+E.164 formatted phone number, alphanumeric sender ID, or sh... |
-| `messagingProfileId` | string (UUID) | Unique identifier for a messaging profile. |
-| `text` | string | Message body (i.e., content) as a non-empty string. |
-| `subject` | string | Subject of multimedia message |
-| `mediaUrls` | array[string] | A list of media URLs. |
-| `webhookUrl` | string (URL) | The URL where webhooks related to this message will be sent. |
-| `webhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
-| `useProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
-| `type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `autoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
-| `sendAt` | string (date-time) | ISO 8601 formatted date indicating when to send the message - accurate up til... |
 
 ### Send a short code message — `client.messages().sendShortCode()`
 
@@ -602,7 +568,7 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 | `webhookFailoverUrl` | string (URL) | The failover URL where webhooks related to this message will be sent if sendi... |
 | `useProfileWebhooks` | boolean | If the profile this number is associated with has webhooks, use them for deli... |
 | `type` | enum (SMS, MMS) | The protocol for sending the message, either SMS or MMS. |
-| `autoDetect` | boolean | Automatically detect if an SMS message is unusually long and exceeds a recomm... |
+| `autoDetect` | boolean | When `true`, rejects the request with error `40328` if `text` is longer than ... |
 | `encoding` | enum (auto, gsm7, ucs2) | Encoding to use for the message. |
 | `Idempotency-Key` | string | Optional opaque, unquoted key for safely retrying the same logical request. |
 
@@ -627,10 +593,10 @@ For exhaustive optional parameters, full response schemas, and complete webhook 
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `respText` | string |  |
+| `respText` | string | Reply sent to the sender when the rule matches. |
 
 ### Update Auto-Response Setting — `client.messagingProfiles().autorespConfigs().update()`
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `respText` | string |  |
+| `respText` | string | Reply sent to the sender when the rule matches. |
