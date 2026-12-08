@@ -68,12 +68,12 @@ export function scoreClassification(golden: FlowsDoc, candidate: FlowsDoc): Clas
   }
   const precision = candidate.flows.length === 0 ? 0 : pairs.length / candidate.flows.length;
   const recall = golden.flows.length === 0 ? 1 : pairs.length / golden.flows.length;
-  let expectedParams = 0;
+  // Every golden parameter counts, so a missed flow lowers parameter recall instead of dropping out.
+  const expectedParams = golden.flows.reduce((sum, g) => sum + Object.keys(g.parameters ?? {}).length, 0);
   let foundParams = 0;
   for (const [g, c] of pairs) {
     const candidateParams = new Map(Object.entries(c.parameters ?? {}).map(([k, v]) => [normalizeKey(k), v]));
     for (const [key, value] of Object.entries(g.parameters ?? {})) {
-      expectedParams += 1;
       const normalized = normalizeKey(key);
       if (!candidateParams.has(normalized)) continue;
       if (value === null || sameValue(value, candidateParams.get(normalized))) foundParams += 1;

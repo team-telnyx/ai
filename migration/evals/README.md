@@ -28,7 +28,7 @@ To add a fixture, write the app, then write `expected.json` by hand from what th
 
 - **Scan:** recall and precision for providers and for files with provider signals.
 - **Knowledge coverage:** for the golden flows, how many have a Telnyx target, how many have a competitor mapping, how many of the parameters in use are mapped, and how many blocker gaps apply.
-- **Classification** (when candidates exist): precision, recall, F1 and parameter recall of an agent's `flows.json` against the golden one. A candidate flow matches a golden flow when the competitor and flow type agree and they share a file.
+- **Classification** (when candidates exist): precision, recall, F1 and parameter recall of an agent's `flows.json` against the golden one (parameters on missed golden flows count as not found). A candidate flow matches a golden flow when the competitor and flow type agree and they share a file.
 
 It also writes the plan each fixture would produce to `evals/.out/<fixture>/`, so people can read exactly what a customer would get.
 
