@@ -43,7 +43,7 @@ Follow `telnyx-migration/CLASSIFY_PROMPT.md` exactly. Read every file it lists, 
 
 - Use only the flow type ids listed in the prompt. Put anything that fits none under `unclassified`; never force a match.
 - Record the competitor parameters the code actually uses, with literal values where visible.
-- Ask the user about provider dashboard configuration the prompt lists (for example Twilio Studio flows or Vapi assistants defined in the dashboard). Those are invisible to the scan.
+- Ask the user about provider dashboard configuration the prompt lists (for example Twilio Studio flows or Vapi assistants defined in the dashboard). Those are invisible to the scan. For Twilio, Vapi and ElevenLabs the user can export them locally with `npx @telnyx/migrate export --from <provider>` using their own credentials in their environment (never ask them to paste credentials into chat); then run `scan` again and read the exported files the prompt lists.
 - Do not change any code in this step.
 
 ### 3. Plan
