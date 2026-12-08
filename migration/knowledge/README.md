@@ -105,6 +105,7 @@ mappings:
       - feature: "Enhanced speech model 'phone_call'"
         severity: workaround       # blocker | workaround | cosmetic
         workaround: "..."
+        evidence: ["model=phone_call"]  # optional: parameters (with values) that prove the gap applies
 unmapped:                          # competitor features with no flow type yet
   - name: "..."
     description: "..."

@@ -281,3 +281,14 @@ test('compound markup constructs count each tag (shipped knowledge)', async () =
   assert.equal(blockers(['<Dial>', '<Application>']), 1);
   assert.equal(blockers(['<Dial><Number>']), 0);
 });
+
+test('a gap\'s explicit evidence proves it only for the listed value (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const hipaa = (value: unknown) =>
+    buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow: 'voice.ai_agent', competitor: 'vapi', summary: 'x', locations: [{ path: 'a.js' }], parameters: { 'compliancePlan.hipaaEnabled': value as string }, confidence: 'high' }] }, shipped)
+      .openItems.filter((i) => i.kind === 'blocker_gap' && i.text.includes('HIPAA')).length;
+  assert.equal(hipaa(true), 1);
+  assert.equal(hipaa('true'), 1);
+  assert.equal(hipaa(false), 0);
+});
