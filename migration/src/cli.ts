@@ -394,7 +394,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       root,
       knowledge,
       toolVersion: packageVersion(),
-      exclude: [outDir],
+      exclude: [outDir, join(root, DEFAULT_OUT_DIR)],
       onProgress: (count, path) => spinner.update(`Scanning ${plural(count, 'file')}  ${ui.dim(path)}`),
     });
     mkdirSync(outDir, { recursive: true });

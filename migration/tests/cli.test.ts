@@ -158,3 +158,14 @@ test('the terminal cost summary says so when Telnyx costs more at list prices', 
   assert.ok(/Saving|Difference/.test(text), text);
   assert.ok(!/Saving\s+-\$/.test(text), 'never a negative "Saving"');
 });
+
+test('scan never reads a previous telnyx-migration folder, even with --out elsewhere', async () => {
+  const root = prepareApp('twilio-node');
+  const first = capture();
+  assert.equal(await main(['scan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], first.io), 0);
+  const elsewhere = mkdtempSync(join(tmpdir(), 'telnyx-migrate-out-'));
+  const second = capture();
+  assert.equal(await main(['scan', '--root', root, '--out', elsewhere, '--knowledge', FIXTURE_KNOWLEDGE], second.io), 0);
+  const inventory = JSON.parse(readFileSync(join(elsewhere, 'inventory.json'), 'utf8'));
+  assert.ok(!inventory.files.some((f: { path: string }) => f.path.startsWith('telnyx-migration/')));
+});
