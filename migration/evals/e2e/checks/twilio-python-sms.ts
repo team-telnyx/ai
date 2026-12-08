@@ -6,52 +6,14 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { createServer as createNetServer } from 'node:net';
 import { join } from 'node:path';
 import type { CheckResult } from '../check.js';
+import { fillEnv, freePort, runPython } from './shared.js';
 
 const CUSTOMER = '+15551230000';
 const OUR_NUMBER = '+15559870000';
-
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = createNetServer();
-    server.listen(0, () => {
-      const address = server.address();
-      server.close(() => (typeof address === 'object' && address ? resolve(address.port) : reject(new Error('no port'))));
-    });
-  });
-}
-
-/** Values for every variable named in .env.example that the check doesn't set itself. */
-function fillEnv(dir: string, base: Record<string, string>): Record<string, string> {
-  const env: Record<string, string> = {};
-  const path = join(dir, '.env.example');
-  if (existsSync(path)) {
-    for (const line of readFileSync(path, 'utf8').split('\n')) {
-      const name = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=/.exec(line)?.[1];
-      if (!name || name in base) continue;
-      env[name] = /NUMBER|FROM|PHONE/.test(name) ? OUR_NUMBER : /URL/.test(name) ? 'http://127.0.0.1' : /PROFILE|_ID$|SID/.test(name) ? randomUUID() : 'e2e';
-    }
-  }
-  return { ...env, ...base };
-}
-
-function runPython(python: string, code: string, cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(python, ['-c', code], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
-    let err = '';
-    child.stderr.on('data', (d) => (err += d));
-    const timer = setTimeout(() => child.kill(), 30_000);
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      if (code === 0) resolve();
-      else reject(new Error(err.slice(-600) || `exit ${code}`));
-    });
-  });
-}
 
 interface Recorded {
   method: string;

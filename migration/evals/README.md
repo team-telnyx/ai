@@ -73,4 +73,4 @@ AGENT_CMD="codex exec --full-auto -" evals/e2e/run.sh twilio-python-sms
 SKIP_AGENT=1 evals/e2e/run.sh twilio-node-ivr /tmp/ivr  # prepare only; then npx tsx evals/e2e/check.ts twilio-node-ivr /tmp/ivr
 ```
 
-The unmigrated IVR app passes 3 of 12 checks (install, start, parse), so the checks discriminate. Runtime checks need network access for `npm install` / `pip install`.
+Results with Claude Sonnet as the migrating agent (one run each, 2026-12-08): IVR 12/12, SMS 11/11, Verify 10/10. Unmigrated apps score 3/12, 4/11 and 2/5, so the checks discriminate. The Verify check drives the FastAPI router in-process against a mock API that reports one number as VoIP and accepts one code. Runtime checks need network access for `npm install` / `pip install`.
