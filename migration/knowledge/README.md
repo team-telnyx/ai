@@ -143,3 +143,7 @@ gotchas:
   - "TeXML <Record> defaults to dual-channel."
 open_questions: []
 ```
+
+## Maintenance
+
+Vendors change their docs and prices. `npm run check:links` checks every documentation URL the knowledge base cites (API endpoints quoted as examples are skipped) and lists the ones that no longer resolve; a moved page usually means the mapping next to it needs a fresh look. Some vendor sites block automated requests, so a page their own navigation still links to may show up as a false positive (Plivo's Conference XML page did on 2026-12-08). Re-check prices against each vendor's pricing page and update `verified_on` when you do.

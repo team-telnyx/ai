@@ -21,7 +21,8 @@
     "prepack": "npm run build",
     "eval:corpus": "tsx evals/corpus/run.ts",
     "eval:check": "tsx evals/run.ts --check",
-    "check": "npm run typecheck && npm test && npm run build && node bin/telnyx-migrate.mjs validate-knowledge --strict && npm run eval:check"
+    "check": "npm run typecheck && npm test && npm run build && node bin/telnyx-migrate.mjs validate-knowledge --strict && npm run eval:check",
+    "check:links": "tsx scripts/check-links.ts"
   },
   "engines": {
     "node": ">=20"

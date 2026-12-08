@@ -7,7 +7,7 @@ Verified on 2026-12-07. Scope: Voice API v1 (callouts, SVAML, ICE/ACE/DiCE/PIE/N
 Sinch (developers.sinch.com serves every page as Markdown at `<page>.md`, and the bundled OpenAPI files are authoritative for fields, enums and defaults):
 
 - Index and agent guidance: https://developers.sinch.com/llms.txt (per product: `/docs/<product>/llms.txt`)
-- OpenAPI bundles: `https://developers.sinch.com/_bundle/docs/<path>.yaml` for voice/api-reference/voice (v1 1.0.1), voice-2.0/api-reference/voice (2.0.59), sms/api-reference/sms, conversation/api-reference/conversation, verification/api-reference/verification (2.0.1), number-lookup-api-v2/api-reference/number-lookup-v2, numbers/api-reference/numbers (1.0.3), est/api-reference/est, 10dlc-registration/api-reference/10dlc-registration
+- OpenAPI bundles: `https://developers.sinch.com/docs/<path>.yaml` for voice/api-reference/voice (v1 1.0.1), voice-2.0/api-reference/voice (2.0.59), sms/api-reference/sms, conversation/api-reference/conversation, verification/api-reference/verification (2.0.1), number-lookup-api-v2/api-reference/number-lookup-v2, numbers/api-reference/numbers (1.0.3), est/api-reference/est, 10dlc-registration/api-reference/10dlc-registration
 - Voice v1: api-reference/voice, svaml, svaml/instructions, svaml/actions, svaml/streams, callbacks, voice/callbacks/{ice,ace,dice,pie,notify}, voice/callouts, amd_v2, recording, conference-dtmf, sip-trunking, authentication, authentication/signed-request, authentication/callback-signed-request, sdk/{node,py,java,dotnet}/syntax-reference
 - Voice v2: migration, whatsnew, webhook-signature, authentication/oauth
 - SMS: sms/api-reference (overview, regions, auth), sms/resources/message-info/message-parameterization

@@ -17,7 +17,7 @@ sources:
   - https://unpkg.com/@vapi-ai/web@3.1.1/dist/vapi.js
   - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
   - https://github.com/team-telnyx/webrtc
-  - https://github.com/team-telnyx/telnyx-voice-ai-widget
+  - https://www.npmjs.com/package/@telnyx/ai-agent-widget
   - https://github.com/team-telnyx/telnyx-ai-agent-lib-example
   - https://github.com/team-telnyx/telnyx-webrtc-ios
   - https://github.com/team-telnyx/telnyx-webrtc-android
