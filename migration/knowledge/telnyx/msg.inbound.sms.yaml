@@ -198,6 +198,7 @@ snippets:
         return Results.Ok();
     });
 gotchas:
+  - "Confirmed in telnyx-python 4.193.0: the typed inbound message payload exposes the sender as p.from_ (from_: Optional[From] = FieldInfo(alias='from'), types/messaging_inbound_message_payload.py)."
   - "A TwiML-style <Response><Message> reply does nothing on Telnyx; replace it with an API send."
   - "Return 2xx within 10 seconds; do slow work after acknowledging. The same messaging webhook URL also receives delivery events, so filter on event_type."
   - "Default opt-out keywords (STOP, STOPALL, STOP ALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, OPTOUT, OPT-OUT) create a block rule; START and UNSTOP remove it. Block rules apply to every number on the messaging profile."
@@ -208,5 +209,4 @@ gotchas:
   - "No import endpoint is documented. The messaging API exposes only GET /messaging_optouts (list). Opt-outs are created when recipients send STOP keywords (or by AI opt-out detection) and are configured through autoresp_configs. Source: https://developers.telnyx.com/api-reference/opt-out-management/list-opt-outs."
 open_questions:
   - "Whether Telnyx sends an automatic HELP reply by default (vs only STOP/START handling) was not confirmed on the opt-in/out page excerpt read. Partly answered from public docs (2026-12-07, medium confidence): The default-behaviour list on the opt-in/out page covers only the opt-out (STOP...) and opt-in (START/UNSTOP) keywords. HELP is the default keyword for the 'info' operation, which sends the resp_text you configure. Neither the docs nor the help article says a HELP reply is sent with no configuration, so configure a HELP autoresponse yourself. Source: https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out, https://support.telnyx.com/en/articles/1270091-sms-opt-out-keywords-and-stop-words."
-  - "Python typed-event attribute for the sender (p.from_) is inferred from SDK naming conventions; verify against a real payload."
   - "Retention period for inbound MMS media URLs was not found."

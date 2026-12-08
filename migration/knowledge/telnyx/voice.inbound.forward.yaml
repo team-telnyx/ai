@@ -65,7 +65,7 @@ snippets:
     </Response>`; // add sequential="true" to ring one after another
 
     // Call Control alternative, inside the call.initiated handler:
-    // await client.calls.actions.answer(callControlId);
+    // await client.calls.actions.answer(callControlId, {}); // body is required in the TS types
     // await client.calls.actions.transfer(callControlId, { to: '+13125550111', timeout_secs: 20 });
   go: |
     const forwardTeXML = `<?xml version="1.0" encoding="UTF-8"?>

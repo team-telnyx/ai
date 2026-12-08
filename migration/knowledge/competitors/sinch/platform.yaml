@@ -125,7 +125,7 @@ mappings:
       - competitor: "Authorization: application {applicationKey}:{signature} + x-timestamp (Voice v1, Verification)"
         telnyx: "telnyx-signature-ed25519 + telnyx-timestamp (Ed25519 over '{timestamp}|{raw body}', public key TELNYX_PUBLIC_KEY)"
         notes: "Sinch uses a shared-secret HMAC over method, MD5 of body, content type, timestamp and path. Telnyx uses an asymmetric signature."
-        difference: "Replace validateAuthenticationHeader with Telnyx webhook verification (client.webhooks.unwrap / constructEvent) on the raw body."
+        difference: "Replace validateAuthenticationHeader with Telnyx webhook verification (client.webhooks.unwrap on the raw body; await it in Node)."
       - competitor: Authorization
         telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
         notes: "Voice v2 callbacks carry Authorization: service {serviceKey}:{signature}."

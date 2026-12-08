@@ -67,7 +67,7 @@ snippets:
       media_urls: ['https://example.com/receipt.png'], // MMS, optional
       webhook_url: 'https://example.com/webhooks/messaging', // optional per-message override
     });
-    console.log(msg.id);
+    console.log(msg?.id); // data is optional in the TS types
   go: |
     msg, err := client.Messages.Send(ctx, telnyx.MessageSendParams{
     	From:       telnyx.String("+13125550100"), // or MessagingProfileID with Number Pool

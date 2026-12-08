@@ -5,7 +5,7 @@ recommended:
   why: "Covers the simple FIFO case directly: <Enqueue> puts the caller in a named queue with waitUrl hold audio, maxWaitTimeSecs and an action callback; an agent leg dequeues with <Dial><Queue>. Twilio-compatible Queue and Member REST resources exist for inspection."
 alternatives:
   - product: Voice API / Call Control queues
-    when: "Event-driven apps: client.calls.actions.enqueue(queue_name=...) adds a call, client.calls.actions.bridge(..., queue=name) bridges an agent to the head of the queue, client.queues.calls.list inspects waiting calls."
+    when: "Event-driven apps: client.calls.actions.enqueue(queue_name=...) adds a call, bridge with queue=name (Node: client.calls.actions.bridge(agentId, { queue } as any); Python: the raw client.post to /calls/{id}/actions/bridge, because the typed bridge requires call_control_id_to_bridge_with) bridges an agent to the head of the queue, client.queues.calls.list inspects waiting calls."
   - product: Custom routing on Call Control + your own datastore
     when: "Skills-based routing (Twilio TaskRouter, Flex). Telnyx has no TaskRouter equivalent; keep worker/skill state in the app and bridge calls with Call Control or conferences."
 docs:
@@ -48,7 +48,8 @@ snippets:
 
     # Call Control alternative:
     # client.calls.actions.enqueue(call_control_id=caller_id, queue_name="support")
-    # client.calls.actions.bridge(call_control_id_to_bridge=agent_id, queue="support")
+    # The typed bridge() requires call_control_id_to_bridge_with, so bridge to a queue with a raw POST:
+    # client.post(f"/calls/{agent_id}/actions/bridge", body={"queue": "support"}, cast_to=object)
   javascript: |
     const CALLER = `<Response>
       <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>
@@ -57,7 +58,8 @@ snippets:
 
     // Call Control alternative:
     // await client.calls.actions.enqueue(callerId, { queue_name: 'support' });
-    // await client.calls.actions.bridge(agentId, { queue: 'support' });
+    // The types require call_control_id_to_bridge_with; the API takes queue instead, so cast in TypeScript:
+    // await client.calls.actions.bridge(agentId, { queue: 'support' } as any);
   go: |
     const callerTeXML = `<Response>
       <Enqueue waitUrl="/texml/hold" action="/texml/left-queue" maxWaitTimeSecs="600">support</Enqueue>

@@ -73,7 +73,7 @@ snippets:
     // TeXML callbacks are form-encoded: unwrap() verifies, then JSON.parse()s the body and throws.
     // Verify with the lower-level class, then parse the form yourself.
     import { TelnyxWebhook } from 'telnyx/lib/webhooks';
-    const verifier = new TelnyxWebhook(process.env.TELNYX_PUBLIC_KEY);
+    const verifier = new TelnyxWebhook(String(process.env.TELNYX_PUBLIC_KEY)); // string | undefined is not accepted under strict TS
     app.post('/texml/status', express.text({ type: 'application/x-www-form-urlencoded' }), async (req, res) => {
       try {
         await verifier.verify(req.body, Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)])));

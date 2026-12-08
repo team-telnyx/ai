@@ -125,6 +125,7 @@ snippets:
             break;
     }
 gotchas:
+  - "Confirmed in telnyx-python 4.193.0: the typed messaging payload exposes the sender as from_ (FieldInfo alias 'from', types/messaging_inbound_message_payload.py); dict access uses 'from'."
   - "The envelope is not universal: the docs say TeXML callbacks can be form-encoded and product families define different fields. Check the media type per event in the webhook event catalog."
   - "Messaging 'from' is an object (payload.from.phone_number) and 'to' is an array of objects with a per-recipient status, unlike Twilio's flat From/To strings."
   - "Voice API events are keyed by call_control_id (for commands), call_leg_id and call_session_id (for correlation). There is no single CallSid."
@@ -137,5 +138,4 @@ gotchas:
   - "Every TeXML callback in the published TeXML specs (call progress, Gather, recording, transcription, queue, conference, stream) is application/x-www-form-urlencoded. With the GET method, parameters go in the query string. Only the generic webhook guide hedges ('can be form-encoded'). Source: https://developers.telnyx.com/api-reference/callbacks/texml-call-completed, https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks."
   - "The TeXML spec publishes form-encoded schemas. Queue: QueuePosition, QueueTime, AvgQueueTime, CurrentQueueSize, QueueSid. Transcription: TranscriptionText, TranscriptionStatus, TranscriptionSid, RecordingSid, RecordingUrl. AMD: AnsweredBy, MachineDetectionDuration. Completed/hangup: CallStatus, HangupCause, HangupSource, SipHangupCause, CallDuration and Dial* fields. All also carry AccountSid, CallSid and CallSidLegacy. Source: https://developers.telnyx.com/api-reference/callbacks/texml-queue, https://developers.telnyx.com/api-reference/callbacks/texml-transcription."
 open_questions:
-  - "Python attribute name for the messaging 'from' object on the typed event (from_ vs from) was inferred from the SDK's keyword convention, not confirmed; fall back to dict access if needed."
   - "Retry schedule and timeout for Voice API webhooks (webhook_timeout_secs is configurable 0-30 on the application) were not fully documented on the pages read."

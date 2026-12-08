@@ -69,7 +69,7 @@ snippets:
       entityType: 'PRIVATE_PROFIT', vertical: 'TECHNOLOGY',
     });
     const campaign = await client.messaging10dlc.campaignBuilder.submit({
-      brandId: brand.brandId, usecase: '2FA',
+      brandId: String(brand.brandId), usecase: '2FA', // brandId is optional in the TS types
       description: 'Login verification codes', sample1: 'Your Acme code is 123456',
     });
     await client.messaging10dlc.phoneNumberCampaigns.create({

@@ -69,7 +69,7 @@ snippets:
       voice: 'Telnyx.Ultra.Clara', // or 'elevenlabs.eleven_flash_v2_5.<voice_id>'
       output_type: 'base64_output', // the SDK parses JSON; binary_output needs raw fetch
     });
-    fs.writeFileSync('reply.mp3', Buffer.from(tts.base64_audio, 'base64'));
+    fs.writeFileSync('reply.mp3', Buffer.from(tts.base64_audio ?? '', 'base64'));
 
     const stt = await client.ai.audio.transcribe({
       model: 'openai/whisper-large-v3-turbo',
