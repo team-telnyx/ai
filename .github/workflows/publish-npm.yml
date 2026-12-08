@@ -1,5 +1,6 @@
 # Publish @telnyx npm packages using OIDC.
-# Triggered by GitHub Release or manual dispatch.
+# Triggered by GitHub Release or manual dispatch. A release publishes only the
+# package its tag names (see .github/RELEASING.md).
 #
 # npm setup required (one-time, by someone with @telnyx npm org access):
 #   1. Create packages on npm (if they don't exist):
@@ -29,12 +30,35 @@ on:
     types: [published]
 
 jobs:
+  resolve:
+    name: resolve release target
+    runs-on: ubuntu-latest
+    if: github.repository == 'team-telnyx/ai'
+    permissions:
+      contents: read
+    outputs:
+      package: ${{ steps.target.outputs.package }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: target
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          INPUT: ${{ github.event.inputs.package }}
+        run: |
+          if [[ "$EVENT" == "release" ]]; then
+            PKG="$(bash ./.github/bin/release-target "$TAG")"
+          else
+            PKG="${INPUT:-all}"
+          fi
+          echo "Publishing: $PKG"
+          echo "package=$PKG" >> "$GITHUB_OUTPUT"
+
   publish-typescript:
     name: publish @telnyx/agent-toolkit
     runs-on: ubuntu-latest
-    if: >-
-      github.repository == 'team-telnyx/ai' &&
-      (github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == 'typescript')
+    needs: resolve
+    if: needs.resolve.outputs.package == 'all' || needs.resolve.outputs.package == 'typescript'
     permissions:
       contents: write  # push per-package release tags
       id-token: write
@@ -56,9 +80,8 @@ jobs:
   publish-cli:
     name: publish @telnyx/agent-cli
     runs-on: ubuntu-latest
-    if: >-
-      github.repository == 'team-telnyx/ai' &&
-      (github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == 'cli')
+    needs: resolve
+    if: needs.resolve.outputs.package == 'all' || needs.resolve.outputs.package == 'cli'
     permissions:
       contents: write  # push per-package release tags
       id-token: write
@@ -80,9 +103,8 @@ jobs:
   publish-mcp:
     name: publish @telnyx/mcp
     runs-on: ubuntu-latest
-    if: >-
-      github.repository == 'team-telnyx/ai' &&
-      (github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == 'mcp')
+    needs: resolve
+    if: needs.resolve.outputs.package == 'all' || needs.resolve.outputs.package == 'mcp'
     permissions:
       contents: write  # push per-package release tags
       id-token: write
@@ -104,9 +126,8 @@ jobs:
   publish-opencode:
     name: publish @telnyx/opencode
     runs-on: ubuntu-latest
-    if: >-
-      github.repository == 'team-telnyx/ai' &&
-      (github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == 'opencode')
+    needs: resolve
+    if: needs.resolve.outputs.package == 'all' || needs.resolve.outputs.package == 'opencode'
     permissions:
       contents: write  # push per-package release tags
       id-token: write
@@ -130,10 +151,8 @@ jobs:
   publish-mcp-registry:
     name: publish to MCP Registry
     runs-on: ubuntu-latest
-    needs: publish-mcp
-    if: >-
-      github.repository == 'team-telnyx/ai' &&
-      (github.event_name == 'release' || github.event.inputs.package == 'all' || github.event.inputs.package == 'mcp')
+    needs: [resolve, publish-mcp]
+    if: needs.resolve.outputs.package == 'all' || needs.resolve.outputs.package == 'mcp'
     permissions:
       contents: read
       id-token: write

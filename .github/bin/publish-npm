@@ -45,13 +45,12 @@ if [[ "$LAST_VERSION" == "$VERSION" ]]; then
   exit 0
 fi
 
-# Determine tag (pre-release gets alpha/beta tag, stable gets latest)
+# Determine tag: a pre-release (e.g. 0.5.0-beta.1) always goes to its own
+# dist-tag (beta), never latest, so `npm install <pkg>` keeps getting the
+# newest stable version. Stable versions go to latest.
 TAG="latest"
 if [[ "$VERSION" =~ -([a-zA-Z]+) ]]; then
-  CURRENT_TAG="${BASH_REMATCH[1]}"
-  if [[ -n "$LAST_VERSION" && ! "$LAST_VERSION" =~ -([a-zA-Z]+) ]]; then
-    TAG="$CURRENT_TAG"
-  fi
+  TAG="${BASH_REMATCH[1]}"
 fi
 
 # Use the system npm (Node 24 ships npm 11+) for OIDC provenance
