@@ -92,6 +92,7 @@ npm run typecheck
 npm run eval      # scan accuracy and knowledge coverage on the fixture apps
 evals/corpus/fetch.sh && npm run eval:corpus   # the same on 24 pinned public repos
 npm run build     # compile to dist/ (needed for the bin and evals/classify.sh)
+npm run check     # everything CI runs: typecheck, tests, build, strict knowledge validation, eval gate
 ```
 
 | Path | Contents |
