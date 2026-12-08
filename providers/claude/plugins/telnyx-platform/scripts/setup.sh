@@ -8,10 +8,9 @@ fi
 
 MISSING_KEY=false
 if [[ -n "${TELNYX_API_KEY:-}" ]]; then
+  # Commands in this session inherit TELNYX_API_KEY from Claude Code's
+  # environment, so it is never copied to the session env file on disk.
   echo "[telnyx-ai:setup] TELNYX_API_KEY found" >&2
-  if [[ -n "${CLAUDE_ENV_FILE:-}" ]]; then
-    echo "TELNYX_API_KEY=${TELNYX_API_KEY}" >> "$CLAUDE_ENV_FILE"
-  fi
 else
   MISSING_KEY=true
   echo "[telnyx-ai:setup] WARNING: TELNYX_API_KEY not set." >&2
