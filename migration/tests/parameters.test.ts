@@ -120,3 +120,16 @@ test('the fallback to other flows prefers the same product area', () => {
   );
   assert.equal(plan.tasks.find((t) => t.flow.id === 'platform.webhook_payload')!.instances[0].parameters[0].telnyx, 'webhook_url');
 });
+
+test('an explicitly owned parameter is not matched to another verb the flow uses', () => {
+  const knowledge = fixtureKnowledge();
+  knowledge.competitorById.get('twilio')!.products[0].mappings = [
+    { flow: 'voice.inbound.ivr', parameters: [{ competitor: 'Gather@method', telnyx: null, difference: 'No Telnyx equivalent.' }] },
+    { flow: 'voice.inbound.forward', parameters: [{ competitor: 'Dial@method', telnyx: 'Dial@method', difference: null }] },
+  ];
+  const plan = buildPlan(
+    { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.ivr', competitor: 'twilio', summary: 'menu', locations: [{ path: 'a.js' }], constructs: ['<Gather>', '<Dial>'], parameters: { 'Dial@method': 'GET' }, confidence: 'high' }] },
+    knowledge,
+  );
+  assert.equal(plan.tasks.find((t) => t.flow.id === 'voice.inbound.ivr')!.instances[0].parameters[0].telnyx, 'Dial@method');
+});

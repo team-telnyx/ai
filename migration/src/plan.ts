@@ -207,7 +207,7 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
     matches((have, want) => have.full === want.full) ??
     // Wildcards match the whole owner path, or its last segment ("customParameters.x" for "start.customParameters.*").
     matches((have, want) => have.prefixes !== undefined && want.owner !== '' && (want.owner === have.owner || want.ownerLast === have.ownerLast)) ??
-    matches((have, want) => have.attribute === want.attribute && have.owner !== '' && owners.has(have.owner)) ??
+    matches((have, want) => have.attribute === want.attribute && have.owner !== '' && owners.has(have.owner) && (want.owner === '' || want.owner === have.owner)) ??
     matches((have, want) => have.attribute === want.attribute && (want.owner === '' || have.owner === want.owner))
   );
 }
