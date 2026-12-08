@@ -57,13 +57,14 @@ export function buildAgentPrompt(plan: Plan): Doc {
   doc.heading(2, 'Rules');
   doc.list(
     [
-      'Work on a new branch. Commit after each task so a person can review them one at a time.',
+      'Work on a new branch. Commit after each task so a person can review them one at a time. If you are told not to use git, skip this and say so in your summary.',
       'Never ask for, print, log or commit API keys or other secrets. Read the Telnyx key from the `TELNYX_API_KEY` environment variable.',
       'Do not buy numbers, start porting, register campaigns or run tests that place real calls or send real messages. Those cost money; list them for the human instead.',
       'Preserve behaviour. Where a task lists a behaviour difference, write the code so the user-facing behaviour stays the same, or stop and ask if that is impossible.',
       'Stop and ask the human about anything under "Open items" that affects the task you are on. Do not guess.',
       'Prefer the official Telnyx SDK for the repo\'s language. If a snippet below conflicts with the SDK version installed, follow the installed SDK and note it.',
       'Leave the old provider code path removable but do not delete account-level configuration; cutover is a human decision.',
+      'Migrate every location listed under a task, including each app or module that repeats the same pattern. A task is done only when all its locations are; if you leave one, name it and the reason in your summary.',
     ],
     true,
   );

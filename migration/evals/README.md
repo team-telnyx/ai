@@ -107,3 +107,13 @@ Round 4, the same two repos re-migrated from fresh plans after the round-3 fixes
 | goalert | SMS right; outbound voice broken (no SID, `Direction`) | No compile problems found by reading; every listed flow matches Telnyx, including outbound voice tracked without a SID and outbound calls marked by its own query parameter | `SequenceNumber` had no mapping row (it is sent); carrier-name keyed overrides need re-keying |
 
 Between rounds 3 and 4 the planner started reading each flow's files to surface known differences for fields the code reads, and 844 mapping rows got an explicit `difference` (each written only from its row's notes), so they reach the agent even when the classifier does not record the parameter.
+
+Round 5, client calling apps (Sonnet migrating, Opus reviewing against the Telnyx WebRTC SDK sources: JS, iOS, Android, Flutter, React Native):
+
+| Repo | Result | Traced to the plan (fixed) | Agent mistakes |
+| --- | --- | --- | --- |
+| extrawest/Vapi-personal-voice-assistant (Flutter + Node tool backend) | Backend tool webhooks correct (raw-body Ed25519 check, flat arguments); Flutter wrapper would not compile | No Flutter SDK version or API details (it pinned ^3.0.0; current is 4.5.2); the Vapi rows still said tool calls were unsigned while the AI target said they are signed (docs: every webhook tool call is signed) | `SocketMethod.error`, `endCall(id)`, nullable headers, unassigned `late onSocketErrorReceived` |
+| twilio/voice-quickstart-android (Java + FCM + ConnectionService) | Push flow, call ids, token minting correct; four compile errors | No Android package paths or JitPack coordinates (three of the four errors were guessed imports); Java repos did not get the Kotlin client snippet | A Java syntax error, `onDestroy()` instead of `disconnect()`, login retry and hold-state bugs |
+| twilio/voice-quickstart-ios (8 iOS apps + Node servers) | The one ported app compiles against TelnyxRTC by reading (all ten delegate methods exact); token server and TeXML routes correct | No `pushEnvironment`, no Xcode package swap step, no rule that every repeated app must be migrated | Ported 1 of 8 apps (4 of the skips unjustified); CallKit end path and push-state bugs |
+
+All three plan gaps were fixed the same morning: install lines, imports and API pitfalls per platform (verified in the SDK sources), the Kotlin snippet for Java repos, and a rule that a task is done only when every listed location is.
