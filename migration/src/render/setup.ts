@@ -10,7 +10,7 @@ import { Doc } from './document.js';
  * such as --outbound take a YAML mapping.
  */
 
-type Resource = 'ovp' | 'texml' | 'call_control' | 'credential_connection' | 'telephony_credential' | 'messaging_profile' | 'verify_profile';
+export type Resource = 'ovp' | 'texml' | 'call_control' | 'credential_connection' | 'telephony_credential' | 'messaging_profile' | 'verify_profile';
 
 const TEXML_FLOWS = new Set([
   'voice.outbound.call', 'voice.inbound.ivr', 'voice.inbound.forward', 'voice.queue',
@@ -128,8 +128,68 @@ function manualSteps(flowIds: Set<string>): string[] {
   return steps;
 }
 
+/** Flow types the plan migrates (implicit platform tasks left out). */
+export function setupFlowIds(plan: Plan): string[] {
+  return plan.tasks.filter((t) => !t.implicit).map((t) => t.flow.id);
+}
+
+/** The webhook URL variables these resources need, each with what it receives. */
+export function setupUrls(resources: Resource[]): { name: string; purpose: string }[] {
+  return [...new Set(resources.flatMap((r) => STEPS[r].urls ?? []))].map((name) => ({ name, purpose: URLS[name] }));
+}
+
+export function setupTitle(resource: Resource): string {
+  return STEPS[resource].title;
+}
+
+/**
+ * The bash script that creates the resources. "document" is SETUP.md's: values set at the top, with
+ * placeholders it refuses. "apply" is what `telnyx-migrate setup --apply` runs: PREFIX, COUNTRY and
+ * the URLs come from the environment, and each result is printed as a tagged line (ENV: for .env,
+ * UNDO: for its delete command) so that a run that fails partway can still be undone.
+ */
+export function setupScript(resources: Resource[], mode: 'document' | 'apply'): string[] {
+  const urls = setupUrls(resources).map((u) => u.name);
+  const script = ['set -euo pipefail', ': "${TELNYX_API_KEY:?Set TELNYX_API_KEY first}"'];
+  if (mode === 'document') {
+    script.push(
+      'PREFIX="migration"                               # name prefix for the new resources',
+      'COUNTRY="US"                                     # ISO country your calls and messages go to',
+    );
+    // Full URLs rather than one base: each must be the route the migrated handler actually serves.
+    if (urls.length > 0) script.push('# Set each to the full URL of the route your app serves for it:');
+    // At least one space before "#": a comment glued to the value would be read as part of a command.
+    for (const name of urls) script.push(`${`${name}="https://example.com/CHANGE-ME"`.padEnd(54)} # ${URLS[name]}`);
+  } else {
+    for (const name of ['PREFIX', 'COUNTRY', ...urls]) script.push(`: "\${${name}:?Set ${name} first}"`);
+  }
+  for (const name of urls) script.push(`case "$${name}" in *CHANGE-ME*) echo "Set ${name} first" >&2; exit 1;; esac`);
+  script.push('');
+  const envLines = (resource: Resource) => STEPS[resource].env ?? [];
+  for (const resource of resources) {
+    script.push(`# ${STEPS[resource].title}`, ...STEPS[resource].command);
+    if (mode === 'apply') {
+      script.push(`echo "UNDO:${STEPS[resource].undo.replace(/"/g, '\\"')}"`);
+      for (const line of envLines(resource)) script.push(`echo "ENV:${line}"`);
+    }
+    script.push('');
+  }
+  if (mode === 'document') {
+    script.push('# Paste these into your .env (never commit it). Names match the snippets in AGENT_PROMPT.md.');
+    for (const resource of resources) for (const line of envLines(resource)) script.push(`echo "${line}"`);
+  }
+  // The snippets read TELNYX_CONNECTION_ID for the WebRTC credential connection and for number routing.
+  const connection = resources.includes('credential_connection') ? '$CREDENTIAL_CONNECTION_ID'
+    : resources.includes('texml') ? '$TEXML_APP_ID' : resources.includes('call_control') ? '$CALL_CONTROL_APP_ID' : undefined;
+  if (connection) script.push(`echo "${mode === 'apply' ? 'ENV:' : ''}TELNYX_CONNECTION_ID=${connection}"`);
+  if (connection === '$CREDENTIAL_CONNECTION_ID' && (resources.includes('texml') || resources.includes('call_control'))) {
+    script.push('# TELNYX_CONNECTION_ID is the WebRTC credential connection. Route inbound numbers to the application', '# (TELNYX_TEXML_APP_ID or TELNYX_CALL_CONTROL_APP_ID), which dials clients at sip:<sip_username>@sip.telnyx.com.');
+  }
+  return script;
+}
+
 export function buildSetup(plan: Plan): Doc | undefined {
-  const flowIds = plan.tasks.filter((t) => !t.implicit).map((t) => t.flow.id);
+  const flowIds = setupFlowIds(plan);
   const resources = resourcesFor(flowIds);
   if (resources.length === 0) return undefined;
   const doc = new Doc();
@@ -141,32 +201,11 @@ export function buildSetup(plan: Plan): Doc | undefined {
   doc.paragraph(
     'Requires the `telnyx` CLI (a release binary from https://github.com/team-telnyx/telnyx-cli, or `go install github.com/team-telnyx/telnyx-cli/cmd/telnyx@latest`), `openssl`, and a Telnyx API key in `TELNYX_API_KEY`. Set the values at the top first, including each webhook URL to the route your migrated code serves; the script stops if one is left as CHANGE-ME.',
   );
-  const script = [
-    'set -euo pipefail',
-    ': "${TELNYX_API_KEY:?Set TELNYX_API_KEY first}"',
-    'PREFIX="migration"                               # name prefix for the new resources',
-    'COUNTRY="US"                                     # ISO country your calls and messages go to',
-  ];
-  // Full URLs rather than one base: each must be the route the migrated handler actually serves.
-  const urls = [...new Set(resources.flatMap((r) => STEPS[r].urls ?? []))];
-  if (urls.length > 0) script.push('# Set each to the full URL of the route your app serves for it:');
-  // At least one space before "#": a comment glued to the value would be read as part of a command.
-  for (const name of urls) script.push(`${`${name}="https://example.com/CHANGE-ME"`.padEnd(54)} # ${URLS[name]}`);
-  for (const name of urls) script.push(`case "$${name}" in *CHANGE-ME*) echo "Set ${name} first" >&2; exit 1;; esac`);
-  script.push('');
-  for (const resource of resources) {
-    script.push(`# ${STEPS[resource].title}`, ...STEPS[resource].command, '');
-  }
-  script.push('# Paste these into your .env (never commit it). Names match the snippets in AGENT_PROMPT.md.');
-  for (const resource of resources) for (const line of STEPS[resource].env ?? []) script.push(`echo "${line}"`);
-  // The snippets read TELNYX_CONNECTION_ID for the WebRTC credential connection and for number routing.
-  const connection = resources.includes('credential_connection') ? '$CREDENTIAL_CONNECTION_ID'
-    : resources.includes('texml') ? '$TEXML_APP_ID' : resources.includes('call_control') ? '$CALL_CONTROL_APP_ID' : undefined;
-  if (connection) script.push(`echo "TELNYX_CONNECTION_ID=${connection}"`);
-  if (connection === '$CREDENTIAL_CONNECTION_ID' && (resources.includes('texml') || resources.includes('call_control'))) {
-    script.push('# TELNYX_CONNECTION_ID is the WebRTC credential connection. Route inbound numbers to the application', '# (TELNYX_TEXML_APP_ID or TELNYX_CALL_CONTROL_APP_ID), which dials clients at sip:<sip_username>@sip.telnyx.com.');
-  }
-  doc.code('bash', script.join('\n'));
+  const variables = ['PREFIX', 'COUNTRY', ...setupUrls(resources).map((u) => u.name)].map((n) => `\`${n}\``).join(', ');
+  doc.paragraph(
+    `Or let \`telnyx-migrate setup\` run it for you. On its own it lists what it would create; with \`--apply\` it creates it, writes the IDs to \`telnyx.env\` next to this file, and writes \`telnyx-undo.sh\` to delete it again. It reads ${variables} from the environment.`,
+  );
+  doc.code('bash', setupScript(resources, 'document').join('\n'));
 
   doc.heading(2, 'Needs a person');
   doc.list(manualSteps(new Set(flowIds)), true);

@@ -75,6 +75,18 @@ npx @telnyx/migrate report --ai --print-request      # show exactly what --ai wo
 
 With `--ai`, the CLI makes one chat completions call to Telnyx Inference (`zai-org/GLM-5.3-Flash` by default; change it with `--model`) using your Telnyx API key. It sends only the computed facts (flow types, counts, prices, open items), never code or file paths. The model returns text for each section as JSON; the CLI escapes it into the template and keeps the template wording for any section that is missing, too long, or mentions a number that isn't in the facts. Costs use published list prices with the dates shown in the report.
 
+### Creating the Telnyx configuration
+
+`SETUP.md` is a script you can read and run yourself. `setup` runs the same steps for you with the standard [`telnyx` CLI](https://github.com/team-telnyx/telnyx-cli), so the CLI must be on your `PATH`:
+
+```bash
+export VOICE_URL=https://app.example.com/voice VOICE_STATUS_URL=https://app.example.com/voice/status
+npx @telnyx/migrate setup             # lists what it would create; creates nothing
+TELNYX_API_KEY=... npx @telnyx/migrate setup --apply
+```
+
+It reads `PREFIX` (default `migration`), `COUNTRY` (default `US`) and the webhook URLs that `SETUP.md` names from the environment, and refuses to run until every URL is set. `--apply` creates only free configuration. It writes the IDs to `telnyx-migration/telnyx.env` (readable only by you, and added to `.gitignore`) and a `telnyx-undo.sh` that deletes everything it created, newest first. If a step fails, it says what was already created and writes `telnyx-undo.sh` for that part. Buying or porting numbers and registrations stay with a person.
+
 ### Dashboard configuration
 
 Some flows live in the provider's dashboard, not in code: Twilio Studio flows, the webhooks set on each number, TwiML Apps and Messaging Services; Vapi assistants and tools; ElevenLabs agents. Export them with your own credentials (read from the environment, read-only, never written to disk), then scan again so the classify prompt lists the files:
