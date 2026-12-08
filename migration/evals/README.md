@@ -57,3 +57,20 @@ npm run eval:corpus          # providers, labelled files flagged, knowledge cove
 ```
 
 The repos are third-party code: they are read locally and never committed. To score an agent's classification, save its `flows.json` as `evals/.out/corpus-candidates/<id>/<label>.json`; golden flows are built from the labels, and labelled parameters match by name only.
+
+## End to end: does the plan produce working code?
+
+`evals/e2e/run.sh <fixture>` copies a fixture app, writes its golden `flows.json` and runs `plan` (so only the migration step is tested), then has a coding agent follow `AGENT_PROMPT.md` unattended (the instruction is in `evals/e2e/INSTRUCTION.md`; decisions go to `MIGRATION_NOTES.md`). `evals/e2e/check.ts` then checks the result:
+
+- a re-scan finds no competitor usage (packages, imports, hosts, markup, env vars);
+- the Telnyx SDK is a dependency and every source file parses;
+- fixture checks in `evals/e2e/checks/<fixture>.ts` install and start the app with a generated Ed25519 test key and replay signed Telnyx webhooks. The IVR check posts form-encoded TeXML callbacks and expects the right `<Gather>`, `<Dial>`, `<Record>` and `<Hangup>`; the SMS check points the SDK at a local mock API with `TELNYX_BASE_URL` and checks the messages the app sends.
+
+```bash
+npm run build
+evals/e2e/run.sh twilio-node-ivr                        # agent = Claude Code by default
+AGENT_CMD="codex exec --full-auto -" evals/e2e/run.sh twilio-python-sms
+SKIP_AGENT=1 evals/e2e/run.sh twilio-node-ivr /tmp/ivr  # prepare only; then npx tsx evals/e2e/check.ts twilio-node-ivr /tmp/ivr
+```
+
+The unmigrated IVR app passes 3 of 12 checks (install, start, parse), so the checks discriminate. Runtime checks need network access for `npm install` / `pip install`.
