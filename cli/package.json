@@ -53,5 +53,8 @@
     "src",
     "scripts/postinstall.ts",
     "README.md"
-  ]
+  ],
+  "overrides": {
+    "ws": "^8.23.0"
+  }
 }
