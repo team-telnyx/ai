@@ -76,3 +76,16 @@ SKIP_AGENT=1 evals/e2e/run.sh twilio-node-ivr /tmp/ivr  # prepare only; then npx
 ```
 
 Results with Claude Sonnet as the migrating agent (one run each, 2026-12-08): IVR 12/12, SMS 11/11, Verify 10/10, contact center 12/12 (queues, conferences, outbound call with AMD; also checks that no Twilio-hosted hold music is left), Twilio + Vapi 10/10 (media stream TeXML, signed webhook tool, outbound AI assistant call). Re-run on 2026-12-08 after the overnight knowledge changes (Sonnet, fresh sandboxes): IVR 12/12, SMS 11/11, Verify 10/10, contact center 12/12, Twilio + Vapi 10/10. Node checks also redirect any direct call to api.telnyx.com to the mock (migrated code may call the REST API without the SDK), so no check reaches real Telnyx. With Claude Haiku as the migrating agent: IVR 12/12, SMS 11/11 (it sent through the number-pool endpoint, which the check accepts). Where a migration adds a shared secret on top of signatures (a URL token for TeXML fetches, a header on tool calls), the checks supply it the way the app's MIGRATION_NOTES.md describes. Unmigrated apps score 3/12, 4/11 and 2/5, so the checks discriminate. The Verify check drives the FastAPI router in-process against a mock API that reports one number as VoIP and accepts one code. Runtime checks need network access for `npm install` / `pip install`.
+
+## Real repos, migrated and reviewed
+
+`evals/real/prepare.sh <corpus-id> <candidate-label> <workdir>` copies a pinned public repo, writes a saved classification, runs `plan` and commits a baseline. A coding agent then follows `AGENT_PROMPT.md` unattended, and the diff is checked statically (re-scan for leftovers, parse) and reviewed by a separate agent against the Telnyx SDK source and docs. The repo's own code and tests are not run here (running third-party code needs a sandbox and explicit approval).
+
+Results on 2026-12-08 (Claude Sonnet migrating, Sonnet reviewing):
+
+| Repo | Round 1 | What the review traced to the plan | Round 2 after fixing the knowledge base |
+| --- | --- | --- | --- |
+| jazzband/django-two-factor-auth (Twilio SMS + voice 2FA gateway) | Works after small fixes: every call would fail | Twilio `calls.create` options (`UrlMethod`, `Timeout`) were mapped onto the connection-scoped TeXML endpoint, which only takes From/To/Url/Method/Texml | Call code correct on the account-scoped endpoint (the reviewer's claim that snake_case body keys are not aliased was checked against telnyx-python 4.193 and is wrong); minor items left |
+| healthchecks/healthchecks (Twilio SMS, WhatsApp, voice alerts over raw HTTP) | Works after small fixes: call status callback and timeout dropped | Same endpoint mix-up; an SMS `StatusCallback` matched a WebRTC row | Every outbound request and webhook matches the spec; minor items (a ring timeout the agent skipped, invalid-number codes, now mapped in the plan) |
+
+Each finding the reviews traced to the plan was fixed in the knowledge base or planner the same night: endpoint-specific call parameters, same-area parameter fallback, a fail-closed rule for TeXML routes, the client-free Python verifier, TeXML `<Say language>` needing `voice="alice"`, and invalid-number error codes.
