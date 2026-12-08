@@ -71,6 +71,14 @@ test('validateFlows reports precise errors', () => {
   assert.deepEqual(validateFlows('nope', knowledge), ['flows.json: expected a JSON object']);
 });
 
+test('validateFlows rejects notes that are not strings', () => {
+  for (const notes of [['a', 'b'], { text: 'x' }, 3]) {
+    const doc = flows();
+    (doc.flows[0] as unknown as Record<string, unknown>).notes = notes;
+    assert.deepEqual(validateFlows(doc, knowledge), ['flows[0].notes: expected a string']);
+  }
+});
+
 test('buildPlan orders platform tasks first and adds implicit platform work', () => {
   const plan = buildPlan(flows(), knowledge);
   assert.deepEqual(

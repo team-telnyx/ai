@@ -98,6 +98,9 @@ export function validateFlows(doc: unknown, knowledge: Knowledge): string[] {
     if (typeof flow.summary !== 'string' || flow.summary.trim().length === 0) {
       errors.push(`${label}.summary: expected a non-empty string`);
     }
+    if (flow.notes !== undefined && typeof flow.notes !== 'string') {
+      errors.push(`${label}.notes: expected a string`);
+    }
     checkLocations(label, flow.locations, errors);
     if (flow.constructs !== undefined && (!Array.isArray(flow.constructs) || flow.constructs.some((c) => typeof c !== 'string'))) {
       errors.push(`${label}.constructs: expected an array of strings`);
