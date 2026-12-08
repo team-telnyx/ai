@@ -130,6 +130,8 @@ imports:
 api_hosts:
   - '\b(api|accounts|verify|lookups|voice|numbers|insights|trunking|conversations|messaging|studio|taskrouter|serverless|webhooks|content|sync|video|proxy|notify|chat|events|intelligence|routes|trusthub|bulkexports|pricing|monitor|iam|oauth|wireless|supersim|preview|flex-api|frontline-api)(\.[a-z0-9-]+\.[a-z0-9]+)?\.twilio\.com\b'
   - '\bhandler\.twilio\.com/twiml/'        # TwiML Bin URLs
+  - '\btwimlets\.com\b'                    # Twilio-hosted Twimlets (hold music, simple TwiML); stop working when the Twilio account closes
+  - '\bcom\.twilio\.music\.'               # Twilio hold-music S3 buckets (com.twilio.music.classical etc.)
   - '\b[a-z0-9-]+\.twil\.io\b'             # Functions and Assets
   - '\b[a-z0-9-]+\.pstn(\.[a-z-]+)?\.twilio\.com\b'   # Elastic SIP Trunking termination URIs
   - '\b[a-z0-9-]+\.sip\.twilio\.com\b'     # Programmable Voice SIP Domains (host pattern not confirmed in docs; see RESEARCH.md)

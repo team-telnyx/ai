@@ -48,9 +48,15 @@ const competitors: string[] = expected.providers;
 // 1. Nothing of the old provider is left, apart from mentions in comments or notes.
 const inventory = scan({ root: dir, knowledge, toolVersion: 'e2e', exclude: [join(dir, 'telnyx-migration'), join(dir, 'node_modules')] });
 for (const competitor of competitors) {
-  const leftovers = inventory.files.flatMap((f) =>
-    f.signals.filter((s) => s.competitor === competitor && s.kind !== 'mention' && !f.path.endsWith('.md')).map((s) => `${f.path}:${s.line} ${s.kind} ${s.match}`),
-  );
+  const leftovers = inventory.files.flatMap((f) => {
+    const lines = readFileSync(join(dir, f.path), 'utf8').split('\n');
+    // A match that only appears in a comment ("replaces the twimlets.com hold music") is not usage.
+    const code = (n: number) => (lines[n - 1] ?? '').replace(/^\s*(\/\/|#|\*|\/\*).*$/, '').replace(/\s(\/\/|#)\s.*$/, '');
+    return f.signals
+      .filter((s) => s.competitor === competitor && s.kind !== 'mention' && !f.path.endsWith('.md'))
+      .filter((s) => s.kind === 'env_var' || code(s.line).trim() !== '' && (s.kind !== 'api_host' || code(s.line).includes(s.match)))
+      .map((s) => `${f.path}:${s.line} ${s.kind} ${s.match}`);
+  });
   const packages = inventory.providers.find((p) => p.competitor === competitor)?.packages.map((p) => `${p.manifest}: ${p.name}`) ?? [];
   results.push({
     name: `no ${competitor} usage left`,
