@@ -316,6 +316,13 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       return 1;
     }
     const dir = join(outDir, 'provider-config', provider);
+    // Nothing exported and every request failed (an expired key, say): keep the earlier snapshot.
+    if (result.files.length === 0 && result.warnings.length > 0) {
+      spinner.stop();
+      io.err(`Nothing exported from ${provider}; ${existsSync(dir) ? 'the earlier export is kept' : 'no files written'}.`);
+      for (const warning of result.warnings) io.err(`  - ${warning}`);
+      return 1;
+    }
     // A fresh snapshot: files from an earlier export of a since-deleted resource would be classified as live.
     rmSync(dir, { recursive: true, force: true });
     for (const file of result.files) {

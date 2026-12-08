@@ -45,3 +45,13 @@ test('parameters on a missed golden flow count against parameter recall', () => 
   };
   assert.equal(scoreClassification(golden, { schema_version: 1, flows: [] }).parameterRecall, 0);
 });
+
+test('structured parameters are compared by content', () => {
+  const doc = (overrides: unknown): FlowsDoc => ({
+    schema_version: 1,
+    flows: [{ id: 'g1', flow: 'voice.ai_agent', competitor: 'vapi', summary: 'Agent.', locations: [{ path: 'agent.ts' }], parameters: { assistantOverrides: overrides as never }, confidence: 'high' }],
+  });
+  const golden = doc({ model: { provider: 'openai' } });
+  assert.equal(scoreClassification(golden, doc({ unrelated: true })).parameterRecall, 0);
+  assert.equal(scoreClassification(golden, doc({ model: { provider: 'openai' } })).parameterRecall, 1);
+});

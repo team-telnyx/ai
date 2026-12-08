@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { FlowInstance, FlowsDoc } from '../src/flows.js';
 
 export interface SetScore {
@@ -45,6 +46,8 @@ function normalizeKey(key: string): string {
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
+  // Structured parameters (assistantOverrides, tags) compare by content; String() would make every object "[object Object]".
+  if ((typeof a === 'object' && a !== null) || (typeof b === 'object' && b !== null)) return isDeepStrictEqual(a, b);
   return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 }
 
