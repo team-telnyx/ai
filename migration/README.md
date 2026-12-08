@@ -91,7 +91,7 @@ In an interactive terminal the CLI shows a Telnyx-branded banner, progress while
 
 ### What the scan reads
 
-Source files (JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift, Objective-C, Dart), dependency manifests (npm, PyPI, RubyGems, Maven and Gradle including version catalogs, Go modules, NuGet, Composer, CocoaPods, Swift Package Manager, pub), markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It reads only environment templates (`.example`, `.sample`, `.template`, `.dist`) and skips every other `.env*` file (`.env`, `.env.local`, `.env.production`, ...: they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, hidden folders and files over 1 MB.
+Source files (JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift, Objective-C, Dart), dependency manifests (npm, PyPI, RubyGems, Maven and Gradle including version catalogs, Go modules, NuGet, Composer, CocoaPods, Swift Package Manager, pub), markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It reads only environment templates (`.example`, `.sample`, `.template`, `.dist`) and skips every other `.env*` file (`.env`, `.env.local`, `.env.production`, ...: they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, generated code (protobuf and gRPC stubs such as `*.pb.go` or `*_pb.d.ts`, Dart codegen, minified bundles, `generated`/`GeneratedFiles` folders, and files headed "Code generated ... DO NOT EDIT" or `@generated`), hidden folders and files over 1 MB.
 
 ## Development
 
