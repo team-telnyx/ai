@@ -128,6 +128,8 @@ export function parameterKeys(name: string): ParameterKey[] {
   const keys: ParameterKey[] = [];
   let sawAssignment = false;
   let assigned: ParameterKey | undefined;
+  // "Conference@muted / beep": later bare attributes belong to the same markup element.
+  let markupOwner: { owner: string; ownerLast: string } | undefined;
   const alternatives = name
     .replace(/\([^)]*\)/g, ' ')
     .split(/\s+\/\s+|\s*,\s+|\s+\+\s+/)
@@ -168,10 +170,14 @@ export function parameterKeys(name: string): ParameterKey[] {
     }
     const split = Math.max(field.lastIndexOf('@'), field.lastIndexOf('.'));
     let ownerLast = owner;
-    if (split !== -1) {
+    if (split === -1 && !owner && markupOwner) {
+      owner = markupOwner.owner;
+      ownerLast = markupOwner.ownerLast;
+    } else if (split !== -1) {
       const path = field.slice(0, split);
       ownerLast = path.slice(Math.max(path.lastIndexOf('.'), path.lastIndexOf('@')) + 1);
       owner = owner ? `${owner}${path}` : path;
+      if (field[split] === '@') markupOwner = { owner, ownerLast };
       field = field.slice(split + 1);
     }
     const key: ParameterKey = {

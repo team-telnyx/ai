@@ -251,8 +251,16 @@ mappings:
         telnyx: null
         notes: "SignalWire default do-not-trim on Dial."
         difference: "No Telnyx equivalent: Dial@trim is not supported (SignalWire default do-not-trim), so drop it."
-      - competitor: "Dial@recordingStatusCallback / Method / Event"
-        telnyx: "Dial@recordingStatusCallback / Method / Event"
+      - competitor: "Dial@recordingStatusCallback"
+        telnyx: "Dial@recordingStatusCallback"
+        notes: "URL notified when the recording's status changes."
+        difference: null
+      - competitor: "Dial@recordingStatusCallbackMethod"
+        telnyx: "Dial@recordingStatusCallbackMethod"
+        notes: "HTTP method for recordingStatusCallback."
+        difference: null
+      - competitor: "Dial@recordingStatusCallbackEvent"
+        telnyx: "Dial@recordingStatusCallbackEvent"
         notes: "Events completed, in-progress, absent (SignalWire); default completed."
         difference: null
       - competitor: "Dial@recordingStorageUrl / recordingStorageUrlMethod"
@@ -448,8 +456,8 @@ mappings:
         telnyx: null
         notes: "SignalWire-only (participant-call-quality stats; recording callback fallback URL)."
         difference: "No Telnyx equivalent: drop Conference@emitCallQuality / eventCallbackUrl."
-      - competitor: "Conference@recordingStatusCallback / Event / Method"
-        telnyx: "Conference@recordingStatusCallback / Event / Method"
+      - competitor: "Conference@recordingStatusCallback / Conference@recordingStatusCallbackEvent / Conference@recordingStatusCallbackMethod"
+        telnyx: "Conference@recordingStatusCallback / Conference@recordingStatusCallbackEvent / Conference@recordingStatusCallbackMethod"
         notes: null
         difference: null
     gaps:
@@ -488,8 +496,8 @@ mappings:
         telnyx: null
         notes: "SignalWire-only direct upload (POST or PUT)."
         difference: "Download from RecordingUrl in the callback and store it yourself."
-      - competitor: "Record@recordingStatusCallback / Method / Event"
-        telnyx: "Record@recordingStatusCallback / Method / Event"
+      - competitor: "Record@recordingStatusCallback / Record@recordingStatusCallbackMethod / Record@recordingStatusCallbackEvent"
+        telnyx: "Record@recordingStatusCallback / Record@recordingStatusCallbackMethod / Record@recordingStatusCallbackEvent"
         notes: "SignalWire events completed, in-progress, absent; Telnyx in-progress, completed."
         difference: Telnyx recordingStatusCallbackEvent supports only in-progress and completed; drop 'absent'.
       - competitor: "Record action RecordingUrl, RecordingDuration, Digits"

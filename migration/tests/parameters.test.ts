@@ -149,3 +149,29 @@ test('an explicitly owned parameter is not matched to another verb the flow uses
   );
   assert.equal(plan.tasks.find((t) => t.flow.id === 'voice.inbound.ivr')!.instances[0].parameters[0].telnyx, 'Dial@method');
 });
+
+test('Dial and Record callback attributes match by their full names (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const target = (competitor: string, flow: string, construct: string, parameters: Record<string, string>) =>
+    buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow, competitor, summary: 'x', locations: [{ path: 'a.js' }], constructs: [construct], parameters, confidence: 'high' }] }, shipped)
+      .tasks.find((t) => t.flow.id === flow)!.instances[0].parameters.map((p) => [p.name, p.telnyx?.split(' / ').find((n) => n.endsWith(`@${p.name}`)) ?? p.telnyx]);
+  for (const vendor of ['twilio', 'signalwire']) {
+    assert.deepEqual(target(vendor, 'voice.inbound.forward', '<Dial>', { method: 'GET', recordingStatusCallbackMethod: 'GET', recordingStatusCallbackEvent: 'completed' }), [
+      ['method', 'Dial@method'],
+      ['recordingStatusCallbackEvent', 'Dial@recordingStatusCallbackEvent'],
+      ['recordingStatusCallbackMethod', 'Dial@recordingStatusCallbackMethod'],
+    ], vendor);
+  }
+  for (const vendor of ['twilio', 'signalwire']) {
+    const [method, event] = target(vendor, 'voice.recording', '<Record>', { method: 'GET', recordingStatusCallbackEvent: 'completed' });
+    assert.ok(method[1] && !method[1].includes('recordingStatusCallback'), `${vendor}: Record method maps to the action method, got ${method[1]}`);
+    assert.deepEqual(event, ['recordingStatusCallbackEvent', 'Record@recordingStatusCallbackEvent'], vendor);
+  }
+});
+
+test('bare attributes after Element@attribute belong to that element', () => {
+  assert.deepEqual(parameterKeys('Conference@muted / beep').map((k) => [k.full, k.owner]), [['conferencemuted', 'conference'], ['conferencebeep', 'conference']]);
+  assert.deepEqual(parameterKeys('Stream@authorizationBearerToken / stream.authorization_bearer_token').map((k) => k.full), ['streamauthorizationbearertoken', 'streamauthorizationbearertoken']);
+  assert.deepEqual(parameterKeys('endsIn / localVanity').map((k) => k.owner), ['', ''], 'no element, no owner');
+});

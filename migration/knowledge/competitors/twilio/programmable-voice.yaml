@@ -318,8 +318,16 @@ mappings:
         telnyx: null
         notes: "Not on Telnyx Dial."
         difference: "No Telnyx equivalent: Dial@trim is not supported, so drop it."
-      - competitor: "Dial@recordingStatusCallback / Method / Event"
-        telnyx: "Dial@recordingStatusCallback / Method / Event"
+      - competitor: "Dial@recordingStatusCallback"
+        telnyx: "Dial@recordingStatusCallback"
+        notes: "URL notified when the recording's status changes."
+        difference: null
+      - competitor: "Dial@recordingStatusCallbackMethod"
+        telnyx: "Dial@recordingStatusCallbackMethod"
+        notes: "HTTP method for recordingStatusCallback."
+        difference: null
+      - competitor: "Dial@recordingStatusCallbackEvent"
+        telnyx: "Dial@recordingStatusCallbackEvent"
         notes: "Events in-progress, completed, absent on both; default completed."
         difference: null
       - competitor: "Dial@ringTone"
@@ -731,8 +739,16 @@ mappings:
         telnyx: "Record@channels"
         notes: "Telnyx single/dual, default dual."
         difference: "Set channels='single' to match Twilio."
-      - competitor: "Record@recordingStatusCallback / Method / Event"
-        telnyx: "same attributes"
+      - competitor: "Record@recordingStatusCallback"
+        telnyx: "Record@recordingStatusCallback"
+        notes: "URL notified when the recording's status changes."
+        difference: null
+      - competitor: "Record@recordingStatusCallbackMethod"
+        telnyx: "Record@recordingStatusCallbackMethod"
+        notes: "HTTP method for recordingStatusCallback."
+        difference: null
+      - competitor: "Record@recordingStatusCallbackEvent"
+        telnyx: "Record@recordingStatusCallbackEvent"
         notes: "Twilio events in-progress, completed, absent. Telnyx in-progress, completed. Default completed."
         difference: Telnyx Record@recordingStatusCallbackEvent supports only in-progress and completed (default completed); drop Twilio's 'absent'.
       - competitor: "Record action params RecordingUrl, RecordingDuration, Digits"
