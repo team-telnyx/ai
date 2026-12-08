@@ -53,11 +53,11 @@ New flags on existing commands:
 - `telnyx-agent capabilities` now covers the new command areas: Email, Rooms, Meeting Bot, Web Intelligence, Storage, Call Queues, Conferences, and Telephony Credentials.
 - `telnyx-agent edge-doctor` now detects newer `telnyx-edge` features. These include ship-failure status, runtime and invocation logs, live log tail, OTLP log export, function and actor metrics, deployment history, bound SQL parameters, SQL export and stdin import, and custom domains. Readiness criteria are unchanged.
 - `telnyx-agent setup-ai` checks resources before it creates or buys anything. It won't reassign a number that is already attached to another connection. On failure, it prints every resource ID it created, plus recovery steps.
-- When a command needs a newer Telnyx CLI than the one installed, the error now names the version you need.
+- When a command needs a newer Telnyx CLI than the one installed, the install hint now also names the minimum version, including when the installed version can't be read.
 
 ### Fixed
 
-- `telnyx-agent setup-ai`: phone numbers are now routed to the assistant's own TeXML app (`default_texml_app_id`). Previously they pointed at a non-existent `/v2/ai/assistants/{id}/call` URL, so inbound calls never reached the assistant. The CLI also checks that the app is active and routes to the assistant before it assigns the number. Thanks to @guillaumegay13 for diagnosing and fixing this in #512.
+- `telnyx-agent setup-ai`: phone numbers are now routed to the assistant's own TeXML app (`default_texml_app_id`). Previously they pointed at a non-existent `/v2/ai/assistants/{id}/call` URL, so inbound calls never reached the assistant. The CLI also checks that the app is active and routes to the assistant before it assigns the number. Thanks to @guillaumegay13 for diagnosing this and proposing the fix in #512.
 - `telnyx-agent tts`: namespaced voice IDs (for example `Telnyx.Bayan.Amanda`) no longer fail with a 422 error. The provider is now sent only for bare voice names.
 - `telnyx-agent whatsapp-send` now works with every Telnyx CLI version. It detects whether the installed CLI uses `messages whatsapp` or the older `messages send-whatsapp`.
 - Validation errors in `send-sms` now follow `--json` output.
@@ -65,7 +65,7 @@ New flags on existing commands:
 
 ### Security
 
-- `ethers` pins `ws` 8.21.0, which has a memory-exhaustion advisory. The CLI uses `ethers` only for offline signing in `fund-account` and never opens a WebSocket, so the advisory is not reachable. The repository's own lockfile overrides `ws` to 8.23.1 (#706); npm does not apply that override to installed packages, so a global install still resolves `ws` 8.21.0 until `ethers` updates it.
+- `ethers` pins `ws` 8.21.0, which has a memory-exhaustion advisory. The CLI uses `ethers` only for offline signing in `fund-account` and never opens a WebSocket, so the advisory is not reachable. The repository's `package.json` overrides `ws` to 8.23.1 for its own installs (#706); npm does not apply that override to installed packages, so a global install still resolves `ws` 8.21.0 until `ethers` updates it.
 
 ### Removed
 
