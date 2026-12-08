@@ -205,7 +205,13 @@ def bump_check(base: str) -> None:
             return None
 
     for pkg in PACKAGES:
-        changed = [f for f in git("diff", "--name-only", f"{base}...HEAD", "--", *pkg.shipped).splitlines() if f]
+        try:
+            diff = git("diff", "--name-only", f"{base}...HEAD", "--", *pkg.shipped)
+        except subprocess.CalledProcessError as e:
+            # Warning-only check: a missing base (shallow clone, force-push) must not fail the job.
+            ann("warning", f"Bump check skipped: cannot diff against {base}: {e.stderr.strip()}")
+            return
+        changed = [f for f in diff.splitlines() if f]
         if not changed:
             continue
         old, new = main_version(pkg, at_base), main_version(pkg)
@@ -233,10 +239,26 @@ def fetch_json(url: str) -> dict | None:
         return None
 
 
+PRE_RANK = {"a": 0, "alpha": 0, "b": 1, "beta": 1, "c": 2, "rc": 2, "pre": 2, "preview": 2}
+
+
 def vkey(v: str) -> tuple:
-    core, _, pre = v.partition("-")
-    nums = tuple(int(x) for x in re.findall(r"\d+", core)[:3])
-    return nums + ((1,) if not pre else (0, pre))
+    """Sort key for npm semver (0.5.0-beta.10) and PEP 440 (0.5.0b10, 0.5.0rc1) versions.
+
+    Releases sort after their pre-releases; pre-release numbers compare
+    numerically (beta.2 < beta.10); alpha < beta < rc.
+    """
+    m = re.match(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?[-.]?(.*)$", v.strip())
+    if not m:
+        return (-1, v)
+    nums = tuple(int(x or 0) for x in m.group(1, 2, 3))
+    pre = m.group(4)
+    if not pre:
+        return nums + ((1,),)
+    pm = re.match(r"^([A-Za-z]+)[.-]?(\d*)", pre)
+    label, num = (pm.group(1).lower(), int(pm.group(2) or 0)) if pm else (pre.lower(), 0)
+    rank = PRE_RANK.get(label)
+    return nums + (((0, rank, num) if rank is not None else (0, 3, label, num)),)
 
 
 def registry_rows() -> list[dict]:

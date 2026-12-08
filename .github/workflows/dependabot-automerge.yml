@@ -4,7 +4,8 @@
 # either a GitHub Action or a development dependency. Anything else (runtime
 # dependencies, majors, security PRs that touch runtime deps) waits for a human.
 #
-# Auto-merge only queues the PR; it merges once required checks pass.
+# The approval from github-actions does not satisfy branch protection: a code
+# owner still has to approve. Auto-merge then lands the PR once checks pass.
 name: Dependabot auto-merge
 
 on:
@@ -18,7 +19,10 @@ concurrency:
 
 jobs:
   automerge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'team-telnyx/ai'
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.repository == 'team-telnyx/ai'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -50,16 +54,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr review --approve "$PR_URL" --body "Patch/minor update of dev dependencies or GitHub Actions only, approved for auto-merge."
+        run: gh pr review --approve "$PR_URL" --body "Patch/minor update of dev dependencies or GitHub Actions only. A code owner still needs to approve."
 
       - name: Enable auto-merge
         if: steps.decide.outputs.eligible == 'true'
-        # Repo auto-merge is DISABLED and main has no required checks yet (planned
-        # once main has been green for 7 days; see .github/MAINTAINING.md). Until
-        # then `gh pr merge --auto` errors, so this step must not fail the job.
-        # Once both are on, it queues the merge behind the required checks.
-        continue-on-error: true
+        # `gh pr merge --auto` merges IMMEDIATELY when the PR is already
+        # mergeable (CLEAN, HAS_HOOKS, or UNSTABLE = failing non-required
+        # checks), whether or not repo auto-merge is enabled. So only run it when
+        # repo auto-merge is on, and never while the PR is UNSTABLE, DIRTY or
+        # still being computed. Repo auto-merge is currently off and required
+        # checks are planned (see .github/MAINTAINING.md); until then this step
+        # prints a notice and exits 0.
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR_URL"
+        run: |
+          allow=$(gh api "repos/$GITHUB_REPOSITORY" -q .allow_auto_merge)
+          if [ "$allow" != "true" ]; then
+            echo "::notice::Repo auto-merge is disabled; leaving $PR_URL for a maintainer."
+            exit 0
+          fi
+          state=$(gh pr view "$PR_URL" --json mergeStateStatus -q .mergeStateStatus)
+          case "$state" in
+            BLOCKED|BEHIND|CLEAN|HAS_HOOKS) gh pr merge --auto --squash "$PR_URL" ;;
+            *) echo "::notice::mergeStateStatus is $state; not enabling auto-merge on $PR_URL." ;;
+          esac

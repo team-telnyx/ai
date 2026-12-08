@@ -21,6 +21,7 @@ concurrency:
 jobs:
   npm:
     name: npm (Node ${{ matrix.node }})
+    if: github.repository == 'team-telnyx/ai'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -74,6 +75,7 @@ jobs:
 
   pypi:
     name: PyPI (Python ${{ matrix.python }})
+    if: github.repository == 'team-telnyx/ai'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -105,7 +107,7 @@ jobs:
   report:
     name: open issue on scheduled failure
     needs: [npm, pypi]
-    if: failure() && github.event_name == 'schedule'
+    if: failure() && github.event_name == 'schedule' && github.repository == 'team-telnyx/ai'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -119,7 +121,8 @@ jobs:
         run: |
           title="Install smoke failing"
           body="The weekly install smoke test of the published packages failed: $RUN_URL"
-          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+          # Only trust issues this workflow opened: anyone can open one with this title.
+          number=$(gh issue list --state open --author app/github-actions --search "in:title \"$title\"" --json number,title \
             --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "$body"

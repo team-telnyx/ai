@@ -75,7 +75,7 @@ query($owner: String!, $name: String!, $cursor: String) {
     pullRequests(states: OPEN, first: 50, after: $cursor) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number title url createdAt isDraft headRefName
+        number title url createdAt isDraft headRefName authorAssociation
         author { login }
         comments(last: 100) { nodes { author { login } authorAssociation } }
         reviews(last: 100) { nodes { author { login } authorAssociation } }
@@ -106,6 +106,10 @@ def section_prs(owner: str, name: str, now: datetime) -> tuple[list[str], list[d
     for pr in prs:
         if parse_ts(pr["createdAt"]) > cutoff:
             continue
+        # Maintainers' own PRs are excluded: this list is for outside contributors
+        # waiting on a reply. Old maintainer PRs still show in the "older than" count.
+        if pr["authorAssociation"] in MAINTAINER_ASSOCIATIONS:
+            continue
         author = (pr["author"] or {}).get("login")
         responders = [
             n for n in pr["comments"]["nodes"] + pr["reviews"]["nodes"]
@@ -124,13 +128,14 @@ def section_prs(owner: str, name: str, now: datetime) -> tuple[list[str], list[d
         f"- Open PRs: **{len(prs)}** ({drafts} draft, {old} older than {STALE_DAYS} days)",
         f"- Open auto-generated skills PRs (`auto/*` branches): **{len(auto)}**"
         + (" (" + ", ".join(f"#{p['number']}" for p in auto) + ")" if auto else ""),
-        f"- PRs older than {STALE_DAYS} days with no comment or review from a maintainer other than the author: "
+        f"- PRs from non-maintainers older than {STALE_DAYS} days with no maintainer comment or review: "
         f"**{len(unanswered)}**",
     ]
     if unanswered:
         out += ["", "| PR | Opened | Author | Title |", "| --- | --- | --- | --- |"]
         for p in unanswered:
-            title = p["title"].replace("|", "\\|")
+            # Break `@` so a mention in a PR title doesn't ping anyone every week.
+            title = p["title"].replace("|", "\\|").replace("@", "@\u200b")
             out.append(f"| #{p['number']} | {p['createdAt'][:10]} | {(p['author'] or {}).get('login', '?')} | {title} |")
     return out, prs
 
@@ -223,7 +228,9 @@ def build(repo: str) -> str:
 
 def post(repo: str, body: str) -> None:
     issues = gh_json(
-        "issue", "list", "-R", repo, "--state", "open", "--search", f'in:title "{TITLE}"',
+        # Only trust issues this workflow opened: anyone can open one with this title.
+        "issue", "list", "-R", repo, "--state", "open", "--author", "app/github-actions",
+        "--search", f'in:title "{TITLE}"',
         "--json", "number,title",
     )
     existing = [i["number"] for i in issues if i["title"] == TITLE]
