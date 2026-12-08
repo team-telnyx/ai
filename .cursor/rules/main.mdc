@@ -29,7 +29,6 @@ guidance.
 - `plugins/opencode/` — OpenCode plugin source.
 - `tools/{python,typescript,mcp}/` — agent toolkits.
 - `cli/` — agent CLI source.
-- `inference/` — Telnyx-hosted inference docs.
 - `guides/` — operational guides.
 - `agent.json` — top-level agent manifest (capabilities, auth, endpoints).
 

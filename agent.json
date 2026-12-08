@@ -1,5 +1,4 @@
 {
-  "$schema": "https://agent.telnyx.com/schemas/agent-manifest-v1.json",
   "name": "Telnyx",
   "description": "Programmable telecom platform — voice, messaging, email, IoT, AI, networking, storage.",
   "version": "1.0.0",
@@ -60,7 +59,7 @@
       "guide": "/guides/ai-assistants.md",
       "cli": "telnyx-agent create-ai-assistant --name 'Support Bot' --instructions 'You are a helpful assistant.'",
       "api": "POST /v2/ai/assistants",
-      "docs": "https://developers.telnyx.com/docs/ai/assistants",
+      "docs": "https://developers.telnyx.com/docs/inference/ai-assistants",
       "requires": []
     },
     {
@@ -69,7 +68,7 @@
       "description": "LLM chat completions and embeddings via OpenAI-compatible API.",
       "cli": "telnyx-agent ai-chat --message '{\"role\":\"user\",\"content\":\"Hello\"}'",
       "api": "POST /v2/ai/chat/completions",
-      "docs": "https://developers.telnyx.com/docs/ai/inference",
+      "docs": "https://developers.telnyx.com/docs/inference/getting-started",
       "requires": []
     },
     {
@@ -110,7 +109,7 @@
       "guide": "/guides/phone-verification.md",
       "cli": "telnyx-agent verify-send --phone-number +15551234567 --verify-profile-id prof_xxx --method whatsapp",
       "api": "POST /v2/verifications/whatsapp",
-      "docs": "https://developers.telnyx.com/docs/verify",
+      "docs": "https://developers.telnyx.com/docs/identity/verify",
       "requires": [
         "verify_profile"
       ]
@@ -121,7 +120,7 @@
       "description": "Send and receive faxes programmatically.",
       "cli": "telnyx-agent fax-send --connection-id <id> --from <your-number> --to +15551234567 --media-url https://example.com/doc.pdf",
       "api": "POST /v2/faxes",
-      "docs": "https://developers.telnyx.com/docs/fax",
+      "docs": "https://developers.telnyx.com/docs/programmable-fax/get-started",
       "requires": [
         "phone_number"
       ]
@@ -150,7 +149,7 @@
       "description": "Private IP mesh networking, cloud interconnects, multi-region infrastructure.",
       "guide": "/guides/wireguard-networking.md",
       "api": "POST /v2/networks",
-      "docs": "https://developers.telnyx.com/docs/networking",
+      "docs": "https://developers.telnyx.com/docs/network/overview",
       "requires": []
     },
     {
@@ -168,7 +167,7 @@
       "description": "Real-time event notifications for messaging, voice, and account events.",
       "guide": "/guides/webhooks.md",
       "api": "GET /v2/webhook_deliveries",
-      "docs": "https://developers.telnyx.com/docs/webhooks",
+      "docs": "https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks",
       "requires": []
     },
     {
@@ -215,7 +214,7 @@
       "guide": "/guides/porting-orders.md",
       "cli": "telnyx-agent setup-porting --phone-numbers +13125550001,+13125550002 --customer-name 'Acme Corp'",
       "api": "POST /v2/porting_orders",
-      "docs": "https://developers.telnyx.com/docs/porting",
+      "docs": "https://developers.telnyx.com/docs/numbers/porting/getting-started",
       "requires": []
     }
   ],
@@ -452,14 +451,13 @@
     },
     "go": {
       "name": "telnyx-go",
-      "install": "go get github.com/telnyx/telnyx-go",
+      "install": "go get github.com/team-telnyx/telnyx-go/v4",
       "docs": "https://github.com/team-telnyx/telnyx-go"
     }
   },
   "links": {
     "api_reference": "https://developers.telnyx.com/docs/api/v2",
     "portal": "https://portal.telnyx.com",
-    "agent_portal": "https://agent.telnyx.com",
     "status": "https://status.telnyx.com",
     "pricing": "https://telnyx.com/pricing",
     "support": "https://support.telnyx.com",

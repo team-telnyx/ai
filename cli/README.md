@@ -861,7 +861,7 @@ for each command.
 
 ```bash
 cd cli
-npm install
+npm ci
 
 # Run directly (from source, dev mode)
 npx tsx bin/telnyx-agent.ts status
@@ -880,32 +880,12 @@ npm run typecheck
 
 ## Testing
 
-`npm test` is the package's local suite. Most tests use mocks, local capture
-servers, and fake binaries, but the suite is not network-free:
-`status-rest.test.ts` still contacts `api.telnyx.com` with a forced invalid key,
-and `integration.test.ts` can inherit `HOME`/account config and call live
-`status`. Offline runs may therefore time out or fail. Unset `TELNYX_API_KEY`
-and use an isolated temporary `HOME` to prevent selecting real account
-credentials; this reduces credential risk but does not make the suite
-network-free.
+`npm test` runs the package's test suite. Most tests use mocks and local
+servers, but a few contact `api.telnyx.com`, so run them with network access.
+Unset `TELNYX_API_KEY` and point `HOME` at a temporary directory first, so the
+tests can't pick up your real account credentials:
 
 ```bash
-npm test
+cd cli
+env -u TELNYX_API_KEY HOME="$(mktemp -d)" npm test
 ```
-
-CI adds further live-network coverage. Inspect each job's test selection before
-treating its label as a safety boundary:
-
-- **API Read-Only Tests** runs the CLI's `help`, `status`, and `capabilities`
-  through its packaged launcher. The CLI suite does not invoke setup/funding
-  commands or perform cleanup, and partial status-query failures fail the suite.
-  Telemetry is disabled in every CLI subprocess.
-  `integration-ci-readonly.test.ts` runs this same suite against a local API
-  with an allowlisted environment and checks every request is an expected GET.
-  A preloaded TCP guard is inherited by Node descendants and fails before any
-  connection outside that server, including reporter POSTs and HTTP redirects.
-  The job also runs SDK/guide tests separately, including billable inference/lookup probes; its name is
-  not a promise of zero cost.
-- **API Write + Cleanup Tests** adds the explicitly write-gated coverage with
-  `RUN_WRITE_TESTS=true`. It creates and cleans up real resources and runs only
-  on pushes to `main` or an explicitly enabled manual workflow dispatch.

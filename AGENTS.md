@@ -58,7 +58,6 @@ Run the relevant package's test suite before declaring a task done. Don't run al
 | `tools/mcp/`            | MCP proxy server for the generic Telnyx API MCP endpoint.                |
 | `tools/mcp-apps/`       | Focused app-layer MCP servers with MCP Apps UI resources.                |
 | `cli/`                  | Agent CLI for provisioning Telnyx infrastructure.                         |
-| `inference/`            | Documentation for Telnyx-hosted inference.                                |
 | `guides/`               | Step-by-step operational guides.                                          |
 | `scripts/sync-skills.sh`| Routes `skills/` → `providers/claude/plugins/*/skills/` and syncs all skills to `providers/cursor/plugin/skills/`. |
 | `agent.json`            | Top-level agent manifest (capabilities, auth, endpoints).                 |

@@ -1,14 +1,10 @@
 # Edge Compute
 Use Telnyx Edge Compute for low-latency HTTP execution, webhook ingress, MCP servers, and small AI-adjacent transforms on Telnyx edge infrastructure.
 
-## Ownership and repository context
-`team-telnyx/ai` is the orchestration and guidance layer. It does **not** implement the Edge Compute lifecycle. The dedicated surfaces are:
-
-- source examples and product documentation: [`team-telnyx/edge-compute`](https://github.com/team-telnyx/edge-compute)
-- installable lifecycle tool: `telnyx-edge`
-- AI workflow and handoff guidance: `team-telnyx/ai` and `telnyx-agent`
-
-Commands such as `ship`, `inspect`, `reset-func`, secrets, bindings, storage, revisions, rollback, and actors belong to `telnyx-edge`.
+## Tools used in this guide
+- `telnyx-edge` creates, deploys, and manages functions: `ship`, `inspect`, secrets, bindings, storage, revisions, rollback, and actors.
+- `telnyx-agent` (the [Agent CLI](../cli/README.md)) checks readiness and wires a deployed function into MCP and webhook flows with `edge-doctor` and `setup-edge-*`.
+- Source examples and releases live in [`team-telnyx/edge-compute`](https://github.com/team-telnyx/edge-compute).
 
 The example paths in this guide, such as `examples/ts/mcp-server`, are paths **inside an `edge-compute` checkout**. They do not exist in a normal `team-telnyx/ai` checkout. Clone the source repository first, or use the repository-aware `telnyx-agent setup-edge-*` output.
 
@@ -184,7 +180,7 @@ telnyx-edge delete-func my-function --yes
 ```
 
 `delete-func` is irreversible. Use `--yes` (`-y`) in scripts, agents, and CI to skip the interactive confirmation; see [Non-interactive destructive commands](#non-interactive-destructive-commands) for the full list.
-### Observability and deployment history (v0.5.2)
+### Observability and deployment history
 `metrics <function>` summarizes recent request counts, HTTP status rates, latency, CPU, and memory. Use `--errors` for the current HTTP-error view and `--json` for the raw aggregate.
 `logs <function> --type invocations` reads one platform-emitted record per HTTP request served. This is traffic visibility, even when the function writes no runtime output; `--type runtime` remains the default for application stdout/stderr.
 `deployments <function>` lists recent ships, including each failed ship's stage and reason. It is history, not a rollback command; a build failure has no revision and cannot be a rollback target.
@@ -196,12 +192,12 @@ telnyx-edge deployments my-function --json
 ```
 
 In v0.5.3, `logs <function> --tail` streams newly arriving runtime and invocation records until interrupted (best-effort, not durable history; use `--type` to filter and `--json` for line-delimited objects); `log-export set <function> --endpoint <https-url>` sends runtime and/or invocation logs to an HTTPS OTLP endpoint, `get <function> --json` reads the configuration without headers, and `delete <function> --yes` removes it.
-### Runtime logs (v0.5.1)
+### Runtime logs
 `logs <function>` reads runtime output from a deployed function, unlike `ship status <function> --logs`, which only adds ship-failure logs, not deployed-function runtime output. It reads a historical window; lines can arrive a few seconds after the function writes them.
 ```bash
 telnyx-edge logs my-function --since 10m --last 200; telnyx-edge logs my-function --json
 ```
-### Custom domains (v0.5.0)
+### Custom domains
 
 `domains add` prints the DNS TXT record needed for ownership verification. After publishing it, complete the workflow and use `--yes` for destructive teardown:
 ```bash
@@ -329,7 +325,7 @@ id = "<namespace-uuid>"
 ```
 
 Then run `telnyx-edge types`: it generates `telnyx-env.d.ts` with KV handles typed as `KvNamespace`. Rerun it whenever binding declarations change.
-### SQL databases (v0.3.0; bound parameters v0.4.1)
+### SQL databases
 
 A SQL database is an account-scoped SQLite database. It exists independently of functions and can be shared by every function that binds its UUID.
 
@@ -383,13 +379,13 @@ telnyx-edge types
 
 Do not confuse shared account SQLDB with actor-local SQL. `[storage.sqldb.DB]` exposes one account database as `env.DB` to any functions that bind the same UUID. `ctx.storage.sql` belongs to one StatefulActor instance, is reached only inside that actor, and has no `storage sqldb execute` or migration CLI surface.
 
-### SQL export and standard-input import (v0.5.1)
+### SQL export and standard-input import
 Export creates SQL data for backup or a deliberate copy; it is not a point-in-time snapshot, refuses virtual tables, and may contain sensitive data. Import executes schema and data statements, can partially modify the destination on failure, and is not a transactional restore. Use an empty/disposable destination, or review the SQL and back up the target first; never pipe blindly into a populated production database. Protect the output, verify the destination before importing, and do not combine `--no-data` with `--no-schema`.
 ```bash
 telnyx-edge storage sqldb export "$SQLDB_ID" --remote --output ./database.sql
 telnyx-edge storage sqldb export "$SOURCE_SQLDB_ID" --remote --output - | telnyx-edge storage sqldb execute "$DEST_SQLDB_ID" --remote --file -
 ```
-### Cloud Storage binding types (v0.2.4)
+### Cloud Storage binding types
 
 CLI v0.2.4 added `[storage.cloudstorage.<name>]` manifest bindings and `CloudStorageBucket` output from `telnyx-edge types`. JavaScript/TypeScript scaffolds include the Cloud Storage dependencies.
 
@@ -432,7 +428,7 @@ The two inspect commands answer different questions:
 
 - `inspect <function>` shows one function and every declared binding (including actor owner/reference roles).
 - `actors inspect <type>` shows one account-scoped actor type, attached functions, and a best-effort live instance count. Current upstream main also adds optional `actors metrics <type> --since 24h` (or `--json`) for request, error-rate, latency, byte, CPU, and memory aggregates; probe it when supporting released CLIs.
-### v0.2.5 actor-instance support and limitations
+### Actor-instance support and limitations
 
 v0.2.5 added `actors instances <type>` and the instance count in `actors inspect <type>`. The instance command is intentionally limited:
 

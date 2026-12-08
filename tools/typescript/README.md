@@ -172,10 +172,12 @@ const toolkit = new TelnyxAgentToolkit("YOUR_TELNYX_API_KEY", {
 });
 
 // Only the specified tools will be returned
-const tools = toolkit.getOpenAITools(); // 5 tools instead of 18
+const tools = toolkit.getOpenAITools(); // 5 tools instead of the full catalog
 ```
 
 ## Available Tools
+
+The toolkit exposes 200 tools. A selection of common ones:
 
 | Tool | Category | Description |
 |------|----------|-------------|
@@ -212,5 +214,5 @@ console.log(JSON.parse(result));
 
 ## Requirements
 
-- Node.js 18+ (uses native `fetch`)
+- Node.js 20.20.2+ (uses native `fetch`)
 - TypeScript 5.0+ (for development)

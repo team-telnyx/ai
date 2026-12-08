@@ -90,7 +90,7 @@ Telnyx skills work with all agents supported by the Skills CLI.
 
 ## Available Skills
 
-Skills are organized by product and language. Each product skill is available in **Curl**, **JavaScript**, **Python**, **Go**, **Java**, and **Ruby** .
+Skills are organized by product and language. Most product skills are available in **Curl**, **JavaScript**, **Python**, **Go**, **Java**, and **Ruby**. A few cover fewer languages: Email (Curl, JavaScript, Python; the domains, inbound, and suppressions skills are Curl only), and TTS, STT and `telnyx-ai-outbound-voice` (Python only). Check `skills/` for the exact names.
 
 **(Values in the "Skill" column in the tables below can be used for `<SKILL>`)** in the install command. Append the language suffix to replace * , e.g. `telnyx-voice-go` : 
 
@@ -216,7 +216,7 @@ Each skill covers authentication, making/receiving calls, call controls (hold, m
 
 ## Twilio Migration
 
-A comprehensive 6-phase orchestrated agent workflow for moving apps from Twilio to Telnyx across all product areas.
+A comprehensive seven-phase orchestrated agent workflow for moving apps from Twilio to Telnyx across all product areas.
 
 #### Install command:
 ```bash
@@ -237,7 +237,7 @@ npx skills add team-telnyx/ai --skill telnyx-twilio-migration --agent <AGENT>
 | Lookup | Number lookup and carrier data migration |
 | Universal Changes | Auth (Basic → Bearer), webhook signatures (HMAC-SHA1 → Ed25519), `client.webhooks.unwrap()` verification |
 
-**6-phase orchestrated workflow** — Discovery → Planning → Core Migration → Webhook/Auth → Testing → Validation → Cleanup — with automated scripts:
+**Seven-phase orchestrated workflow** — Prerequisites → Discovery → Planning → Setup → Migration → Validation → Cleanup & Handoff — with automated scripts:
 
 | Script | Purpose |
 |--------|---------|
@@ -283,7 +283,7 @@ Each plugin bundles that product's skills, and every skill lives in exactly one 
 
 ## Skill Structure
 
-Each skill contains a single `SKILL.md` file with YAML frontmatter, SDK installation instructions, client setup, code examples for every API operation, and webhook event reference tables where applicable. All code examples are generated from the official Telnyx OpenAPI specifications.
+Each skill contains a single `SKILL.md` file with YAML frontmatter, SDK installation instructions, client setup, code examples for API operations, and webhook event reference tables where applicable. In generated skills (those with `generated_by:` in their frontmatter), code examples come from the official Telnyx OpenAPI specifications.
 
 The canonical artifact format is:
 

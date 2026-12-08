@@ -215,6 +215,8 @@ toolkit = TelnyxAgentToolkit(
 
 ## Available Tools
 
+The toolkit exposes 200 tools. A selection of common ones:
+
 | Tool | Category | Description |
 |------|----------|-------------|
 | `send_sms` | Messaging | Send an SMS or MMS message |
