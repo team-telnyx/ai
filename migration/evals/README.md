@@ -117,3 +117,9 @@ Round 5, client calling apps (Sonnet migrating, Opus reviewing against the Telny
 | twilio/voice-quickstart-ios (8 iOS apps + Node servers) | The one ported app compiles against TelnyxRTC by reading (all ten delegate methods exact); token server and TeXML routes correct | No `pushEnvironment`, no Xcode package swap step, no rule that every repeated app must be migrated | Ported 1 of 8 apps (4 of the skips unjustified); CallKit end path and push-state bugs |
 
 All three plan gaps were fixed the same morning: install lines, imports and API pitfalls per platform (verified in the SDK sources), the Kotlin snippet for Java repos, and a rule that a task is done only when every listed location is.
+
+Round 6, the Flutter and Android apps re-migrated from fresh plans:
+
+- **Vapi Flutter app:** pins `telnyx_webrtc ^4.5.2`; every round-5 compile error is gone (no `SocketMethod.error`, `endCall()` without arguments, non-null `customHeaders`, `onSocketErrorReceived` assigned); all import paths exist in the SDK.
+- **Android quickstart, first re-run:** the agent ported only the servers and left the whole client on Twilio, citing the Kotlin default-argument note as a reason. The plan now says a Kotlin bridge is the expected path and that not being able to compile is not a reason to skip a location.
+- **Android quickstart, second re-run:** the whole client is ported through a Kotlin bridge module used by all three app modules; only the custom audio device example is left (no Telnyx equivalent, as the plan says). All round-5 compile errors are gone; one new one (the bridge used the SDK's internal `calls` map) is now covered in the plan (`getActiveCalls()`).
