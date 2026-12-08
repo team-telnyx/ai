@@ -51,7 +51,7 @@ To estimate savings from real volumes on Twilio, export your usage records (Cons
 npx @telnyx/migrate usage --from twilio usage-records.csv   # writes telnyx-migration/usage.json
 ```
 
-It sums each usage category, skips totals that would double count, scales the export to one month and lists every category it didn't use. For other providers, or to adjust the numbers, add `telnyx-migration/usage.json` (or pass `--usage <file>`) with monthly volumes per provider, using the rate keys in [`knowledge/pricing/README.md`](knowledge/pricing/README.md):
+It sums each usage category, skips totals that would double count, scales the export to one month and lists every category it didn't use. For other providers, or to adjust the numbers, edit or add `telnyx-migration/usage.json` (or pass `--usage <file>`) with monthly volumes per provider, using the rate keys in [`knowledge/pricing/README.md`](knowledge/pricing/README.md): Re-running `usage` updates the imported keys and keeps quantities you entered by hand.
 
 ```json
 {
