@@ -122,6 +122,7 @@ snippets:
     http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
     Console.WriteLine(await http.GetStringAsync("https://api.telnyx.com/v2/balance"));
 gotchas:
+  - "Testing with the PHP SDK (telnyx-php 7.x): service properties such as $client->messages are typed and set in the constructor, and the service classes are final, so Mockery mocks of Client or MessagesService fail. Build a real Client(apiKey: 'test', requestOptions: ['transporter' => $psr18Mock]) and assert on the HTTP request instead. Source: telnyx-php src/Client.php, src/RequestOptions.php, src/Services/MessagesService.php."
   - "There is no account SID / auth token pair and no HTTP Basic auth: send 'Authorization: Bearer <key>'. Code that builds Basic auth headers by hand must be rewritten, not just re-keyed."
   - "The docs say not to place API keys in browser JavaScript, mobile apps, URLs or logs. Client-side voice uses WebRTC tokens minted server-side."
   - "The current SDKs are client-instance style (Python 'from telnyx import Telnyx; client = Telnyx()', Node 'new Telnyx({ apiKey })'). Older snippets that set a module-level telnyx.api_key or call telnyx.Call.create(...) are the legacy style; do not copy them."

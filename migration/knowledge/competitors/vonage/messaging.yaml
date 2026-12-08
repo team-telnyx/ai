@@ -86,7 +86,7 @@ mappings:
       - competitor: sms.encoding_type / encodingType
         telnyx: encoding
         notes: "Vonage text | unicode | auto (default auto). Telnyx auto (default) | gsm7 | ucs2."
-        difference: "text -> gsm7, unicode -> ucs2."
+        difference: "unicode -> ucs2. For text, prefer omitting encoding (auto, or the profile's smart_encoding): Telnyx gsm7 rejects a message containing characters it cannot encode with a 400."
       - competitor: sms.content_id / sms.entity_id
         telnyx: null
         notes: "India DLT template and principal-entity IDs. No field on the Telnyx send request."
