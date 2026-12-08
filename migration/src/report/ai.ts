@@ -75,7 +75,7 @@ function normalizeNumber(text: string): string {
 }
 
 /** Numbers in `text` that do not appear anywhere in the facts. Small counts (1 to 6) are allowed for phrasing such as "three steps". */
-export function unsupportedNumbers(text: string, facts: ReportFacts): string[] {
+export function unsupportedNumbers(text: string, facts: ReportFacts | ReturnType<typeof inferenceFacts>): string[] {
   const allowed = new Set<string>();
   collectNumbers(facts, allowed);
   for (let i = 0; i <= 6; i += 1) allowed.add(String(i));
@@ -96,6 +96,8 @@ const TEXT_FIELDS = ['executive_summary', 'savings', 'migration_overview', 'effo
 
 /** Merges a model reply into the default prose, keeping the default for any section that fails validation. */
 export function mergeAiProse(reply: unknown, defaults: ReportProse, facts: ReportFacts): AiResult {
+  // Numbers are checked against what the model was sent, not the local-only open item text.
+  const sent = inferenceFacts(facts);
   const rejected: string[] = [];
   const prose: ReportProse = { ...defaults, next_steps: [...defaults.next_steps] };
   if (typeof reply !== 'object' || reply === null) {
@@ -113,7 +115,7 @@ export function mergeAiProse(reply: unknown, defaults: ReportProse, facts: Repor
       rejected.push(`${field}: too long`);
       continue;
     }
-    const bad = unsupportedNumbers(text, facts);
+    const bad = unsupportedNumbers(text, sent);
     if (bad.length > 0) {
       rejected.push(`${field}: numbers not in the facts (${bad.join(', ')})`);
       continue;
@@ -123,7 +125,7 @@ export function mergeAiProse(reply: unknown, defaults: ReportProse, facts: Repor
   const steps = data.next_steps;
   if (Array.isArray(steps) && steps.length >= 3 && steps.length <= 6 && steps.every((s) => typeof s === 'string' && clean(s).length > 3 && s.length <= 200)) {
     const cleaned = steps.map((s) => clean(s as string));
-    const bad = cleaned.flatMap((s) => unsupportedNumbers(s, facts));
+    const bad = cleaned.flatMap((s) => unsupportedNumbers(s, sent));
     if (bad.length > 0) rejected.push(`next_steps: numbers not in the facts (${bad.join(', ')})`);
     else prose.next_steps = cleaned;
   } else {

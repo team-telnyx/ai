@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { main } from '../src/cli.js';
 import type { FlowsDoc } from '../src/flows.js';
 import { buildPlan } from '../src/plan.js';
-import { estimateCosts, loadPricing, validateUsage } from '../src/pricing.js';
+import { RATE_LABELS, estimateCosts, loadPricing, validateUsage } from '../src/pricing.js';
 import { buildChatRequest, mergeAiProse, requestAiProse, unsupportedNumbers, type Fetch } from '../src/report/ai.js';
 import { buildFacts, defaultProse } from '../src/report/model.js';
 import { fillTemplate, renderReport } from '../src/report/render.js';
@@ -247,4 +247,24 @@ test('a reply cut off while the model is still thinking gives a clear error', as
   const f = facts();
   const truncated: Fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ finish_reason: 'length', message: { content: null } }] }) });
   await assert.rejects(requestAiProse(f, defaultProse(f), { apiKey: 'k', fetch: truncated }), /whole token budget/);
+});
+
+test('usage units are pluralized from explicit forms', () => {
+  const f = facts({ twilio: { sms_outbound_per_segment: 1000 } });
+  const tts = RATE_LABELS.tts_per_1k_chars;
+  f.costs.lines.push({ label: tts.label, provider: 'ElevenLabs', quantity: 2500, unit: tts.unit, units: tts.plural, current: 1, telnyx: 1, bundled: false });
+  const html = renderReport(f, defaultProse(f), { date: '2026-12-07' });
+  assert.ok(html.includes('2,500 × 1,000 characters') && !html.includes('1s,000'), 'no regex plural on "1,000 characters"');
+  assert.ok(html.includes('1,000 segments'));
+});
+
+test('AI numbers are checked against the facts as sent, not the local open item text', () => {
+  const doc: FlowsDoc = {
+    schema_version: 1,
+    flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'Order texts.', locations: [{ path: 'src/sms.js' }], confidence: 'high', parameters: { internalRetryLimit: 987654 } }],
+  };
+  const f = buildFacts(buildPlan(doc, knowledge), estimateCosts(pricing, ['twilio'], ['msg.outbound.sms']));
+  assert.ok(f.risks.some((r) => r.includes('987654')));
+  const reply = { risks: 'The code retries 987654 times, which the team should review before migrating.' };
+  assert.match(mergeAiProse(reply, defaultProse(f), f).rejected.join('\n'), /risks: numbers not in the facts \(987654\)/);
 });

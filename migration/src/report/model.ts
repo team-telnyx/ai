@@ -29,7 +29,7 @@ export interface ReportFacts {
     monthlySavings: number;
     annualSavings: number;
     savingsPercent: number;
-    lines: { label: string; provider: string; quantity: number; unit: string; current: number; telnyx: number; bundled: boolean }[];
+    lines: { label: string; provider: string; quantity: number; unit: string; units: string; current: number; telnyx: number; bundled: boolean }[];
     rates: { label: string; provider: string; unit: string; current: number; telnyx: number; savingPercent: number; bundled: boolean }[];
     /** True when totals include bundled rates (voice AI), which carry a caveat. */
     totalsIncludeBundled: boolean;
@@ -160,6 +160,7 @@ export function buildFacts(plan: Plan, costs: CostEstimate): ReportFacts {
         provider: name(l.competitor),
         quantity: l.quantity,
         unit: RATE_LABELS[l.key].unit,
+        units: RATE_LABELS[l.key].plural,
         current: l.competitorCost,
         telnyx: l.telnyxCost,
         bundled: l.bundled,

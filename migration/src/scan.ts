@@ -185,6 +185,9 @@ function walk(root: string, exclude: Set<string>, onFile: (absolute: string) => 
   }
 }
 
+/** Env file names safe to read: templates only (.env.example, .env.sample, .env.template, .env.dist, env.example). */
+const ENV_TEMPLATE = /\.(example|sample|template|dist)$/i;
+
 function isEnvFile(name: string): boolean {
   return /^\.env(\..+)?$/.test(name) || name.endsWith('.env.example') || name === 'env.example';
 }
@@ -310,8 +313,8 @@ export function scan(options: ScanOptions): Inventory {
       const manifest = isManifest(name);
       if (LOCKFILES.has(name)) return;
       if (!language && !envFile && !manifest && !DATA_EXTENSIONS.has(ext)) return;
-      // Real .env files hold secrets; only templates (.env.example, .env.sample, ...) are read.
-      if (envFile && /^\.env(\.local)?$/.test(name)) {
+      // Real .env files hold secrets (.env, .env.production, .env.staging, ...); only templates are read.
+      if (envFile && !ENV_TEMPLATE.test(name)) {
         skipped += 1;
         return;
       }

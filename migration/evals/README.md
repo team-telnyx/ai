@@ -49,7 +49,7 @@ Run each fixture with two or three agents before changing the classify prompt, s
 
 ## Public repos
 
-`evals/corpus/corpus.json` pins 24 public GitHub repos by commit, chosen for variety: Twilio, Vonage, Plivo, Bandwidth, SignalWire, Sinch, Vapi and ElevenLabs; JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift and Android; sample apps, libraries and real products. Each repo is labelled by hand with its providers and flows (main file paths and notable parameters), with notes where the label is a judgement call.
+`evals/corpus/corpus.json` pins 32 public GitHub repos by commit, chosen for variety: Twilio, Vonage, Plivo, Bandwidth, SignalWire, Sinch, Vapi and ElevenLabs; JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift and Android; sample apps, libraries and real products. Each repo is labelled by hand with its providers and flows (main file paths and notable parameters), with notes where the label is a judgement call.
 
 ```bash
 evals/corpus/fetch.sh        # clones each repo at its commit into evals/.corpus/ (gitignored)

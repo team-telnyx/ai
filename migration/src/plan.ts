@@ -236,14 +236,33 @@ function gapApplies(feature: string, instances: PlanInstance[]): boolean {
   return [...used, ...params].some((token) => (token.length > 2 && words.has(token)) || (token.length > 5 && squashed.includes(token)));
 }
 
+/**
+ * A competitor's parameter mappings filed under other areas, kept only when the flow itself uses the
+ * construct that owns them (an SMS flow whose code uses <Dial> may take Dial@timeout; a bare "timeout" may not).
+ */
+function crossAreaParameters(knowledge: Knowledge, competitor: string, flow: string, constructs: string[]): ParameterMapping[] {
+  const entry = knowledge.competitorById.get(competitor);
+  if (!entry) return [];
+  const area = flow.split('.')[0];
+  const owners = constructOwners(constructs);
+  return entry.products
+    .flatMap((product) => product.mappings ?? [])
+    .filter((m) => !['platform', area].includes(m.flow.split('.')[0]))
+    .flatMap((m) => m.parameters ?? [])
+    .filter((p) => parameterKeys(p.competitor).some((k) => k.owner !== '' && owners.has(k.owner)));
+}
+
 /** A competitor's parameter mappings filed under other flows, e.g. Dial@record when the flow is voice.recording. */
 function otherFlowParameters(knowledge: Knowledge, competitor: string, flow: string): ParameterMapping[] {
   const entry = knowledge.competitorById.get(competitor);
   if (!entry) return [];
-  // Flows in the same area first (msg.status falls back to msg.outbound.sms before voice or client SDKs).
+  // Same area first (msg.status falls back to msg.outbound.sms), then platform.* (auth, webhooks). Other
+  // areas are left out: generic names (timeout, url, method) would match an unrelated product silently
+  // instead of surfacing as unmapped.
   const area = flow.split('.')[0];
   const others = entry.products.flatMap((product) => (product.mappings ?? []).filter((m) => m.flow !== flow));
-  return [...others.filter((m) => m.flow.split('.')[0] === area), ...others.filter((m) => m.flow.split('.')[0] !== area)].flatMap(
+  const inArea = (m: { flow: string }, a: string) => m.flow.split('.')[0] === a;
+  return [...others.filter((m) => inArea(m, area)), ...(area === 'platform' ? [] : others.filter((m) => inArea(m, 'platform')))].flatMap(
     (m) => m.parameters ?? [],
   );
 }
@@ -295,7 +314,8 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
       .map(([name, value]) => {
         const mapping =
           findParameter(parameterMappings, name, instance.constructs ?? [], value) ??
-          findParameter(otherFlowParameters(knowledge, instance.competitor, instance.flow), name, instance.constructs ?? [], value);
+          findParameter(otherFlowParameters(knowledge, instance.competitor, instance.flow), name, instance.constructs ?? [], value) ??
+          findParameter(crossAreaParameters(knowledge, instance.competitor, instance.flow, instance.constructs ?? []), name, instance.constructs ?? [], value);
         if (!mapping) {
           // One item per provider parameter, however many flows use it.
           const key = `${instance.competitor}|${name}`;

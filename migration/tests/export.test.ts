@@ -114,3 +114,22 @@ test('an export where every request fails keeps the earlier snapshot and exits n
   assert.ok(existsSync(kept), 'the earlier export is not deleted');
   assert.match(err.join('\n'), /Nothing exported from vapi; the earlier export is kept/);
 });
+
+test('redaction covers header pairs and credentials in URLs', () => {
+  const widget = {
+    url: 'https://admin:hunter2@crm.example/hook?api_key=abc123&order=7',
+    headers: [{ key: 'Authorization', value: 'Bearer xyz' }, { key: 'Accept', value: 'application/json' }],
+  };
+  const out = JSON.stringify(redactSecrets(widget));
+  for (const leaked of ['hunter2', 'admin', 'abc123', 'Bearer xyz']) assert.ok(!out.includes(leaked), `${leaked} is redacted`);
+  assert.ok(out.includes('order=7') && out.includes('application/json'), 'non-secret values are kept');
+});
+
+test('export and usage keep provider-config and usage.json out of git', async () => {
+  const root = prepareApp('twilio-node');
+  const io = { out: () => {}, err: () => {} };
+  assert.equal(await main(['export', '--from', 'twilio', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], io, { env: { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'secret' }, fetch: fakeTwilio([]) }), 0);
+  const ignore = readFileSync(join(root, 'telnyx-migration', '.gitignore'), 'utf8');
+  assert.match(ignore, /^provider-config\/$/m);
+  assert.match(ignore, /^usage\.json$/m);
+});
