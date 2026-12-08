@@ -9,7 +9,7 @@ import { STORAGE_TOOL_DEFINITIONS } from "../src/shared/storage.js";
 const pythonDirectory = fileURLToPath(new URL("../../python/", import.meta.url));
 const pythonDefinitions = JSON.parse(execFileSync(
   process.env.PYTHON ?? "python3",
-  ["-c", "import json, runpy; print(json.dumps(runpy.run_path('telnyx_agent_toolkit/shared/constants.py')['TOOL_DEFINITIONS']))"],
+  ["-c", "import json, runpy; print(json.dumps(runpy.run_path('telnyx_agent_toolkit/shared/tool_definitions.py')['TOOL_DEFINITIONS']))"],
   { cwd: pythonDirectory, encoding: "utf8", timeout: 30_000 },
 ));
 // Python >=3.11 is required; set PYTHON to select a non-default interpreter.

@@ -1,0 +1,49 @@
+# Toolkit catalog sync gate.
+#
+# tools/catalog/tools.json is the single source of the agent-toolkit tool
+# catalog. tools/catalog/generate.py writes the Python and TypeScript copies
+# into each package. Fails when the committed generated files (or the
+# manifest's canonical formatting) do not match a fresh generator run.
+name: Toolkit catalog
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolkit-catalog-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  in-sync:
+    name: generated catalog in sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Regenerate from tools/catalog/tools.json
+        run: python3 tools/catalog/generate.py
+
+      - name: Generated files match the manifest
+        run: |
+          if ! git diff --exit-code -- tools/; then
+            echo "::error::Generated tool catalog is out of date. Run 'python3 tools/catalog/generate.py' and commit the result."
+            exit 1
+          fi
+          untracked=$(git ls-files --others --exclude-standard -- tools/)
+          if [ -n "$untracked" ]; then
+            echo "::error::Generator produced untracked files: $untracked"
+            exit 1
+          fi
