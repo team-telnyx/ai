@@ -221,3 +221,18 @@ test('classifier notes reach the agent prompt and the guide', () => {
   assert.match(toMarkdown(buildAgentPrompt(plan)), /Notes: Must stay under 1 message per second/);
   assert.match(toMarkdown(buildGuide(plan)), /Notes: Must stay under 1 message per second/);
 });
+
+test('unmapped parameters are a developer checklist, not decisions', () => {
+  const doc = flows();
+  doc.flows[1].parameters = { ...doc.flows[1].parameters, madeUpParam: 3 };
+  const plan = buildPlan(doc, knowledge);
+  const guide = toMarkdown(buildGuide(plan));
+  const decisions = guide.split('## Decisions needed')[1]?.split('\n## ')[0] ?? '';
+  const checks = guide.split('## Parameters to check')[1]?.split('\n## ')[0] ?? '';
+  assert.ok(!decisions.includes('madeUpParam'), 'not listed as a decision');
+  assert.match(checks, /### Inbound IVR\n[\s\S]*Twilio `madeUpParam` \(`src\/server\.js:7-12`\)/);
+  const prompt = toMarkdown(buildAgentPrompt(plan));
+  const lookups = prompt.split('## Parameters to look up')[1]?.split('\n## ')[0] ?? '';
+  assert.match(lookups, /madeUpParam/);
+  assert.ok(!(prompt.split('## Open items')[1]?.split('\n## ')[0] ?? '').includes('madeUpParam'));
+});

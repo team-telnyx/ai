@@ -1,6 +1,6 @@
 # @telnyx/migrate
 
-Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` runs on your machine and never sends your code anywhere. It produces two things:
+Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` runs on your machine and never sends your code anywhere. It produces three things:
 
 - **`AGENT_PROMPT.md`**: a task-by-task migration plan your own coding agent follows.
 - **`MIGRATION_GUIDE.md`**: a guide for the people who own the migration, covering scope, decisions needed, steps outside the code, and cutover.
@@ -26,9 +26,11 @@ The `telnyx-migration` skill in [`skills/`](../skills/telnyx-migration/SKILL.md)
 
 ```bash
 npx @telnyx/migrate scan            # in the root of the codebase
-# ask your agent to follow telnyx-migration/CLASSIFY_PROMPT.md
-npx @telnyx/migrate plan
+# ask your agent to follow telnyx-migration/CLASSIFY_PROMPT.md; it writes flows.json
+npx @telnyx/migrate plan            # writes the report, guide and agent prompt
 ```
+
+`scan` alone doesn't produce a report: `plan` and `report` need the `flows.json` your coding agent writes in the middle step.
 
 | Option | Meaning |
 | --- | --- |
@@ -91,7 +93,7 @@ In an interactive terminal the CLI shows a Telnyx-branded banner, progress while
 
 ### What the scan reads
 
-Source files (JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift, Objective-C, Dart), dependency manifests (npm, PyPI, RubyGems, Maven and Gradle including version catalogs, Go modules, NuGet, Composer, CocoaPods, Swift Package Manager, pub), markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It reads only environment templates (`.example`, `.sample`, `.template`, `.dist`) and skips every other `.env*` file (`.env`, `.env.local`, `.env.production`, ...: they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, hidden folders and files over 1 MB.
+Source files (JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift, Objective-C, Dart), dependency manifests (npm, PyPI, RubyGems, Maven and Gradle including version catalogs, Go modules, NuGet, Composer, CocoaPods, Swift Package Manager, pub), markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It reads only environment templates (`.example`, `.sample`, `.template`, `.dist`) and skips every other `.env*` file (`.env`, `.env.local`, `.env.production`, ...: they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, generated code (protobuf and gRPC stubs such as `*.pb.go` or `*_pb.d.ts`, Dart codegen, minified bundles, `generated`/`GeneratedFiles` folders, and files headed "Code generated ... DO NOT EDIT" or `@generated`), hidden folders and files over 1 MB.
 
 ## Development
 

@@ -1,4 +1,4 @@
-import type { Plan } from '../plan.js';
+import { decisionItems, parameterChecks, type Plan } from '../plan.js';
 import { COMPONENT_LABELS, RATE_LABELS, type BundleNote, type CostEstimate } from '../pricing.js';
 
 export type Complexity = 'Low' | 'Medium' | 'High';
@@ -12,12 +12,15 @@ export interface ReportFacts {
   flowCount: number;
   flowTypes: { id: string; name: string; providers: string[]; telnyxProduct: string; count: number }[];
   taskCount: number;
+  /** Items a person must decide (blockers, unclassified and low-confidence flows, missing knowledge). */
   openItemCount: number;
+  /** Provider parameters with no knowledge-base entry: developer lookups, not decisions. */
+  parameterCheckCount: number;
   blockerCount: number;
   complexity: Complexity;
   complexityScore: number;
   setupSteps: string[];
-  /** Open items in full, for the local report. They can quote the customer's code, so they are never sent anywhere. */
+  /** Decisions in full, plus a count of parameters to check, for the local report. They can quote the customer's code, so they are never sent anywhere. */
   risks: string[];
   /** Open items reduced to knowledge-base text and counts: the only form of them the AI pass receives. */
   shareableRisks: string[];
@@ -115,8 +118,12 @@ export function shareableRisks(plan: Plan): string[] {
   const unmapped = count('unmapped_parameter');
   if (unclassified > 0) risks.push(`${plural(unclassified, 'use of a provider matches', 'uses of a provider match')} no known flow type and need a person to decide how to migrate them.`);
   if (lowConfidence > 0) risks.push(`${plural(lowConfidence, 'flow was', 'flows were')} classified with low confidence and need a person to confirm what they do.`);
-  if (unmapped > 0) risks.push(`${plural(unmapped, 'provider parameter has', 'provider parameters have')} no entry in the knowledge base yet; developers check the Telnyx docs for an equivalent.`);
+  risks.push(...parameterCheckLine(unmapped));
   return risks;
+}
+
+function parameterCheckLine(unmapped: number): string[] {
+  return unmapped > 0 ? [`${plural(unmapped, 'provider parameter has', 'provider parameters have')} no entry in the knowledge base yet; developers check the Telnyx docs for an equivalent (listed in MIGRATION_GUIDE.md).`] : [];
 }
 
 export function buildFacts(plan: Plan, costs: CostEstimate): ReportFacts {
@@ -140,12 +147,13 @@ export function buildFacts(plan: Plan, costs: CostEstimate): ReportFacts {
       count: t.instances.length,
     })),
     taskCount: plan.tasks.length,
-    openItemCount: plan.openItems.length,
+    openItemCount: decisionItems(plan).length,
+    parameterCheckCount: parameterChecks(plan).length,
     blockerCount: plan.openItems.filter((i) => i.kind === 'blocker_gap').length,
     complexity: complexity.level,
     complexityScore: complexity.score,
     setupSteps: [...setupSteps],
-    risks: plan.openItems.map((i) => i.text),
+    risks: [...decisionItems(plan).map((i) => i.text), ...parameterCheckLine(parameterChecks(plan).length)],
     shareableRisks: shareableRisks(plan),
     costs: {
       currency: costs.currency,

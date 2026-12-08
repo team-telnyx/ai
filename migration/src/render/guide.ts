@@ -1,4 +1,4 @@
-import { formatLocation, type Plan, type PlanTask } from '../plan.js';
+import { decisionItems, formatLocation, parameterChecks, type Plan, type PlanTask } from '../plan.js';
 import { Doc } from './document.js';
 
 function providerList(plan: Plan): string {
@@ -28,11 +28,16 @@ export function buildGuide(plan: Plan): Doc {
   const realTasks = plan.tasks.filter((t) => !t.implicit);
   const instanceCount = realTasks.reduce((sum, t) => sum + t.instances.length, 0);
   const blockers = plan.openItems.filter((i) => i.kind === 'blocker_gap').length;
+  const decisions = decisionItems(plan);
+  const checks = parameterChecks(plan);
+  const located = (item: { text: string; locations?: { path: string; start_line?: number; end_line?: number }[] }) =>
+    `${item.text}${item.locations && item.locations.length > 0 ? ` (${item.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')})` : ''}`;
 
   doc.heading(1, guideTitle(plan));
   doc.paragraph(
     `This codebase has **${instanceCount} flow${instanceCount === 1 ? '' : 's'}** to migrate across ${realTasks.length} flow type${realTasks.length === 1 ? '' : 's'}, plus the platform changes every migration needs. ` +
-      `${plan.openItems.length === 0 ? 'Nothing needs a decision before work starts.' : `**${plan.openItems.length} open item${plan.openItems.length === 1 ? '' : 's'}** need a person to decide${blockers > 0 ? `, including ${blockers} feature${blockers === 1 ? '' : 's'} with no direct Telnyx equivalent` : ''}.`}`,
+      `${decisions.length === 0 ? 'Nothing needs a decision before work starts.' : `**${decisions.length} open item${decisions.length === 1 ? '' : 's'}** need a person to decide${blockers > 0 ? `, including ${blockers} feature${blockers === 1 ? '' : 's'} with no direct Telnyx equivalent` : ''}.`}` +
+      `${checks.length === 0 ? '' : ` Developers also check ${checks.length} provider parameter${checks.length === 1 ? '' : 's'} against the Telnyx docs (see "Parameters to check").`}`,
   );
   doc.paragraph(
     'Your coding agent can make the code changes by following `AGENT_PROMPT.md` in this folder. This guide is for the people who own the migration. It was generated on your machine by `telnyx-migrate`; no code was sent to Telnyx.',
@@ -51,14 +56,28 @@ export function buildGuide(plan: Plan): Doc {
     ]),
   );
 
-  if (plan.openItems.length > 0) {
+  if (decisions.length > 0) {
     doc.heading(2, 'Decisions needed');
     doc.paragraph('Resolve these before or during the migration. The agent prompt tells the coding agent to stop and ask about each one.');
-    doc.list(
-      plan.openItems.map((item) =>
-        `${item.text}${item.locations && item.locations.length > 0 ? ` (${item.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')})` : ''}`,
-      ),
-    );
+    doc.list(decisions.map(located));
+  }
+
+  if (checks.length > 0) {
+    doc.heading(2, 'Parameters to check');
+    doc.paragraph('A developer checklist, not decisions: these provider parameters have no entry in the knowledge base yet. The coding agent looks each one up in the Telnyx docs and asks only if it finds no equivalent.');
+    for (const task of plan.tasks) {
+      const rows = task.instances.flatMap((i) => i.parameters.filter((p) => p.telnyx === undefined).map((p) => ({ instance: i, name: p.name })));
+      if (rows.length === 0) continue;
+      doc.heading(3, task.flow.name);
+      const byName = new Map<string, { provider: string; where: Set<string> }>();
+      for (const { instance, name } of rows) {
+        const key = `${instance.competitorName}|${name}`;
+        const entry = byName.get(key) ?? { provider: instance.competitorName, where: new Set<string>() };
+        for (const l of instance.locations) entry.where.add(`\`${formatLocation(l)}\``);
+        byName.set(key, entry);
+      }
+      doc.list([...byName.entries()].map(([key, e]) => `${e.provider} \`${key.split('|').slice(1).join('|')}\` (${[...e.where].join(', ')})`));
+    }
   }
 
   doc.heading(2, 'Before you change any code');

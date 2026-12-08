@@ -6,7 +6,7 @@ import { renderClassifyPrompt } from './classify-prompt.js';
 import { validateFlows, type FlowsDoc } from './flows.js';
 import { defaultKnowledgeRoot, loadKnowledge, type Knowledge } from './knowledge.js';
 import { lintKnowledge } from './lint.js';
-import { buildPlan, type Plan } from './plan.js';
+import { buildPlan, decisionItems, parameterChecks, type Plan } from './plan.js';
 import { estimateCosts, loadPricing, validateUsage, type Usage } from './pricing.js';
 import { buildAgentPrompt } from './render/agent-prompt.js';
 import { toMarkdown } from './render/document.js';
@@ -26,11 +26,12 @@ const HELP = `telnyx-migrate: plan a migration to Telnyx. Runs locally; your cod
 Usage:
   telnyx-migrate scan [--root <dir>] [--out <dir>]
       Find provider usage. Writes inventory.json and CLASSIFY_PROMPT.md.
-      Next: have your coding agent follow CLASSIFY_PROMPT.md to write flows.json.
+      Next: have your coding agent follow CLASSIFY_PROMPT.md to write flows.json,
+      then run plan to get the report. The report needs flows.json.
 
   telnyx-migrate plan [--root <dir>] [--out <dir>] [--flows <file>] [--usage <file>]
-      Build the migration plan from flows.json. Writes AGENT_PROMPT.md,
-      MIGRATION_GUIDE.md and MIGRATION_REPORT.html.
+      Build the migration plan from the flows.json your coding agent wrote.
+      Writes AGENT_PROMPT.md, MIGRATION_GUIDE.md and MIGRATION_REPORT.html.
 
   telnyx-migrate report [--usage <file>] [--ai] [--model <id>] [--print-request]
       Rebuild MIGRATION_REPORT.html, the shareable report with costs, effort and
@@ -161,10 +162,16 @@ function loadInputs(
   flowsOption: string | undefined,
   usageOption: string | undefined,
   root?: string,
+  self = 'telnyx-migrate',
 ): Loaded | number {
   const flowsPath = resolve(flowsOption ?? join(outDir, 'flows.json'));
   if (!existsSync(flowsPath)) {
-    io.err(`No flows file at ${display(flowsPath)}. Run \`telnyx-migrate scan\` and have your agent follow CLASSIFY_PROMPT.md first.`);
+    const promptPath = join(outDir, 'CLASSIFY_PROMPT.md');
+    const scanned = existsSync(promptPath);
+    io.err(`No flows file at ${display(flowsPath)}. The plan and MIGRATION_REPORT.html are built from flows.json, which your coding agent writes:`);
+    io.err(`  1. ${scanned ? `Done: \`${self} scan\` wrote ${display(promptPath)}.` : `Run \`${self} scan\` to write CLASSIFY_PROMPT.md.`}`);
+    io.err(`  2. Ask your coding agent: "Follow ${display(promptPath)}". It writes ${display(join(outDir, 'flows.json'))}.`);
+    io.err(`  3. Run \`${self} plan\` to write MIGRATION_REPORT.html, MIGRATION_GUIDE.md and AGENT_PROMPT.md.`);
     return 1;
   }
   let flowsDoc: unknown;
@@ -485,8 +492,8 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       ui.files([display(inventoryPath), display(promptPath)]);
       ui.heading('Next');
       ui.steps([
-        `Ask your coding agent: ${ui.code(`Follow ${display(promptPath)}`)}`,
-        `Run ${ui.code(`${self} plan${where}`)}`,
+        `Ask your coding agent: ${ui.code(`Follow ${display(promptPath)}`)}. It classifies each flow and writes ${display(join(outDir, 'flows.json'))}`,
+        `Run ${ui.code(`${self} plan${where}`)}. It writes MIGRATION_REPORT.html, MIGRATION_GUIDE.md and AGENT_PROMPT.md`,
       ]);
       ui.line();
       return 0;
@@ -498,12 +505,12 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       io.out(`Found ${inventory.providers.map((p) => `${p.display_name} (${p.files} file${p.files === 1 ? '' : 's'})`).join(', ')} in ${inventory.stats.files_scanned} files scanned.`);
     }
     io.out(`Wrote ${display(inventoryPath)} and ${display(promptPath)}.`);
-    io.out(`Next: ask your coding agent to follow ${display(promptPath)}, then run \`${self} plan${where}\`.`);
+    io.out(`Next: ask your coding agent to follow ${display(promptPath)}; it writes flows.json. Then run \`${self} plan${where}\` to write MIGRATION_REPORT.html, MIGRATION_GUIDE.md and AGENT_PROMPT.md.`);
     return 0;
   }
 
   if (command === 'plan' || command === 'report') {
-    const loaded = loadInputs(io, knowledge, outDir, values.flows, values.usage, root);
+    const loaded = loadInputs(io, knowledge, outDir, values.flows, values.usage, root, self);
     if (typeof loaded === 'number') return loaded;
     const { plan, flowIds, usage } = loaded;
     ui.banner(packageVersion(), TAGLINE);
@@ -581,7 +588,9 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     ] as const;
     for (const [name, content] of written) writeFileSync(join(outDir, name), content);
     if (ui.rich) {
-      ui.success(`Planned ${plural(plan.tasks.length, 'task')} with ${plural(plan.openItems.length, 'open item')}`);
+      const decisions = decisionItems(plan);
+      const checks = parameterChecks(plan).length;
+      ui.success(`Planned ${plural(plan.tasks.length, 'task')} with ${plural(decisions.length, 'decision')}${checks > 0 ? ` and ${plural(checks, 'parameter')} to check` : ''}`);
       ui.heading('Tasks');
       ui.table(
         plan.tasks.map((task) => [
@@ -591,10 +600,10 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
           ui.green(shortProductName(task.target?.recommended.product ?? 'no Telnyx target yet')),
         ]),
       );
-      if (plan.openItems.length > 0) {
+      if (decisions.length > 0) {
         ui.heading('Needs a decision');
-        for (const item of plan.openItems.slice(0, 5)) ui.warn(item.text.length > 140 ? `${item.text.slice(0, 139)}…` : item.text);
-        if (plan.openItems.length > 5) ui.line(ui.dim(`  …and ${plan.openItems.length - 5} more in MIGRATION_GUIDE.md`));
+        for (const item of decisions.slice(0, 5)) ui.warn(item.text.length > 140 ? `${item.text.slice(0, 139)}…` : item.text);
+        if (decisions.length > 5) ui.line(ui.dim(`  …and ${decisions.length - 5} more in MIGRATION_GUIDE.md`));
       }
       savingsLine();
       ui.heading('Wrote');
@@ -608,7 +617,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       ui.line();
       return 0;
     }
-    io.out(`Planned ${plan.tasks.length} tasks with ${plan.openItems.length} open item(s).`);
+    io.out(`Planned ${plan.tasks.length} tasks with ${decisionItems(plan).length} decision(s) and ${parameterChecks(plan).length} parameter(s) to check.`);
     io.out(`Wrote ${[...written.map(([name]) => display(join(outDir, name))), display(reportPath)].join(', ')}.`);
     io.out(`Next: ask your coding agent to follow ${display(join(outDir, 'AGENT_PROMPT.md'))}. Share MIGRATION_REPORT.html with your team; \`${self} report --ai\` adds written summaries.`);
     return 0;
