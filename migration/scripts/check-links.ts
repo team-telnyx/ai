@@ -19,8 +19,11 @@ const walk = (dir: string) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) walk(path);
     else if (/\.(ya?ml|md)$/.test(name)) {
-      for (const match of readFileSync(path, 'utf8').match(URL_RE) ?? []) {
-        const url = match.replace(/[.,;:]+$/, '');
+      const text = readFileSync(path, 'utf8');
+      for (const found of text.matchAll(URL_RE)) {
+        // "https://host/docs/<path>.yaml" is a pattern, not a page.
+        if (text[found.index! + found[0].length] === '<') continue;
+        const url = found[0].replace(/[.,;:]+$/, '');
         if (/[{}$]|@|example\.com|localhost|127\.0\.0\.1|your[-_]?(app|domain|server)/i.test(url)) continue;
         // API endpoints quoted as examples answer 4xx without credentials; only documentation is checked.
         if (/^https?:\/\/(api[-.]|rest\.|messaging\.|verification\.|phlorunner\.|messages-sandbox\.)/i.test(url) || /\/v\d+(\/|$)/.test(new URL(url).pathname) && !/developers\.|docs\.|\/docs\//.test(url)) continue;
