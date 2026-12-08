@@ -105,7 +105,7 @@ export async function run(dir: string): Promise<CheckResult[]> {
       from: { phone_number: CUSTOMER, carrier: 'T-Mobile', line_type: 'Wireless' },
       to: [{ phone_number: OUR_NUMBER, status: 'webhook_delivered' }],
     });
-    const sends = () => recorded.filter((r) => r.method === 'POST' && /\/messages\/?$/.test(r.path));
+    const sends = () => recorded.filter((r) => r.method === 'POST' && /\/messages(\/number_pool)?\/?$/.test(r.path));
     const check = async (name: string, fn: () => Promise<boolean | string>) => {
       try {
         const outcome = await fn();
