@@ -83,7 +83,7 @@ See [`plugins/opencode/README.md`](/plugins/opencode/README.md) for full setup a
 
 This repo ships a Cursor plugin manifest ([`.cursor-plugin/marketplace.json`](/.cursor-plugin/marketplace.json)), but the Telnyx plugin is not listed in the Cursor Marketplace yet. Until it is, install skills via the [Skills CLI](#agent-skills).
 
-Add the Telnyx MCP server to your project's `.cursor/mcp.json`. Set `TELNYX_API_KEY` in your environment; Cursor substitutes `${env:TELNYX_API_KEY}` when it connects:
+Add the Telnyx MCP server to your project's `.cursor/mcp.json`. Export `TELNYX_API_KEY` in the environment Cursor starts from, then start (or restart) Cursor; Cursor substitutes `${env:TELNYX_API_KEY}` when it connects. If the variable is unset, Cursor sends an empty `Bearer` token, the server answers `401` (error `10009`, "Authentication failed") to every request, and the `telnyx` server shows no tools. The Cursor plugin's [`mcp.json`](/providers/cursor/plugin/mcp.json) uses the same header, so the same requirement applies to it:
 
 ```json
 {
