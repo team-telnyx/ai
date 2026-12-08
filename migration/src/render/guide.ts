@@ -92,7 +92,7 @@ export function buildGuide(plan: Plan): Doc {
     } else {
       doc.list(
         task.instances.map((i) =>
-          `${i.summary} (${i.competitorName}; ${i.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')}${i.confidence === 'low' ? '; **low confidence**' : ''})`,
+          `${i.summary} (${i.competitorName}; ${i.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')}${i.confidence === 'low' ? '; **low confidence**' : ''})${i.notes ? ` Notes: ${i.notes}` : ''}`,
         ),
       );
     }

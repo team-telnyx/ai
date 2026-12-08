@@ -20,6 +20,8 @@ export interface ParameterRow {
   telnyx: string | null | undefined;
   notes?: string | null;
   difference?: string | null;
+  /** True when the mapping is a value-qualified entry ("Channel=sms / call") that covers the recorded value. */
+  matchedValue?: boolean;
 }
 
 export interface PlanInstance {
@@ -31,6 +33,8 @@ export interface PlanInstance {
   constructs: string[];
   confidence: string;
   parameters: ParameterRow[];
+  /** What the classifier recorded in notes (requirements that aren't parameters). */
+  notes?: string;
 }
 
 export interface PlanGap extends Gap {
@@ -98,6 +102,8 @@ interface ParameterKey {
   ownerLast?: string;
   /** Set on wildcard keys ("start.customParameters.*"): the owner path and its last segment. */
   prefixes?: string[];
+  /** Set on value-qualified keys ("Channel=sms / call"): the normalized values the entry covers. */
+  values?: string[];
 }
 
 /**
@@ -108,6 +114,7 @@ interface ParameterKey {
 export function parameterKeys(name: string): ParameterKey[] {
   const keys: ParameterKey[] = [];
   let sawAssignment = false;
+  let assigned: ParameterKey | undefined;
   const alternatives = name
     .replace(/\([^)]*\)/g, ' ')
     .split(/\s+\/\s+|\s*,\s+|\s+\+\s+/)
@@ -126,11 +133,14 @@ export function parameterKeys(name: string): ParameterKey[] {
       continue;
     }
     // "Channel=sms / call": the words after the first assignment are values, not names.
+    let value: string | undefined;
     if (alternative.includes('=')) {
+      value = alternative.slice(alternative.indexOf('=') + 1).trim();
       alternative = alternative.slice(0, alternative.indexOf('=')).trim();
       if (sawAssignment) continue;
       sawAssignment = true;
     } else if (sawAssignment) {
+      assigned?.values?.push(normalizeParameterName(alternative));
       continue;
     }
     let owner = '';
@@ -151,12 +161,15 @@ export function parameterKeys(name: string): ParameterKey[] {
       owner = owner ? `${owner}${path}` : path;
       field = field.slice(split + 1);
     }
-    keys.push({
+    const key: ParameterKey = {
       full: normalizeParameterName(`${owner}${field}`),
       attribute: normalizeParameterName(field),
       owner: normalizeParameterName(owner),
       ...(ownerLast ? { ownerLast: normalizeParameterName(ownerLast) } : {}),
-    });
+      ...(value ? { values: [normalizeParameterName(value)] } : {}),
+    };
+    if (value) assigned = key;
+    keys.push(key);
   }
   return keys;
 }
@@ -172,11 +185,22 @@ function constructOwners(constructs: string[]): Set<string> {
   return new Set(constructs.map((c) => normalizeParameterName(c.replace(/\(.*$/, '').split('.').at(-1) ?? c)).filter(Boolean));
 }
 
-function findParameter(mappings: ParameterMapping[], name: string, constructs: string[]): ParameterMapping | undefined {
+function findParameter(mappings: ParameterMapping[], name: string, constructs: string[], value?: unknown): ParameterMapping | undefined {
   const wanted = parameterKeys(name);
   if (wanted.length === 0) return undefined;
   const owners = constructOwners(constructs);
-  const keyed = mappings.map((mapping) => ({ mapping, keys: parameterKeys(mapping.competitor) }));
+  // Value-qualified entries ("Channel=sms / call" vs "Channel=email / sna"): one covering the recorded
+  // value first, then entries with no values, then entries for other values.
+  const recorded = typeof value === 'string' ? normalizeParameterName(value) : undefined;
+  const rank = (keys: ParameterKey[]) => {
+    const valued = keys.filter((k) => k.values);
+    if (valued.length === 0 || recorded === undefined) return 1;
+    return valued.some((k) => k.values!.includes(recorded)) ? 0 : 2;
+  };
+  const keyed = mappings
+    .map((mapping, index) => ({ mapping, index, keys: parameterKeys(mapping.competitor) }))
+    .map((entry) => ({ ...entry, rank: rank(entry.keys) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index);
   const matches = (test: (have: ParameterKey, want: ParameterKey) => boolean) =>
     keyed.find(({ keys }) => keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
   return (
@@ -202,7 +226,13 @@ function gapApplies(feature: string, instances: PlanInstance[]): boolean {
   if (tags.length > 0) return tags.every((tag) => used.has(tag));
   const words = new Set(feature.split(/[^A-Za-z0-9_]+/).map(normalizeParameterName).filter((w) => w.length > 2));
   const squashed = normalizeParameterName(feature);
-  const params = instances.flatMap((i) => i.parameters.flatMap((p) => parameterKeys(p.name).map((k) => k.attribute)));
+  // A parameter is evidence only when its mapping isn't a supported value ("channel: sms" doesn't
+  // prove the email/TOTP/Push gap; "channel: email" does).
+  const params = instances.flatMap((i) =>
+    i.parameters
+      .filter((p) => !(p.telnyx && p.matchedValue))
+      .flatMap((p) => parameterKeys(p.name).map((k) => k.attribute)),
+  );
   return [...used, ...params].some((token) => (token.length > 2 && words.has(token)) || (token.length > 5 && squashed.includes(token)));
 }
 
@@ -264,8 +294,8 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
       .sort(([a], [b]) => compareText(a, b))
       .map(([name, value]) => {
         const mapping =
-          findParameter(parameterMappings, name, instance.constructs ?? []) ??
-          findParameter(otherFlowParameters(knowledge, instance.competitor, instance.flow), name, instance.constructs ?? []);
+          findParameter(parameterMappings, name, instance.constructs ?? [], value) ??
+          findParameter(otherFlowParameters(knowledge, instance.competitor, instance.flow), name, instance.constructs ?? [], value);
         if (!mapping) {
           // One item per provider parameter, however many flows use it.
           const key = `${instance.competitor}|${name}`;
@@ -275,12 +305,16 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
           entry.locations.push(...instance.locations);
           unmapped.set(key, entry);
         }
+        const recorded = typeof value === 'string' ? normalizeParameterName(value) : undefined;
+        const matchedValue = mapping !== undefined && recorded !== undefined &&
+          parameterKeys(mapping.competitor).some((k) => k.values?.includes(recorded));
         return {
           name,
           value,
           telnyx: mapping ? mapping.telnyx : undefined,
           notes: mapping?.notes ?? null,
           difference: mapping?.difference ?? null,
+          ...(matchedValue ? { matchedValue } : {}),
         };
       });
     // Platform tasks are in every plan anyway, so a shaky platform classification needs no decision.
@@ -301,6 +335,7 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
       constructs: instance.constructs ?? [],
       confidence: instance.confidence,
       parameters,
+      ...(instance.notes?.trim() ? { notes: instance.notes.trim() } : {}),
     });
     byFlow.set(instance.flow, list);
   }

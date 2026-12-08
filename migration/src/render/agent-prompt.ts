@@ -95,7 +95,7 @@ export function buildAgentPrompt(plan: Plan): Doc {
     } else {
       doc.list(
         task.instances.map((i) =>
-          `${i.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')}: ${i.summary}${i.constructs.length > 0 ? ` Uses ${i.constructs.map((c) => `\`${c}\``).join(', ')}.` : ''}${i.confidence === 'low' ? ' **Low confidence: confirm with the human first.**' : ''}`,
+          `${i.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')}: ${i.summary}${i.constructs.length > 0 ? ` Uses ${i.constructs.map((c) => `\`${c}\``).join(', ')}.` : ''}${i.notes ? ` Notes: ${i.notes}` : ''}${i.confidence === 'low' ? ' **Low confidence: confirm with the human first.**' : ''}`,
         ),
       );
     }
