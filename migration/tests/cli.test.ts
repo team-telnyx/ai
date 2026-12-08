@@ -130,7 +130,7 @@ test('interactive terminals get the branded output; NO_COLOR, --no-color and pip
 
 test('prompts tell the agent the command that actually runs this CLI', async () => {
   const { selfCommand } = await import('../src/cli.js');
-  assert.equal(selfCommand({}, '/Users/x/.npm/_npx/abc/node_modules/@telnyx/migrate/bin/telnyx-migrate.mjs'), 'npx @telnyx/migrate');
+  assert.equal(selfCommand({}, '/home/dev/.npm/_npx/abc/node_modules/@telnyx/migrate/bin/telnyx-migrate.mjs'), 'npx @telnyx/migrate');
   assert.equal(selfCommand({ PATH: '' }, '/work/ai/migration/bin/telnyx-migrate.mjs'), 'node /work/ai/migration/bin/telnyx-migrate.mjs');
   const binDir = mkdtempSync(join(tmpdir(), 'telnyx-migrate-bin-'));
   const script = join(binDir, 'real.mjs');
@@ -142,7 +142,7 @@ test('prompts tell the agent the command that actually runs this CLI', async () 
 test('paths in printed commands are quoted, and the classify prompt uses paths relative to the repository root', async () => {
   const { shellQuote } = await import('../src/cli.js');
   assert.equal(shellQuote('/work/ai/migration/bin/telnyx-migrate.mjs'), '/work/ai/migration/bin/telnyx-migrate.mjs');
-  assert.equal(shellQuote('/Users/x/My Code/bin.mjs'), "'/Users/x/My Code/bin.mjs'");
+  assert.equal(shellQuote('/home/dev/My Code/bin.mjs'), "'/home/dev/My Code/bin.mjs'");
   assert.equal(shellQuote("it's"), "'it'\\''s'");
 
   const root = prepareApp('twilio-node');
