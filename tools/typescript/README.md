@@ -1,10 +1,10 @@
 # @telnyx/agent-toolkit (TypeScript)
 
-Read-only composed tools `bulk_lookup_numbers` and `get_voice_clone` are available.
-See [tool notes](../removed-tool-decisions.md) for exact result semantics,
-charging/bounds, and the three tools that remain unavailable.
-
 TypeScript toolkit for integrating Telnyx APIs with AI agent frameworks. Provides pre-built tools for messaging, voice, AI, numbers, fax, IoT, and more.
+
+Read-only composed tools `bulk_lookup_numbers` and `get_voice_clone` are available.
+See the [tool notes](https://github.com/team-telnyx/ai/blob/main/tools/removed-tool-decisions.md) for exact result semantics,
+charging/bounds, and the three tools that remain unavailable.
 
 ## Features
 

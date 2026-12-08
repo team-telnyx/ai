@@ -1,17 +1,27 @@
 # Changelog — telnyx-agent-toolkit (PyPI)
 
-## 0.4.0 - 2026-12-09
+## 0.4.0 - 2026-12-08
 
 ### Upgrading from 0.3.x
 
-Breaking changes at a glance (details in the sections below and in [migration notes](../MIGRATION.md)):
+Breaking changes at a glance. Details are in the sections below and in the [migration notes](../MIGRATION.md).
 
-- **41 tools that always returned 404 were removed or re-pointed** to real routes. Some re-pointed tools take different parameters (notably `create_10dlc_brand`, `create_e911_address`, `create_toll_free_verification`, `create_voice_clone`, `create_presigned_url`).
-- **Fine-tuning job tools removed:** `list_fine_tuning_jobs`, `create_fine_tuning_job`, `get_fine_tuning_job` (the public API was retired). The catalog is now 198 tools.
-- **`get_sim_card_data_usage`:** pass `filter_sim_card_id` instead of `sim_card_id`.
+- **Optional API-error reporting removed:** `TelnyxAgentToolkit(...)` no longer accepts `friction_endpoint` or `friction_enabled` (passing them raises `TypeError`), and `TELNYX_FRICTION_*` environment variables are ignored. Remove these arguments.
+- **Removed tools:** `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job` (the public API was retired), and `list_messages`, `update_e911_address` and `update_mission_step` (no matching API operation; see the [tool notes](../removed-tool-decisions.md)). The five Cloud Storage tools (`list_storage_buckets`, `create_storage_bucket`, `delete_storage_bucket`, `upload_storage_object`, `get_storage_object`) are no longer REST tools; they are available again with the opt-in `storage=True` (`[storage]` extra) option.
+- **Tools that always returned 404 now call real routes, with new parameters.** Every re-pointed tool's schema changed to match the real API. Renames that break hard-coded arguments include:
+  - `get_sim_card_data_usage`: `sim_card_id` → `filter_sim_card_id`
+  - `get_verify_profile`: `profile_id` → `verify_profile_id`; `create_verify_profile` no longer takes `default_timeout_secs`, `messaging_enabled` or `rcs_enabled`
+  - 10DLC tools take camelCase parameters (`displayName`, `entityType`, `postalCode`, `brandId`, `campaignId`, `phoneNumber`); lists use `page` / `recordsPerPage`
+  - `create_e911_address`: `house_number`, `street_name`, `locality`, `administrative_area`, `postal_code` (all required)
+  - `create_toll_free_verification`: camelCase body; `list_toll_free_verifications` requires `page` and `page_size`
+  - `create_voice_clone` requires `voice_design_id`, `language`, `gender`; `create_voice_design` requires `text` and `prompt`
+  - `text_to_speech`: `model` removed, `output_type` required
+  - `upload_portout_document` takes `documents`; `create_presigned_url` takes `ttl`
+  - Newly required: `list_10dlc_campaigns.brandId`, `list_detail_records.filter_record_type`, `list_network_interfaces.network_id`, `list_portout_rejection_codes.portout_id`
 - **`create_usage_report`:** `directions` and `record_types` are arrays, e.g. `["inbound"]`.
+- **`verify_phone`** keeps its arguments but now calls the per-channel Verify routes.
 
-Agents that read tool schemas at runtime pick up the new shapes automatically; saved tool-call plans and hard-coded arguments need updating.
+The catalog now has 200 tools in both languages (0.3.0 had 211). Agents that read tool schemas at runtime pick up the new shapes automatically; saved tool-call plans and hard-coded arguments need updating.
 
 ### Fixed — Python/TypeScript definition parity
 
@@ -30,7 +40,7 @@ Agents that read tool schemas at runtime pick up the new shapes automatically; s
 
 ### Added — optional S3 storage tools
 
-- Opt-in `storage=True` adds the five bucket/object tools via optional `boto3` (`[storage]`), not the REST catalog. Regional endpoints and credentials follow the Telnyx S3 contract.
+- Opt-in `storage=True` adds the five bucket/object tools via optional `boto3` (`[storage]`), not the REST catalog. Regional endpoints and credentials follow the Telnyx S3 contract. The `[all]` extra now includes `boto3`.
 - Upload accepts explicit UTF-8 or canonical base64; downloads return base64. Inline objects are limited to 1 MiB, streams are closed, and dot-only key segments are refused without normalization.
 
 ### Changed — contract corrections (some require caller changes)
@@ -41,18 +51,22 @@ Agents that read tool schemas at runtime pick up the new shapes automatically; s
 - See [migration notes](../MIGRATION.md) for before/after arguments and Verify behavior.
 - **Known limitation:** `update_assistant`, `list_portout_events`, `get_sim_card_data_usage`, `create_usage_report` and `get_usage_report` call method/path pairs that are not yet in the public OpenAPI spec. They are kept because the API serves them, but their contracts may change.
 
+### Removed — optional API-error reporting
+
+- `TelnyxAgentToolkit(...)` no longer accepts `friction_endpoint` or `friction_enabled` (passing them raises `TypeError`), and `TELNYX_FRICTION_*` environment variables are ignored. Remove these arguments.
+
 ### Removed — retired fine-tuning job management
 
 - Removed `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job`, and their action mappings where present. These target the retired public `/ai/fine_tuning/jobs` API. The current public OpenAPI spec no longer publishes these operations.
 - **Migration / breaking change:** remove these job-management keys from agent action configuration and saved tool-call plans; there is no supported public job-management replacement. Explicit stale action keys no longer enable a tool, and direct calls return the existing `Unknown tool` error without an HTTP request. Default agents no longer advertise these tools.
 - This is not removal of fine-tuned model serving, inference/chat, assistant APIs, or model discovery. Those surfaces are unchanged; discovering a model is not a replacement for creating a training job.
-- Catalog count: **201 → 198**, matching in Python and TypeScript.
+- This removes three tools from the catalog. The 0.4.0 catalog has 200 tools in both languages.
 
 ### Fixed — tools that could never succeed
 
 Forty-one tool definitions targeted REST routes that do not exist (the API returned 404 on every call). Each was verified against the public OpenAPI spec and the live API.
 
-**Re-pointed to the real route, with parameters rewritten to the real contract (30):**
+**Re-pointed to the real route, with parameters rewritten to the real contract (31):**
 
 - **10DLC** — `list_10dlc_brands`, `create_10dlc_brand`, `get_10dlc_brand`, `list_10dlc_campaigns`, `get_10dlc_campaign`, `assign_10dlc_campaign` → `/10dlc/brand`, `/10dlc/campaign`, `/10dlc/phone_number_campaigns`. Parameters are now camelCase as the API requires (`displayName`, `entityType`, `brandId`…); lists paginate with `page`/`recordsPerPage` and return `records[]`.
 - **Verify profiles** — `list_verify_profiles`, `create_verify_profile`, `get_verify_profile` → `/verify_profiles`.
@@ -68,7 +82,7 @@ Forty-one tool definitions targeted REST routes that do not exist (the API retur
 
 **Previously removed phantom REST definitions (10):**
 
-- Cloud Storage bucket/object tools (`list_storage_buckets`, `create_storage_bucket`, `delete_storage_bucket`, `upload_storage_object`, `get_storage_object`). Bucket and object management is S3-compatible; use an S3 client against `https://<region>.telnyxcloudstorage.com` with your Telnyx API key as both access and secret key.
+- Cloud Storage bucket/object tools (`list_storage_buckets`, `create_storage_bucket`, `delete_storage_bucket`, `upload_storage_object`, `get_storage_object`) as REST tools. They return under the opt-in `storage=True` (`[storage]` extra) option, which uses the S3-compatible API; see the storage section above.
 - `list_messages`, `bulk_lookup_numbers`, `update_e911_address`, `get_voice_clone`, `update_mission_step`.
 
 Prior route fixes reduced the tool count from 211 to 201, and retirement of
