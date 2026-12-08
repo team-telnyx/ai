@@ -17,8 +17,8 @@ preview.8, and the guardrails skill requires the user's explicit approval before
 The embedded `connector-contract.json` documents the earlier five-tool `1.0.0-preview.7`
 proposal. It is not enforced at runtime. Its SHA-256 is
 `f14d578ce1f36f339ee9c506009f678b49dace1fda6dee288f131f91082e2fad`. It was taken from a
-preview.7 candidate that was never committed to `team-telnyx/telnyx-ai-connector`, so nobody
-outside the original author can independently verify this hash against a source commit. Preview.6 narrows Call Control
+preview.7 candidate that has no public source commit, so this hash cannot be checked
+against one. Preview.6 narrows Call Control
 IDs to unambiguous single segments (no `/`, `\\`, `%`, `?`, `#`); preview.7 additionally defers Number
 Lookup, removing its catalog entry, execution and delegated capability. It is still Telnyx API v2.
 
@@ -31,20 +31,20 @@ python3 scripts/check-telnyx-mcp-catalog.py --self-test
 ```
 
 The hosted audit is metadata-only: it initializes MCP and lists tools but never
-calls one. Run it only against the deployed staging candidate with an OAuth
-access token scoped to that exact resource:
+calls one. Run it with an OAuth access token scoped to that exact resource. The
+default is production; pass a pre-release Telnyx URL with `--url`:
 
 ```sh
 TELNYX_MCP_OAUTH_TOKEN=REDACTED \
   python3 scripts/check-telnyx-mcp-catalog.py \
-  --url https://apidev.telnyx.com/v2/ai/mcp
+  --url https://api.telnyx.com/v2/ai/mcp
 ```
 
 ## Certification gates
 
 1. Source, Gateway/Auth Manager, and deployment CI pass on their exact heads.
-2. Workflow references follow Infra's approved internal moving-reference policy; external actions
-   are pinned or explicitly accepted, and resolved workflow revisions are recorded.
+2. External workflow actions are pinned to commit SHAs, and resolved workflow
+   revisions are recorded.
 3. The immutable multi-architecture image, SBOM, provenance, and signature are
    published and independently verified.
 4. The image is deployed disabled to staging; Gateway propagation, PKCE S256,

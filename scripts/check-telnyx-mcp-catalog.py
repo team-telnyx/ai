@@ -24,7 +24,6 @@ CONTRACT_PATH = ROOT / "submission" / "telnyx-developer-kit" / "connector-contra
 DEFAULT_URL = "https://api.telnyx.com/v2/ai/mcp"
 EXPECTED_ISSUERS = {
     DEFAULT_URL: "https://api.telnyx.com",
-    "https://apidev.telnyx.com/v2/ai/mcp": "https://apidev.telnyx.com",
 }
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_TOOL_LIST_PAGES = 100
@@ -567,8 +566,22 @@ def audit_protocol_version(
     validate_tool_catalog(received, contract)
 
 
+def expected_issuer_for(url: str) -> str | None:
+    """Production is pinned. Any other Telnyx HTTPS host (for example a staging
+    candidate passed as a workflow input) must use its own origin as issuer."""
+    if url in EXPECTED_ISSUERS:
+        return EXPECTED_ISSUERS[url]
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme != "https" or not host.endswith(".telnyx.com") or parts.port is not None:
+        return None
+    if parts.path != "/v2/ai/mcp" or parts.query or parts.fragment or parts.username or parts.password:
+        return None
+    return f"https://{host}"
+
+
 def run_audit(url: str, token: str) -> None:
-    expected_issuer = EXPECTED_ISSUERS.get(url)
+    expected_issuer = expected_issuer_for(url)
     require(expected_issuer is not None, "audit URL must be an approved Telnyx connector")
     contract = json.loads(CONTRACT_PATH.read_text())
     protocol_versions = contract.get("protocolVersions")
@@ -614,6 +627,12 @@ def check_server_capabilities(capabilities: Any) -> None:
 
 
 def self_test() -> None:
+    self_check(expected_issuer_for(DEFAULT_URL) == "https://api.telnyx.com", "self-test failed: production issuer")
+    self_check(expected_issuer_for("https://staging.telnyx.com/v2/ai/mcp") == "https://staging.telnyx.com", "self-test failed: Telnyx host issuer")
+    for rejected in ("http://staging.telnyx.com/v2/ai/mcp", "https://telnyx.com.evil.test/v2/ai/mcp",
+                     "https://evil-telnyx.com/v2/ai/mcp", "https://staging.telnyx.com:8443/v2/ai/mcp",
+                     "https://staging.telnyx.com/other", "https://u@staging.telnyx.com/v2/ai/mcp"):
+        self_check(expected_issuer_for(rejected) is None, f"self-test failed: accepted {rejected}")
     self_check(metadata_url(DEFAULT_URL) == "https://api.telnyx.com/.well-known/oauth-protected-resource/v2/ai/mcp", 'self-test failed: metadata_url(DEFAULT_URL) == "https://api.telnyx.com/.well-k')
     self_check(parse_body("application/json", b'{"jsonrpc":"2.0","id":1,"result":{}}')["id"] == 1, 'self-test failed: parse_body("application/json", b\'{"jsonrpc":"2.0","id":1,"re')
 
@@ -737,7 +756,7 @@ def self_test() -> None:
                 return
             self.send_json(200, {
                 "resource": test_url,
-                "authorization_servers": ["https://apidev.telnyx.com"],
+                "authorization_servers": ["https://issuer.example.test"],
                 "scopes_supported": ["admin"],
             })
 
@@ -856,7 +875,7 @@ def self_test() -> None:
     test_url = f"http://127.0.0.1:{server.server_port}/v2/ai/mcp"
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    EXPECTED_ISSUERS[test_url] = "https://apidev.telnyx.com"
+    EXPECTED_ISSUERS[test_url] = "https://issuer.example.test"
     try:
         run_audit(test_url, "test-token")
         self_check(observed == [

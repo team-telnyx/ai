@@ -16,12 +16,10 @@ on:
           - 'false'
           - 'true'
       connector_url:
-        description: 'Exact staging MCP resource URL to validate'
+        description: 'Exact MCP resource URL to validate (an https://*.telnyx.com/v2/ai/mcp URL)'
         required: true
-        default: 'https://apidev.telnyx.com/v2/ai/mcp'
-        type: choice
-        options:
-          - 'https://apidev.telnyx.com/v2/ai/mcp'
+        default: 'https://api.telnyx.com/v2/ai/mcp'
+        type: string
 
 permissions:
   contents: read
