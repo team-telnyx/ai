@@ -185,7 +185,8 @@ export function parameterKeys(name: string): ParameterKey[] {
       attribute: normalizeParameterName(field),
       owner: normalizeParameterName(owner),
       ...(ownerLast ? { ownerLast: normalizeParameterName(ownerLast) } : {}),
-      ...(value ? { values: [normalizeParameterName(value)] } : {}),
+      // "sipVerb = bye | dial": each alternative is a value.
+      ...(value ? { values: value.split(/\s*\|\s*/).map(normalizeParameterName).filter(Boolean) } : {}),
     };
     if (value) assigned = key;
     keys.push(key);
@@ -199,20 +200,33 @@ export function parameterKeys(name: string): ParameterKey[] {
  * on a flow using <Dial> picks Dial@timeout over Gather@timeout), then any
  * attribute with that name.
  */
+/** Whether any entry names this parameter with qualifying values ("Fields=caller_name"). */
+function hasValueQualifiedEntry(mappings: ParameterMapping[], name: string): boolean {
+  const wanted = new Set(parameterKeys(name).map((k) => k.attribute));
+  return mappings.some((m) => parameterKeys(m.competitor).some((k) => k.values && wanted.has(k.attribute)));
+}
+
 /** Normalized names of the constructs a flow uses: "<Gather>" → "gather", "client.calls.create" → "create". */
 function constructOwners(constructs: string[]): Set<string> {
   return new Set(constructs.map((c) => normalizeParameterName(c.replace(/\(.*$/, '').split('.').at(-1) ?? c)).filter(Boolean));
 }
 
-function findParameter(mappings: ParameterMapping[], name: string, constructs: string[], value?: unknown): ParameterMapping | undefined {
+/**
+ * With strict, an entry qualified only for other values is skipped instead of used as a fallback.
+ * The knowledge base writes values loosely ("warm-transfer-*", "(v1)"), so only one value of a
+ * multi-value parameter is strict: there the fallback would present another value's translation.
+ */
+function findParameter(mappings: ParameterMapping[], name: string, constructs: string[], value?: unknown, strict = false): ParameterMapping | undefined {
   const wanted = parameterKeys(name);
   if (wanted.length === 0) return undefined;
   const owners = constructOwners(constructs);
   // Value-qualified entries ("Channel=sms / call" vs "Channel=email / sna"): one covering the recorded
   // value first, then entries with no values, then entries for other values.
   const recorded = typeof value === 'string' ? normalizeParameterName(value) : undefined;
+  // Only the key naming this parameter counts: "SendAt + ScheduleType=fixed" qualifies ScheduleType, not SendAt.
+  const attributes = new Set(wanted.map((k) => k.attribute));
   const rank = (keys: ParameterKey[]) => {
-    const valued = keys.filter((k) => k.values);
+    const valued = keys.filter((k) => k.values && attributes.has(k.attribute));
     if (valued.length === 0 || recorded === undefined) return 1;
     return valued.some((k) => k.values!.includes(recorded)) ? 0 : 2;
   };
@@ -221,7 +235,7 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
     .map((entry) => ({ ...entry, rank: rank(entry.keys) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index);
   const matches = (test: (have: ParameterKey, want: ParameterKey) => boolean) =>
-    keyed.find(({ keys }) => keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
+    keyed.find(({ keys, rank }) => (!strict || rank < 2) && keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
   return (
     matches((have, want) => have.full === want.full) ??
     // Wildcards match the whole owner path, or its last segment ("customParameters.x" for "start.customParameters.*").
@@ -330,13 +344,22 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
   for (const instance of flowsDoc.flows) {
     const mappings = mappingsFor(knowledge, instance.competitor, instance.flow);
     const parameterMappings = mappings.flatMap((m) => m.parameters ?? []);
+    const pools = [
+      parameterMappings,
+      otherFlowParameters(knowledge, instance.competitor, instance.flow),
+      crossAreaParameters(knowledge, instance.competitor, instance.flow, instance.constructs ?? []),
+    ];
     const parameters: ParameterRow[] = Object.entries(instance.parameters ?? {})
       .sort(([a], [b]) => compareText(a, b))
-      .map(([name, value]) => {
-        const mapping =
-          findParameter(parameterMappings, name, instance.constructs ?? [], value) ??
-          findParameter(otherFlowParameters(knowledge, instance.competitor, instance.flow), name, instance.constructs ?? [], value) ??
-          findParameter(crossAreaParameters(knowledge, instance.competitor, instance.flow, instance.constructs ?? []), name, instance.constructs ?? [], value);
+      // "fields: 'line_type_intelligence,caller_name'" selects several value-qualified entries: one row each.
+      .flatMap(([name, value]): [string, ParameterValue, boolean][] => {
+        const list = Array.isArray(value) && value.every((v) => typeof v === 'string') ? (value as string[])
+          : typeof value === 'string' && value.includes(',') ? value.split(',') : undefined;
+        if (!list || !hasValueQualifiedEntry(pools.flat(), name)) return [[name, value, false]];
+        return [...new Set(list.map((v) => v.trim()).filter(Boolean))].map((v) => [name, v, true]);
+      })
+      .map(([name, value, split]) => {
+        const mapping = pools.reduce<ParameterMapping | undefined>((found, pool) => found ?? findParameter(pool, name, instance.constructs ?? [], value, split), undefined);
         if (!mapping) {
           // One item per provider parameter, however many flows use it.
           const key = `${instance.competitor}|${name}`;

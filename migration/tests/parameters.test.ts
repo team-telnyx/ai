@@ -175,3 +175,39 @@ test('bare attributes after Element@attribute belong to that element', () => {
   assert.deepEqual(parameterKeys('Stream@authorizationBearerToken / stream.authorization_bearer_token').map((k) => k.full), ['streamauthorizationbearertoken', 'streamauthorizationbearertoken']);
   assert.deepEqual(parameterKeys('endsIn / localVanity').map((k) => k.owner), ['', ''], 'no element, no owner');
 });
+
+test('a comma-separated or list value resolves each value-qualified entry (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const plan = (fields: string | string[]) =>
+    buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow: 'lookup.number', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], parameters: { fields }, confidence: 'high' }] }, shipped);
+  const rows = (fields: string | string[]) => plan(fields).tasks.find((t) => t.flow.id === 'lookup.number')!.instances[0].parameters.map((p) => [p.value, p.telnyx]);
+  assert.deepEqual(rows('line_type_intelligence,caller_name'), [['line_type_intelligence', 'type=carrier'], ['caller_name', 'type=caller-name']]);
+  assert.deepEqual(rows(['caller_name', 'sim_swap']), [['caller_name', 'type=caller-name'], ['sim_swap', null]]);
+  // A package no entry covers is unmapped, not presented as another package's translation.
+  assert.deepEqual(rows('line_type_intelligence,made_up_package'), [['line_type_intelligence', 'type=carrier'], ['made_up_package', undefined]]);
+  assert.ok(plan('line_type_intelligence,made_up_package').openItems.some((i) => i.kind === 'unmapped_parameter' && i.text.includes('made_up_package')));
+});
+
+test('a value qualification on one key does not restrict another key of the same entry (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const rows = buildPlan(
+    { schema_version: 1, flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], parameters: { SendAt: '2026-12-09T10:00:00Z', ScheduleType: 'fixed' }, confidence: 'high' }] },
+    shipped,
+  ).tasks.find((t) => t.flow.id === 'msg.outbound.sms')!.instances[0].parameters;
+  for (const row of rows) assert.ok(row.telnyx !== undefined, `${row.name} is mapped`);
+});
+
+test('pipe-separated knowledge values are alternatives, and loose single values keep their mapping (shipped knowledge)', async () => {
+  assert.deepEqual(parameterKeys('transferPlan.sipVerb = bye | dial')[0].values, ['bye', 'dial']);
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  for (const sipVerb of ['bye', 'dial', 'refer']) {
+    const row = buildPlan(
+      { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.forward', competitor: 'vapi', summary: 'x', locations: [{ path: 'a.js' }], parameters: { 'transferPlan.sipVerb': sipVerb }, confidence: 'high' }] },
+      shipped,
+    ).tasks.find((t) => t.flow.id === 'voice.inbound.forward')!.instances[0].parameters[0];
+    assert.notEqual(row.telnyx, undefined, `sipVerb ${sipVerb} stays mapped`);
+  }
+});
