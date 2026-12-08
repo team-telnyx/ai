@@ -116,6 +116,8 @@ test('the AI request sends computed facts only, to Telnyx Inference with the giv
   assert.equal(request.body.model, 'zai-org/GLM-5.3-Flash');
   const body = JSON.stringify(request.body);
   assert.ok(!body.includes('src/server.js'), 'file locations are not sent');
+  assert.ok(!body.includes('Support menu'), 'classifier summaries are not sent');
+  assert.match(body, /1 flow was classified with low confidence/);
 
   let seen: { url: string; headers: Record<string, string> } | undefined;
   const fakeFetch: Fetch = async (url, init) => {
@@ -132,6 +134,25 @@ test('the AI request sends computed facts only, to Telnyx Inference with the giv
 
   const failing: Fetch = async () => ({ ok: false, status: 401, text: async () => JSON.stringify({ errors: [{ detail: 'Authentication failed' }] }) });
   await assert.rejects(requestAiProse(f, defaultProse(f), { apiKey: 'bad', fetch: failing }), /HTTP 401: Authentication failed/);
+});
+
+test('open items that quote the codebase reach the AI pass only as counts', () => {
+  const doc: FlowsDoc = {
+    schema_version: 1,
+    flows: [
+      { id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'Order texts.', locations: [{ path: 'src/sms.js' }], confidence: 'high', parameters: { internalPromptXyz: 'SECRET-PROMPT-TEXT' } },
+    ],
+    unclassified: [{ competitor: 'twilio', description: 'Proprietary fraud scoring hook', locations: [{ path: 'src/fraud.js' }] }],
+  };
+  const plan = buildPlan(doc, knowledge);
+  const f = buildFacts(plan, estimateCosts(pricing, ['twilio'], ['msg.outbound.sms']));
+  assert.ok(f.risks.some((r) => r.includes('SECRET-PROMPT-TEXT')), 'the local report keeps the detail');
+  const body = JSON.stringify(buildChatRequest(f).body);
+  for (const leaked of ['SECRET-PROMPT-TEXT', 'internalPromptXyz', 'Proprietary fraud', 'shareableRisks']) {
+    assert.ok(!body.includes(leaked), `${leaked} is not sent`);
+  }
+  assert.match(body, /1 provider parameter has no entry/);
+  assert.match(body, /1 use of a provider matches no known flow type/);
 });
 
 function capture() {

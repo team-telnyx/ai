@@ -17,7 +17,10 @@ export interface ReportFacts {
   complexity: Complexity;
   complexityScore: number;
   setupSteps: string[];
+  /** Open items in full, for the local report. They can quote the customer's code, so they are never sent anywhere. */
   risks: string[];
+  /** Open items reduced to knowledge-base text and counts: the only form of them the AI pass receives. */
+  shareableRisks: string[];
   costs: {
     currency: string;
     hasUsage: boolean;
@@ -95,6 +98,27 @@ export function shortProduct(product: string | undefined): string {
   return short.length > 60 ? `${short.slice(0, 57).trimEnd()}…` : short || product;
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Open items without anything taken from the customer's code. Blocker gaps and missing knowledge come
+ * from the knowledge base and are kept; items that quote parameter values, classifier summaries or
+ * descriptions are reduced to counts.
+ */
+export function shareableRisks(plan: Plan): string[] {
+  const count = (kind: string) => plan.openItems.filter((i) => i.kind === kind).length;
+  const risks = plan.openItems
+    .filter((i) => i.kind === 'blocker_gap' || i.kind === 'missing_target' || i.kind === 'missing_mapping')
+    .map((i) => i.text);
+  const unclassified = count('unclassified');
+  const lowConfidence = count('low_confidence');
+  const unmapped = count('unmapped_parameter');
+  if (unclassified > 0) risks.push(`${plural(unclassified, 'use of a provider matches', 'uses of a provider match')} no known flow type and need a person to decide how to migrate them.`);
+  if (lowConfidence > 0) risks.push(`${plural(lowConfidence, 'flow was', 'flows were')} classified with low confidence and need a person to confirm what they do.`);
+  if (unmapped > 0) risks.push(`${plural(unmapped, 'provider parameter has', 'provider parameters have')} no entry in the knowledge base yet; developers check the Telnyx docs for an equivalent.`);
+  return risks;
+}
+
 export function buildFacts(plan: Plan, costs: CostEstimate): ReportFacts {
   const complexity = scoreComplexity(plan);
   // Authentication and webhook plumbing is real work, but it isn't a "communications flow" to a reader.
@@ -122,6 +146,7 @@ export function buildFacts(plan: Plan, costs: CostEstimate): ReportFacts {
     complexityScore: complexity.score,
     setupSteps: [...setupSteps],
     risks: plan.openItems.map((i) => i.text),
+    shareableRisks: shareableRisks(plan),
     costs: {
       currency: costs.currency,
       hasUsage: costs.lines.length > 0,
