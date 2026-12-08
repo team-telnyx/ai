@@ -24,8 +24,8 @@ jobs:
     name: Check — Claude developer kit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
       - name: Validate connector and packaged skills
@@ -39,7 +39,7 @@ jobs:
     name: Check — Skills in sync
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Verify provider skill directories match source
         run: ./scripts/check-skills-sync.sh
 
@@ -47,7 +47,7 @@ jobs:
     name: Check — Skill-count markers current
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Verify SKILL_COUNT markers match on-disk count
         run: ./scripts/check-skill-count.sh
 
@@ -55,7 +55,7 @@ jobs:
     name: Check — No deprecated CLI command syntax
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Verify docs and manifests use telnyx-agent / Go telnyx CLI syntax
         run: ./scripts/check-cli-syntax.sh
 
@@ -66,8 +66,8 @@ jobs:
     name: Build — @telnyx/mcp
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
       - name: Install and build
@@ -80,8 +80,8 @@ jobs:
     name: Build + test — MCP apps
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
       - name: Install, typecheck, build and test
@@ -96,11 +96,11 @@ jobs:
     name: Build — @telnyx/opencode
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: Install, typecheck, unit-test and build
         working-directory: plugins/opencode
         run: |
@@ -113,10 +113,8 @@ jobs:
     name: Unit Tests (no API key)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-
-      # Python unit tests
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Install Python deps
@@ -135,7 +133,7 @@ jobs:
           pytest tests/test_s3_storage.py tests/test_s3_sdk.py -v
 
       # TypeScript compilation
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
       - name: Install TS SDK deps
@@ -178,8 +176,8 @@ jobs:
       matrix:
         node: ['20.20.2', '22']
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
       - name: Install, build and run offline toolkit contracts
@@ -195,8 +193,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '18'
       - name: Verify engine-strict rejects the packed toolkit
@@ -222,11 +220,11 @@ jobs:
     env:
       TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
 
@@ -247,12 +245,9 @@ jobs:
         run: npx tsx tests/integration-ci.test.ts
 
       # Install Go CLI (telnyx-cli)
+      # Same version the agent CLI pins (cli/src/platform-release.ts), checksum-verified.
       - name: Install telnyx CLI (Go)
-        run: |
-          curl -fsSL -o /tmp/telnyx.tar.gz https://github.com/team-telnyx/telnyx-cli/releases/download/v0.11.0/telnyx_0.11.0_linux_amd64.tar.gz
-          tar -xzf /tmp/telnyx.tar.gz -C /usr/local/bin telnyx
-          chmod +x /usr/local/bin/telnyx
-          telnyx --version
+        run: ./.github/bin/install-telnyx-cli
 
       # CLI read-only
       - name: Install CLI deps
@@ -280,11 +275,11 @@ jobs:
       TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
       RUN_WRITE_TESTS: "true"
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
 
@@ -309,11 +304,7 @@ jobs:
       # Install Go CLI (telnyx-cli)
       - name: Install telnyx CLI (Go)
         if: ${{ !cancelled() }}
-        run: |
-          curl -fsSL -o /tmp/telnyx.tar.gz https://github.com/team-telnyx/telnyx-cli/releases/download/v0.11.0/telnyx_0.11.0_linux_amd64.tar.gz
-          tar -xzf /tmp/telnyx.tar.gz -C /usr/local/bin telnyx
-          chmod +x /usr/local/bin/telnyx
-          telnyx --version
+        run: ./.github/bin/install-telnyx-cli
 
       # CLI write tests
       - name: Install CLI deps
