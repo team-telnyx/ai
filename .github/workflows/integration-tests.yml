@@ -248,14 +248,17 @@ jobs:
 
       # TS SDK write tests
       - name: Install TS SDK deps
+        if: ${{ !cancelled() }}
         working-directory: tools/typescript
         run: npm ci
       - name: TS SDK write tests
+        if: ${{ !cancelled() }}
         working-directory: tools/typescript
         run: RUN_WRITE_TESTS=true npx tsx tests/integration-ci.test.ts
 
       # Install Go CLI (telnyx-cli)
       - name: Install telnyx CLI (Go)
+        if: ${{ !cancelled() }}
         run: |
           curl -fsSL -o /tmp/telnyx.tar.gz https://github.com/team-telnyx/telnyx-cli/releases/download/v0.11.0/telnyx_0.11.0_linux_amd64.tar.gz
           tar -xzf /tmp/telnyx.tar.gz -C /usr/local/bin telnyx
@@ -264,9 +267,11 @@ jobs:
 
       # CLI write tests
       - name: Install CLI deps
+        if: ${{ !cancelled() }}
         working-directory: cli
         run: npm ci
       - name: CLI write tests
+        if: ${{ !cancelled() }}
         working-directory: cli
         run: RUN_WRITE_TESTS=true npx tsx tests/integration-ci-write.test.ts
 
