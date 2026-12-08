@@ -77,6 +77,15 @@ updates:
       # pydantic. Bump httpx by hand once crewai allows a newer one.
       - dependency-name: "httpx"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # crewai pins pydantic <2.13 and openai <3. A pydantic minor past that
+      # pin, or an openai major, makes the resolver drop crewai back to a
+      # year-old 1.6.x instead. These are lock-only (dev environment) bumps;
+      # pyproject already allows newer versions for users. Take them by hand
+      # once crewai's pins allow them.
+      - dependency-name: "pydantic"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "openai"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
