@@ -64,6 +64,8 @@ snippets:
   javascript: |
     // Browser (npm i @telnyx/webrtc). Server: client.telephonyCredentials.createToken(credentialId)
     import { TelnyxRTC, SwEvent, TELNYX_WARNING_CODES } from '@telnyx/webrtc';
+    // No bundler (<script src=".../@telnyx/webrtc/lib/bundle.js">): the UMD global is window.TelnyxWebRTC,
+    // so use const { TelnyxRTC, SwEvent, TELNYX_WARNING_CODES } = window.TelnyxWebRTC;
     const client = new TelnyxRTC({ login_token: await fetchToken() });
     client.remoteElement = 'remoteMedia'; // <audio id="remoteMedia" autoplay>
     client.on('telnyx.ready', () => {

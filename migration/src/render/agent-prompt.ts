@@ -45,6 +45,36 @@ function snippetsFor(task: PlanTask, languages: string[]): [string, string][] {
   return (wanted.length > 0 ? wanted : snippets).sort(([a], [b]) => compareText(a, b));
 }
 
+/** Skill-name suffix → the scan languages it serves. */
+const SKILL_LANGUAGES: Record<string, string[]> = {
+  javascript: ['javascript'], js: ['javascript'], 'react-native': ['javascript'],
+  python: ['python'], ruby: ['ruby'], go: ['go'], java: ['java', 'kotlin'],
+  android: ['java', 'kotlin'], ios: ['swift', 'objc'], flutter: ['dart'], curl: [],
+};
+
+/**
+ * Keeps the skill variants for the repo's languages: "telnyx-voice-go" goes on a JS + Python repo. A
+ * family with no variant for those languages keeps its curl variant, or every variant if it has none.
+ */
+export function skillsFor(skills: string[], languages: string[]): string[] {
+  if (languages.length === 0) return [...skills].sort();
+  const suffix = (skill: string) => Object.keys(SKILL_LANGUAGES).sort((a, b) => b.length - a.length).find((s) => skill.endsWith(`-${s}`));
+  const families = new Map<string, string[]>();
+  for (const skill of skills) {
+    const s = suffix(skill);
+    const family = s ? skill.slice(0, -(s.length + 1)) : skill;
+    families.set(family, [...(families.get(family) ?? []), skill]);
+  }
+  const kept: string[] = [];
+  for (const variants of families.values()) {
+    const plain = variants.filter((v) => !suffix(v));
+    const matching = variants.filter((v) => { const s = suffix(v); return s !== undefined && SKILL_LANGUAGES[s].some((l) => languages.includes(l)); });
+    const curl = variants.filter((v) => suffix(v) === 'curl');
+    kept.push(...plain, ...(matching.length > 0 ? matching : curl.length > 0 ? curl : variants.filter((v) => suffix(v))));
+  }
+  return [...new Set(kept)].sort();
+}
+
 /** The prompt the customer's own coding agent follows to make the changes. */
 export function buildAgentPrompt(plan: Plan): Doc {
   const doc = new Doc();
@@ -69,7 +99,7 @@ export function buildAgentPrompt(plan: Plan): Doc {
     true,
   );
 
-  const skills = [...new Set(plan.tasks.flatMap((t) => t.target?.skills ?? []))].sort();
+  const skills = skillsFor([...new Set(plan.tasks.flatMap((t) => t.target?.skills ?? []))], plan.languages);
   if (skills.length > 0) {
     doc.heading(2, 'Load these Telnyx skills');
     doc.paragraph('If your environment has the Telnyx skills installed (`team-telnyx/ai`), load these for API details beyond the snippets here:');

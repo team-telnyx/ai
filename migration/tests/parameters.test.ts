@@ -211,3 +211,19 @@ test('pipe-separated knowledge values are alternatives, and loose single values 
     assert.notEqual(row.telnyx, undefined, `sipVerb ${sipVerb} stays mapped`);
   }
 });
+
+test('a qualified name after a value-qualified entry is a parameter, not a value', () => {
+  const keys = parameterKeys('connect@eventType=synchronous / connect@eventUrl');
+  assert.deepEqual(keys.map((k) => [k.full, k.values ?? null]), [['connecteventtype', ['synchronous']], ['connecteventurl', null]]);
+  assert.deepEqual(parameterKeys('transferPlan.mode = warm-transfer-say-message | warm-transfer-say-summary')[0].values, ['warmtransfersaymessage', 'warmtransfersaysummary']);
+});
+
+test('a Vapi warm-transfer mode maps to its own entry (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const row = buildPlan(
+    { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.forward', competitor: 'vapi', summary: 'x', locations: [{ path: 'a.js' }], parameters: { 'transferPlan.mode': 'warm-transfer-say-summary' }, confidence: 'high' }] },
+    shipped,
+  ).tasks.find((t) => t.flow.id === 'voice.inbound.forward')!.instances[0].parameters[0];
+  assert.ok(row.matchedValue, `matched ${row.telnyx}`);
+});

@@ -400,10 +400,16 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       }
     }
     // The usage file may wrap vendors in { "usage": { ... } }; validateUsage and report read that envelope first.
+    // Imported keys replace the provider's matching keys; quantities entered by hand (lookups, say) stay.
+    const withImport = (vendors: Record<string, unknown>) => {
+      const current = vendors[provider];
+      const kept = current && typeof current === 'object' && !Array.isArray(current) ? (current as Record<string, unknown>) : {};
+      return { ...vendors, [provider]: { ...kept, ...result.quantities } };
+    };
     const envelope = existing.usage;
     const merged = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
-      ? { ...existing, usage: { ...(envelope as Record<string, unknown>), [provider]: result.quantities } }
-      : { ...existing, [provider]: result.quantities };
+      ? { ...existing, usage: withImport(envelope as Record<string, unknown>) }
+      : withImport(existing);
     const check = validateUsage(merged);
     if (check.errors.length > 0) {
       for (const error of check.errors) io.err(`  - ${error}`);

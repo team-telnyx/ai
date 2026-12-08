@@ -236,3 +236,23 @@ test('unmapped parameters are a developer checklist, not decisions', () => {
   assert.match(lookups, /madeUpParam/);
   assert.ok(!(prompt.split('## Open items')[1]?.split('\n## ')[0] ?? '').includes('madeUpParam'));
 });
+
+test('the skills list keeps the variants for the repo languages', async () => {
+  const { skillsFor } = await import('../src/render/agent-prompt.js');
+  const all = ['telnyx-voice-go', 'telnyx-voice-javascript', 'telnyx-voice-python', 'telnyx-voice-ruby', 'telnyx-voice-java', 'telnyx-ai-inference-curl', 'telnyx-ai-inference-go',
+    'telnyx-webrtc-client-js', 'telnyx-webrtc-client-ios', 'telnyx-webrtc-client-android', 'telnyx-webrtc-client-flutter', 'telnyx-webrtc-client-react-native', 'telnyx-stt-python', 'telnyx-twilio-migration'];
+  assert.deepEqual(skillsFor(all, ['javascript', 'python']), [
+    'telnyx-ai-inference-curl', 'telnyx-stt-python', 'telnyx-twilio-migration', 'telnyx-voice-javascript', 'telnyx-voice-python',
+    'telnyx-webrtc-client-js', 'telnyx-webrtc-client-react-native',
+  ]);
+  assert.deepEqual(skillsFor(all, ['swift']).filter((s) => s.startsWith('telnyx-webrtc')), ['telnyx-webrtc-client-ios']);
+  assert.ok(skillsFor(all, ['csharp']).includes('telnyx-voice-go'), 'no matching variant: keep the family');
+  assert.equal(skillsFor(all, []).length, all.length);
+});
+
+test('the WebRTC client snippet names the browser global for script-tag apps (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const plan = buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow: 'voice.webrtc_client', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], confidence: 'high' }] }, shipped);
+  assert.match(toMarkdown(buildAgentPrompt(plan)), /window\.TelnyxWebRTC/);
+});

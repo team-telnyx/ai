@@ -154,7 +154,8 @@ export function parameterKeys(name: string): ParameterKey[] {
       alternative = alternative.slice(0, alternative.indexOf('=')).trim();
       if (sawAssignment) continue;
       sawAssignment = true;
-    } else if (sawAssignment) {
+    } else if (sawAssignment && !/[@.]/.test(alternative)) {
+      // A qualified name ("connect@eventUrl") after "connect@eventType=synchronous" is another parameter.
       assigned?.values?.push(normalizeParameterName(alternative));
       continue;
     }
