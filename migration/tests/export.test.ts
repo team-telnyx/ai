@@ -133,3 +133,17 @@ test('export and usage keep provider-config and usage.json out of git', async ()
   assert.match(ignore, /^provider-config\/$/m);
   assert.match(ignore, /^usage\.json$/m);
 });
+
+test('a refresh keeps the earlier export of a resource type whose request failed', async () => {
+  const root = prepareApp('twilio-node');
+  const base = join(root, 'telnyx-migration', 'provider-config', 'twilio');
+  const io = { out: () => {}, err: () => {} };
+  const env = { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'secret' };
+  assert.equal(await main(['export', '--from', 'twilio', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], io, { env, fetch: fakeTwilio([]) }), 0);
+  assert.ok(existsSync(join(base, 'studio-flows', 'FW1.json')));
+  const studioDown = fakeTwilio([]);
+  const failing: Fetch = async (url, init) => (new URL(url).hostname === 'studio.twilio.com' ? json({ message: 'Service unavailable' }, 503) : studioDown(url, init));
+  assert.equal(await main(['export', '--from', 'twilio', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], io, { env, fetch: failing }), 0);
+  assert.ok(existsSync(join(base, 'studio-flows', 'FW1.json')), 'Studio flows from the earlier export are kept');
+  assert.ok(existsSync(join(base, 'phone-numbers.json')));
+});

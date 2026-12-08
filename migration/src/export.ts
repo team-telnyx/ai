@@ -19,6 +19,8 @@ export interface ExportResult {
   /** One line per resource type: "Studio flows: 3". */
   summary: string[];
   warnings: string[];
+  /** Files or folders (relative to the export folder) whose request failed: the earlier export of them is kept. */
+  failed: string[];
 }
 
 type Env = Record<string, string | undefined>;
@@ -68,6 +70,7 @@ export async function exportTwilio(env: Env, fetchImpl: Fetch): Promise<ExportRe
   const files: ExportedFile[] = [];
   const summary: string[] = [];
   const warnings: string[] = [];
+  const failed: string[] = [];
   const api = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}`;
 
   const numbers = await twilioList(fetchImpl, `${api}/IncomingPhoneNumbers.json?PageSize=1000`, 'incoming_phone_numbers', headers);
@@ -87,6 +90,7 @@ export async function exportTwilio(env: Env, fetchImpl: Fetch): Promise<ExportRe
     summary.push(`Messaging Services: ${services.length}`);
   } catch (error) {
     warnings.push(`Messaging Services not exported: ${(error as Error).message}`);
+    failed.push('messaging-services.json');
   }
 
   try {
@@ -98,9 +102,10 @@ export async function exportTwilio(env: Env, fetchImpl: Fetch): Promise<ExportRe
     summary.push(`Studio flows: ${flows.length}`);
   } catch (error) {
     warnings.push(`Studio flows not exported: ${(error as Error).message}`);
+    failed.push('studio-flows');
   }
 
-  return { provider: 'twilio', files, summary, warnings };
+  return { provider: 'twilio', files, summary, warnings, failed };
 }
 
 export async function exportVapi(env: Env, fetchImpl: Fetch): Promise<ExportResult> {
@@ -110,6 +115,7 @@ export async function exportVapi(env: Env, fetchImpl: Fetch): Promise<ExportResu
   const files: ExportedFile[] = [];
   const summary: string[] = [];
   const warnings: string[] = [];
+  const failed: string[] = [];
   for (const [path, label, dir] of [['/assistant?limit=1000', 'Assistants', 'assistants'], ['/tool?limit=1000', 'Tools', 'tools'], ['/phone-number?limit=1000', 'Phone numbers', 'phone-numbers'], ['/squad?limit=1000', 'Squads', 'squads']] as const) {
     try {
       const list = (await getJson(fetchImpl, `https://api.vapi.ai${path}`, headers)) as unknown;
@@ -118,9 +124,10 @@ export async function exportVapi(env: Env, fetchImpl: Fetch): Promise<ExportResu
       summary.push(`${label}: ${items.length}`);
     } catch (error) {
       warnings.push(`${label} not exported: ${(error as Error).message}`);
+      failed.push(dir);
     }
   }
-  return { provider: 'vapi', files, summary, warnings };
+  return { provider: 'vapi', files, summary, warnings, failed };
 }
 
 export async function exportElevenLabs(env: Env, fetchImpl: Fetch): Promise<ExportResult> {
@@ -130,6 +137,7 @@ export async function exportElevenLabs(env: Env, fetchImpl: Fetch): Promise<Expo
   const files: ExportedFile[] = [];
   const summary: string[] = [];
   const warnings: string[] = [];
+  const failed: string[] = [];
   const agents: Record<string, unknown>[] = [];
   let cursor: string | undefined;
   do {
@@ -155,6 +163,7 @@ export async function exportElevenLabs(env: Env, fetchImpl: Fetch): Promise<Expo
     summary.push(`Tools: ${tools.length}`);
   } catch (error) {
     warnings.push(`Workspace tools not exported, so agents' tool_ids can't be resolved: ${(error as Error).message}`);
+    failed.push('tools');
   }
   try {
     const numbers = (await getJson(fetchImpl, 'https://api.elevenlabs.io/v1/convai/phone-numbers', headers)) as unknown;
@@ -162,8 +171,9 @@ export async function exportElevenLabs(env: Env, fetchImpl: Fetch): Promise<Expo
     summary.push(`Phone numbers: ${Array.isArray(numbers) ? numbers.length : 0}`);
   } catch (error) {
     warnings.push(`Phone numbers not exported: ${(error as Error).message}`);
+    failed.push('phone-numbers.json');
   }
-  return { provider: 'elevenlabs', files, summary, warnings };
+  return { provider: 'elevenlabs', files, summary, warnings, failed };
 }
 
 export const EXPORTERS: Record<string, (env: Env, fetchImpl: Fetch) => Promise<ExportResult>> = {
