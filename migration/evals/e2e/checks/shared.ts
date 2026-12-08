@@ -17,6 +17,23 @@ export function freePort(): Promise<number> {
   });
 }
 
+/** The value given to any *SECRET* or *TOKEN* variable a migration adds (URL tokens, shared tool headers). */
+export const E2E_SECRET = 'e2e-shared-secret';
+
+/**
+ * Ways a migrated app may expect that shared secret, as its MIGRATION_NOTES describe:
+ * none (signature only), a ?token= on the configured URL, or a header.
+ */
+export function secretVariants(path: string): { path: string; headers: Record<string, string> }[] {
+  const sep = path.includes('?') ? '&' : '?';
+  return [
+    { path, headers: {} },
+    { path: `${path}${sep}token=${E2E_SECRET}`, headers: {} },
+    { path, headers: { 'x-tool-secret': E2E_SECRET, 'x-webhook-secret': E2E_SECRET, 'x-api-key': E2E_SECRET, authorization: `Bearer ${E2E_SECRET}` } },
+    { path: `${path}${sep}token=${E2E_SECRET}`, headers: { 'x-tool-secret': E2E_SECRET, 'x-webhook-secret': E2E_SECRET, authorization: `Bearer ${E2E_SECRET}` } },
+  ];
+}
+
 /** Values for every variable named in .env.example that the check doesn't set itself. */
 export function fillEnv(dir: string, base: Record<string, string>, number = '+15559870000'): Record<string, string> {
   const env: Record<string, string> = {};
@@ -25,7 +42,7 @@ export function fillEnv(dir: string, base: Record<string, string>, number = '+15
     for (const line of readFileSync(path, 'utf8').split('\n')) {
       const name = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=/.exec(line)?.[1];
       if (!name || name in base) continue;
-      env[name] = /NUMBER|FROM|PHONE/.test(name) ? number : /URL/.test(name) ? 'http://127.0.0.1' : /PROFILE|_ID$|SID/.test(name) ? randomUUID() : 'e2e';
+      env[name] = /SECRET|TOKEN/.test(name) ? E2E_SECRET : /NUMBER|FROM|PHONE/.test(name) ? number : /URL/.test(name) ? 'http://127.0.0.1' : /PROFILE|_ID$|SID/.test(name) ? randomUUID() : 'e2e';
     }
   }
   return { ...env, ...base };
