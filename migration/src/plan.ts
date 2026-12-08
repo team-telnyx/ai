@@ -220,9 +220,20 @@ function hasValueQualifiedEntry(mappings: ParameterMapping[], name: string): boo
   return mappings.some((m) => parameterKeys(m.competitor).some((k) => k.values && wanted.has(k.attribute)));
 }
 
-/** Normalized names of the constructs a flow uses: "<Gather>" → "gather", "client.calls.create" → "create". */
-function constructOwners(constructs: string[]): Set<string> {
-  return new Set(constructs.map((c) => normalizeParameterName(c.replace(/\(.*$/, '').split('.').at(-1) ?? c)).filter(Boolean));
+/**
+ * Normalized names of the constructs a flow uses: "<Gather>" → "gather", "client.calls.create" → "create".
+ * Compound markup counts each tag: "<Dial><Application>" → "dial", "application".
+ */
+export function constructOwners(constructs: string[]): Set<string> {
+  return new Set(
+    constructs
+      .flatMap((c) => {
+        const tags = [...c.matchAll(/<\s*([A-Za-z][\w-]*)/g)].map((m) => m[1]);
+        return tags.length > 0 ? tags : [c.replace(/\(.*$/, '').split('.').at(-1) ?? c];
+      })
+      .map(normalizeParameterName)
+      .filter(Boolean),
+  );
 }
 
 /**
