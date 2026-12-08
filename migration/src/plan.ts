@@ -185,7 +185,8 @@ export function parameterKeys(name: string): ParameterKey[] {
       attribute: normalizeParameterName(field),
       owner: normalizeParameterName(owner),
       ...(ownerLast ? { ownerLast: normalizeParameterName(ownerLast) } : {}),
-      ...(value ? { values: [normalizeParameterName(value)] } : {}),
+      // "sipVerb = bye | dial": each alternative is a value.
+      ...(value ? { values: value.split(/\s*\|\s*/).map(normalizeParameterName).filter(Boolean) } : {}),
     };
     if (value) assigned = key;
     keys.push(key);
@@ -210,7 +211,12 @@ function constructOwners(constructs: string[]): Set<string> {
   return new Set(constructs.map((c) => normalizeParameterName(c.replace(/\(.*$/, '').split('.').at(-1) ?? c)).filter(Boolean));
 }
 
-function findParameter(mappings: ParameterMapping[], name: string, constructs: string[], value?: unknown): ParameterMapping | undefined {
+/**
+ * With strict, an entry qualified only for other values is skipped instead of used as a fallback.
+ * The knowledge base writes values loosely ("warm-transfer-*", "(v1)"), so only one value of a
+ * multi-value parameter is strict: there the fallback would present another value's translation.
+ */
+function findParameter(mappings: ParameterMapping[], name: string, constructs: string[], value?: unknown, strict = false): ParameterMapping | undefined {
   const wanted = parameterKeys(name);
   if (wanted.length === 0) return undefined;
   const owners = constructOwners(constructs);
@@ -228,10 +234,8 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
     .map((mapping, index) => ({ mapping, index, keys: parameterKeys(mapping.competitor) }))
     .map((entry) => ({ ...entry, rank: rank(entry.keys) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index);
-  // An entry qualified only for other values ("Fields=caller_name" for "Fields=validation_x") is not a
-  // translation of this value: leave it unmapped rather than present another value's mapping.
   const matches = (test: (have: ParameterKey, want: ParameterKey) => boolean) =>
-    keyed.find(({ keys, rank }) => rank < 2 && keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
+    keyed.find(({ keys, rank }) => (!strict || rank < 2) && keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
   return (
     matches((have, want) => have.full === want.full) ??
     // Wildcards match the whole owner path, or its last segment ("customParameters.x" for "start.customParameters.*").
@@ -348,14 +352,14 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
     const parameters: ParameterRow[] = Object.entries(instance.parameters ?? {})
       .sort(([a], [b]) => compareText(a, b))
       // "fields: 'line_type_intelligence,caller_name'" selects several value-qualified entries: one row each.
-      .flatMap(([name, value]): [string, ParameterValue][] => {
+      .flatMap(([name, value]): [string, ParameterValue, boolean][] => {
         const list = Array.isArray(value) && value.every((v) => typeof v === 'string') ? (value as string[])
           : typeof value === 'string' && value.includes(',') ? value.split(',') : undefined;
-        if (!list || !hasValueQualifiedEntry(pools.flat(), name)) return [[name, value]];
-        return [...new Set(list.map((v) => v.trim()).filter(Boolean))].map((v) => [name, v]);
+        if (!list || !hasValueQualifiedEntry(pools.flat(), name)) return [[name, value, false]];
+        return [...new Set(list.map((v) => v.trim()).filter(Boolean))].map((v) => [name, v, true]);
       })
-      .map(([name, value]) => {
-        const mapping = pools.reduce<ParameterMapping | undefined>((found, pool) => found ?? findParameter(pool, name, instance.constructs ?? [], value), undefined);
+      .map(([name, value, split]) => {
+        const mapping = pools.reduce<ParameterMapping | undefined>((found, pool) => found ?? findParameter(pool, name, instance.constructs ?? [], value, split), undefined);
         if (!mapping) {
           // One item per provider parameter, however many flows use it.
           const key = `${instance.competitor}|${name}`;

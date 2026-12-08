@@ -186,7 +186,7 @@ test('a comma-separated or list value resolves each value-qualified entry (shipp
   assert.deepEqual(rows(['caller_name', 'sim_swap']), [['caller_name', 'type=caller-name'], ['sim_swap', null]]);
   // A package no entry covers is unmapped, not presented as another package's translation.
   assert.deepEqual(rows('line_type_intelligence,made_up_package'), [['line_type_intelligence', 'type=carrier'], ['made_up_package', undefined]]);
-  assert.ok(plan('made_up_package').openItems.some((i) => i.kind === 'unmapped_parameter' && i.text.includes('made_up_package')));
+  assert.ok(plan('line_type_intelligence,made_up_package').openItems.some((i) => i.kind === 'unmapped_parameter' && i.text.includes('made_up_package')));
 });
 
 test('a value qualification on one key does not restrict another key of the same entry (shipped knowledge)', async () => {
@@ -197,4 +197,17 @@ test('a value qualification on one key does not restrict another key of the same
     shipped,
   ).tasks.find((t) => t.flow.id === 'msg.outbound.sms')!.instances[0].parameters;
   for (const row of rows) assert.ok(row.telnyx !== undefined, `${row.name} is mapped`);
+});
+
+test('pipe-separated knowledge values are alternatives, and loose single values keep their mapping (shipped knowledge)', async () => {
+  assert.deepEqual(parameterKeys('transferPlan.sipVerb = bye | dial')[0].values, ['bye', 'dial']);
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  for (const sipVerb of ['bye', 'dial', 'refer']) {
+    const row = buildPlan(
+      { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.forward', competitor: 'vapi', summary: 'x', locations: [{ path: 'a.js' }], parameters: { 'transferPlan.sipVerb': sipVerb }, confidence: 'high' }] },
+      shipped,
+    ).tasks.find((t) => t.flow.id === 'voice.inbound.forward')!.instances[0].parameters[0];
+    assert.notEqual(row.telnyx, undefined, `sipVerb ${sipVerb} stays mapped`);
+  }
 });
