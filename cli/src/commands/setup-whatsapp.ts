@@ -43,7 +43,7 @@ export async function setupWhatsappCommand(flags: Record<string, string | boolea
   let verified = false;
   let profileConfigured = false;
 
-  // Direct REST client (AIF-326): the pinned Go CLI built doubled `/v2/v2/whatsapp`
+  // Direct REST client: the pinned Go CLI built doubled `/v2/v2/whatsapp`
   // paths so every whatsapp:* resource command 404'd. All WhatsApp management
   // calls below go through the REST API directly.
   const client = new TelnyxClient();
@@ -54,7 +54,7 @@ export async function setupWhatsappCommand(flags: Record<string, string | boolea
     // Step 1: List WhatsApp business accounts and pick one
     const step1Start = Date.now();
     try {
-      // Direct REST (AIF-326): the Go CLI built a doubled `/v2/v2/whatsapp/...`
+      // Direct REST: the Go CLI built a doubled `/v2/v2/whatsapp/...`
       // path and 404'd. GET /v2/whatsapp/business_accounts works directly.
       const wabaRes = await client.get("/whatsapp/business_accounts");
       const wabas = ((wabaRes.data as Array<Record<string, unknown>>) ?? (Array.isArray(wabaRes) ? wabaRes : [])) as Array<Record<string, unknown>>;
@@ -90,7 +90,7 @@ export async function setupWhatsappCommand(flags: Record<string, string | boolea
     const step2Start = Date.now();
     let reusedExisting = false;
     try {
-      // Direct REST (AIF-326): the supported WhatsApp phone-number list endpoint
+      // Direct REST: the supported WhatsApp phone-number list endpoint
       // is GET /v2/whatsapp/phone_numbers with an optional waba_id filter (see
       // tools/typescript/src/shared/constants.ts and telnyx-whatsapp-curl SKILL).
       // The /business_accounts/{id}/phone_numbers sub-path 404s, which aborted

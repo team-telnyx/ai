@@ -1,4 +1,4 @@
-"""Re-pointed tool definitions (AI-3951) and the `query_mode: "flat"` executor
+"""Re-pointed tool definitions and the `query_mode: "flat"` executor
 path they rely on."""
 
 import json
@@ -12,7 +12,7 @@ from telnyx_agent_toolkit.shared.api_client import TelnyxAPIClient
 from telnyx_agent_toolkit.shared.constants import TOOL_DEFINITIONS
 from telnyx_agent_toolkit.shared.toolkit_core import ToolkitCore
 
-# Tools removed in AI-3951: no REST route exists (tracked for re-add in AI-3974).
+# Tools removed because no REST route exists (candidates for a later re-add).
 REMOVED_TOOLS = ["list_messages", "update_e911_address", "update_mission_step"]
 
 # name -> (method, path) per the OpenAPI spec
@@ -121,8 +121,8 @@ class TestFlatQueryMode:
 @respx.mock
 @pytest.mark.asyncio
 async def test_sim_usage_scopes_the_requested_sim(core: ToolkitCore) -> None:
-    # AI-4013: wireless-manager's validator reads filter.sim_card_id, not a
-    # top-level sim_card_id (6063c227, NetworkDailyDataUsageIndexValidator).
+    # The usage endpoint's validator reads filter.sim_card_id, not a
+    # top-level sim_card_id.
     tool = TOOL_DEFINITIONS["get_sim_card_data_usage"]
     assert "filter_sim_card_id" in tool["parameters"]["required"]
     assert "sim_card_id" not in tool["parameters"]["properties"]
@@ -136,8 +136,8 @@ async def test_sim_usage_scopes_the_requested_sim(core: ToolkitCore) -> None:
 @respx.mock
 @pytest.mark.asyncio
 async def test_mdr_report_filters_are_arrays(core: ToolkitCore) -> None:
-    # AI-4013: MdrPostDetailReportRequest at tdamonorepo 574700f9 uses
-    # EnumSet<Direction> and EnumSet<RecordType>, not scalar strings.
+    # The MDR detail-report request takes sets of directions and record
+    # types, not scalar strings.
     props = TOOL_DEFINITIONS["create_usage_report"]["parameters"]["properties"]
     for name in ("directions", "record_types"):
         assert props[name]["type"] == "array"
@@ -162,8 +162,8 @@ def test_text_to_speech_cannot_request_binary_audio() -> None:
     assert "enum" not in tool["parameters"]["properties"]["provider"]  # provider list is open-ended
 
 
-# AI-4013: messaging-monorepo 35a466e6, public/verifications.py:68-97,
-# 161-165 and schemas/verifications.py:34-51. The legacy route ignores body type.
+# The legacy /verifications/{type} route takes the channel from the path and
+# ignores a `type` field in the body.
 def test_verify_schema_preserves_optional_sms_default() -> None:
     tool = TOOL_DEFINITIONS["verify_phone"]
     assert tool["method"] == "POST"

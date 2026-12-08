@@ -1,7 +1,7 @@
 /**
  * telnyx-agent tts — Text-to-speech generation.
  *
- * Direct REST call to POST /text-to-speech/speech (AIF-331).
+ * Direct REST call to POST /text-to-speech/speech.
  *
  * The Go CLI's `text-to-speech generate-speech` subcommand was not mapping
  * `--voice` through to the API request body, causing a 422
@@ -18,7 +18,7 @@
  * `base64`) because `binary_output` returns raw audio bytes, which cannot be
  * transported through the JSON pipeline.
  *
- * AIF-331 follow-up: When the voice id is namespaced as `Provider.Model.Voice`
+ * When the voice id is namespaced as `Provider.Model.Voice`
  * (e.g. `Telnyx.Bayan.Amanda`), the API derives the provider FROM the voice id
  * and rejects a separately-supplied `provider` field with a 422
  * `{"errors":{"telnyx":["can't be blank"]}}`. Verified live against the API:

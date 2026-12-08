@@ -6,7 +6,7 @@
 #     and the number-buy step inside setup-sms) via a --base-url shim so the
 #     bundled telnyx Go CLI also hits the mock. ZERO real spend.
 #
-# Covers AIF-325..336 end to end. This is the "full" version of
+# Covers the REST and shell-out fixes end to end. This is the "full" version of
 # e2e-walkthrough.sh — it adds the shell-out path the blind agent couldn't reach.
 set -u
 CLI_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -47,21 +47,21 @@ echo "bin=$BIN ; vendor telnyx=$($CLI_DIR/vendor/telnyx --version 2>&1)"
 echo
 
 # ================= REST commands =================
-echo "AIF-327 call-dial +E.164 (intl):"
+echo "call-dial +E.164 (intl):"
 OUT="$(run call-dial --connection-id conn_1 --from +13125550000 --to +94771280314 --json)"
 echo "$OUT" | grep -q 'cc_e2e_1' && ok "returned call-control-id" || bad "call-dial failed: $OUT"
 grep -q '"to":"+94771280314"' "$LOG" && ok "+E.164 reached POST /calls verbatim" || bad "to not verbatim"
 
-echo "AIF-334 call-status:"
+echo "call-status:"
 OUT="$(run call-status --call-control-id cc_e2e_1 --json)"
 echo "$OUT" | grep -qiE '"(call_status|status)": *"ended"' && ok "derived ended" || bad "not ended: $OUT"
 
-echo "AIF-335 send-group-mms:"
+echo "send-group-mms:"
 OUT="$(run send-group-mms --from +13125550000 --to "+13125550001,+13125550002" --text hi --json)"
 echo "$OUT" | grep -q '"id_queryable": *false' && ok "flags id non-queryable" || bad "missing id_queryable=false"
 grep -q '"path":"/messages/group_mms"' "$LOG" && ok "POST /messages/group_mms" || bad "wrong endpoint"
 
-echo "AIF-326 whatsapp-templates:"
+echo "whatsapp-templates:"
 OUT="$(run whatsapp-templates --waba-id waba_e2e --json)"
 echo "$OUT" | grep -q 'order_ready' && ok "listed templates" || bad "templates failed: $OUT"
 if grep -qE '"path":"/v2/whatsapp' "$LOG"; then bad "doubled /v2 leaked"; else ok "no doubled /v2 path"; fi
@@ -94,14 +94,14 @@ if echo "$OUT" | grep -qiE 'command .*not found'; then bad "setup-sms number-buy
   elif echo "$OUT" | grep -qE '"ready": *true' && echo "$OUT" | grep -qE '"phone_number": *"\+1'; then ok "setup-sms provisioned end-to-end (profile+number+assign)"; \
   else bad "setup-sms did not complete: $(echo "$OUT" | tail -2 | head -1)"; fi
 
-# ================= setup-sms idempotency (AIF-336, seeded reuse) =================
-echo "AIF-336 setup-sms reuse (seeded):"
+# ================= setup-sms idempotency (seeded reuse) =================
+echo "setup-sms reuse (seeded):"
 start_mock '{"messagingProfiles":[{"id":"mp_seed","name":"Agent SMS Profile - 2026-07-24 02:29:55"}],"phoneNumbers":[{"id":"pn_seed","phone_number":"+13125557777","messaging_profile_id":"mp_seed"}]}'
 OUT="$(run setup-sms --json 2>&1)"
 echo "$OUT" | grep -q '"reused": *true' && ok "reused existing profile+number" || bad "did not reuse: $(echo "$OUT"|tail -1)"
 if grep -qE '"method":"POST","path":"/number_orders"' "$LOG"; then bad "bought a NEW number despite reuse"; else ok "did not buy a new number"; fi
 
-echo "AIF-325 help never provisions:"
+echo "help never provisions:"
 : > "$LOG"
 run setup-sms --help >/dev/null 2>&1
 if grep -qE '"method":"POST"' "$LOG"; then bad "help triggered a POST (provisioned!)"; else ok "setup-sms --help made no POSTs"; fi
@@ -110,12 +110,12 @@ if grep -qE '"method":"POST"' "$LOG"; then bad "help triggered a POST (provision
 # These were only covered by unit tests before; the full mock now has routes so
 # they get real end-to-end coverage here too.
 start_mock
-echo "AIF-332 schedule-sms (REST, scheduled state):"
+echo "schedule-sms (REST, scheduled state):"
 OUT="$(run schedule-sms --from +13125550000 --to +13125550009 --text later --send-at 2026-08-01T10:00:00Z --json 2>&1)"
 echo "$OUT" | grep -q '"scheduled": *true' && ok "schedule-sms reports scheduled=true" || bad "schedule-sms not scheduled: $(echo "$OUT"|tail -1)"
 grep -q '"send_at":"2026-08-01T10:00:00Z"' "$LOG" && ok "send_at reached POST /messages" || bad "send_at not sent"
 
-echo "AIF-330 setup-verify (profile only, no number bought):"
+echo "setup-verify (profile only, no number bought):"
 : > "$LOG"
 OUT="$(run setup-verify --json 2>&1)"
 echo "$OUT" | grep -q '"profile_id": *"vp_e2e_1"' && ok "verify profile created" || bad "verify profile not created: $(echo "$OUT"|head -3|tail -1)"
@@ -125,7 +125,7 @@ grep -q '"path":"/verify_profiles"' "$LOG" && ok "POST /verify_profiles" || bad 
 if grep -qE '"path":"/(number_orders|available_phone_numbers)"' "$LOG"; then bad "setup-verify bought/searched a number (should not)"; else ok "setup-verify did NOT buy a number (managed pool)"; fi
 echo "$OUT" | grep -q '"phone_number"' && bad "setup-verify still returns a phone_number" || ok "no phone_number in output (correct)"
 
-echo "AIF-331 tts (base64 audio, not a url):"
+echo "tts (base64 audio, not a url):"
 OUT="$(run tts --text "hello e2e" --provider telnyx --voice Telnyx.Bayan.Amanda --json 2>&1)"
 echo "$OUT" | grep -q '"audio_data"' && ok "tts returned audio_data (base64)" || bad "tts no audio_data: $(echo "$OUT"|head -1)"
 if echo "$OUT" | grep -qiE '"(audio_)?url"'; then bad "tts leaked a url field (it returns base64, not a url)"; else ok "tts did not return a url (matches reality)"; fi

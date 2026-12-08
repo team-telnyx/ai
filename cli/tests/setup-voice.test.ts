@@ -1,5 +1,5 @@
 /**
- * Tests for AIF-328: setup-voice creates a Call Control Application
+ * Tests that setup-voice creates a Call Control Application
  * (not a credential connection) so call-dial can use the output.
  *
  * The test uses a mock HTTP server for REST calls and a fake Go CLI
@@ -32,7 +32,7 @@ let mockServer: Server;
 let mockPort: number;
 let capturedRequests: CapturedRequest[] = [];
 
-// AIF-336 idempotency fixtures. When set, the mock returns an existing
+// Idempotency fixtures. When set, the mock returns an existing
 // agent-created Call Control App and an assigned number so setup-voice can
 // detect and reuse them. Default empty => fresh-setup path (existing tests).
 let existingVoiceApps: Array<Record<string, unknown>> = [];
@@ -63,14 +63,14 @@ function startMockServer(): Promise<void> {
           return;
         }
 
-        // AIF-336: GET /call_control_applications (idempotency reuse lookup, list)
+        // GET /call_control_applications (idempotency reuse lookup, list)
         if (req.method === "GET" && req.url?.startsWith("/v2/call_control_applications")) {
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ data: existingVoiceApps }));
           return;
         }
 
-        // AIF-336: GET /phone_numbers?filter[connection_id]=... (assigned number)
+        // GET /phone_numbers?filter[connection_id]=... (assigned number)
         if (req.method === "GET" && req.url?.startsWith("/v2/phone_numbers?")) {
           if (phoneNumbersLookupStatus > 0) {
             res.writeHead(phoneNumbersLookupStatus, { "Content-Type": "application/json" });
@@ -220,7 +220,7 @@ function runAsync(args: string[], env: NodeJS.ProcessEnv): Promise<{ status: num
 // Tests
 // ---------------------------------------------------------------------------
 
-describe("setup-voice (AIF-328: Call Control Application, not credential connection)", () => {
+describe("setup-voice (Call Control Application, not credential connection)", () => {
   before(async () => { await startMockServer(); });
   after(async () => { await stopMockServer(); });
 
@@ -349,10 +349,10 @@ describe("setup-voice (AIF-328: Call Control Application, not credential connect
   });
 
   // ------------------------------------------------------------------
-  // AIF-336: idempotency — reuse existing agent resources, --force to renew
+  // Idempotency: reuse existing agent resources, --force to renew
   // ------------------------------------------------------------------
 
-  it("reuses an existing agent Call Control App + number instead of buying again (AIF-336)", async () => {
+  it("reuses an existing agent Call Control App + number instead of buying again", async () => {
     capturedRequests = [];
     existingVoiceApps = [
       { id: "cca_existing", application_name: "Agent Voice App - 2026-07-24 10:00:00" },
@@ -611,7 +611,7 @@ describe("setup-voice (AIF-328: Call Control Application, not credential connect
     }
   });
 
-  it("--force provisions a fresh app + number even when an agent app already exists (AIF-336)", async () => {
+  it("--force provisions a fresh app + number even when an agent app already exists", async () => {
     capturedRequests = [];
     existingVoiceApps = [
       { id: "cca_existing", application_name: "Agent Voice App - 2026-07-24 10:00:00" },

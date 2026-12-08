@@ -1,7 +1,7 @@
 /**
  * telnyx-agent call-dial — Make an outbound call via Telnyx Call Control.
  *
- * Direct REST call to POST /v2/calls (AIF-327).
+ * Direct REST call to POST /v2/calls.
  *
  * The pinned Go CLI's `calls dial` subcommand mangled the `--to` value: a valid
  * +E.164 number (e.g. +94771280314) was rejected with 422 error 10016

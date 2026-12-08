@@ -153,7 +153,7 @@ function assertFlagValue(args: string[], flag: string, value: string): void {
 }
 
 describe("Voice API action commands", () => {
-  it("call-dial POSTs /v2/calls with a +E.164 `to` intact (AIF-327)", async () => {
+  it("call-dial POSTs /v2/calls with a +E.164 `to` intact", async () => {
     let received: Record<string, unknown> | undefined;
     const mock = await startMockApi((req, res) => {
       assert.equal(req.method, "POST");
@@ -175,7 +175,7 @@ describe("Voice API action commands", () => {
       assert.equal(status, 0, `expected success, stdout=${stdout}`);
       const data = JSON.parse(stdout);
       assert.equal(data.call_control_id, "call-dial-123");
-      // The +E.164 number must reach the API body verbatim (the AIF-327 bug).
+      // The +E.164 number must reach the API body verbatim (regression: it was altered before).
       assert.equal(received?.to, "+94771280314");
       assert.equal(received?.from, "+13125550000");
       assert.equal(received?.connection_id, "conn-1");
@@ -345,7 +345,7 @@ describe("Voice API action commands", () => {
     assertNoLoggedCalls(fake.logPath);
   });
 
-  it("call-dial maps AMD (bare), deepfake and record into the REST body (AIF-327)", async () => {
+  it("call-dial maps AMD (bare), deepfake and record into the REST body", async () => {
     let received: Record<string, unknown> | undefined;
     const mock = await startMockApi((req, res) => {
       let raw = "";
@@ -383,7 +383,7 @@ describe("Voice API action commands", () => {
     }
   });
 
-  it("call-dial forwards an explicit --answering-machine-detection mode (AIF-327)", async () => {
+  it("call-dial forwards an explicit --answering-machine-detection mode", async () => {
     let received: Record<string, unknown> | undefined;
     const mock = await startMockApi((req, res) => {
       let raw = "";
@@ -649,7 +649,7 @@ describe("Voice API action commands", () => {
     assertFlagValue(answerCall!, "--record", "record-from-answer");
   });
 
-  it("call-status derives 'active' from is_alive:true via REST GET /calls/:id (AIF-334)", async () => {
+  it("call-status derives 'active' from is_alive:true via REST GET /calls/:id", async () => {
     const mock = await startMockApi((req, res) => {
       assert.equal(req.method, "GET");
       assert.equal(req.url, "/calls/call-1");
@@ -676,7 +676,7 @@ describe("Voice API action commands", () => {
     }
   });
 
-  it("call-status derives 'ended' from is_alive:false for a completed call (AIF-334)", async () => {
+  it("call-status derives 'ended' from is_alive:false for a completed call", async () => {
     const mock = await startMockApi((req, res) => {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ data: { record_type: "call", call_control_id: "call-2", is_alive: false } }));
@@ -697,7 +697,7 @@ describe("Voice API action commands", () => {
     }
   });
 
-  it("call-status surfaces the API error detail on 422 (AIF-334)", async () => {
+  it("call-status surfaces the API error detail on 422", async () => {
     const mock = await startMockApi((req, res) => {
       res.writeHead(422, { "content-type": "application/json" });
       res.end(JSON.stringify({ errors: [{ code: "90015", title: "Invalid Call Control ID", detail: "The call_control_id provided was not valid." }] }));
@@ -750,7 +750,7 @@ describe("Voice API action commands", () => {
 
   // === Gap PR tests: number masking + advanced call-control actions ===
 
-  it("call-dial maps --privacy, --from-display-name and --transcription into the REST body (AIF-327)", async () => {
+  it("call-dial maps --privacy, --from-display-name and --transcription into the REST body", async () => {
     let received: Record<string, unknown> | undefined;
     const mock = await startMockApi((req, res) => {
       let raw = "";

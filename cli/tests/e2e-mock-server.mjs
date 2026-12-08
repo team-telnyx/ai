@@ -2,7 +2,7 @@
  * Standalone mock Telnyx API for the end-to-end walkthrough.
  *
  * Emulates just enough of the v2 REST surface for the fixed commands
- * (AIF-326/327/334/335/336) to run against the REAL built CLI binary, the way
+ * to run against the REAL built CLI binary, the way
  * a zero-knowledge developer or a blind agent would invoke it. Records every
  * request to a log file so the harness can assert what the CLI actually did.
  *
@@ -16,7 +16,7 @@ function log(entry) {
   appendFileSync(logPath, JSON.stringify(entry) + "\n");
 }
 
-// In-memory state so setup-* idempotency (AIF-336) is exercised realistically.
+// In-memory state so setup-* idempotency is exercised realistically.
 const state = {
   messagingProfiles: [],
   callControlApps: [],
@@ -25,7 +25,7 @@ const state = {
 };
 const nextId = (p) => `${p}_${state.seq++}`;
 
-// Optional pre-seed (JSON) so the harness can exercise setup-* reuse (AIF-336)
+// Optional pre-seed (JSON) so the harness can exercise setup-* reuse
 // without first running the Go-CLI number-buy path.
 if (process.env.E2E_SEED) {
   try {
@@ -62,7 +62,7 @@ const server = createServer((req, res) => {
     };
     try {
 
-    // --- Voice: call-dial (AIF-327), call-status (AIF-334) ---
+    // --- Voice: call-dial, call-status ---
     if (req.method === "POST" && path === "/calls") {
       // Echo back the +E.164 to so the harness can prove it survived.
       return ok({ data: { call_control_id: "cc_e2e_1", call_leg_id: "leg_1", call_session_id: "sess_1", is_alive: true, to: body?.to } });
@@ -123,17 +123,17 @@ const server = createServer((req, res) => {
         : ok({ errors: [{ code: "10005", detail: "Phone number not found" }] }, 404);
     }
 
-    // --- Group MMS (AIF-335) ---
+    // --- Group MMS ---
     if (req.method === "POST" && path === "/messages/group_mms") {
       const recipients = (body?.to ?? []).map((p) => ({ phone_number: p, status: "queued" }));
       return ok({ data: { id: "grp_e2e_1", record_type: "message", type: "MMS", from: { phone_number: body?.from }, to: recipients } });
     }
-    // A group id must 404 on GET /messages/{id} (the whole point of AIF-335).
+    // A group id must 404 on GET /messages/{id} (the group id is not a message id).
     if (req.method === "GET" && path === "/messages/grp_e2e_1") {
       return ok({ errors: [{ code: "40303", detail: "Message not found" }] }, 404);
     }
 
-    // --- WhatsApp (AIF-326) ---
+    // --- WhatsApp ---
     if (req.method === "GET" && path === "/whatsapp/business_accounts") {
       return ok({ data: [{ id: "waba_e2e", name: "E2E WABA" }] });
     }
@@ -150,7 +150,7 @@ const server = createServer((req, res) => {
       return ok({ data: { display_name: "E2E", about: "hi" } });
     }
 
-    // --- setup-sms / setup-voice idempotency (AIF-336) ---
+    // --- setup-sms / setup-voice idempotency ---
     if (req.method === "GET" && path === "/messaging_profiles") {
       return ok({ data: state.messagingProfiles });
     }
@@ -173,12 +173,12 @@ const server = createServer((req, res) => {
       return ok({ data: [{ id: "ovp_e2e", name: "default" }] });
     }
 
-    // --- Verify (AIF-330): setup-verify step 1 creates a profile w/ SMS channel ---
+    // --- Verify: setup-verify step 1 creates a profile w/ SMS channel ---
     if (req.method === "POST" && path === "/verify_profiles") {
       return ok({ data: { id: "vp_e2e_1", name: body?.name ?? "Agent Verify Profile", ...body } });
     }
 
-    // --- TTS (AIF-331): returns base64 audio, NOT a url/file. WAV, not MP3. ---
+    // --- TTS: returns base64 audio, NOT a url/file. WAV, not MP3. ---
     if (req.method === "POST" && path === "/text-to-speech/speech") {
       // "RIFF....WAVE" header base64 so the shape matches reality (wav bytes).
       return ok({ data: { audio: Buffer.from("RIFF\u0000\u0000\u0000\u0000WAVEfmt ").toString("base64"), content_type: "audio/wav" } });

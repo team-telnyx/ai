@@ -1,0 +1,11 @@
+# Allowlist for scripts/check-internal-refs.sh
+#
+# Format, one entry per line:
+#   <path-glob>                 # <reason>   allow every hit in matching files
+#   <path-glob> :: <fixed text>  # <reason>   allow a hit only when the line contains
+#                                             the text and the match lies inside it
+#
+# Every entry needs a "  # reason" comment. Prefer the narrow ":: text" form.
+
+.github/bin/check-release-environment :: \.internal\.telnyx  # release guard whose grep pattern searches build output for internal hostnames
+* :: host.docker.internal  # Docker's standard alias for the host machine, not a Telnyx host

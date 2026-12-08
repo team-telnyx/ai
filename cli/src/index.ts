@@ -1458,7 +1458,7 @@ function isHelpRequested(argv: string[]): boolean {
 export async function run(argv: string[]): Promise<void> {
   const { command, flags, occurrences, helpRequested } = parseFlags(argv);
 
-  // Version flag (AIF-333): `telnyx-agent --version` / `-V`.
+  // Version flag: `telnyx-agent --version` / `-V`.
   if (command === "--version" || command === "-V") {
     console.log(VERSION);
     return;
