@@ -2,13 +2,8 @@
 
 Agent-friendly CLI for Telnyx API v2 — composite setup commands that reduce multi-step portal workflows to a single command.
 
-Use Node.js 20.11 or newer for installation. Although `package.json` currently
-states Node.js 18 or newer, the ESM postinstall needs `import.meta.dirname`,
-which is available from Node.js 20.11. On older runtimes installation can finish
-without downloading the vendored Telnyx Go CLI, leaving Go-backed commands to
-require a separately installed compatible `telnyx` on `PATH`. The package's
-platform release pin is Telnyx Go CLI v0.32.0; on supported platforms, a working
-postinstall downloads that binary when a compatible local copy is unavailable.
+The package pins Telnyx Go CLI v0.32.0. On supported platforms, installation
+downloads that binary unless a compatible copy is already available.
 
 ## Quick Start
 

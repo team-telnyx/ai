@@ -241,7 +241,6 @@ Commands:
   whatsapp-send     Send a WhatsApp message (text, template, media, or rich payload)
   whatsapp-templates List or create WhatsApp message templates
   send-sms          Send SMS/MMS from a number, alphanumeric sender, or number pool
-  send-sms          Send an SMS or MMS message (--media-url sends MMS)
   email-send        Send or schedule an outbound email
   email-forward     Forward a message received by an email inbox
   email-reply       Reply to a message received by an email inbox

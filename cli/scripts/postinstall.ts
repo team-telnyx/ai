@@ -5,7 +5,8 @@
  */
 import { execFileSync, execSync } from "node:child_process";
 import { existsSync, mkdirSync, chmodSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { compareSemanticVersions, parseTelnyxGoCliVersion } from "../src/semantic-version.ts";
 import {
   getTelnyxCliRelease,
@@ -17,7 +18,7 @@ import {
 const VERSION = TELNYX_CLI_VERSION; // Includes messages whatsapp and the advanced messaging sender actions
 
 async function main() {
-  const binDir = join(import.meta.dirname || __dirname, "..", "vendor");
+  const binDir = join(dirname(fileURLToPath(import.meta.url)), "..", "vendor");
   const binaryPath = vendoredTelnyxCliPath(binDir, process.platform);
   const vendorExists = existsSync(binaryPath);
 
