@@ -147,6 +147,7 @@ snippets:
         MessagingProfileId = Guid.Parse(Environment.GetEnvironmentVariable("TELNYX_MESSAGING_PROFILE_ID")),
     });
 gotchas:
+  - "List endpoints paginate with page[number] and page[size] (flat query keys). In telnyx-node pass them as quoted keys, e.g. client.phoneNumbers.list({ 'page[size]': 20 }); a nested page: { size } object is a TypeScript error. telnyx-python takes page_size= and page_number= keyword arguments (client.phone_numbers.list(page_size=20)), and iterating the result auto-paginates. Source: https://developers.telnyx.com/docs/development/api-fundamentals/pagination-filtering-sorting."
   - "Searching is free; creating a number order purchases numbers and is billed."
   - "Code that sets a per-number voice URL (Twilio IncomingPhoneNumber.voiceUrl) must instead set the URL on the application and point the number at it with connection_id (client.phone_numbers.update)."
   - "Messaging settings are a separate sub-resource: client.phone_numbers.messaging.update(id, messaging_profile_id=...)."
