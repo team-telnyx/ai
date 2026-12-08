@@ -1,9 +1,14 @@
 # Dependabot configuration.
 #
 # Goal: as few PRs as possible. Each ecosystem is ONE entry covering every
-# directory, with a single group that spans directories and all update
-# types, so a weekly sweep is at most one PR for npm, one for uv and one for
+# directory, with a single group that spans directories for minor and patch
+# updates, so a weekly sweep is at most one PR for npm, one for uv and one for
 # GitHub Actions (plus one grouped security PR per ecosystem if needed).
+# Majors arrive as their own PRs so they never hold back the grouped one, and
+# so the grouped PR can qualify for dependabot-automerge.yml.
+#
+# cooldown: a new upstream release must be 7 days old before Dependabot
+# proposes it (version updates only; security updates are not delayed).
 #
 # Majors of typescript / @types/node are ignored: bump those deliberately in
 # one hand-made PR when the repo is ready, not whenever upstream tags one.
@@ -20,11 +25,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2
     groups:
       npm-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -39,11 +47,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2
     groups:
       uv-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       uv-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -53,11 +64,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 1
     groups:
       actions-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       actions-security:
         applies-to: security-updates
         patterns: ["*"]

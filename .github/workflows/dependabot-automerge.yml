@@ -1,0 +1,65 @@
+# Approve and queue auto-merge for low-risk Dependabot PRs. See .github/MAINTAINING.md.
+#
+# Eligible: every dependency in the PR is a semver patch/minor update AND is
+# either a GitHub Action or a development dependency. Anything else (runtime
+# dependencies, majors, security PRs that touch runtime deps) waits for a human.
+#
+# Auto-merge only queues the PR; it merges once required checks pass.
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'team-telnyx/ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # gh pr merge --auto
+      pull-requests: write # approve + enable auto-merge
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Decide eligibility
+        id: decide
+        env:
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          DEPS_JSON: ${{ steps.meta.outputs.updated-dependencies-json }}
+        run: |
+          # Grouped PRs list several dependencies; every one must qualify.
+          eligible=$(jq -r --arg eco "$ECOSYSTEM" '
+            length > 0 and all(.[];
+              (.updateType == "version-update:semver-patch" or .updateType == "version-update:semver-minor")
+              and ($eco == "github_actions" or .dependencyType == "direct:development"))
+          ' <<< "$DEPS_JSON")
+          echo "ecosystem=$ECOSYSTEM eligible=$eligible"
+          jq -r '.[] | "  \(.dependencyName) \(.prevVersion) -> \(.newVersion) (\(.updateType), \(.dependencyType))"' <<< "$DEPS_JSON"
+          echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
+
+      - name: Approve
+        if: steps.decide.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr review --approve "$PR_URL" --body "Patch/minor update of dev dependencies or GitHub Actions only, approved for auto-merge."
+
+      - name: Enable auto-merge
+        if: steps.decide.outputs.eligible == 'true'
+        # Repo auto-merge is DISABLED and main has no required checks yet (planned
+        # once main has been green for 7 days; see .github/MAINTAINING.md). Until
+        # then `gh pr merge --auto` errors, so this step must not fail the job.
+        # Once both are on, it queues the merge behind the required checks.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
