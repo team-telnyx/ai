@@ -98,3 +98,12 @@ Round 3, two more repos (Sonnet migrating, Opus reviewing):
 | target/goalert (Go, raw HTTP: SMS, voice alerts with Gather, number lookup) | SMS, delivery status, inbound replies, lookup and signature checks correct; outbound voice would fail | The account-scoped TeXML Calls response has no call SID, so placed calls were reported failed and retried; Twilio `Direction` is not sent by TeXML, so outbound keypresses were rejected | Messaging profile ID still validated as a Twilio `MG` SID; Twilio error codes kept; per-carrier overrides keyed on Twilio carrier names; mock and tests not updated |
 
 The Go tree parses (`gofmt -e`). The TypeScript errors were found by reading the telnyx-node 7.33 type declarations; `tsc` was not run.
+
+Round 4, the same two repos re-migrated from fresh plans after the round-3 fixes (Sonnet migrating, Opus reviewing):
+
+| Repo | Round 3 | Round 4 | What the review still traced to the plan (fixed) |
+| --- | --- | --- | --- |
+| openai-realtime-twilio-demo | Call path right; strict-TS errors; barge-in timing 8x off; bare closes | "Would probably work on a real call." Timestamps converted from RTP units, reconnects keyed by `stream_id`, closes use 1000, `friendly_name` sent on TeXML app update, handshake and `/twiml` verified. One TS error left: `page: { size }` (the plan was generated minutes before the pagination fix landed) | Reconnects kept the socket but not the OpenAI session (now: keep downstream sessions for a grace period); hand-configured TeXML URLs need the token |
+| goalert | SMS right; outbound voice broken (no SID, `Direction`) | No compile problems found by reading; every listed flow matches Telnyx, including outbound voice tracked without a SID and outbound calls marked by its own query parameter | `SequenceNumber` had no mapping row (it is sent); carrier-name keyed overrides need re-keying |
+
+Between rounds 3 and 4 the planner started reading each flow's files to surface known differences for fields the code reads, and 844 mapping rows got an explicit `difference` (each written only from its row's notes), so they reach the agent even when the classifier does not record the parameter.
