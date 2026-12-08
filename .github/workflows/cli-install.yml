@@ -52,7 +52,7 @@ jobs:
           app="$RUNNER_TEMP/app"
           mkdir -p "$app" && cd "$app"
           npm init -y > /dev/null
-          npm install --no-fund --no-audit "$RUNNER_TEMP"/pkg/telnyx-agent-cli-*.tgz
+          npm install --no-fund --no-audit --foreground-scripts "$RUNNER_TEMP"/pkg/telnyx-agent-cli-*.tgz
       - name: Check the bundled CLI and the launcher
         run: |
           cd "$RUNNER_TEMP/app"
