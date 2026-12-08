@@ -39,7 +39,7 @@ setup_steps:
   - "Remove competitor credentials (for example TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN, Bandwidth API credentials, VAPI_API_KEY) after cutover."
 snippets:
   python: |
-    # pip install telnyx   (v4+ client style)
+    # pip install 'telnyx>=4.193,<5'   (v4 client style; checked against 4.193.0)
     import os
     from telnyx import Telnyx
 
@@ -48,7 +48,7 @@ snippets:
     # read-only smoke test (GET /v2/balance)
     print(client.balance.retrieve().data)
   javascript: |
-    // npm install telnyx
+    // npm install telnyx@^7.33   (checked against 7.33.0)
     import Telnyx from 'telnyx';
 
     const client = new Telnyx({ apiKey: process.env.TELNYX_API_KEY }); // env var is also the default
@@ -57,7 +57,7 @@ snippets:
     const { data } = await client.balance.retrieve();
     console.log(data);
   go: |
-    // go get github.com/team-telnyx/telnyx-go/v4
+    // go get github.com/team-telnyx/telnyx-go/v4@v4.109.0
     package main
 
     import (
@@ -91,7 +91,7 @@ snippets:
     // read-only smoke test (GET /v2/balance)
     System.out.println(client.balance().retrieve().data());
   ruby: |
-    # gem install telnyx   (v5 client style)
+    # gem 'telnyx', '~> 5.177'   (v5 client style; checked against 5.177.0)
     require "telnyx"
 
     client = Telnyx::Client.new(api_key: ENV["TELNYX_API_KEY"]) # env var is also the default
@@ -100,7 +100,7 @@ snippets:
     puts client.balance.retrieve.data
   php: |
     <?php
-    // composer require telnyx/telnyx-php
+    // composer require telnyx/telnyx-php:^7.111   (checked against 7.111.0)
     require 'vendor/autoload.php';
 
     use Telnyx\Client;
