@@ -256,3 +256,19 @@ test('the WebRTC client snippet names the browser global for script-tag apps (sh
   const plan = buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow: 'voice.webrtc_client', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], confidence: 'high' }] }, shipped);
   assert.match(toMarkdown(buildAgentPrompt(plan)), /window\.TelnyxWebRTC/);
 });
+
+test('SETUP.md lists free configuration commands for the flows found, and nothing paid', async () => {
+  const { buildSetup, resourcesFor } = await import('../src/render/setup.js');
+  assert.deepEqual(resourcesFor(['voice.inbound.ivr', 'msg.outbound.sms']), ['ovp', 'texml', 'messaging_profile']);
+  assert.deepEqual(resourcesFor(['voice.webrtc_client']), ['ovp', 'credential_connection', 'telephony_credential']);
+  assert.deepEqual(resourcesFor(['lookup.number']), []);
+  const setup = toMarkdown(buildSetup(buildPlan(flows(), knowledge))!);
+  assert.match(setup, /telnyx texml-applications create/);
+  assert.match(setup, /telnyx messaging-profiles create/);
+  assert.match(setup, /--outbound "\{outbound_voice_profile_id: \$OVP_ID\}"/);
+  assert.ok(!/number-orders|porting-orders|10dlc/i.test(setup.split('## Needs a person')[0]), 'no paid or regulatory commands');
+  assert.match(setup, /## Needs a person[\s\S]*Buy or port[\s\S]*10DLC/);
+  assert.match(setup, /## Undo[\s\S]*telnyx messaging-profiles delete --messaging-profile-id/);
+  const lookupOnly = { ...buildPlan(flows(), knowledge), tasks: [{ flow: { id: 'lookup.number' }, implicit: false }] } as unknown as Parameters<typeof buildSetup>[0];
+  assert.equal(buildSetup(lookupOnly), undefined, 'no SETUP.md when no flow needs configuration');
+});

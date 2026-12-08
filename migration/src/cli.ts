@@ -11,6 +11,7 @@ import { estimateCosts, loadPricing, validateUsage, type Usage } from './pricing
 import { buildAgentPrompt } from './render/agent-prompt.js';
 import { toMarkdown } from './render/document.js';
 import { buildGuide } from './render/guide.js';
+import { buildSetup } from './render/setup.js';
 import { DEFAULT_MODEL, buildChatRequest, requestAiProse, type Fetch } from './report/ai.js';
 import { buildFacts, defaultProse } from './report/model.js';
 import { renderReport } from './report/render.js';
@@ -31,7 +32,8 @@ Usage:
 
   telnyx-migrate plan [--root <dir>] [--out <dir>] [--flows <file>] [--usage <file>]
       Build the migration plan from the flows.json your coding agent wrote.
-      Writes AGENT_PROMPT.md, MIGRATION_GUIDE.md and MIGRATION_REPORT.html.
+      Writes AGENT_PROMPT.md, MIGRATION_GUIDE.md and MIGRATION_REPORT.html, plus
+      SETUP.md with telnyx CLI commands for the free Telnyx configuration.
 
   telnyx-migrate report [--usage <file>] [--ai] [--model <id>] [--print-request]
       Rebuild MIGRATION_REPORT.html, the shareable report with costs, effort and
@@ -588,11 +590,15 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       return 0;
     }
 
-    const written = [
+    const setup = buildSetup(plan);
+    const written: [string, string][] = [
       ['AGENT_PROMPT.md', toMarkdown(buildAgentPrompt(plan))],
       ['MIGRATION_GUIDE.md', toMarkdown(buildGuide(plan))],
-    ] as const;
+      ...(setup ? [['SETUP.md', toMarkdown(setup)] as [string, string]] : []),
+    ];
     for (const [name, content] of written) writeFileSync(join(outDir, name), content);
+    // A plan that no longer needs setup commands must not leave an older SETUP.md behind.
+    if (!setup) rmSync(join(outDir, 'SETUP.md'), { force: true });
     if (ui.rich) {
       const decisions = decisionItems(plan);
       const checks = parameterChecks(plan).length;

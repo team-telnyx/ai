@@ -1,0 +1,153 @@
+import type { Plan } from '../plan.js';
+import { Doc } from './document.js';
+
+/**
+ * SETUP.md: the Telnyx configuration resources a migration needs, as `telnyx` CLI commands. Every
+ * command creates free, reversible configuration. Numbers, porting and registrations cost money or
+ * are regulatory, so they are listed for a person instead.
+ *
+ * Flags were checked against telnyx CLI 0.32.0 (`telnyx <resource> create --help`); object flags
+ * such as --outbound take a YAML mapping.
+ */
+
+type Resource = 'ovp' | 'texml' | 'call_control' | 'credential_connection' | 'telephony_credential' | 'messaging_profile' | 'verify_profile';
+
+const TEXML_FLOWS = new Set([
+  'voice.outbound.call', 'voice.inbound.ivr', 'voice.inbound.forward', 'voice.queue',
+  'voice.conference', 'voice.recording', 'voice.transcription',
+]);
+const MESSAGING_FLOWS = new Set(['msg.outbound.sms', 'msg.inbound.sms', 'msg.status']);
+
+/** Resources a flow type needs before its first test call or message. */
+export function resourcesFor(flowIds: string[]): Resource[] {
+  const needed = new Set<Resource>();
+  for (const id of flowIds) {
+    if (TEXML_FLOWS.has(id)) needed.add('ovp').add('texml');
+    if (id === 'voice.media_stream') needed.add('ovp').add('call_control');
+    if (id === 'voice.webrtc_client') needed.add('ovp').add('credential_connection').add('telephony_credential');
+    if (MESSAGING_FLOWS.has(id)) needed.add('messaging_profile');
+    if (id === 'verify.otp') needed.add('verify_profile');
+  }
+  const order: Resource[] = ['ovp', 'texml', 'call_control', 'credential_connection', 'telephony_credential', 'messaging_profile', 'verify_profile'];
+  return order.filter((r) => needed.has(r));
+}
+
+const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]; undo: string }> = {
+  ovp: {
+    title: 'Outbound Voice Profile (which countries outbound calls may reach)',
+    command: [
+      'OVP_ID=$(telnyx outbound-voice-profiles create --name "$PREFIX-outbound" \\',
+      '  --whitelisted-destination "$COUNTRY" --transform data.id -r)',
+    ],
+    env: ['TELNYX_OUTBOUND_VOICE_PROFILE_ID=$OVP_ID'],
+    undo: 'telnyx outbound-voice-profiles delete --id "$OVP_ID"',
+  },
+  texml: {
+    title: 'TeXML application (receives your call webhooks; numbers are assigned to it later)',
+    command: [
+      'TEXML_APP_ID=$(telnyx texml-applications create --friendly-name "$PREFIX-texml" \\',
+      '  --voice-url "$WEBHOOK_BASE_URL/voice" --status-callback "$WEBHOOK_BASE_URL/voice/status" \\',
+      '  --outbound "{outbound_voice_profile_id: $OVP_ID}" --transform data.id -r)',
+    ],
+    env: ['TELNYX_CONNECTION_ID=$TEXML_APP_ID'],
+    undo: 'telnyx texml-applications delete --id "$TEXML_APP_ID"',
+  },
+  call_control: {
+    title: 'Call Control application (for media streaming)',
+    command: [
+      'CALL_CONTROL_APP_ID=$(telnyx call-control-applications create --application-name "$PREFIX-call-control" \\',
+      '  --webhook-event-url "$WEBHOOK_BASE_URL/call-events" \\',
+      '  --outbound "{outbound_voice_profile_id: $OVP_ID}" --transform data.id -r)',
+    ],
+    env: ['TELNYX_CALL_CONTROL_APP_ID=$CALL_CONTROL_APP_ID'],
+    undo: 'telnyx call-control-applications delete --id "$CALL_CONTROL_APP_ID"',
+  },
+  credential_connection: {
+    title: "Credential Connection for WebRTC clients (sip_uri_calling_preference internal, so your apps can dial clients)",
+    command: [
+      'SIP_USER="${PREFIX//[^a-zA-Z0-9]/}$(openssl rand -hex 4)"',
+      'CREDENTIAL_CONNECTION_ID=$(telnyx credential-connections create --connection-name "$PREFIX-webrtc" \\',
+      '  --user-name "$SIP_USER" --password "$(openssl rand -hex 16)" --sip-uri-calling-preference internal \\',
+      '  --outbound "{outbound_voice_profile_id: $OVP_ID}" --transform data.id -r)',
+    ],
+    env: ['TELNYX_CREDENTIAL_CONNECTION_ID=$CREDENTIAL_CONNECTION_ID'],
+    undo: 'telnyx credential-connections delete --id "$CREDENTIAL_CONNECTION_ID"',
+  },
+  telephony_credential: {
+    title: 'One telephony credential to test with (create one per app user in production)',
+    command: [
+      'TELEPHONY_CREDENTIAL_ID=$(telnyx telephony-credentials create --connection-id "$CREDENTIAL_CONNECTION_ID" \\',
+      '  --name "$PREFIX-test-user" --transform data.id -r)',
+      'SIP_USERNAME=$(telnyx telephony-credentials retrieve --id "$TELEPHONY_CREDENTIAL_ID" --transform data.sip_username -r)',
+    ],
+    env: ['TELNYX_TELEPHONY_CREDENTIAL_ID=$TELEPHONY_CREDENTIAL_ID', 'TELNYX_SIP_USERNAME=$SIP_USERNAME'],
+    undo: 'telnyx telephony-credentials delete --id "$TELEPHONY_CREDENTIAL_ID"',
+  },
+  messaging_profile: {
+    title: 'Messaging profile (sending rules and the webhook for inbound messages and delivery status)',
+    command: [
+      'MESSAGING_PROFILE_ID=$(telnyx messaging-profiles create --name "$PREFIX-messaging" \\',
+      '  --whitelisted-destination "$COUNTRY" --webhook-url "$WEBHOOK_BASE_URL/messaging" --transform data.id -r)',
+    ],
+    env: ['TELNYX_MESSAGING_PROFILE_ID=$MESSAGING_PROFILE_ID'],
+    undo: 'telnyx messaging-profiles delete --messaging-profile-id "$MESSAGING_PROFILE_ID"',
+  },
+  verify_profile: {
+    title: 'Verify profile (SMS one-time codes; add call or WhatsApp settings if your flow uses them)',
+    command: [
+      'VERIFY_PROFILE_ID=$(telnyx verify-profiles create --name "$PREFIX-verify" --sms "{}" \\',
+      '  --webhook-url "$WEBHOOK_BASE_URL/verify" --transform data.id -r)',
+    ],
+    env: ['TELNYX_VERIFY_PROFILE_ID=$VERIFY_PROFILE_ID'],
+    undo: 'telnyx verify-profiles delete --verify-profile-id "$VERIFY_PROFILE_ID"',
+  },
+};
+
+/** Steps that cost money, are regulatory, or need choices only a person can make. */
+function manualSteps(flowIds: Set<string>): string[] {
+  const steps = ['Buy or port the phone numbers you will use, then assign each to the application or profile above. Numbers cost money and porting takes days to weeks.'];
+  if ([...flowIds].some((id) => id.startsWith('msg.'))) {
+    steps.push('Register your messaging use case (10DLC brand and campaign, or toll-free verification) before sending to US numbers. Carriers filter unregistered traffic.');
+  }
+  if (flowIds.has('msg.whatsapp')) steps.push('Connect a WhatsApp Business Account in the Telnyx Portal; WABA onboarding is done there, not with these commands.');
+  if (flowIds.has('voice.sip_trunking')) steps.push('Create the SIP connection for your PBX or carrier. Choose credential, IP or FQDN authentication to match your equipment.');
+  if (flowIds.has('voice.ai_agent')) steps.push('Create or import the AI assistant (the telnyx-import-vapi, -retell and -elevenlabs skills cover imports).');
+  return steps;
+}
+
+export function buildSetup(plan: Plan): Doc | undefined {
+  const flowIds = plan.tasks.filter((t) => !t.implicit).map((t) => t.flow.id);
+  const resources = resourcesFor(flowIds);
+  if (resources.length === 0) return undefined;
+  const doc = new Doc();
+  doc.heading(1, 'Telnyx setup');
+  doc.paragraph(
+    'The commands below create the Telnyx configuration this migration needs, so you can place a first test call or send a first message as soon as the code is ready. ' +
+      'Each one is free and can be deleted again. Nothing here buys numbers, starts porting or registers campaigns: those are listed under "Needs a person".',
+  );
+  doc.paragraph(
+    'Requires the `telnyx` CLI (a release binary from https://github.com/team-telnyx/telnyx-cli, or `go install github.com/team-telnyx/telnyx-cli/cmd/telnyx@latest`), `openssl`, and a Telnyx API key in `TELNYX_API_KEY`. Review the values at the top first; nothing runs until you paste it.',
+  );
+  const script = [
+    'set -euo pipefail',
+    ': "${TELNYX_API_KEY:?Set TELNYX_API_KEY first}"',
+    'PREFIX="migration"                               # name prefix for the new resources',
+    'COUNTRY="US"                                     # ISO country your calls and messages go to',
+    'WEBHOOK_BASE_URL="https://example.com/telnyx"    # where your app receives Telnyx webhooks',
+    '',
+  ];
+  for (const resource of resources) {
+    script.push(`# ${STEPS[resource].title}`, ...STEPS[resource].command, '');
+  }
+  script.push('# Paste these into your .env (never commit it)');
+  for (const resource of resources) for (const line of STEPS[resource].env ?? []) script.push(`echo "${line}"`);
+  doc.code('bash', script.join('\n'));
+
+  doc.heading(2, 'Needs a person');
+  doc.list(manualSteps(new Set(flowIds)), true);
+
+  doc.heading(2, 'Undo');
+  doc.paragraph('Run these in the same shell to delete what the script created, newest first:');
+  doc.code('bash', resources.slice().reverse().map((r) => STEPS[r].undo).join('\n'));
+  return doc;
+}

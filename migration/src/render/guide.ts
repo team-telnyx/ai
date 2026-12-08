@@ -1,5 +1,6 @@
 import { decisionItems, formatLocation, parameterChecks, type Plan, type PlanTask } from '../plan.js';
 import { Doc } from './document.js';
+import { buildSetup } from './setup.js';
 
 function providerList(plan: Plan): string {
   const names = plan.providers.map((p) => p.name);
@@ -93,6 +94,9 @@ export function buildGuide(plan: Plan): Doc {
     for (const step of task.target?.setup_steps ?? []) steps.add(step);
   }
   doc.list([...steps], true);
+  if (buildSetup(plan)) {
+    doc.paragraph('`SETUP.md` in this folder has `telnyx` CLI commands that create the free configuration (applications, connections, profiles) so you can test as soon as the code is ready. It buys nothing.');
+  }
 
   if (plan.consoleConfig.length > 0) {
     doc.heading(3, 'Configuration stored in your provider dashboard');
