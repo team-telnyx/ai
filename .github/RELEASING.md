@@ -19,17 +19,21 @@ tag whose version doesn't match the manifest. The mapping lives in
 1. Open a PR that bumps the version and moves the package's `Unreleased`
    CHANGELOG section under the new version. Call out breaking changes under a
    **Breaking** heading. Merge it.
-2. Create a GitHub Release from `main` with the tag from the table, for example
-   `agent-cli-v0.5.0`. Use the CHANGELOG section as the release notes.
+2. Create a GitHub Release (needs write access) targeting `main`, with the tag
+   from the table, for example `agent-cli-v0.5.0`. Use the CHANGELOG section as
+   the release notes. The workflows publish from the tagged commit; they don't
+   check that it is on `main`, so always target `main`.
 3. Watch the **Publish npm** and **Publish PyPI** runs. After a successful
-   publish, the workflow also pushes an npm-style tag such as
-   `@telnyx/agent-cli@0.5.0`.
+   publish, the workflows also push a package tag such as
+   `@telnyx/agent-cli@0.5.0` or `telnyx-agent-toolkit@0.4.0`.
 4. Check the published package installs and runs, for example
    `npx -y @telnyx/agent-cli@0.5.0 --help`.
 
-Pre-releases use a suffix (`agent-cli-v0.5.0-beta.1`, with the same version in
-`package.json`) and are always published under a matching npm dist-tag
-(`beta`), never `latest`. The PyPI workflow publishes whatever version
+Pre-releases use a suffix that starts with a letter (`agent-cli-v0.5.0-beta.1`,
+with the same version in `package.json`) and are always published under a
+matching npm dist-tag (`beta`), never `latest`. For `agent-toolkit`,
+`pyproject.toml` must hold the same string (`0.5.0-beta.1`); PyPI normalizes it
+to `0.5.0b1`. The PyPI workflow publishes whatever version
 `pyproject.toml` declares; pip skips pre-releases unless asked for them.
 
 To re-run a single package without a new release, use **Run workflow** on
@@ -38,7 +42,9 @@ already published are skipped.
 
 ## Rollback
 
-Published versions can't be overwritten. To roll back:
+Published versions can't be overwritten. Rolling back needs a person with
+publish rights on the `@telnyx` npm org or the PyPI project (CI only has OIDC
+publish access). To roll back:
 
 - **npm:** point `latest` at the previous version with
   `npm dist-tag add <package>@<previous> latest`, deprecate the bad version with

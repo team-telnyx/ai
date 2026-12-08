@@ -6,6 +6,7 @@
 #   1. Create packages on npm (if they don't exist):
 #      - @telnyx/agent-toolkit
 #      - @telnyx/agent-cli
+#      - @telnyx/mcp
 #      - @telnyx/opencode
 #   2. For each package, go to Settings → Provenance and link:
 #      - Repository: https://github.com/team-telnyx/ai

@@ -18,10 +18,10 @@ fail() { echo "::error::$*" >&2; exit 1; }
 
 npm_version() { jq -r -e '.version' "$1/package.json"; }
 py_version() {
-  sed -n 's/^version *= *"\(.*\)"/\1/p' "$1/pyproject.toml" | head -1
+  python3 -c "import sys, tomllib; print(tomllib.load(open(sys.argv[1], 'rb'))['project']['version'])" "$1/pyproject.toml"
 }
 
-if [[ ! "$TAG" =~ ^(agent-toolkit|agent-cli|mcp|opencode)-v([0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?)$ ]]; then
+if [[ ! "$TAG" =~ ^(agent-toolkit|agent-cli|mcp|opencode)-v([0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z][0-9A-Za-z.]*)?)$ ]]; then
   fail "Release tag '$TAG' does not name a package. Use agent-toolkit-vX.Y.Z, agent-cli-vX.Y.Z, mcp-vX.Y.Z or opencode-vX.Y.Z."
 fi
 NAME="${BASH_REMATCH[1]}"
