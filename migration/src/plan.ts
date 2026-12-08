@@ -464,11 +464,14 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
     const flowWords = new Set(instances.flatMap((i) => i.locations.flatMap((l) => [...wordsOf(l.path)])));
     const inCode = (k: ParameterKey) =>
       k.attribute.length >= 4 && flowWords.has(k.attribute) && (k.owner === '' || flowWords.has(k.ownerLast ?? k.owner));
-    const setKeys = instances.flatMap((i) => i.parameters.flatMap((p) => parameterKeys(p.name)));
+    const setKeys = instances.flatMap((i) => i.parameters.flatMap((p) => parameterKeys(p.name).map((key) => ({ key, provider: i.competitor }))));
     const seenDifferences = new Set<string>();
     const unsetDifferences = knownDifferences.filter((difference) => {
       const keys = parameterKeys(difference.competitor);
-      if (keys.some((have) => setKeys.some((want) => have.attribute === want.attribute))) return false;
+      // Number@statusCallbackEvent being set says nothing about Sip@statusCallbackEvent; a bare name may mean either.
+      const covered = (have: ParameterKey) => setKeys.some(({ key: want, provider }) =>
+        provider === difference.provider && have.attribute === want.attribute && (want.owner === '' || have.owner === '' || want.owner === have.owner));
+      if (keys.some(covered)) return false;
       if (usedOwners.size > 0 && keys.length > 0 && !keys.some((k) => k.owner === '' || usedOwners.has(k.owner) || inCode(k))) return false;
       const signature = `${difference.provider}|${difference.competitor}|${difference.difference}`;
       if (seenDifferences.has(signature)) return false;

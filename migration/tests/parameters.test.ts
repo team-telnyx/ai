@@ -227,3 +227,15 @@ test('a Vapi warm-transfer mode maps to its own entry (shipped knowledge)', asyn
   ).tasks.find((t) => t.flow.id === 'voice.inbound.forward')!.instances[0].parameters[0];
   assert.ok(row.matchedValue, `matched ${row.telnyx}`);
 });
+
+test('setting one element\'s attribute does not hide another element\'s known difference (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const unset = (parameters: Record<string, string>) =>
+    buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.forward', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], constructs: ['<Dial>', '<Number>', '<Sip>'], parameters, confidence: 'high' }] }, shipped)
+      .tasks.find((t) => t.flow.id === 'voice.inbound.forward')!.unsetDifferences.map((d) => d.competitor);
+  const afterNumber = unset({ 'Number@statusCallbackEvent': 'completed' });
+  assert.ok(afterNumber.includes('Sip@statusCallbackEvent'), 'the Sip default change is still flagged');
+  assert.ok(!afterNumber.includes('Number@statusCallbackEvent'), 'the Number one is covered by the set parameter');
+  assert.ok(!unset({ statusCallbackEvent: 'completed' }).includes('Sip@statusCallbackEvent'), 'a bare name may mean either, so it still covers both');
+});
