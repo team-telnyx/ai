@@ -6,15 +6,15 @@
 
 Breaking changes at a glance. Details are in the sections below and in the [migration notes](../MIGRATION.md).
 
-- **Optional API-error reporting removed:** `TelnyxAgentToolkit(...)` no longer accepts `friction_endpoint` or `friction_enabled` (passing them raises `TypeError`), and `TELNYX_FRICTION_*` environment variables are ignored. Remove these arguments.
+- **Optional API-error reporting removed:** `TelnyxAgentToolkit(...)` no longer accepts `friction_endpoint` or `friction_enabled` (passing them raises `TypeError`; the same applies to `ToolkitCore(friction=...)`), and `TELNYX_FRICTION_*` environment variables are ignored. Remove these arguments.
 - **Removed tools:** `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job` (the public API was retired), and `list_messages`, `update_e911_address` and `update_mission_step` (no matching API operation; see the [tool notes](../removed-tool-decisions.md)). The five Cloud Storage tools (`list_storage_buckets`, `create_storage_bucket`, `delete_storage_bucket`, `upload_storage_object`, `get_storage_object`) are no longer REST tools; they are available again with the opt-in `storage=True` (`[storage]` extra) option.
 - **Tools that always returned 404 now call real routes, with new parameters.** Every re-pointed tool's schema changed to match the real API. Renames that break hard-coded arguments include:
   - `get_sim_card_data_usage`: `sim_card_id` → `filter_sim_card_id`
   - `get_verify_profile`: `profile_id` → `verify_profile_id`; `create_verify_profile` no longer takes `default_timeout_secs`, `messaging_enabled` or `rcs_enabled`
-  - 10DLC tools take camelCase parameters (`displayName`, `entityType`, `postalCode`, `brandId`, `campaignId`, `phoneNumber`); lists use `page` / `recordsPerPage`
-  - `create_e911_address`: `house_number`, `street_name`, `locality`, `administrative_area`, `postal_code` (all required)
+  - 10DLC tools take camelCase parameters (`displayName`, `entityType`, `postalCode`, `brandId`, `campaignId`, `phoneNumber`); lists use `page` / `recordsPerPage`. `create_10dlc_brand` now requires `email` and no longer takes `alt_business_id_type`
+  - `create_e911_address`: `house_number`, `street_name`, `locality`, `administrative_area`, `postal_code` (all required); `country_code` must be US, CA or PR and no longer defaults to US
   - `create_toll_free_verification`: camelCase body; `list_toll_free_verifications` requires `page` and `page_size`
-  - `create_voice_clone` requires `voice_design_id`, `language`, `gender`; `create_voice_design` requires `text` and `prompt`
+  - `create_voice_clone` requires `voice_design_id`, `language`, `gender`; `create_voice_design` requires `text` and `prompt` and no longer takes `description`, `gender`, `age` or `accent`
   - `text_to_speech`: `model` removed, `output_type` required
   - `upload_portout_document` takes `documents`; `create_presigned_url` takes `ttl`
   - Newly required: `list_10dlc_campaigns.brandId`, `list_detail_records.filter_record_type`, `list_network_interfaces.network_id`, `list_portout_rejection_codes.portout_id`
