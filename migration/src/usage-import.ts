@@ -153,11 +153,18 @@ function spanDays(records: UsageRecord[]): number | null {
   return days > 0 ? days : null;
 }
 
+/** Whole months a record covers, at least one (daily records count as one, not a fraction). */
+function recordMonths(record: UsageRecord): number {
+  const days = spanDays([record]);
+  return days === null ? 1 : Math.max(1, Math.round(days / DAYS_PER_MONTH));
+}
+
 export function importTwilioUsage(records: UsageRecord[]): ImportResult {
   const days = spanDays(records);
   // Scale only when the export clearly isn't a single month (e.g. a quarter or a week).
   const scale = days !== null && (days < 27 || days > 32) ? DAYS_PER_MONTH / days : 1;
   const sums = new Map<string, number>();
+  const recordCounts = new Map<string, number>();
   const skipped = new Map<string, string>();
   for (const record of records) {
     const category = record.category.trim().toLowerCase();
@@ -172,16 +179,17 @@ export function importTwilioUsage(records: UsageRecord[]): ImportResult {
       skipped.set(category, `no ${rule.field} value`);
       continue;
     }
-    sums.set(category, (sums.get(category) ?? 0) + value);
+    // Numbers held is a stock: a record reports the numbers held over its own period (a day, a month,
+    // a quarter as number-months), so bring each record to one month here and average below.
+    const held = MONTHLY_STOCK.includes(rule.key) ? value / recordMonths(record) : value;
+    sums.set(category, (sums.get(category) ?? 0) + held);
+    recordCounts.set(category, (recordCounts.get(category) ?? 0) + 1);
   }
   const quantities: Partial<Record<RateKey, number>> = {};
   const imported: ImportResult['imported'] = [];
   for (const [category, total] of [...sums].sort(([a], [b]) => a.localeCompare(b))) {
     const { key } = TWILIO_CATEGORIES[category];
-    // Numbers held: a monthly series sums one value per month, so average instead of scaling.
-    const monthly = MONTHLY_STOCK.includes(key)
-      ? total / Math.max(1, Math.round((days ?? DAYS_PER_MONTH) / DAYS_PER_MONTH))
-      : total * scale;
+    const monthly = MONTHLY_STOCK.includes(key) ? total / (recordCounts.get(category) ?? 1) : total * scale;
     const quantity = Math.round(monthly * 100) / 100;
     quantities[key] = (quantities[key] ?? 0) + quantity;
     imported.push({ category, key, quantity });

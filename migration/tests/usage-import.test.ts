@@ -51,6 +51,17 @@ test('API JSON with a quarter of daily records is summed and scaled to one month
   assert.equal(result.quantities.number_local_per_month, 5);
 });
 
+test('numbers held are averaged per record, whether records are daily, monthly or one long period', () => {
+  const daily = [];
+  for (let day = 0; day < 30; day += 1) {
+    const date = new Date(Date.UTC(2026, 10, 1 + day)).toISOString().slice(0, 10);
+    daily.push({ category: 'phonenumbers-local', count: '5', usage: '5', start_date: date, end_date: date });
+  }
+  assert.equal(importTwilioUsage(parseUsageRecords(JSON.stringify({ usage_records: daily }))).quantities.number_local_per_month, 5);
+  const quarter = [{ category: 'phonenumbers-tollfree', count: '6', usage: '6', start_date: '2026-07-01', end_date: '2026-09-30' }];
+  assert.equal(importTwilioUsage(parseUsageRecords(JSON.stringify({ usage_records: quarter }))).quantities.number_tollfree_per_month, 2);
+});
+
 test('telnyx-migrate usage writes usage.json, keeps other providers and rejects unknown sources', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'telnyx-migrate-usage-'));
   const exportPath = join(dir, 'twilio-usage.csv');
