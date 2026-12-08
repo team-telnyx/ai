@@ -210,8 +210,11 @@ function gapApplies(feature: string, instances: PlanInstance[]): boolean {
 function otherFlowParameters(knowledge: Knowledge, competitor: string, flow: string): ParameterMapping[] {
   const entry = knowledge.competitorById.get(competitor);
   if (!entry) return [];
-  return entry.products.flatMap((product) =>
-    (product.mappings ?? []).filter((m) => m.flow !== flow).flatMap((m) => m.parameters ?? []),
+  // Flows in the same area first (msg.status falls back to msg.outbound.sms before voice or client SDKs).
+  const area = flow.split('.')[0];
+  const others = entry.products.flatMap((product) => (product.mappings ?? []).filter((m) => m.flow !== flow));
+  return [...others.filter((m) => m.flow.split('.')[0] === area), ...others.filter((m) => m.flow.split('.')[0] !== area)].flatMap(
+    (m) => m.parameters ?? [],
   );
 }
 

@@ -99,3 +99,16 @@ test('a trailing .* in a knowledge name matches every field under that owner', (
     ['start.customParameters.callerId', 'start.custom_parameters.*'],
   ]);
 });
+
+test('the fallback to other flows prefers the same product area', () => {
+  const knowledge = fixtureKnowledge();
+  knowledge.competitorById.get('twilio')!.products[0].mappings = [
+    { flow: 'voice.inbound.ivr', parameters: [{ competitor: 'StatusCallback', telnyx: null, difference: 'voice row' }] },
+    { flow: 'platform.auth', parameters: [{ competitor: 'StatusCallback', telnyx: 'webhook_url', difference: null }] },
+  ];
+  const plan = buildPlan(
+    { schema_version: 1, flows: [{ id: 'f1', flow: 'platform.webhook_payload', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.py' }], confidence: 'high', parameters: { StatusCallback: null } }] },
+    knowledge,
+  );
+  assert.equal(plan.tasks.find((t) => t.flow.id === 'platform.webhook_payload')!.instances[0].parameters[0].telnyx, 'webhook_url');
+});

@@ -38,7 +38,7 @@ flows:
       - name: framework
         description: Web framework hosting the webhook routes.
     acceptance_criteria:
-      - Every webhook route rejects requests without a valid Telnyx signature.
+      - Every webhook route rejects unauthenticated requests: a valid Telnyx signature, or for TeXML routes where Telnyx signing is not documented, a secret token in the configured URL
     verification:
       - A replayed webhook with a tampered body is rejected; a valid one is accepted.
 
