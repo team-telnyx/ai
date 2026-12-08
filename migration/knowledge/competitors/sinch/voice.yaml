@@ -626,7 +626,6 @@ open_questions:
   - "connectPstn dialTimeout unit is not stated (example 3000): seconds or milliseconds?"
   - "runMenu: does mainMenu or the menu with id main play first? The docs contradict each other."
   - "Does the Sinch repeatPrompt play after a timeout as well as after invalid input?"
-  - "Can Telnyx gather commands be configured to ignore input until the prompt finishes (Sinch barge=false)?"
   - "Telnyx custom storage: can the object key/path be set per recording (Sinch destinationUrl includes a file name)? Partly answered from public docs (2026-12-07, medium confidence): Custom storage credentials are set per connection, with only backend, bucket and credentials (plus region/endpoint for S3). No object key, path or file-name field exists per connection or per recording. Source: https://developers.telnyx.com/api-reference/call-recordings/create-a-custom-storage-credential."
   - "Sinch Voice v1 callback response timeout values (ICE: error + disconnect, ACE: call connects, Notify: discarded) are not documented in seconds."
   - "startRecording options: the instructions page notes the example uses 'destination' while the schema says 'destinationUrl'."
