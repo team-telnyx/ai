@@ -27,8 +27,8 @@ sources:
   - https://developers.telnyx.com/docs/messaging/messages/send-message
   - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
   - https://developers.telnyx.com/api-reference/messages/send-a-message
-  - https://developers.telnyx.com/api-reference/10dlc/create-brand
-  - https://developers.telnyx.com/api-reference/10dlc/submit-campaign
+  - https://developers.telnyx.com/api-reference/brands/create-brand
+  - https://developers.telnyx.com/api-reference/campaign/submit-campaign
   - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
 mappings:
   # ================================================================== outbound

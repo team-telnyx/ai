@@ -55,9 +55,17 @@ mappings:
         telnyx: null
         notes: "Not a credential on Telnyx. TeXML REST paths take the Telnyx account id (UUID) as {account_sid}."
         difference: null
-      - competitor: "TWILIO_API_KEY / TWILIO_API_SECRET"
+      - competitor: "TWILIO_API_KEY / TWILIO_API_SECRET / TWILIO_API_KEY_SID / TWILIO_API_KEY_SECRET / API_KEY_SID / API_SECRET / API_KEY_SECRET"
         telnyx: TELNYX_API_KEY
-        notes: null
+        notes: "Twilio API key credentials are a pair: the API key SID is the Basic-auth username and the API key secret the password (Twilio's examples read TWILIO_API_KEY and TWILIO_API_SECRET; app-chosen names such as API_KEY_SID / API_SECRET hold the same values). Telnyx API v2 uses one secret API key sent as Authorization: Bearer; there is no key id to pair with it. Sources: https://www.twilio.com/docs/usage/requests-to-twilio, https://www.twilio.com/docs/iam/api-keys, https://developers.telnyx.com/docs/development/api-fundamentals/authentication, https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys."
+        difference: "Two variables become one. Delete the key-SID variable and put the new Telnyx API key (not the old Twilio secret) in TELNYX_API_KEY."
+      - competitor: "apiKey / apiSecret / api_key / api_secret / ApiKeySid / ApiKeySecret"
+        telnyx: "new Telnyx({ apiKey: process.env.TELNYX_API_KEY }) / Telnyx(api_key=os.environ['TELNYX_API_KEY'])"
+        notes: "Twilio helper libraries take API key SID, API key secret and the Account SID together (Node twilio(apiKey, apiSecret, { accountSid }), Python Client(api_key, api_secret, account_sid), C# TwilioClient.Init, Java Twilio.init, Go ClientParams{Username, Password, AccountSid}, Ruby and PHP Client constructors). Telnyx SDKs take the single API key and read TELNYX_API_KEY by default. Sources: https://www.twilio.com/docs/usage/requests-to-twilio, https://www.twilio.com/docs/iam/api-keys, https://developers.telnyx.com/docs/development/api-fundamentals/authentication, https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys."
+        difference: "Drop the key SID and the accountSid option from client construction; only the Telnyx API key is passed."
+      - competitor: "accountSid (client option with API key auth)"
+        telnyx: null
+        notes: "Twilio needs the Account SID beside an API key because the key does not name the account. A Telnyx API key identifies the account by itself. TeXML REST paths still take the Telnyx account id as {account_sid}. Sources: https://www.twilio.com/docs/usage/requests-to-twilio, https://www.twilio.com/docs/iam/api-keys, https://developers.telnyx.com/docs/development/api-fundamentals/authentication, https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys."
         difference: null
       - competitor: "TWILIO_REGION / TWILIO_EDGE"
         telnyx: "api.telnyx.eu host"

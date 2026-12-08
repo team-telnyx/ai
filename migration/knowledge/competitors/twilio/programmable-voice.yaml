@@ -55,6 +55,8 @@ sources:
   - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/aiassistant
   - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conversationrelay
   - https://www.twilio.com/docs/voice/twiml/connect/conversationrelay
+  - https://www.twilio.com/docs/voice/conversationrelay/websocket-messages
+  - https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay
   - https://developers.telnyx.com/docs/voice/webrtc/sdk-commonalities
   - https://developers.telnyx.com/docs/voice/webrtc/auth/credential-connections
   - https://developers.telnyx.com/docs/voice/sip-trunking/features/sip-uri-calling
@@ -905,6 +907,10 @@ mappings:
         telnyx: "start.custom_parameters"
         notes: "Object keyed by parameter name on both; values are strings. Set with <Parameter> (TeXML) or custom_parameters (Call Control streaming_start). Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/api-reference/call-commands/streaming-start."
         difference: "Renamed."
+      - competitor: "start.customParameters.* / customParameters.*"
+        telnyx: "start.custom_parameters.*"
+        notes: "Any app-defined key under start.customParameters (one per <Parameter name> on <Stream>) is read from start.custom_parameters.<name> on Telnyx, with the same key and a string value. Keys are whatever the app chose; Telnyx does not rename them. Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming, https://developers.telnyx.com/api-reference/call-commands/streaming-start."
+        difference: "Change msg.start.customParameters.<name> to msg.start.custom_parameters.<name>; the key itself stays the same."
       - competitor: "start.mediaFormat / start.mediaFormat.encoding / start.mediaFormat.sampleRate / start.mediaFormat.channels"
         telnyx: "start.media_format / start.media_format.encoding / start.media_format.sample_rate / start.media_format.channels"
         notes: "Twilio is always {encoding: 'audio/x-mulaw', sampleRate: 8000, channels: 1}. Telnyx encoding is one of PCMU, PCMA, G722, OPUS, AMR-WB, L16, sample_rate 8000 or 16000, channels 1. The Telnyx streamed codec follows stream_codec (Call Control, default 'default' = the call's codec) or Stream@codec (TeXML). Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming, https://developers.telnyx.com/api-reference/call-commands/streaming-start."
@@ -960,14 +966,17 @@ mappings:
       - kind: markup
         name: "<Connect><ConversationRelay>"
         docs: https://www.twilio.com/docs/voice/twiml/connect
+      - kind: webhook
+        name: "ConversationRelay WebSocket messages"
+        docs: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages
       - kind: markup
         name: "<Connect><VirtualAgent>"
         docs: https://www.twilio.com/docs/voice/twiml/connect
     parameters:
       - competitor: "ConversationRelay"
         telnyx: "<Connect><ConversationRelay>"
-        notes: "Used as <Connect><ConversationRelay>. Telnyx attributes include url, welcomeGreeting, voice, language, transcriptionProvider, speechModel, interruptible, dtmfDetection. Telnyx documents prompt, eagerEndOfTurn, turnResumed and info messages; Twilio's setup, interrupt, dtmf, text and end messages are not documented on Telnyx."
-        difference: "WebSocket protocol parity is unconfirmed."
+        notes: "Used as <Connect><ConversationRelay>. Telnyx attributes include url, welcomeGreeting, voice, language, transcriptionProvider, speechModel, interruptible, dtmfDetection. Telnyx also starts a relay on a Call Control call with POST /v2/calls/{call_control_id}/actions/conversation_relay_start. The WebSocket protocol uses Twilio's message names: setup, prompt, dtmf, interrupt, error, info from Telnyx; text, play, sendDigits, language, end from the app (per-message rows below). Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Telnyx does not reconnect a closed relay WebSocket; closing it ends the session."
       - competitor: "ConversationRelay@url"
         telnyx: "ConversationRelay@url"
         notes: "WebSocket URL of your relay server. Twilio requires wss://."
@@ -1046,8 +1055,80 @@ mappings:
         difference: "code='multi' is not documented on Telnyx."
       - competitor: "ConversationRelay Parameter@name / ConversationRelay Parameter@value"
         telnyx: "Parameter@name / Parameter@value"
-        notes: "Twilio delivers them in the setup message customParameters; Telnyx passes them to the WebSocket server as assistant dynamic variables."
-        difference: "Read them from the Telnyx message shape, not setup.customParameters."
+        notes: "Twilio delivers them in setup.customParameters. The Telnyx Conversation Relay guide shows <Parameter> values arriving in setup.customParameters too (Call Control: custom_parameters object on conversation_relay_start); the <ConversationRelay> verb page describes them as assistant dynamic variables. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay, https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conversationrelay."
+        difference: "Test that setup.customParameters is populated; the two Telnyx pages describe the delivery differently."
+      - competitor: "setup / setup.sessionId / setup.callSid / setup.accountSid / setup.from / setup.to / setup.direction / setup.callerName / setup.callStatus"
+        telnyx: "setup / setup.sessionId / setup.callSid / setup.accountSid / setup.from / setup.to / setup.direction / setup.callerName / setup.callStatus"
+        notes: "First frame after the socket opens, same field names on both. Telnyx also sends callControlId, callSessionId and callLegId. Telnyx callSid is the Call Control id (v2:...) and accountSid is a UUID, not CA.../AC... values. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Use setup.callControlId for Telnyx Call Control commands; code that validates CA/AC prefixes must change."
+      - competitor: "setup.parentCallSid / setup.forwardedFrom / setup.callType"
+        telnyx: null
+        notes: "Twilio setup fields not shown in the Telnyx setup frame. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Look the values up from the TeXML request parameters or call webhooks if the app needs them."
+      - competitor: "setup.connectionType / setup.reconnectAttempt"
+        telnyx: null
+        notes: "Twilio sends these only with applicationReconnect=true. Telnyx does not reconnect: closing the WebSocket ends the Conversation Relay session. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Drop reconnect handling; a dropped socket ends the relay."
+      - competitor: "setup.customParameters"
+        telnyx: "setup.customParameters"
+        notes: "Object of <Parameter name value> pairs on both (Telnyx Call Control: custom_parameters on conversation_relay_start). See the ConversationRelay Parameter row for the conflicting Telnyx verb-page wording. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: null
+      - competitor: "prompt / prompt.voicePrompt / voicePrompt / prompt.lang / prompt.last"
+        telnyx: "prompt / prompt.voicePrompt / prompt.lang / prompt.last"
+        notes: "Caller speech as text. last:false is an interim transcript and last:true the final one on both. Telnyx examples carry short language codes (en) in lang. With partialPrompts and Deepgram Flux Telnyx adds eagerEndOfTurn and turnResumed frames. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Compare lang without assuming a region suffix (en vs en-US)."
+      - competitor: "prompt.turnState"
+        telnyx: null
+        notes: "Twilio adds turnState (start, interim, end) when includeInPrompt=turn-state. Not documented on Telnyx; the closest signals are eagerEndOfTurn and turnResumed with partialPrompts. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Derive turn state from last and the eagerEndOfTurn/turnResumed frames."
+      - competitor: "dtmf / dtmf.digit"
+        telnyx: "dtmf / dtmf.digit"
+        notes: "Inbound key press {type: dtmf, digit}. Both send it only when dtmfDetection is enabled (Telnyx: dtmfDetection=true or dtmf_detection on conversation_relay_start). Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: null
+      - competitor: "interrupt / interrupt.utteranceUntilInterrupt / interrupt.durationUntilInterruptMs"
+        telnyx: "interrupt / interrupt.utteranceUntilInterrupt / interrupt.durationUntilInterruptMs"
+        notes: "Sent when the caller barges in over TTS; same fields on both. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: null
+      - competitor: "error / error.description"
+        telnyx: "error / error.description"
+        notes: "Same shape. Telnyx sends it for malformed or invalid app frames and may close the WebSocket after repeated invalid frames. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: null
+      - competitor: "info / info.name / info.value"
+        telnyx: "info / info.name / info.value"
+        notes: "Telnyx sends info frames only for the events attribute tokens speaker-events (agentSpeaking, clientSpeaking on/off) and tokens-played (tokensPlayed). Other Twilio info names are not documented on Telnyx. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Check every info.name the app handles against the Telnyx list."
+      - competitor: "text / text.token / token / text.last"
+        telnyx: "text / text.token / text.last"
+        notes: "TTS output. Stream LLM chunks with last:false and finish the turn with last:true on both. Telnyx treats a missing last as false. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Always send last:true at the end of a turn, or Telnyx waits for more text."
+      - competitor: "text.lang / text.interruptible / text.preemptible"
+        telnyx: null
+        notes: "Twilio per-message language and barge-in flags on text frames. The Telnyx text frame documents only token and last. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Set language with a language frame and barge-in with the interruptible attribute instead."
+      - competitor: "play / play.source / play.loop / play.interruptible / play.preemptible"
+        telnyx: "play / play.source / play.loop / play.interruptible / play.preemptible"
+        notes: "Play an audio URL into the call; same fields on both. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: null
+      - competitor: "sendDigits / sendDigits.digits"
+        telnyx: "sendDigits / sendDigits.digits"
+        notes: "Send DTMF on the call. Telnyx accepts 0-9, A-D, #, * and w/W pauses. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: null
+      - competitor: "language / language.ttsLanguage / language.transcriptionLanguage"
+        telnyx: "language / language.ttsLanguage / language.transcriptionLanguage"
+        notes: "Switch TTS and/or STT language mid-session; Telnyx requires at least one of the two. Declare the target languages with <Language> children so a voice and transcription provider exist for them. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: null
+      - competitor: "language.hints / language.ttsProvider / language.voice / language.transcriptionProvider / language.speechModel"
+        telnyx: null
+        notes: "Twilio lets the language frame change providers, voice, model and hints. The Telnyx language frame documents only ttsLanguage and transcriptionLanguage. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Configure per-language voice, ttsProvider, transcriptionProvider and speechModel on <Language> children instead."
+      - competitor: "end / end.handoffData"
+        telnyx: "end / end.handoffData"
+        notes: "Ends the relay session gracefully; the call continues with the next TeXML verb or the <Connect action> callback on both. Twilio posts HandoffData to the action URL; the Telnyx pages do not say whether handoffData is forwarded to the action callback. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Verify that the Connect action request carries handoffData before relying on it; otherwise persist it server side keyed by callSid."
+      - competitor: "config / hints"
+        telnyx: null
+        notes: "Twilio app-to-relay config (language, session) and hints messages. Not documented on Telnyx. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
+        difference: "Set these options with <ConversationRelay> attributes before the session starts."
       - competitor: "VirtualAgent"
         telnyx: "<Connect><AIAssistant>"
         notes: "Used as <Connect><VirtualAgent>. Nearest substitute; attributes id, join, participantName, participantRole."
@@ -1083,4 +1164,4 @@ open_questions:
   - "Silence vs default music when Conference or Enqueue waitUrl is unset on Telnyx."
   - "Is <Pay> supported in production TeXML (pay.md vs compatibility page)? Partly answered from public docs (2026-12-07, low confidence): The docs conflict: a full <Pay> verb page is published in TeXML navigation (connectors in test or live mode), while the TeXML/TwiML compatibility table still marks <Pay> as not supported. The Pay page is newer and more specific; confirm with Telnyx before production use. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/pay, https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility."
   - "Is <Connect><Stream> bidirectional by default on Telnyx? Partly answered from public docs (2026-12-07, medium confidence): Under <Connect>, a stream runs synchronously and the flow resumes when it stops. TeXML <Stream> bidirectionalMode defaults to mp3, which on the Call Control side means base64 MP3 media sent back is played. RTP-mode bidirectional audio needs bidirectionalMode=\"rtp\". No page says whether <Connect> changes these defaults. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream, https://developers.telnyx.com/docs/voice/texml/rest-api/streams."
-  - "ConversationRelay WebSocket message parity with Twilio."
+  - "Whether Telnyx forwards ConversationRelay end.handoffData to the <Connect action> callback, and whether <Parameter> values arrive in setup.customParameters, as assistant dynamic variables, or both (the guide and verb page differ)."

@@ -73,3 +73,27 @@ test('blocker gaps become decisions only when the flow uses the feature', () => 
   assert.equal(blockers(['<Dial>', '<Client>']), 1);
   assert.equal(blockers([]), 0);
 });
+
+test('a trailing .* in a knowledge name matches every field under that owner', () => {
+  assert.deepEqual(parameterKeys('start.customParameters.*')[0].prefixes, ['startcustomparameters', 'customparameters']);
+  const knowledge = fixtureKnowledge();
+  knowledge.competitorById.get('twilio')!.products[0].mappings = [
+    { flow: 'voice.inbound.ivr', parameters: [{ competitor: 'start.customParameters.*', telnyx: 'start.custom_parameters.*', difference: null }] },
+  ];
+  const plan = buildPlan(
+    {
+      schema_version: 1,
+      flows: [{
+        id: 'f1', flow: 'voice.inbound.ivr', competitor: 'twilio', summary: 'Streams audio.', locations: [{ path: 'a.js' }], confidence: 'high',
+        parameters: { 'start.customParameters.callerId': null, 'customParameters.prompt': null, customParametersX: null },
+      }],
+    },
+    knowledge,
+  );
+  const rows = plan.tasks.find((t) => t.flow.id === 'voice.inbound.ivr')!.instances[0].parameters;
+  assert.deepEqual(rows.map((r) => [r.name, r.telnyx ?? null]), [
+    ['customParameters.prompt', 'start.custom_parameters.*'],
+    ['customParametersX', null],
+    ['start.customParameters.callerId', 'start.custom_parameters.*'],
+  ]);
+});

@@ -223,5 +223,5 @@ mappings:
         workaround: "Send results to the PBX through a webhook (call.conversation.ended or insight webhook) instead of SIP headers."
 unmapped: []
 open_questions:
-  - "Does TeXML ai_calls accept a SIP URI in To, for agents that dialled SIP destinations? Partly answered from public docs (2026-12-07, low confidence): Unconfirmed. The ai_calls spec describes To as a phone number. The same request does accept SipAuthUsername, SipAuthPassword and SipRegion, which suggests SIP destinations are supported, but no example dials a SIP URI. Test before relying on it. Source: https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-ai-assistant-call."
+  - "Does TeXML ai_calls accept a SIP URI in To, for agents that dialled SIP destinations? Partly answered from public docs (2026-12-07, low confidence): Unconfirmed. The ai_calls spec describes To as a phone number. The same request does accept SipAuthUsername, SipAuthPassword and SipRegion, which suggests SIP destinations are supported, but no example dials a SIP URI. Test before relying on it. Source: https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-ai-call."
   - "What exactly does the ElevenLabs native Twilio integration change on the Twilio number (voice URL, status callback), so the cutover can restore or replace it?"

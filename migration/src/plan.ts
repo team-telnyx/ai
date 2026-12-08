@@ -94,6 +94,8 @@ interface ParameterKey {
   attribute: string;
   /** Normalized verb or object prefix, e.g. "gather", or "" when there is none. */
   owner: string;
+  /** For "start.customParameters.*": owners whose every field matches ("startcustomparameters", "customparameters"). */
+  prefixes?: string[];
 }
 
 /**
@@ -106,11 +108,19 @@ export function parameterKeys(name: string): ParameterKey[] {
   let sawAssignment = false;
   const alternatives = name
     .replace(/\([^)]*\)/g, ' ')
-    .replace(/\*/g, '')
     .split(/\s+\/\s+|\s*,\s+|\s+\+\s+/)
     .map((alternative) => alternative.trim())
     .filter(Boolean);
   for (let alternative of alternatives) {
+    // "start.customParameters.*": any field under that owner.
+    const wildcard = /[.@]\*$/.test(alternative);
+    alternative = alternative.replace(/[.@]?\*+$/, '').replace(/\*/g, '');
+    if (wildcard) {
+      const owner = normalizeParameterName(alternative);
+      const last = normalizeParameterName(alternative.slice(Math.max(alternative.lastIndexOf('.'), alternative.lastIndexOf('@')) + 1));
+      if (owner) keys.push({ full: owner, attribute: '', owner, prefixes: [...new Set([owner, last])].filter(Boolean) });
+      continue;
+    }
     // "Channel=sms / call": the words after the first assignment are values, not names.
     if (alternative.includes('=')) {
       alternative = alternative.slice(0, alternative.indexOf('=')).trim();
@@ -163,6 +173,7 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
     keyed.find(({ keys }) => keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
   return (
     matches((have, want) => have.full === want.full) ??
+    matches((have, want) => want.owner !== '' && (have.prefixes ?? []).some((prefix) => want.owner.endsWith(prefix))) ??
     matches((have, want) => have.attribute === want.attribute && have.owner !== '' && owners.has(have.owner)) ??
     matches((have, want) => have.attribute === want.attribute && (want.owner === '' || have.owner === want.owner))
   );
