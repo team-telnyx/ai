@@ -78,7 +78,7 @@ function costTable(facts: ReportFacts): string {
     const rows = c.lines.map((l) => ({
       cells: [
         escapeHtml(`${multiProvider ? `${l.label} · ${l.provider}` : l.label}${l.bundled ? '*' : ''}`),
-        escapeHtml(`${l.quantity.toLocaleString('en-US')} ${l.quantity === 1 ? l.unit : l.unit.replace(/^(\w+)/, '$1s')}`),
+        escapeHtml(`${l.quantity.toLocaleString('en-US')} ${l.quantity === 1 ? l.unit : l.units}`),
         escapeHtml(money(l.current, c.currency)),
         escapeHtml(money(l.telnyx, c.currency)),
       ],

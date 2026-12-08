@@ -172,12 +172,31 @@ export const EXPORTERS: Record<string, (env: Env, fetchImpl: Fetch) => Promise<E
   elevenlabs: exportElevenLabs,
 };
 
-/** Removes values that look like credentials before anything is written (Studio widgets can hold them). */
+const SECRET_NAME = /secret|token|password|passwd|api[_-]?key|authorization|auth_token|private[_-]?key|signature|credential/i;
+
+/** Credentials inside a URL: userinfo (https://user:pass@host) and secret-named query parameters. */
+function redactUrlCredentials(text: string): string {
+  return text
+    .replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+(?::[^\s/@]*)?@/gi, '$1[redacted]@')
+    .replace(/([?&;])([^=&#\s]+)=([^&#\s]*)/g, (match, sep: string, key: string) => (SECRET_NAME.test(key) ? `${sep}${key}=[redacted]` : match));
+}
+
+/**
+ * Removes values that look like credentials before anything is written (Studio widgets can hold them):
+ * secret-named properties, header-style { key|name: "Authorization", value } pairs, and credentials in URLs.
+ */
 export function redactSecrets(value: unknown): unknown {
+  if (typeof value === 'string') return redactUrlCredentials(value);
   if (Array.isArray(value)) return value.map(redactSecrets);
   if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const pairName = [record.key, record.name, record.header].find((n) => typeof n === 'string') as string | undefined;
+    const secretPair = pairName !== undefined && SECRET_NAME.test(pairName);
     return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, /secret|token|password|api[_-]?key|authorization|auth_token|private[_-]?key/i.test(k) && typeof v === 'string' && v !== '' ? '[redacted]' : redactSecrets(v)]),
+      Object.entries(record).map(([k, v]) => {
+        const secret = SECRET_NAME.test(k) || (secretPair && k === 'value');
+        return [k, secret && typeof v === 'string' && v !== '' ? '[redacted]' : redactSecrets(v)];
+      }),
     );
   }
   return value;

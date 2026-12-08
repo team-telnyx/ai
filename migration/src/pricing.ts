@@ -29,29 +29,30 @@ export const RATE_KEYS = [
 
 export type RateKey = (typeof RATE_KEYS)[number];
 
-export const RATE_LABELS: Record<RateKey, { label: string; unit: string }> = {
-  voice_outbound_local_per_min: { label: 'Outbound calls', unit: 'minute' },
-  voice_inbound_local_per_min: { label: 'Inbound calls (local)', unit: 'minute' },
-  voice_inbound_tollfree_per_min: { label: 'Inbound calls (toll-free)', unit: 'minute' },
-  sip_trunk_outbound_per_min: { label: 'SIP trunking outbound', unit: 'minute' },
-  sip_trunk_inbound_per_min: { label: 'SIP trunking inbound', unit: 'minute' },
-  sms_outbound_per_segment: { label: 'Outbound SMS', unit: 'segment' },
-  sms_inbound_per_segment: { label: 'Inbound SMS', unit: 'segment' },
-  mms_outbound_per_message: { label: 'Outbound MMS', unit: 'message' },
-  mms_inbound_per_message: { label: 'Inbound MMS', unit: 'message' },
-  number_local_per_month: { label: 'Local numbers', unit: 'number per month' },
-  number_tollfree_per_month: { label: 'Toll-free numbers', unit: 'number per month' },
-  recording_per_min: { label: 'Call recording', unit: 'minute' },
-  transcription_per_min: { label: 'Transcription', unit: 'minute' },
-  media_stream_per_min: { label: 'Media streaming', unit: 'minute' },
-  conference_per_participant_min: { label: 'Conferencing', unit: 'participant minute' },
-  amd_per_call: { label: 'Answering-machine detection', unit: 'call' },
-  verify_sms_per_verification: { label: 'SMS verification', unit: 'verification' },
-  lookup_line_type_per_request: { label: 'Line-type lookup', unit: 'request' },
-  ai_agent_per_min: { label: 'Voice AI agent', unit: 'minute' },
-  webrtc_client_per_min: { label: 'Browser and app calling', unit: 'minute' },
-  whatsapp_per_message: { label: 'WhatsApp messages (provider fee)', unit: 'message' },
-  tts_per_1k_chars: { label: 'Text-to-speech', unit: '1,000 characters' },
+/** unit is singular; plural is used for any other quantity (an explicit form: "1,000 characters" can't be pluralized by rule). */
+export const RATE_LABELS: Record<RateKey, { label: string; unit: string; plural: string }> = {
+  voice_outbound_local_per_min: { label: 'Outbound calls', unit: 'minute', plural: 'minutes' },
+  voice_inbound_local_per_min: { label: 'Inbound calls (local)', unit: 'minute', plural: 'minutes' },
+  voice_inbound_tollfree_per_min: { label: 'Inbound calls (toll-free)', unit: 'minute', plural: 'minutes' },
+  sip_trunk_outbound_per_min: { label: 'SIP trunking outbound', unit: 'minute', plural: 'minutes' },
+  sip_trunk_inbound_per_min: { label: 'SIP trunking inbound', unit: 'minute', plural: 'minutes' },
+  sms_outbound_per_segment: { label: 'Outbound SMS', unit: 'segment', plural: 'segments' },
+  sms_inbound_per_segment: { label: 'Inbound SMS', unit: 'segment', plural: 'segments' },
+  mms_outbound_per_message: { label: 'Outbound MMS', unit: 'message', plural: 'messages' },
+  mms_inbound_per_message: { label: 'Inbound MMS', unit: 'message', plural: 'messages' },
+  number_local_per_month: { label: 'Local numbers', unit: 'number per month', plural: 'numbers per month' },
+  number_tollfree_per_month: { label: 'Toll-free numbers', unit: 'number per month', plural: 'numbers per month' },
+  recording_per_min: { label: 'Call recording', unit: 'minute', plural: 'minutes' },
+  transcription_per_min: { label: 'Transcription', unit: 'minute', plural: 'minutes' },
+  media_stream_per_min: { label: 'Media streaming', unit: 'minute', plural: 'minutes' },
+  conference_per_participant_min: { label: 'Conferencing', unit: 'participant minute', plural: 'participant minutes' },
+  amd_per_call: { label: 'Answering-machine detection', unit: 'call', plural: 'calls' },
+  verify_sms_per_verification: { label: 'SMS verification', unit: 'verification', plural: 'verifications' },
+  lookup_line_type_per_request: { label: 'Line-type lookup', unit: 'request', plural: 'requests' },
+  ai_agent_per_min: { label: 'Voice AI agent', unit: 'minute', plural: 'minutes' },
+  webrtc_client_per_min: { label: 'Browser and app calling', unit: 'minute', plural: 'minutes' },
+  whatsapp_per_message: { label: 'WhatsApp messages (provider fee)', unit: 'message', plural: 'messages' },
+  tts_per_1k_chars: { label: 'Text-to-speech', unit: '1,000 characters', plural: '× 1,000 characters' },
 };
 
 /** Which rates matter for each flow type, so the report compares only what the customer uses. */

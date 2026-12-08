@@ -57,6 +57,14 @@ test('the planner falls back to the same competitor\'s other flows', () => {
   );
   const sms = plan.tasks.find((t) => t.flow.id === 'msg.outbound.sms')!;
   assert.equal(sms.instances[0].parameters[0].telnyx, 'Dial@timeout');
+
+  // Without a construct from that area, a generic name stays unmapped instead of matching another product.
+  const bare = buildPlan(
+    { schema_version: 1, flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], parameters: { timeout: 5 }, confidence: 'high' }] },
+    knowledge,
+  );
+  assert.equal(bare.tasks.find((t) => t.flow.id === 'msg.outbound.sms')!.instances[0].parameters[0].telnyx, undefined);
+  assert.ok(bare.openItems.some((i) => i.kind === 'unmapped_parameter' && i.text.includes('`timeout`')));
 });
 
 test('blocker gaps become decisions only when the flow uses the feature', () => {

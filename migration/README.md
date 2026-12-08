@@ -81,7 +81,7 @@ TWILIO_ACCOUNT_SID=... TWILIO_AUTH_TOKEN=... npx @telnyx/migrate export --from t
 npx @telnyx/migrate scan
 ```
 
-Files go to `telnyx-migration/provider-config/<provider>/`, with values under secret-looking keys (tokens, API keys, passwords) redacted. Nothing is sent to Telnyx.
+Files go to `telnyx-migration/provider-config/<provider>/`, with credentials redacted: values under secret-looking keys (tokens, API keys, passwords), header pairs such as `{ "key": "Authorization", "value": ... }`, and credentials in URLs (`https://user:pass@host`, `?api_key=`). `export` and `usage` also write `telnyx-migration/.gitignore` so `provider-config/` and `usage.json` stay out of git. Nothing is sent to Telnyx.
 
 ### Terminal output
 
@@ -91,7 +91,7 @@ In an interactive terminal the CLI shows a Telnyx-branded banner, progress while
 
 ### What the scan reads
 
-Source files (JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift, Objective-C, Dart), dependency manifests (npm, PyPI, RubyGems, Maven and Gradle including version catalogs, Go modules, NuGet, Composer, CocoaPods, Swift Package Manager, pub), markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It skips `.env` and `.env.local` (they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, hidden folders and files over 1 MB.
+Source files (JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift, Objective-C, Dart), dependency manifests (npm, PyPI, RubyGems, Maven and Gradle including version catalogs, Go modules, NuGet, Composer, CocoaPods, Swift Package Manager, pub), markup and config files (`.xml`, `.json`, `.yaml`), and environment templates such as `.env.example`. It reads only environment templates (`.example`, `.sample`, `.template`, `.dist`) and skips every other `.env*` file (`.env`, `.env.local`, `.env.production`, ...: they hold secrets), lockfiles, dependency folders (`node_modules`, `vendor`, virtual environments), build output, hidden folders and files over 1 MB.
 
 ## Development
 
@@ -101,7 +101,7 @@ npm ci
 npm test          # unit tests
 npm run typecheck
 npm run eval      # scan accuracy and knowledge coverage on the fixture apps
-evals/corpus/fetch.sh && npm run eval:corpus   # the same on 24 pinned public repos
+evals/corpus/fetch.sh && npm run eval:corpus   # the same on 32 pinned public repos
 npm run build     # compile to dist/ (needed for the bin and evals/classify.sh)
 npm run check     # everything CI runs: typecheck, tests, build, strict knowledge validation, eval gate
 ```

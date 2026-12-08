@@ -43,6 +43,15 @@ test('scan never reads real .env files, vendored code or lockfiles', () => {
   assert.ok(!inventory.files.some((f) => f.path.startsWith('node_modules/')));
   assert.ok(!inventory.files.some((f) => f.path === 'package-lock.json'));
   assert.ok(!inventory.files.some((f) => f.path === '.env'));
+
+  // Only template suffixes are read: .env.production and friends hold real secrets too.
+  for (const name of ['.env.production', '.env.staging', '.env.development', '.env.test']) {
+    writeFileSync(join(root, name), 'TWILIO_AUTH_TOKEN=production-secret\n');
+  }
+  writeFileSync(join(root, '.env.sample'), 'TWILIO_AUTH_TOKEN=\n');
+  const again = scan({ root, knowledge });
+  assert.ok(!JSON.stringify(again).includes('production-secret'));
+  assert.deepEqual(again.files.filter((f) => f.path.startsWith('.env')).map((f) => f.path).sort(), ['.env.example', '.env.sample']);
 });
 
 test('scan handles Python manifests and environment lookups', () => {

@@ -126,6 +126,14 @@ export function shellQuote(value: string): string {
   return /^[\w@%+=:,./~-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
+/** Exported dashboard config and usage hold phone numbers, webhook URLs and volumes: keep them out of git. */
+function ignoreSensitiveOutput(outDir: string): void {
+  const path = join(outDir, '.gitignore');
+  if (existsSync(path)) return;
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(path, '# Written by telnyx-migrate: exported provider configuration and usage stay out of git.\nprovider-config/\nusage.json\n');
+}
+
 const TAGLINE = 'Plan your move to Telnyx. Runs locally; your code never leaves this machine.';
 
 function display(path: string): string {
@@ -325,6 +333,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     }
     // A fresh snapshot: files from an earlier export of a since-deleted resource would be classified as live.
     rmSync(dir, { recursive: true, force: true });
+    ignoreSensitiveOutput(outDir);
     for (const file of result.files) {
       const path = join(dir, ...file.name.split('/').map((part) => part.replace(/[^\w.-]/g, '_')));
       mkdirSync(dirname(path), { recursive: true });
@@ -382,6 +391,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       return 1;
     }
     mkdirSync(dirname(usagePath), { recursive: true });
+    if (dirname(usagePath) === outDir) ignoreSensitiveOutput(outDir);
     writeFileSync(usagePath, `${JSON.stringify(merged, null, 2)}\n`);
     const period = result.days === null
       ? 'no dates in the export; quantities used as monthly'
