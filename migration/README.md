@@ -1,5 +1,9 @@
 # @telnyx/migrate
 
+[![npm](https://img.shields.io/npm/v/@telnyx/migrate)](https://www.npmjs.com/package/@telnyx/migrate)
+
+On npm as [`@telnyx/migrate`](https://www.npmjs.com/package/@telnyx/migrate): run it with `npx @telnyx/migrate`, no install needed.
+
 Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` runs on your machine and never sends your code anywhere. It produces these files:
 
 - **`AGENT_PROMPT.md`**: a task-by-task migration plan your own coding agent follows.
@@ -100,7 +104,7 @@ Files go to `telnyx-migration/provider-config/<provider>/`, with credentials red
 
 ### Terminal output
 
-![telnyx-migrate scan and plan in a terminal](docs/cli.png)
+<img src="docs/cli.png" alt="telnyx-migrate scan and plan in a terminal" width="640">
 
 In an interactive terminal the CLI shows a Telnyx-branded banner, progress while scanning, and summaries of providers, tasks and estimated savings with next steps. Output is plain text when piped, in CI, with `NO_COLOR` or `TERM=dumb`, or with `--no-color`; `FORCE_COLOR=1` turns colour on.
 
