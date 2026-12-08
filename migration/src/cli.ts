@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -17,6 +17,7 @@ import { renderReport } from './report/render.js';
 import { scan, type Inventory } from './scan.js';
 import { Ui, plural, seconds } from './ui.js';
 import { USAGE_IMPORTERS, parseUsageRecords } from './usage-import.js';
+import { EXPORTERS, ExportError, redactSecrets } from './export.js';
 
 export const DEFAULT_OUT_DIR = 'telnyx-migration';
 
@@ -41,6 +42,13 @@ Usage:
       Turn a provider usage export into usage.json for the cost comparison.
       Twilio: the Usage Records export (console CSV, or the API as .json or
       .csv). Runs locally; scaled to one month from the export's dates.
+
+  telnyx-migrate export --from <twilio|vapi|elevenlabs> [--out <dir>]
+      Export configuration that lives in the provider's dashboard (Twilio
+      Studio flows, number webhooks, TwiML Apps, Messaging Services; Vapi
+      assistants and tools; ElevenLabs agents) to <out>/provider-config/,
+      using your own credentials from the environment. Read-only; nothing is
+      sent to Telnyx. Run scan again afterwards.
 
   telnyx-migrate validate-knowledge [--knowledge <dir>] [--strict]
       Check the knowledge base for errors (for contributors). --strict also
@@ -255,6 +263,40 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     return 0;
   }
 
+  if (command === 'export') {
+    const provider = values.from;
+    if (!provider || !EXPORTERS[provider]) {
+      io.err(`Usage: telnyx-migrate export --from <${Object.keys(EXPORTERS).join('|')}>`);
+      return 1;
+    }
+    ui.banner(packageVersion(), TAGLINE);
+    const spinner = ui.spinner(`Reading ${provider} configuration (read-only)`);
+    let result;
+    try {
+      result = await EXPORTERS[provider](env, deps.fetch ?? (globalThis.fetch as unknown as Fetch));
+    } catch (error) {
+      spinner.stop();
+      io.err(error instanceof ExportError ? error.message : `Export failed: ${(error as Error).message}`);
+      return 1;
+    }
+    const dir = join(outDir, 'provider-config', provider);
+    for (const file of result.files) {
+      const path = join(dir, ...file.name.split('/').map((part) => part.replace(/[^\w.-]/g, '_')));
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, `${JSON.stringify(redactSecrets(file.data), null, 2)}\n`);
+    }
+    if (ui.rich) spinner.succeed(`Exported ${plural(result.files.length, 'file')} from ${provider}`);
+    else spinner.stop();
+    ui.line(ui.rich ? '' : `Exported ${result.files.length} file(s) from ${provider} to ${display(dir)}.`);
+    ui.heading('Exported');
+    ui.table(result.summary.map((line) => [line]));
+    for (const warning of result.warnings) ui.warn(warning);
+    ui.heading('Next');
+    ui.steps([`Run ${ui.code(`${self} scan${values.root ? ` --root ${shellQuote(display(root))}` : ''}${values.out ? ` --out ${shellQuote(display(outDir))}` : ''}`)} again so the classify prompt lists these files`]);
+    if (ui.rich) ui.line();
+    return 0;
+  }
+
   if (command === 'usage') {
     const provider = values.from;
     const file = positionals[1];
@@ -342,7 +384,17 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     const outFromRoot = relative(root, outDir).startsWith('..') ? outDir : relative(root, outDir) || '.';
     const agentPlan = `${self} plan${outDir === join(root, DEFAULT_OUT_DIR) ? '' : ` --out ${shellQuote(outFromRoot)}`}`;
     const where = `${values.root ? ` --root ${shellQuote(display(root))}` : ''}${values.out ? ` --out ${shellQuote(display(outDir))}` : ''}`;
-    writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, outFromRoot, agentPlan));
+    const exportedDir = join(outDir, 'provider-config');
+    const exported: string[] = [];
+    const collect = (dir: string) => {
+      for (const name of readdirSync(dir).sort()) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) collect(path);
+        else if (name.endsWith('.json')) exported.push(relative(root, path).startsWith('..') ? path : relative(root, path));
+      }
+    };
+    if (existsSync(exportedDir)) collect(exportedDir);
+    writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, outFromRoot, agentPlan, exported, `${self} export`));
     if (ui.rich) {
       spinner.succeed(`Scanned ${plural(inventory.stats.files_scanned, 'file')} in ${seconds(Date.now() - started)}`);
       if (inventory.providers.length === 0) {

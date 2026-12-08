@@ -72,6 +72,17 @@ npx @telnyx/migrate report --ai --print-request      # show exactly what --ai wo
 
 With `--ai`, the CLI makes one chat completions call to Telnyx Inference (`zai-org/GLM-5.3-Flash` by default; change it with `--model`) using your Telnyx API key. It sends only the computed facts (flow types, counts, prices, open items), never code or file paths. The model returns text for each section as JSON; the CLI escapes it into the template and keeps the template wording for any section that is missing, too long, or mentions a number that isn't in the facts. Costs use published list prices with the dates shown in the report.
 
+### Dashboard configuration
+
+Some flows live in the provider's dashboard, not in code: Twilio Studio flows, the webhooks set on each number, TwiML Apps and Messaging Services; Vapi assistants and tools; ElevenLabs agents. Export them with your own credentials (read from the environment, read-only, never written to disk), then scan again so the classify prompt lists the files:
+
+```bash
+TWILIO_ACCOUNT_SID=... TWILIO_AUTH_TOKEN=... npx @telnyx/migrate export --from twilio
+npx @telnyx/migrate scan
+```
+
+Files go to `telnyx-migration/provider-config/<provider>/`, with values under secret-looking keys (tokens, API keys, passwords) redacted. Nothing is sent to Telnyx.
+
 ### Terminal output
 
 ![telnyx-migrate scan and plan in a terminal](docs/cli.png)

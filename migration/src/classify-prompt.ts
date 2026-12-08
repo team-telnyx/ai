@@ -38,7 +38,15 @@ function parameterNamesFor(knowledge: Knowledge, competitor: string, flow: strin
  * flows in their codebase. Deterministic: the same inventory and knowledge base
  * always give the same prompt.
  */
-export function renderClassifyPrompt(inventory: Inventory, knowledge: Knowledge, outDir: string, planCommand = 'telnyx-migrate plan'): string {
+export function renderClassifyPrompt(
+  inventory: Inventory,
+  knowledge: Knowledge,
+  outDir: string,
+  planCommand = 'telnyx-migrate plan',
+  /** Dashboard configuration written by `telnyx-migrate export`, relative to the repository root. */
+  exported: string[] = [],
+  exportCommand = 'telnyx-migrate export',
+): string {
   const competitorIds = inventory.providers.map((p) => p.competitor);
   const lines: string[] = [];
   const push = (...text: string[]) => lines.push(...text);
@@ -102,6 +110,17 @@ export function renderClassifyPrompt(inventory: Inventory, knowledge: Knowledge,
   }
   push('');
 
+  if (exported.length > 0) {
+    push(
+      '## Exported dashboard configuration',
+      '',
+      'These files were exported from the provider dashboards with `export` (credentials redacted). Read them like code: record each flow they define (a Studio flow, a number\'s webhook, an assistant) with `locations` pointing at the file, and use them to confirm which flows in the code are live.',
+      '',
+      ...exported.map((f) => `- \`${f}\``),
+      '',
+    );
+  }
+
   const consoleItems = inventory.providers.flatMap((p) =>
     p.console_config.map((c) => ({ provider: p.display_name, ...c })),
   );
@@ -109,7 +128,7 @@ export function renderClassifyPrompt(inventory: Inventory, knowledge: Knowledge,
     push(
       '## Configuration that may live outside the code',
       '',
-      'Some flows are configured in the provider dashboard. Ask the user whether they use these, and if so record them as flows with a location pointing at an exported file or at `console`.',
+      `Some flows are configured in the provider dashboard. Ask the user whether they use these, and if so record them as flows with a location pointing at an exported file or at \`console\`. For Twilio, Vapi and ElevenLabs the user can run \`${exportCommand} --from <provider>\` with their own credentials to export this configuration locally, then scan again.`,
       '',
     );
     for (const item of consoleItems) {
