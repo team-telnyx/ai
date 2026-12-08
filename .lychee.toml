@@ -2,7 +2,9 @@
 # https://lychee.cli.rs/usage/config/
 
 # Treat these as success. 429 = rate limited, which says nothing about
-# whether the link is broken.
+# whether the link is broken. 403 is accepted because sites behind bot
+# protection return it to CI runners even for live pages; the trade-off is that
+# a link that really does return 403 to everyone is missed.
 accept = ["200..=299", "403", "429"]
 
 max_concurrency = 8

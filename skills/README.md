@@ -90,7 +90,7 @@ Telnyx skills work with all agents supported by the Skills CLI.
 
 ## Available Skills
 
-Skills are organized by product and language. Most product skills are available in **Curl**, **JavaScript**, **Python**, **Go**, **Java**, and **Ruby**. A few cover fewer languages: Email (Curl, JavaScript, Python; the domains, inbound, and suppressions skills are Curl only), and TTS and STT (Python only). Check `skills/` for the exact names.
+Skills are organized by product and language. Most product skills are available in **Curl**, **JavaScript**, **Python**, **Go**, **Java**, and **Ruby**. A few cover fewer languages: Email (Curl, JavaScript, Python; the domains, inbound, and suppressions skills are Curl only), and TTS, STT and `telnyx-ai-outbound-voice` (Python only). Check `skills/` for the exact names.
 
 **(Values in the "Skill" column in the tables below can be used for `<SKILL>`)** in the install command. Append the language suffix to replace * , e.g. `telnyx-voice-go` : 
 

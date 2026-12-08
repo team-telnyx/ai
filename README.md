@@ -59,7 +59,11 @@ Empowers agents to generate correct, production-ready code — and to manage the
   gemini extensions install https://github.com/team-telnyx/ai
 ```
 
-The installer asks for your Telnyx API key, stores it as a sensitive extension setting, and sends it as a Bearer token to the Telnyx MCP server.
+The installer asks for your Telnyx API key, stores it as a sensitive extension setting, and sends it as a Bearer token to the Telnyx MCP server. If you skipped that prompt, or installed the extension before it asked for a key, the server rejects every request until you set the key:
+
+```sh
+gemini extensions config telnyx
+```
 
 ### OpenCode
 
@@ -213,7 +217,10 @@ See [Agent CLI](/cli)
 
 ## Model Context Protocol (MCP)
 
-Telnyx hosts two remote MCP endpoints. `https://api.telnyx.com/v2/mcp` is the general Telnyx API server: listing tools works without credentials, and `tools/call` needs `Authorization: Bearer <TELNYX_API_KEY>`. `https://api.telnyx.com/v2/ai/mcp` is the hosted connector that the Claude Code `telnyx-developer-kit` and `telnyx-ai` plugins declare. It signs in with OAuth and offers a curated set of tools: docs search, account reads, and write tools that need the user's approval.
+Telnyx hosts two remote MCP endpoints. Both publish OAuth protected-resource metadata, so MCP clients that support OAuth can sign in; `/v2/mcp` also accepts a Telnyx API key as `Authorization: Bearer <TELNYX_API_KEY>`. They differ in their tools:
+
+- `https://api.telnyx.com/v2/mcp` is the general API server. Its tools search the Telnyx API reference, fetch an endpoint's schema, and call any API endpoint, plus a few MCP Apps UIs. Listing tools works without credentials; `tools/call` needs a Bearer API key or OAuth token. The Gemini CLI extension, the Agent Plugins `mcp.json`, the Cursor plugin, and the `@telnyx/mcp` proxy use it.
+- `https://api.telnyx.com/v2/ai/mcp` is a hosted connector with a smaller set of named tools: docs search, account reads, and write tools for assistants, numbers, messages, and AI calls. The Claude Code `telnyx-developer-kit` and `telnyx-ai` plugins declare it.
 
 To run a local Telnyx MCP server using npx:
 
