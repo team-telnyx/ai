@@ -101,3 +101,16 @@ test('Vapi and ElevenLabs exports read assistants, tools and agents with the rig
   assert.ok(e.summary.includes('Tools: 1'));
   await assert.rejects(exportElevenLabs({}, eleven), /ELEVENLABS_API_KEY/);
 });
+
+test('an export where every request fails keeps the earlier snapshot and exits non-zero', async () => {
+  const root = prepareApp('twilio-node');
+  const kept = join(root, 'telnyx-migration', 'provider-config', 'vapi', 'assistants', 'a1.json');
+  mkdirSync(join(kept, '..'), { recursive: true });
+  writeFileSync(kept, '{}');
+  const err: string[] = [];
+  const io = { out: () => {}, err: (t: string) => err.push(t) };
+  const unauthorized: Fetch = async () => json({ message: 'Invalid key' }, 401);
+  assert.equal(await main(['export', '--from', 'vapi', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], io, { env: { VAPI_API_KEY: 'expired' }, fetch: unauthorized }), 1);
+  assert.ok(existsSync(kept), 'the earlier export is not deleted');
+  assert.match(err.join('\n'), /Nothing exported from vapi; the earlier export is kept/);
+});
