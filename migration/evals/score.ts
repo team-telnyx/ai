@@ -57,18 +57,30 @@ function sameValue(a: unknown, b: unknown): boolean {
  * file. Each golden flow matches at most one candidate.
  */
 export function scoreClassification(golden: FlowsDoc, candidate: FlowsDoc): ClassificationScore {
-  const unused = [...candidate.flows];
+  // Maximum one-to-one matching (augmenting paths), so the score doesn't depend on candidate order.
+  const fits = (g: FlowInstance, c: FlowInstance) => c.flow === g.flow && c.competitor === g.competitor && sharesPath(g, c);
+  const owner: (number | undefined)[] = candidate.flows.map(() => undefined);
+  const augment = (gi: number, seen: Set<number>): boolean => {
+    for (let ci = 0; ci < candidate.flows.length; ci += 1) {
+      if (seen.has(ci) || !fits(golden.flows[gi], candidate.flows[ci])) continue;
+      seen.add(ci);
+      if (owner[ci] === undefined || augment(owner[ci]!, seen)) {
+        owner[ci] = gi;
+        return true;
+      }
+    }
+    return false;
+  };
+  golden.flows.forEach((_, gi) => augment(gi, new Set()));
+  const matchOf = new Map<number, number>(owner.flatMap((gi, ci) => (gi === undefined ? [] : [[gi, ci] as [number, number]])));
   const pairs: [FlowInstance, FlowInstance][] = [];
   const missing: string[] = [];
-  for (const g of golden.flows) {
-    const index = unused.findIndex((c) => c.flow === g.flow && c.competitor === g.competitor && sharesPath(g, c));
-    if (index === -1) {
-      missing.push(label(g));
-      continue;
-    }
-    pairs.push([g, unused[index]]);
-    unused.splice(index, 1);
-  }
+  golden.flows.forEach((g, gi) => {
+    const ci = matchOf.get(gi);
+    if (ci === undefined) missing.push(label(g));
+    else pairs.push([g, candidate.flows[ci]]);
+  });
+  const unused = candidate.flows.filter((_, ci) => owner[ci] === undefined);
   const precision = candidate.flows.length === 0 ? 0 : pairs.length / candidate.flows.length;
   const recall = golden.flows.length === 0 ? 1 : pairs.length / golden.flows.length;
   // Every golden parameter counts, so a missed flow lowers parameter recall instead of dropping out.

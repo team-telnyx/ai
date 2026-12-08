@@ -55,3 +55,12 @@ test('structured parameters are compared by content', () => {
   assert.equal(scoreClassification(golden, doc({ unrelated: true })).parameterRecall, 0);
   assert.equal(scoreClassification(golden, doc({ model: { provider: 'openai' } })).parameterRecall, 1);
 });
+
+test('flow matching does not depend on candidate order', () => {
+  const flow = (id: string, paths: string[]) => ({ id, flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: paths.map((path) => ({ path })), confidence: 'high' as const });
+  const golden: FlowsDoc = { schema_version: 1, flows: [flow('g1', ['a.js']), flow('g2', ['b.js'])] };
+  const one: FlowsDoc = { schema_version: 1, flows: [flow('c1', ['a.js', 'b.js']), flow('c2', ['a.js'])] };
+  const other: FlowsDoc = { schema_version: 1, flows: [...one.flows].reverse() };
+  assert.equal(scoreClassification(golden, one).f1, 1);
+  assert.equal(scoreClassification(golden, other).f1, 1);
+});
