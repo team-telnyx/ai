@@ -147,3 +147,19 @@ test('a refresh keeps the earlier export of a resource type whose request failed
   assert.ok(existsSync(join(base, 'studio-flows', 'FW1.json')), 'Studio flows from the earlier export are kept');
   assert.ok(existsSync(join(base, 'phone-numbers.json')));
 });
+
+test('a list longer than the export reads is a failure, not a silent partial export', async () => {
+  const studioEndless: Fetch = async (url, init) => {
+    const u = new URL(url);
+    if (u.hostname === 'studio.twilio.com' && u.pathname === '/v2/Flows') {
+      const page = Number(u.searchParams.get('Page') ?? 0);
+      return json({ flows: Array.from({ length: 50 }, (_, i) => ({ sid: `FW${page}_${i}` })), meta: { next_page_url: `https://studio.twilio.com/v2/Flows?PageSize=50&Page=${page + 1}` } });
+    }
+    if (u.hostname === 'studio.twilio.com') return json({ sid: u.pathname.split('/').pop(), definition: {} });
+    return fakeTwilio([])(url, init);
+  };
+  const result = await exportTwilio({ TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'secret' }, studioEndless);
+  assert.ok(result.failed.includes('studio-flows'));
+  assert.ok(!result.files.some((f) => f.name.startsWith('studio-flows/')));
+  assert.match(result.warnings.join('\n'), /Studio flows not exported: more than 2000 flows/);
+});

@@ -44,7 +44,12 @@ async function getJson(fetchImpl: Fetch, url: string, headers: Record<string, st
 }
 
 /** Follows Twilio's two pagination styles (next_page_uri on api.twilio.com, meta.next_page_url elsewhere). */
-async function twilioList(fetchImpl: Fetch, firstUrl: string, key: string, headers: Record<string, string>, limit = 2000): Promise<Record<string, unknown>[]> {
+/** Thrown when a list is longer than the export reads: the resource type counts as failed, so its earlier export is kept. */
+function truncated(what: string, limit: number): ExportError {
+  return new ExportError(`more than ${limit} ${what}; stopped rather than export a partial list`);
+}
+
+async function twilioList(fetchImpl: Fetch, firstUrl: string, key: string, headers: Record<string, string>, limit = 20_000): Promise<Record<string, unknown>[]> {
   const items: Record<string, unknown>[] = [];
   let url: string | null = firstUrl;
   while (url && items.length < limit) {
@@ -54,6 +59,7 @@ async function twilioList(fetchImpl: Fetch, firstUrl: string, key: string, heade
     const nextUrl = (page.meta as { next_page_url?: string | null } | undefined)?.next_page_url;
     url = nextUrl ?? (nextUri ? `https://api.twilio.com${nextUri}` : null);
   }
+  if (url) throw truncated(key.replace(/_/g, ' '), limit);
   return items;
 }
 
@@ -94,7 +100,7 @@ export async function exportTwilio(env: Env, fetchImpl: Fetch): Promise<ExportRe
   }
 
   try {
-    const flows = await twilioList(fetchImpl, 'https://studio.twilio.com/v2/Flows?PageSize=50', 'flows', headers, 500);
+    const flows = await twilioList(fetchImpl, 'https://studio.twilio.com/v2/Flows?PageSize=50', 'flows', headers, 2000);
     for (const flow of flows) {
       const full = await getJson(fetchImpl, `https://studio.twilio.com/v2/Flows/${encodeURIComponent(String(flow.sid))}`, headers);
       files.push({ name: `studio-flows/${String(flow.sid)}.json`, data: pick(full, ['sid', 'friendly_name', 'status', 'revision', 'definition', 'date_updated']) });
@@ -120,6 +126,8 @@ export async function exportVapi(env: Env, fetchImpl: Fetch): Promise<ExportResu
     try {
       const list = (await getJson(fetchImpl, `https://api.vapi.ai${path}`, headers)) as unknown;
       const items = Array.isArray(list) ? (list as Record<string, unknown>[]) : [];
+      // The list endpoints return at most 1000 (no cursor), so a full page may be cut short.
+      if (items.length >= 1000) throw truncated(label.toLowerCase(), 999);
       for (const item of items) files.push({ name: `${dir}/${String(item.id ?? item.name ?? files.length)}.json`, data: item });
       summary.push(`${label}: ${items.length}`);
     } catch (error) {
@@ -144,7 +152,8 @@ export async function exportElevenLabs(env: Env, fetchImpl: Fetch): Promise<Expo
     const page = await getJson(fetchImpl, `https://api.elevenlabs.io/v1/convai/agents?page_size=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, headers);
     agents.push(...((page.agents as Record<string, unknown>[] | undefined) ?? []));
     cursor = page.has_more ? (page.next_cursor as string | undefined) : undefined;
-  } while (cursor && agents.length < 1000);
+  } while (cursor && agents.length < 5000);
+  if (cursor) throw truncated('agents', 5000);
   for (const agent of agents) {
     const id = String(agent.agent_id);
     files.push({ name: `agents/${id}.json`, data: await getJson(fetchImpl, `https://api.elevenlabs.io/v1/convai/agents/${encodeURIComponent(id)}`, headers) });
@@ -158,7 +167,8 @@ export async function exportElevenLabs(env: Env, fetchImpl: Fetch): Promise<Expo
       const page = await getJson(fetchImpl, `https://api.elevenlabs.io/v1/convai/tools?page_size=100${toolCursor ? `&cursor=${encodeURIComponent(toolCursor)}` : ''}`, headers);
       tools.push(...((page.tools as Record<string, unknown>[] | undefined) ?? []));
       toolCursor = page.has_more ? (page.next_cursor as string | undefined) : undefined;
-    } while (toolCursor && tools.length < 1000);
+    } while (toolCursor && tools.length < 5000);
+    if (toolCursor) throw truncated('workspace tools', 5000);
     for (const tool of tools) files.push({ name: `tools/${String(tool.id)}.json`, data: tool });
     summary.push(`Tools: ${tools.length}`);
   } catch (error) {
