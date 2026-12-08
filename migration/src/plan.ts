@@ -94,7 +94,9 @@ interface ParameterKey {
   attribute: string;
   /** Normalized verb or object prefix, e.g. "gather", or "" when there is none. */
   owner: string;
-  /** For "start.customParameters.*": owners whose every field matches ("startcustomparameters", "customparameters"). */
+  /** Normalized last segment of the owner path: "customparameters" for "start.customParameters.callerId". */
+  ownerLast?: string;
+  /** Set on wildcard keys ("start.customParameters.*"): the owner path and its last segment. */
   prefixes?: string[];
 }
 
@@ -116,9 +118,11 @@ export function parameterKeys(name: string): ParameterKey[] {
     const wildcard = /[.@]\*$/.test(alternative);
     alternative = alternative.replace(/[.@]?\*+$/, '').replace(/\*/g, '');
     if (wildcard) {
-      const owner = normalizeParameterName(alternative);
-      const last = normalizeParameterName(alternative.slice(Math.max(alternative.lastIndexOf('.'), alternative.lastIndexOf('@')) + 1));
-      if (owner) keys.push({ full: owner, attribute: '', owner, prefixes: [...new Set([owner, last])].filter(Boolean) });
+      // "Service Totp.*": only the dotted path names the owner.
+      const path = alternative.split(/\s+/).pop() ?? '';
+      const owner = normalizeParameterName(path);
+      const last = normalizeParameterName(path.slice(Math.max(path.lastIndexOf('.'), path.lastIndexOf('@')) + 1));
+      if (owner) keys.push({ full: owner, attribute: '', owner, ownerLast: last, prefixes: [...new Set([owner, last])] });
       continue;
     }
     // "Channel=sms / call": the words after the first assignment are values, not names.
@@ -140,14 +144,18 @@ export function parameterKeys(name: string): ParameterKey[] {
       continue;
     }
     const split = Math.max(field.lastIndexOf('@'), field.lastIndexOf('.'));
+    let ownerLast = owner;
     if (split !== -1) {
-      owner = owner ? `${owner}${field.slice(0, split)}` : field.slice(0, split);
+      const path = field.slice(0, split);
+      ownerLast = path.slice(Math.max(path.lastIndexOf('.'), path.lastIndexOf('@')) + 1);
+      owner = owner ? `${owner}${path}` : path;
       field = field.slice(split + 1);
     }
     keys.push({
       full: normalizeParameterName(`${owner}${field}`),
       attribute: normalizeParameterName(field),
       owner: normalizeParameterName(owner),
+      ...(ownerLast ? { ownerLast: normalizeParameterName(ownerLast) } : {}),
     });
   }
   return keys;
@@ -173,7 +181,8 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
     keyed.find(({ keys }) => keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
   return (
     matches((have, want) => have.full === want.full) ??
-    matches((have, want) => want.owner !== '' && (have.prefixes ?? []).some((prefix) => want.owner.endsWith(prefix))) ??
+    // Wildcards match the whole owner path, or its last segment ("customParameters.x" for "start.customParameters.*").
+    matches((have, want) => have.prefixes !== undefined && want.owner !== '' && (want.owner === have.owner || want.ownerLast === have.ownerLast)) ??
     matches((have, want) => have.attribute === want.attribute && have.owner !== '' && owners.has(have.owner)) ??
     matches((have, want) => have.attribute === want.attribute && (want.owner === '' || have.owner === want.owner))
   );

@@ -131,6 +131,12 @@ webhook_headers:
   # after a 401 + WWW-Authenticate challenge); there is no provider signature header for them.
   # HMAC signing exists only for Subscriptions v2 and toll-free verification webhooks.
   - X-Bandwidth-Signature-SHA-256
+# "bandwidth" alone is a common word (network bandwidth), so only provider-specific forms count.
+mentions:
+  - 'bandwidth\.com'
+  - '(?<![A-Za-z0-9])bandwidth[-_ ]?(sdk|api|client|rtc|voice|messaging|numbers|mfa|account|application)(?![A-Za-z0-9])'
+  - '(?<![A-Za-z0-9])bandwidth(?=[.:]\s*[A-Z_]{3,})'
+  - '(?<![A-Za-z0-9])BW_(ACCOUNT|USERNAME|PASSWORD|CLIENT|APPLICATION|NUMBER)'
 console_config:
   - name: Applications (Voice-V2 and Messaging-V2)
     flow_hint: platform.webhook_payload

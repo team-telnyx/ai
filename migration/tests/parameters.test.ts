@@ -6,13 +6,13 @@ import { buildPlan, parameterKeys } from '../src/plan.js';
 import { fixtureKnowledge } from './helpers.js';
 
 test('parameterKeys understands the naming styles used in knowledge files', () => {
-  assert.deepEqual(parameterKeys('Gather@speechTimeout'), [{ full: 'gatherspeechtimeout', attribute: 'speechtimeout', owner: 'gather' }]);
-  assert.deepEqual(parameterKeys('customer.number'), [{ full: 'customernumber', attribute: 'number', owner: 'customer' }]);
+  assert.deepEqual(parameterKeys('Gather@speechTimeout'), [{ full: 'gatherspeechtimeout', attribute: 'speechtimeout', owner: 'gather', ownerLast: 'gather' }]);
+  assert.deepEqual(parameterKeys('customer.number'), [{ full: 'customernumber', attribute: 'number', owner: 'customer', ownerLast: 'customer' }]);
   assert.deepEqual(parameterKeys('endsIn / localVanity').map((k) => k.full), ['endsin', 'localvanity']);
   assert.deepEqual(parameterKeys('assistantId (Vapi id)').map((k) => k.full), ['assistantid']);
   assert.deepEqual(parameterKeys('Gather nested verbs (Say, Play)'), [], 'descriptions are not parameter names');
   assert.deepEqual(parameterKeys('Channel=sms / call / whatsapp').map((k) => k.full), ['channel'], 'values after = are not names');
-  assert.deepEqual(parameterKeys('Service CodeLength'), [{ full: 'servicecodelength', attribute: 'codelength', owner: 'service' }]);
+  assert.deepEqual(parameterKeys('Service CodeLength'), [{ full: 'servicecodelength', attribute: 'codelength', owner: 'service', ownerLast: 'service' }]);
   assert.deepEqual(parameterKeys('Fields=line_type_intelligence').map((k) => k.attribute), ['fields']);
   assert.deepEqual(parameterKeys('Record / RecordingChannels / RecordingStatusCallback*').map((k) => k.full), ['record', 'recordingchannels', 'recordingstatuscallback']);
   assert.deepEqual(parameterKeys('VerificationCheck To + Code').map((k) => k.full), ['verificationcheckto', 'code']);
@@ -76,6 +76,7 @@ test('blocker gaps become decisions only when the flow uses the feature', () => 
 
 test('a trailing .* in a knowledge name matches every field under that owner', () => {
   assert.deepEqual(parameterKeys('start.customParameters.*')[0].prefixes, ['startcustomparameters', 'customparameters']);
+  assert.deepEqual(parameterKeys('Service Totp.*')[0].prefixes, ['totp'], 'words before the path are not part of the owner');
   const knowledge = fixtureKnowledge();
   knowledge.competitorById.get('twilio')!.products[0].mappings = [
     { flow: 'voice.inbound.ivr', parameters: [{ competitor: 'start.customParameters.*', telnyx: 'start.custom_parameters.*', difference: null }] },
@@ -85,7 +86,7 @@ test('a trailing .* in a knowledge name matches every field under that owner', (
       schema_version: 1,
       flows: [{
         id: 'f1', flow: 'voice.inbound.ivr', competitor: 'twilio', summary: 'Streams audio.', locations: [{ path: 'a.js' }], confidence: 'high',
-        parameters: { 'start.customParameters.callerId': null, 'customParameters.prompt': null, customParametersX: null },
+        parameters: { 'start.customParameters.callerId': null, 'customParameters.prompt': null, customParametersX: null, 'myCustomParameters.x': null },
       }],
     },
     knowledge,
@@ -94,6 +95,7 @@ test('a trailing .* in a knowledge name matches every field under that owner', (
   assert.deepEqual(rows.map((r) => [r.name, r.telnyx ?? null]), [
     ['customParameters.prompt', 'start.custom_parameters.*'],
     ['customParametersX', null],
+    ['myCustomParameters.x', null],
     ['start.customParameters.callerId', 'start.custom_parameters.*'],
   ]);
 });

@@ -138,3 +138,24 @@ test('a file that only names a provider is weak evidence, kept only when the pro
   assert.equal(byPath['other.py'], undefined, 'unconfirmed providers are dropped');
   assert.deepEqual(inventory.providers.map((p) => p.competitor), ['twilio']);
 });
+
+test('pub versions are read, and a bare word is not a version', () => {
+  const root = mkdtempSync(join(tmpdir(), 'telnyx-migrate-pub-'));
+  writeFileSync(join(root, 'pubspec.yaml'), 'name: app\ndependencies:\n  twilio_voice: 1.2.3\n');
+  const inventory = scan({ root, knowledge: fixtureKnowledge(), toolVersion: 'test' });
+  assert.equal(inventory.providers[0]?.packages[0]?.version, '1.2.3');
+  writeFileSync(join(root, 'pubspec.yaml'), 'name: app\ndependencies:\n  twilio_voice: dev\n');
+  assert.equal(scan({ root, knowledge: fixtureKnowledge(), toolVersion: 'test' }).providers[0]?.packages[0]?.version, null);
+});
+
+test('"bandwidth" as an ordinary word is not a Bandwidth mention (shipped knowledge)', async () => {
+  const { loadKnowledge, defaultKnowledgeRoot } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const root = mkdtempSync(join(tmpdir(), 'telnyx-migrate-bw-'));
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies: { 'bandwidth-sdk': '^1.0.0' } }));
+  writeFileSync(join(root, 'video.js'), '// limit upload bandwidth to 2 Mbps\nexport const maxBandwidth = 2;\n');
+  writeFileSync(join(root, 'sms.js'), '// Bandwidth messaging client settings\nconst BW_ACCOUNT_ID = process.env.BW_ACCOUNT_ID;\n');
+  const inventory = scan({ root, knowledge: shipped, toolVersion: 'test' });
+  const flagged = inventory.files.filter((f) => f.competitors.includes('bandwidth')).map((f) => f.path).sort();
+  assert.deepEqual(flagged, ['sms.js']);
+});

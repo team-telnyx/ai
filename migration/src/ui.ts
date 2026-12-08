@@ -104,6 +104,8 @@ export class Ui {
     if (this.rich) {
       this.line();
       this.line(`  ${this.bold(text)}`);
+    } else {
+      this.line(`${text}:`);
     }
   }
 
@@ -200,7 +202,10 @@ function pad(text: string, width: number): string {
 }
 
 function truncate(text: string, width: number): string {
-  return text.length <= width ? text : `…${text.slice(text.length - width + 1)}`;
+  if (visibleLength(text) <= width) return text;
+  // Cutting through an escape sequence would print it; drop the styling instead.
+  const plain = text.replace(ANSI, '');
+  return `…${plain.slice(plain.length - width + 1)}`;
 }
 
 export function plural(count: number, word: string, pluralWord = `${word}s`): string {

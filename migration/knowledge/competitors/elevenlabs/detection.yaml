@@ -125,6 +125,9 @@ markup:
       - "<elevenlabs-convai\\b"
 webhook_headers:
   - ElevenLabs-Signature   # post-call and workspace webhooks: t=<unix>,v0=<hex HMAC-SHA256 of "<t>.<raw body>">
+# Spellings seen in real code.
+mentions:
+  - '(?<![A-Za-z0-9])(elevenlabs|eleven_labs|eleven labs|11labs)(?![A-Za-z0-9])'
 console_config:
   - name: Agents (prompt, LLM, voice, ASR, turn, tools, analysis, privacy)
     flow_hint: voice.ai_agent

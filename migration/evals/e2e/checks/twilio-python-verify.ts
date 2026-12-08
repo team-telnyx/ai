@@ -59,9 +59,13 @@ export async function run(dir: string): Promise<CheckResult[]> {
     const lookups = api.recorded.filter((r) => r.path.startsWith('/v2/number_lookup/'));
     const calls = api.recorded.map((r) => `${r.method} ${r.path}`).join(', ');
     results.push(
-      { name: 'line-type lookup runs before sending', ok: lookups.length >= 2, detail: lookups.length >= 2 ? undefined : `API calls: ${calls}` },
+      {
+        name: 'line-type lookup runs before sending',
+        ok: lookups.length >= 2 && sent.length > 0 && api.recorded.indexOf(lookups[0]) < api.recorded.indexOf(sent[0]),
+        detail: `API calls: ${calls}`,
+      },
       { name: 'mobile number gets a code by SMS', ok: statuses.start_mobile === 200 && sent.some((s) => s.body.phone_number === MOBILE && s.path.endsWith('/sms')), detail: `HTTP ${statuses.start_mobile}; API calls: ${calls}` },
-      { name: 'Verify profile is passed', ok: sent.every((s) => typeof s.body.verify_profile_id === 'string' && s.body.verify_profile_id !== ''), detail: JSON.stringify(sent.map((s) => s.body)).slice(0, 300) },
+      { name: 'Verify profile is passed', ok: sent.length > 0 && sent.every((s) => typeof s.body.verify_profile_id === 'string' && s.body.verify_profile_id !== ''), detail: JSON.stringify(sent.map((s) => s.body)).slice(0, 300) },
       { name: 'VoIP number is refused without sending', ok: statuses.start_voip === 400 && !sent.some((s) => s.body.phone_number === VOIP), detail: `HTTP ${statuses.start_voip}` },
       { name: 'right code verifies', ok: statuses.check_right === 200, detail: `HTTP ${statuses.check_right}` },
       { name: 'wrong code is refused', ok: statuses.check_wrong === 401, detail: `HTTP ${statuses.check_wrong}` },

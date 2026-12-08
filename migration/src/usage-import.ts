@@ -44,11 +44,15 @@ export const TWILIO_CATEGORIES: Record<string, CategoryRule> = {
 };
 
 /** Categories that sum their children; importing them as well would double count. */
-const TWILIO_ROLLUPS = new Set([
-  'calls', 'calls-inbound', 'sms', 'mms', 'phonenumbers', 'recordings', 'lookups', 'totalprice', 'pv',
-  'trunking-origination-local', 'trunking-origination-mobile', 'trunking-origination-tollfree', 'calls-sip',
-  'programmablevoiceconnectivity',
-]);
+const TWILIO_ROLLUPS = new Set(['calls', 'calls-inbound', 'sms', 'mms', 'phonenumbers', 'recordings', 'totalprice', 'pv', 'calls-sip', 'programmablevoiceconnectivity']);
+
+/** Categories counted elsewhere, or not mapped for a stated reason. */
+const TWILIO_NOTES: Record<string, string> = {
+  'trunking-origination-local': 'counted in trunking-origination',
+  'trunking-origination-mobile': 'counted in trunking-origination',
+  'trunking-origination-tollfree': 'counted in trunking-origination',
+  lookups: "total of all lookup types; Twilio's line-type category name is unconfirmed, so add lookup_line_type_per_request to usage.json by hand",
+};
 
 /** Counted for the month regardless of the export's length (numbers are held, not used). */
 const MONTHLY_STOCK: RateKey[] = ['number_local_per_month', 'number_tollfree_per_month'];
@@ -160,7 +164,7 @@ export function importTwilioUsage(records: UsageRecord[]): ImportResult {
     if (!category) continue;
     const rule = TWILIO_CATEGORIES[category];
     if (!rule) {
-      skipped.set(category, TWILIO_ROLLUPS.has(category) ? 'total of other categories (counted through its parts)' : 'no matching rate in the comparison');
+      skipped.set(category, TWILIO_NOTES[category] ?? (TWILIO_ROLLUPS.has(category) ? 'total of other categories (counted through its parts)' : 'no matching rate in the comparison'));
       continue;
     }
     const value = record[rule.field] ?? (rule.field === 'usage' ? record.count : record.usage);

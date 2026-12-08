@@ -110,7 +110,12 @@ export function selfCommand(env: Record<string, string | undefined>, script = pr
       // not on this PATH entry
     }
   }
-  return script ? `node ${script}` : 'telnyx-migrate';
+  return script ? `node ${shellQuote(script)}` : 'telnyx-migrate';
+}
+
+/** Quotes a path for a POSIX shell when it needs it (spaces, quotes, $...). */
+export function shellQuote(value: string): string {
+  return /^[\w@%+=:,./~-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
 const TAGLINE = 'Plan your move to Telnyx. Runs locally; your code never leaves this machine.';
@@ -300,10 +305,11 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     }
     ui.heading('Wrote');
     ui.files([display(usagePath)]);
-    ui.line(ui.rich ? '' : `Next: run \`${self} report\` (or \`plan\`) to include these volumes in the cost comparison.`);
+    const reportCmd = `${self} report${values.root ? ` --root ${shellQuote(display(root))}` : ''}${values.out ? ` --out ${shellQuote(display(outDir))}` : ''}${values.usage ? ` --usage ${shellQuote(display(usagePath))}` : ''}`;
+    ui.line(ui.rich ? '' : `Next: run \`${reportCmd}\` (or \`plan\` with the same options) to include these volumes in the cost comparison.`);
     if (ui.rich) {
       ui.heading('Next');
-      ui.steps([`Run ${ui.code(`${self} report`)} to include these volumes in the cost comparison`]);
+      ui.steps([`Run ${ui.code(reportCmd)} to include these volumes in the cost comparison`]);
       ui.line();
     }
     return 0;
@@ -332,8 +338,11 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     const inventoryPath = join(outDir, 'inventory.json');
     const promptPath = join(outDir, 'CLASSIFY_PROMPT.md');
     writeFileSync(inventoryPath, `${JSON.stringify(inventory, null, 2)}\n`);
-    const where = `${values.root ? ` --root ${display(root)}` : ''}${values.out ? ` --out ${display(outDir)}` : ''}`;
-    writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, display(outDir), `${self} plan${where}`));
+    // The agent runs from the repository root; the user runs from wherever they are.
+    const outFromRoot = relative(root, outDir).startsWith('..') ? outDir : relative(root, outDir) || '.';
+    const agentPlan = `${self} plan${outDir === join(root, DEFAULT_OUT_DIR) ? '' : ` --out ${shellQuote(outFromRoot)}`}`;
+    const where = `${values.root ? ` --root ${shellQuote(display(root))}` : ''}${values.out ? ` --out ${shellQuote(display(outDir))}` : ''}`;
+    writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, outFromRoot, agentPlan));
     if (ui.rich) {
       spinner.succeed(`Scanned ${plural(inventory.stats.files_scanned, 'file')} in ${seconds(Date.now() - started)}`);
       if (inventory.providers.length === 0) {
@@ -416,10 +425,13 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       ui.heading('Estimated cost');
       if (c.hasUsage && c.monthlyCurrent > 0) {
         const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: c.currency });
+        const bundled = c.totalsIncludeBundled ? ' *includes voice AI prices that bundle different components' : '';
         ui.table([
           ['Today', fmt(c.monthlyCurrent) + ui.dim(' / month')],
-          ['On Telnyx', ui.green(fmt(c.monthlyTelnyx)) + ui.dim(' / month')],
-          ['Saving', ui.bold(ui.green(`${fmt(c.annualSavings)} a year`)) + ui.dim(` (${Math.round(c.savingsPercent)}%)${c.totalsIncludeBundled ? ' *includes voice AI prices that bundle different components' : ''}`)],
+          ['On Telnyx', (c.monthlySavings > 0 ? ui.green(fmt(c.monthlyTelnyx)) : fmt(c.monthlyTelnyx)) + ui.dim(' / month')],
+          c.monthlySavings > 0
+            ? ['Saving', ui.bold(ui.green(`${fmt(c.annualSavings)} a year`)) + ui.dim(` (${Math.round(c.savingsPercent)}%)${bundled}`)]
+            : ['Difference', `${fmt(-c.annualSavings)} a year more on Telnyx at list prices` + ui.dim(` (see the report for each rate)${bundled}`)],
         ]);
       } else {
         ui.line(`  ${ui.dim('Per-unit list prices only. Add monthly volumes with')} ${ui.code('--usage usage.json')} ${ui.dim('for totals.')}`);

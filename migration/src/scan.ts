@@ -257,7 +257,7 @@ function packagesInManifest(
     }
     if (ecosystem === 'pub') {
       const line = new RegExp(`^[ \\t]+${escapeRegex(pkg)}:[ \\t]*([^\\s#]*)`, 'm').exec(text);
-      if (line) found.push({ name: pkg, version: /^[\\^~<>=\\d]/.test(line[1]) ? line[1] : null });
+      if (line) found.push({ name: pkg, version: /^[\^~<>=\d]/.test(line[1]) ? line[1] : null });
       continue;
     }
     const flags = ecosystem === 'pypi' ? 'im' : 'm';

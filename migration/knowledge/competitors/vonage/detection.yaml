@@ -213,6 +213,9 @@ webhook_headers: []
   # header name. The legacy SMS API signs with a `sig` request parameter (plus `timestamp`,
   # `nonce`), not a header. The standard Authorization header is too generic to list here; scan
   # for the SDK helpers instead (verifySignature, verify_signature, Signature->check). See platform.yaml.
+# Nexmo is the old name and still appears in code and settings.
+mentions:
+  - '(?<![A-Za-z0-9])(vonage|nexmo)(?![A-Za-z0-9])'
 console_config:
   - name: Applications (voice answer/event/fallback URLs, messages inbound/status URLs, verify status URL, keys)
     flow_hint: platform.webhook_payload

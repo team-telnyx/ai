@@ -130,3 +130,31 @@ test('prompts tell the agent the command that actually runs this CLI', async () 
   symlinkSync(script, join(binDir, 'telnyx-migrate'));
   assert.equal(selfCommand({ PATH: binDir }, script), 'telnyx-migrate');
 });
+
+test('paths in printed commands are quoted, and the classify prompt uses paths relative to the repository root', async () => {
+  const { shellQuote } = await import('../src/cli.js');
+  assert.equal(shellQuote('/work/ai/migration/bin/telnyx-migrate.mjs'), '/work/ai/migration/bin/telnyx-migrate.mjs');
+  assert.equal(shellQuote('/Users/x/My Code/bin.mjs'), "'/Users/x/My Code/bin.mjs'");
+  assert.equal(shellQuote("it's"), "'it'\\''s'");
+
+  const root = prepareApp('twilio-node');
+  const run = capture();
+  const out = join(root, 'plans', 'v1');
+  assert.equal(await main(['scan', '--root', root, '--out', out, '--knowledge', FIXTURE_KNOWLEDGE], run.io), 0);
+  const prompt = readFileSync(join(out, 'CLASSIFY_PROMPT.md'), 'utf8');
+  assert.match(prompt, /write `plans\/v1\/flows\.json` and run `[^`]* plan --out plans\/v1` from the repository root/);
+});
+
+test('the terminal cost summary says so when Telnyx costs more at list prices', async () => {
+  const root = prepareApp('twilio-node');
+  const scanRun = capture();
+  assert.equal(await main(['scan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], scanRun.io), 0);
+  writeFileSync(join(root, 'telnyx-migration', 'flows.json'), JSON.stringify({ schema_version: 1, flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'alerts', locations: [{ path: 'src/server.js' }], confidence: 'high' }] }));
+  const rich = capture();
+  const io = { ...rich.io, tty: { out: true, err: false } };
+  writeFileSync(join(root, 'telnyx-migration', 'usage.json'), JSON.stringify({ twilio: { sms_outbound_per_segment: 1000 } }));
+  assert.equal(await main(['plan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], io, { env: {} }), 0);
+  const text = rich.out.join('\n').replace(/\u001b\[[0-9;]*m/g, '');
+  assert.ok(/Saving|Difference/.test(text), text);
+  assert.ok(!/Saving\s+-\$/.test(text), 'never a negative "Saving"');
+});
