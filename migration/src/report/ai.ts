@@ -30,6 +30,12 @@ export interface ChatRequest {
   body: Record<string, unknown>;
 }
 
+/** The facts as sent: open items only in their shareable form, since the full text can quote the customer's code. */
+export function inferenceFacts(facts: ReportFacts): Omit<ReportFacts, 'shareableRisks'> {
+  const { shareableRisks, ...rest } = facts;
+  return { ...rest, risks: shareableRisks };
+}
+
 /** What gets sent: computed facts only. No source code, file contents or credentials. */
 export function buildChatRequest(facts: ReportFacts, model = DEFAULT_MODEL, url = DEFAULT_ENDPOINT): ChatRequest {
   return {
@@ -43,7 +49,7 @@ export function buildChatRequest(facts: ReportFacts, model = DEFAULT_MODEL, url 
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: `FACTS:\n${JSON.stringify(facts, null, 2)}` },
+        { role: 'user', content: `FACTS:\n${JSON.stringify(inferenceFacts(facts), null, 2)}` },
       ],
     },
   };

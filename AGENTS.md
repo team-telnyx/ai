@@ -35,7 +35,7 @@ cd tools/python && pip install -e ".[dev]"
 | Package          | Command                            |
 | ---------------- | ---------------------------------- |
 | `cli/`           | `cd cli && npm test`               |
-| `migration/`     | `cd migration && npm test && npm run typecheck` (`npm run eval` for knowledge changes) |
+| `migration/`     | `cd migration && npm run check`    |
 | `tools/python/`  | `cd tools/python && pytest`        |
 | `tools/typescript/` | `cd tools/typescript && npm test` |
 | `tools/mcp/`     | `cd tools/mcp && npm run build`    |
