@@ -93,7 +93,7 @@ snippets:
             .build());
     OutboundVoiceProfileCreateResponse ovp = client.outboundVoiceProfiles().create(
         OutboundVoiceProfileCreateParams.builder().name("office-pbx-outbound").build());
-    // Attach conn.data().get().id() to ovp (connection outbound settings) and assign numbers:
+    // Attach conn.data().orElseThrow().id().orElseThrow() to ovp (connection outbound settings) and assign numbers:
     // client.phoneNumbers().update(numberId, PhoneNumberUpdateParams.builder().connectionId(connectionId).build());
   ruby: |
     conn = client.credential_connections.create(

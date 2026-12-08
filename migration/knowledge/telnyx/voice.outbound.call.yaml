@@ -135,8 +135,9 @@ snippets:
     var call = await res.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
     Console.WriteLine(call.GetProperty("call_sid").GetString());
 
-    // Call Control alternative, with answering-machine detection (Telnyx.net's AnsweringMachineEnum has no "premium"):
-    // await http.PostAsJsonAsync("calls", new { connection_id = ..., from = ..., to = ..., answering_machine_detection = "premium" });
+    // Call Control alternative, with answering-machine detection (Telnyx.net 3.1.0):
+    // await new CallControlService().DialAsync(new CallControlDialOptions {
+    //     ConnectionId = ..., From = ..., To = ..., AnsweringMachineDetection = AnsweringMachineEnum.Premium });
 gotchas:
   - "The connection-scoped TeXML endpoint returns a flat call object (call_sid, from, to, status) with no data wrapper, unlike most v2 endpoints."
   - "Request parameter names on the TeXML REST endpoints are case-sensitive (From, To, Url, Texml). The Node SDK passes them capitalized; the Python SDK takes snake_case keywords (from_, to, url) and maps them."

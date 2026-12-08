@@ -139,7 +139,7 @@ snippets:
     );
     echo $msg->data->id, PHP_EOL;
   csharp: |
-    // Telnyx.net 2.9.x has no WhatsApp service: call the REST API directly.
+    // Telnyx.net 3.1.0 has no WhatsApp service: call the REST API directly.
     // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
     var res = await http.PostAsJsonAsync("messages/whatsapp", new
     {

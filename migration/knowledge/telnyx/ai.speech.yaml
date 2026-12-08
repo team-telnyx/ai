@@ -140,7 +140,7 @@ snippets:
     );
     echo $stt->text, PHP_EOL;
   csharp: |
-    // Telnyx.net 2.9.x has no TTS/STT services: call the REST API directly.
+    // Telnyx.net 3.1.0 has no TTS/STT services: call the REST API directly.
     // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
     var ttsRes = await http.PostAsJsonAsync("text-to-speech/speech",
         new { text = "Your order has shipped.", voice = "Telnyx.Ultra.Clara" });
@@ -166,7 +166,7 @@ gotchas:
   - "deepgram/* batch models accept only mp3 and wav files (SDK docstrings, generated from the Telnyx OpenAPI spec). fish/transcribe-2-pro is in the docs model list but not yet in the SDK model enums (Python/Node/Go 2026-12 builds); pass it as a raw string or via raw HTTP."
   - "Streaming STT: wss://api.telnyx.com/v2/speech-to-text/transcription?transcription_engine=...&model=...&input_format=...&language=...; send raw binary audio frames (no base64, no JSON wrapper) and read {transcript, is_final, confidence}. Raw formats (linear16, mulaw, alaw) need sample_rate. Configuration is fixed at connect time. Source: https://developers.telnyx.com/docs/voice/stt/websocket-streaming, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/audio-formats."
   - "The Telnyx STT migration page says ElevenLabs realtime uses 'the same wire protocol', but ElevenLabs Scribe realtime sends JSON input_audio_chunk messages with audio_base_64 and commit, and returns partial_transcript / committed_transcript. Rewrite the client: decode base64 and send binary frames, map partial_transcript -> is_final=false and committed_transcript -> is_final=true. Source: https://developers.telnyx.com/docs/voice/stt/migration, https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime."
-  - "Python and Node SDKs wrap both WebSockets (Python client.text_to_speech.stream() / client.speech_to_text.transcribe() connection managers with send/recv; Node TextToSpeechWS / SpeechToTextWS from telnyx/resources/.../ws). Go, Java, Ruby, PHP and .NET have no WebSocket helper: use a WebSocket library with the Bearer header."
+  - "Python and Node SDKs wrap both WebSockets (Python client.text_to_speech.stream() / client.speech_to_text.transcribe() connection managers with send/recv; Node TextToSpeechWS / SpeechToTextWS from telnyx/resources/.../ws). Go (lib.NewTextToSpeechWS / lib.NewSpeechToTextWS), Java (the telnyx-websocket module: TextToSpeechWebSocket / SpeechToTextWebSocket), Ruby (Telnyx::Lib::WebSocket::TextToSpeechWS / SpeechToTextWS) and PHP (Telnyx\\Lib\\WebSocket\\TextToSpeechWS / SpeechToTextWS) ship helpers too; only Telnyx.net has none, so in C# use a WebSocket library with the Bearer header. Source: the lib/ folders of telnyx-go 4.109, telnyx-ruby 5.177, telnyx-php 7.111 and the telnyx-websocket module of telnyx-java 6.100."
 open_questions:
   - "Whether ElevenLabs TTS through Telnyx needs the customer's key on every call: the ElevenLabs provider page says it requires your own key configured in your Telnyx account, while the SDK field elevenlabs.api_key says the default Telnyx key is used when omitted. Confirm before relying on either."
   - "No Telnyx equivalent was found for ElevenLabs with-timestamps character alignment on REST TTS, request stitching (previous_text/next_text, previous_request_ids), seed, or audio_effects."

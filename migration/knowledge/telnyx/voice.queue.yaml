@@ -91,6 +91,7 @@ snippets:
 
     # Call Control alternative:
     # client.calls.actions.enqueue(caller_id, queue_name: "support")
+    # call_control_id_to_bridge_with is typed required but not enforced at runtime; the API takes queue instead:
     # client.calls.actions.bridge(agent_id, queue: "support")
   php: |
     const CALLER = <<<XML

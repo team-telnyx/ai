@@ -74,7 +74,7 @@ snippets:
     console.log(assistant.id);
   go: |
     // Option A: import from Vapi (APIKeyRef names an integration secret holding the Vapi key)
-    imported, err := client.AI.Assistants.Imports(ctx, telnyx.AIAssistantImportsParams{
+    _, err := client.AI.Assistants.Imports(ctx, telnyx.AIAssistantImportsParams{
     	Provider:  telnyx.AIAssistantImportsParamsProviderVapi,
     	APIKeyRef: "vapi-api-key",
     })
