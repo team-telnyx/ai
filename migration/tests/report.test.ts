@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { main } from '../src/cli.js';
 import type { FlowsDoc } from '../src/flows.js';
+import { defaultKnowledgeRoot } from '../src/knowledge.js';
 import { buildPlan } from '../src/plan.js';
 import { RATE_LABELS, estimateCosts, loadPricing, validateUsage } from '../src/pricing.js';
 import { buildChatRequest, mergeAiProse, requestAiProse, unsupportedNumbers, type Fetch } from '../src/report/ai.js';
@@ -267,4 +268,13 @@ test('AI numbers are checked against the facts as sent, not the local open item 
   assert.ok(f.risks.some((r) => r.includes('987654')));
   const reply = { risks: 'The code retries 987654 times, which the team should review before migrating.' };
   assert.match(mergeAiProse(reply, defaultProse(f), f).rejected.join('\n'), /risks: numbers not in the facts \(987654\)/);
+});
+
+test('per-unit comparisons are scoped to the flows each provider was classified for', () => {
+  const real = loadPricing(defaultKnowledgeRoot());
+  const costs = estimateCosts(real, ['twilio', 'vonage'], { twilio: ['voice.inbound.ivr'], vonage: ['msg.outbound.sms'] });
+  const keys = (vendor: string) => costs.rates.filter((r) => r.competitor === vendor).map((r) => r.key);
+  assert.ok(!keys('twilio').includes('sms_outbound_per_segment'), 'no Twilio SMS prices for a codebase that sends SMS through Vonage');
+  assert.ok(keys('vonage').includes('sms_outbound_per_segment'));
+  assert.ok(!keys('vonage').some((k) => k.startsWith('voice_')));
 });

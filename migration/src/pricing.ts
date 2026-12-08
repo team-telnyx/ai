@@ -237,15 +237,21 @@ export interface CostEstimate {
 
 const round = (n: number, places = 2) => Math.round(n * 10 ** places) / 10 ** places;
 
-export function estimateCosts(book: PricingBook, competitors: string[], flowIds: string[], usage?: Usage): CostEstimate {
+/**
+ * flowIds: the classified flow types, either for all competitors or per competitor. Per competitor keeps a
+ * mixed codebase honest: Twilio voice and Vonage SMS don't compare Twilio's SMS prices.
+ */
+export function estimateCosts(book: PricingBook, competitors: string[], flowIds: string[] | Record<string, string[]>, usage?: Usage): CostEstimate {
   const telnyx = book.vendors.get('telnyx');
-  const relevant = new Set<RateKey>(flowIds.flatMap((f) => FLOW_RATES[f] ?? []));
+  const ratesFor = (flows: string[]) => new Set<RateKey>(flows.flatMap((f) => FLOW_RATES[f] ?? []));
+  const shared = Array.isArray(flowIds) ? ratesFor(flowIds) : undefined;
   const rates: RateComparison[] = [];
   const lines: CostLine[] = [];
   const unpriced: CostEstimate['unpriced'] = [];
 
   for (const competitor of competitors) {
     const theirs = book.vendors.get(competitor);
+    const relevant = shared ?? ratesFor((flowIds as Record<string, string[]>)[competitor] ?? []);
     for (const key of RATE_KEYS) {
       const competitorRate = theirs?.rates[key]?.price;
       const telnyxRate = telnyx?.rates[key]?.price;

@@ -134,6 +134,12 @@ function ignoreSensitiveOutput(outDir: string): void {
   writeFileSync(path, '# Written by telnyx-migrate: exported provider configuration and usage stay out of git.\nprovider-config/\nusage.json\n');
 }
 
+function flowsByCompetitor(doc: FlowsDoc): Record<string, string[]> {
+  const byCompetitor: Record<string, string[]> = {};
+  for (const f of doc.flows) (byCompetitor[f.competitor] ??= []).includes(f.flow) || byCompetitor[f.competitor].push(f.flow);
+  return byCompetitor;
+}
+
 const TAGLINE = 'Plan your move to Telnyx. Runs locally; your code never leaves this machine.';
 
 function display(path: string): string {
@@ -143,7 +149,8 @@ function display(path: string): string {
 
 interface Loaded {
   plan: Plan;
-  flowIds: string[];
+  /** Classified flow types per competitor, for the cost comparison. */
+  flowIds: Record<string, string[]>;
   usage?: Usage;
 }
 
@@ -216,7 +223,7 @@ function loadInputs(
         }
       }
     : undefined;
-  return { plan: buildPlan(doc, knowledge, inventory, { readSource }), flowIds: [...new Set(doc.flows.map((f) => f.flow))], usage };
+  return { plan: buildPlan(doc, knowledge, inventory, { readSource }), flowIds: flowsByCompetitor(doc), usage };
 }
 
 export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}): Promise<number> {
@@ -332,7 +339,12 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       return 1;
     }
     // A fresh snapshot: files from an earlier export of a since-deleted resource would be classified as live.
-    rmSync(dir, { recursive: true, force: true });
+    // Resource types whose request failed keep their earlier export instead.
+    if (existsSync(dir)) {
+      for (const entry of readdirSync(dir)) {
+        if (!result.failed.includes(entry)) rmSync(join(dir, entry), { recursive: true, force: true });
+      }
+    }
     ignoreSensitiveOutput(outDir);
     for (const file of result.files) {
       const path = join(dir, ...file.name.split('/').map((part) => part.replace(/[^\w.-]/g, '_')));
