@@ -193,6 +193,9 @@ test('a comma-separated or list value resolves each value-qualified entry (shipp
   assert.equal(blockers('reassigned_number'), 1);
   assert.equal(blockers(['caller_name', 'sim_swap']), 1);
   assert.equal(blockers('line_type_intelligence,caller_name'), 0);
+  // A supported value's words don't prove a gap that happens to mention them.
+  const vonage = buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'vonage', summary: 'x', locations: [{ path: 'a.js' }], parameters: { channel: 'sms' }, confidence: 'high' }] }, shipped);
+  assert.equal(vonage.openItems.filter((i) => i.kind === 'blocker_gap').length, 0, 'channel: sms is no binary/flash SMS evidence');
 });
 
 test('a value qualification on one key does not restrict another key of the same entry (shipped knowledge)', async () => {
