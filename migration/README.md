@@ -1,6 +1,6 @@
 # @telnyx/migrate
 
-Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` runs on your machine and never sends your code anywhere. It produces two things:
+Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` runs on your machine and never sends your code anywhere. It produces three things:
 
 - **`AGENT_PROMPT.md`**: a task-by-task migration plan your own coding agent follows.
 - **`MIGRATION_GUIDE.md`**: a guide for the people who own the migration, covering scope, decisions needed, steps outside the code, and cutover.
@@ -26,9 +26,11 @@ The `telnyx-migration` skill in [`skills/`](../skills/telnyx-migration/SKILL.md)
 
 ```bash
 npx @telnyx/migrate scan            # in the root of the codebase
-# ask your agent to follow telnyx-migration/CLASSIFY_PROMPT.md
-npx @telnyx/migrate plan
+# ask your agent to follow telnyx-migration/CLASSIFY_PROMPT.md; it writes flows.json
+npx @telnyx/migrate plan            # writes the report, guide and agent prompt
 ```
+
+`scan` alone doesn't produce a report: `plan` and `report` need the `flows.json` your coding agent writes in the middle step.
 
 | Option | Meaning |
 | --- | --- |

@@ -60,6 +60,14 @@ test('plan explains missing or invalid flows files', async () => {
   const missing = capture();
   assert.equal(await main(['plan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], missing.io), 1);
   assert.ok(missing.err[0].includes('No flows file'));
+  const steps = missing.err.join('\n');
+  assert.match(steps, /Run `[^`]* scan` to write CLASSIFY_PROMPT\.md/, 'points at scan when it has not run');
+  assert.match(steps, /Ask your coding agent: "Follow [^"]*CLASSIFY_PROMPT\.md"\. It writes [^\n]*flows\.json/);
+  assert.match(steps, /Run `[^`]* plan` to write MIGRATION_REPORT\.html/);
+  assert.equal(await main(['scan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], capture().io), 0);
+  const report = capture();
+  assert.equal(await main(['report', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], report.io), 1);
+  assert.match(report.err.join('\n'), /1\. Done: `[^`]* scan` wrote/, 'report gives the same pointer once scan has run');
 
   const flowsPath = join(root, 'flows.json');
   writeFileSync(flowsPath, JSON.stringify({ schema_version: 1, flows: [{ id: 'x', flow: 'nope' }] }));
