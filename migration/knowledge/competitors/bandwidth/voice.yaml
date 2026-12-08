@@ -76,7 +76,7 @@ mappings:
       - competitor: disconnectUrl
         telnyx: "TeXML REST StatusCallback with StatusCallbackEvent=completed"
         notes: "StatusCallbackEvent defaults to 'completed'. Call Control sends call.hangup to the connection webhook (or dial.webhook_url)."
-        difference: Replace disconnectUrl with StatusCallback and StatusCallbackEvent=completed (the default); Call Control sends call.hangup to the connection webhook or dial.webhook_url.
+        difference: "Replace disconnectUrl with StatusCallback and StatusCallbackEvent=completed, which only the account-scoped POST /v2/texml/Accounts/{account_sid}/Calls accepts (the connection-scoped endpoint takes only From, To, Url, Method, Texml); or set the TeXML application's status callback. If the code never set disconnectUrl, its disconnect branch never fired and needs no replacement. Call Control sends call.hangup to the connection webhook or dial.webhook_url."
       - competitor: disconnectMethod
         telnyx: "TeXML REST StatusCallbackMethod"
         notes: null

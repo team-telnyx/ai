@@ -151,6 +151,7 @@ snippets:
     // new CallControlService { CallControlId = callControlId }.GatherUsingSpeak(new CallControlGatherUsingSpeakOptions
     //     { Payload = "Press 1...", Voice = "male", ValidDigits = "12", MaximumDigits = 1 });
 gotchas:
+  - "<Gather> has no method attribute: the action (and invalid-digits) request uses the TeXML application's method (GET or POST). Set the application to POST if the action route only accepts POST, or accept both. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/gather."
   - "<Gather> input defaults to dtmf; set input='dtmf speech' for both. timeout defaults to 5 s (range 1-120), finishOnKey defaults to '#', language defaults to en-US."
   - "speechTimeout is a number of seconds; the docs do not list Twilio's 'auto' value."
   - "Speech recognition engine and model are chosen with transcriptionEngine / model (Google, Telnyx, Deepgram, Azure, and others), not Twilio's speechModel or enhanced flags."
