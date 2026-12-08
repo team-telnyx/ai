@@ -44,7 +44,7 @@ mappings:
       - competitor: areaCode
         telnyx: "filter[national_destination_code]"
         notes: "Telnyx search: GET /v2/available_phone_numbers."
-        difference: null
+        difference: Use filter[national_destination_code] on GET /v2/available_phone_numbers instead of areaCode.
       - competitor: quantity
         telnyx: "filter[limit]"
         notes: null
@@ -68,19 +68,19 @@ mappings:
       - competitor: npanxx / npanxxx
         telnyx: "filter[phone_number][starts_with]"
         notes: "Approximate: prefix match on the number."
-        difference: null
+        difference: Use filter[phone_number][starts_with] instead of npanxx; this is an approximate prefix match.
       - competitor: tollFreeWildCardPattern / tollFreeVanity
         telnyx: "filter[phone_number_type]=toll_free with filter[phone_number][starts_with|contains]"
         notes: "Bandwidth wildcard uses '*' as the third digit (80* = 800). The exact Telnyx phone_number_type value for toll-free was not checked."
-        difference: null
+        difference: Use filter[phone_number_type]=toll_free with filter[phone_number][starts_with|contains]; Bandwidth's '*' wildcard in the third digit does not carry over, and the exact toll-free type value was not checked.
       - competitor: zip / lata / LCA
         telnyx: null
         notes: "No zip or LATA filter in the Telnyx available-number filters."
-        difference: null
+        difference: "No Telnyx equivalent: zip, LATA and LCA filters are not available in the available-number filters."
       - competitor: "Order SiteId (sub-account) / SIP peer (Location)"
         telnyx: "number_orders connection_id + messaging_profile_id"
         notes: "Telnyx assigns voice routing (connection/application) and messaging profile on the order or later on the number."
-        difference: null
+        difference: Replace SiteId/SIP peer with connection_id + messaging_profile_id on the number order, or set voice routing and messaging profile later on the number.
       - competitor: "ExistingTelephoneNumberOrderType.TelephoneNumberList (10-digit numbers)"
         telnyx: "number_orders phone_numbers[].phone_number (+E.164)"
         notes: null
@@ -112,11 +112,11 @@ mappings:
       - competitor: "lnpchecker (regular) / tollFreePortingValidations (toll-free)"
         telnyx: "POST /v2/portability_checks"
         notes: "Bandwidth port-in code is only relevant if the app ports numbers INTO its own account; the migration itself ports numbers OUT of Bandwidth into Telnyx."
-        difference: null
+        difference: Use POST /v2/portability_checks only if the app ports numbers into its own account; the migration itself ports numbers out of Bandwidth into Telnyx.
       - competitor: "portins (stand-alone port-in order)"
         telnyx: "POST /v2/porting_orders (phone_numbers, customer_reference)"
         notes: "Bandwidth does not allow mixing regular and toll-free numbers in one stand-alone port-in. Port-out from Bandwidth to Telnyx: Telnyx: Telnyx porting order. Telnyx guidance: Bandwidth does not use BTNs or account numbers for porting; any number being ported can be used as BTN and account number. If Bandwidth port-out validation is enabled, request a CSR from Bandwidth porting support first."
-        difference: null
+        difference: Use POST /v2/porting_orders (phone_numbers, customer_reference); for port-out from Bandwidth, any ported number can be BTN and account number, and if Bandwidth port-out validation is enabled request a CSR from Bandwidth porting support first.
     gaps:
       - feature: "Port-out protection on the Bandwidth side (validation webhook, passcodes)"
         severity: workaround
@@ -140,7 +140,7 @@ mappings:
       - competitor: messagingProvider / voiceProvider
         telnyx: "data.carrier.name"
         notes: "Telnyx returns one carrier name, not separate messaging and voice providers."
-        difference: null
+        difference: Read the single data.carrier.name; Telnyx returns one carrier name, not separate messaging and voice providers.
       - competitor: deactivationDate / deactivationEvent / deactivationReporter
         telnyx: null
         notes: null
@@ -148,7 +148,7 @@ mappings:
       - competitor: "latestMessageDeliveryStatus"
         telnyx: null
         notes: "And the related delivery-status dates."
-        difference: null
+        difference: "No Telnyx equivalent: drop latestMessageDeliveryStatus and its delivery-status dates."
       - competitor: rcsEnabled
         telnyx: null
         notes: null

@@ -34,11 +34,11 @@ mappings:
       - competitor: "generateMessagingCode"
         telnyx: "POST /v2/verifications/sms"
         notes: "Bandwidth endpoint POST /accounts/{accountId}/code/messaging. Requires a Telnyx Verify profile (POST /v2/verify_profiles). Caller-supplied code (Telnyx-only): Telnyx: custom_code. Bandwidth always generates the code."
-        difference: null
+        difference: Use POST /v2/verifications/sms with a Telnyx Verify profile (POST /v2/verify_profiles); Telnyx also allows a caller-supplied custom_code, while Bandwidth always generated the code.
       - competitor: "generateVoiceCode"
         telnyx: "POST /v2/verifications/call"
         notes: "Bandwidth endpoint POST /accounts/{accountId}/code/voice."
-        difference: null
+        difference: Replace generateVoiceCode with POST /v2/verifications/call.
       - competitor: to
         telnyx: "phone_number"
         notes: null
@@ -50,7 +50,7 @@ mappings:
       - competitor: applicationId
         telnyx: "verify_profile_id"
         notes: "Bandwidth uses a messaging or voice application id; Telnyx uses one Verify profile for all channels."
-        difference: null
+        difference: Replace the Bandwidth messaging/voice applicationId with a single Telnyx verify_profile_id used for all channels.
       - competitor: message (template with {CODE}, {NAME}, {SCOPE}; max 2048)
         telnyx: "verify profile sms.messaging_template_id + sms.app_name"
         notes: "Telnyx selects a template from /v2/verify_profiles/templates (templates can be created). app_name replaces {NAME}."
@@ -62,7 +62,7 @@ mappings:
       - competitor: scope (default "2FA", max 25)
         telnyx: null
         notes: "Bandwidth partitions codes by scope; a code issued for one scope does not verify another."
-        difference: null
+        difference: "No Telnyx equivalent: scope is dropped, so a code issued for one scope can no longer be kept from verifying another; flag it in the migration notes."
       - competitor: expirationTimeInMinutes (1-15, sent at verify time)
         telnyx: "timeout_secs on the trigger request, or profile default_verification_timeout_secs (default 300)"
         notes: "Bandwidth decides validity when checking (codes generated in the last N minutes are valid). Telnyx fixes expiry when the code is sent."
@@ -70,7 +70,7 @@ mappings:
       - competitor: "verifyCode / code"
         telnyx: "POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id}"
         notes: "Bandwidth endpoint POST /accounts/{accountId}/code/verify with the user-entered code."
-        difference: null
+        difference: Verify with POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id}.
       - competitor: "valid"
         telnyx: "data.response_code (accepted | rejected)"
         notes: "Verify response field valid (boolean)."

@@ -29,7 +29,7 @@ mappings:
       - competitor: "type=carrier"
         telnyx: "type=carrier"
         notes: "Plivo only documents carrier. Telnyx without type returns validation, formatting and NANP portability; type=carrier adds carrier and line type."
-        difference: null
+        difference: Pass type=carrier to get carrier and line type; without type Telnyx returns validation, formatting and NANP portability.
       - competitor: phone_number
         telnyx: data.phone_number
         notes: "E.164 on both."
@@ -49,7 +49,7 @@ mappings:
       - competitor: "format.international / format.rfc3966"
         telnyx: null
         notes: "Format these locally (for example with libphonenumber)."
-        difference: null
+        difference: "No Telnyx equivalent: format international/rfc3966 locally (for example with libphonenumber)."
       - competitor: "carrier.name"
         telnyx: "data.carrier.name"
         notes: "Telnyx also returns normalized_carrier."
@@ -61,7 +61,7 @@ mappings:
       - competitor: "carrier.mobile_country_code / carrier.mobile_network_code"
         telnyx: "data.carrier.mobile_country_code / data.carrier.mobile_network_code"
         notes: "Telnyx returns MCC/MNC only on accounts enabled for that data."
-        difference: null
+        difference: Telnyx returns MCC/MNC only on accounts enabled for that data.
       - competitor: "carrier.ported (yes / no / unknown, US and Canada)"
         telnyx: "data.portability"
         notes: "Telnyx portability object field names (for example ported_status) were not re-checked here."

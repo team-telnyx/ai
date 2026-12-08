@@ -158,7 +158,7 @@ mappings:
       - competitor: "Gather@language"
         telnyx: "Gather@language"
         notes: "Both default en-US. Telnyx normalises BCP-47 tags per transcription engine and falls back to 'en'."
-        difference: null
+        difference: Telnyx normalises Gather@language BCP-47 tags per transcription engine and falls back to 'en' for unsupported tags; check the language codes used.
       - competitor: "Gather@hints"
         telnyx: "Gather@hints"
         notes: "Twilio allows up to 500 hints (Google and Deepgram models). Telnyx hints apply to Deepgram Nova-2 only; use keyterms for Nova-3."
@@ -301,11 +301,11 @@ mappings:
       - competitor: "Dial@answerOnBridge"
         telnyx: "Dial@answerOnBridge"
         notes: "Default false on both. Telnyx: takes effect only if the inbound call is not yet answered."
-        difference: null
+        difference: Telnyx Dial@answerOnBridge takes effect only if the inbound call is not yet answered.
       - competitor: "Dial@hangupOnStar"
         telnyx: "Dial@hangupOnStar"
         notes: "Default false. Telnyx: not applicable to Conference."
-        difference: null
+        difference: Telnyx Dial@hangupOnStar is not applicable to Conference.
       - competitor: "Dial@record"
         telnyx: "Dial@record"
         notes: "Twilio: do-not-record, record-from-answer, record-from-ringing and -dual variants, plus true/false aliases. Telnyx adds record-from-answer-callee(-dual), does not document true/false, and applies to Number/Sip only."
@@ -317,7 +317,7 @@ mappings:
       - competitor: "Dial@trim"
         telnyx: null
         notes: "Not on Telnyx Dial."
-        difference: null
+        difference: "No Telnyx equivalent: Dial@trim is not supported, so drop it."
       - competitor: "Dial@recordingStatusCallback / Method / Event"
         telnyx: "Dial@recordingStatusCallback / Method / Event"
         notes: "Events in-progress, completed, absent on both; default completed."
@@ -333,11 +333,11 @@ mappings:
       - competitor: "Dial@referUrl / referMethod"
         telnyx: "Dial@referUrl / referMethod"
         notes: "Same; Telnyx Number/Sip only."
-        difference: null
+        difference: Telnyx Dial@referUrl/referMethod apply to Number and Sip nouns only.
       - competitor: "Dial@callReason"
         telnyx: null
         notes: "Branded calling reason; absent on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent: drop Dial@callReason (branded calling reason)."
       - competitor: "Number@sendDigits"
         telnyx: "Number@sendDigits"
         notes: "Twilio: 0-9, A-D, #, *, w, W. Telnyx: 0-9, #, *, w."
@@ -345,7 +345,7 @@ mappings:
       - competitor: "Number@url / Sip@url"
         telnyx: "Number@url / Sip@url"
         notes: "Whisper/screening document played to the callee. Telnyx: document can contain Gather and Hangup; the caller hears ringback meanwhile."
-        difference: null
+        difference: The Number/Sip whisper document on Telnyx can contain only Gather and Hangup, and the caller hears ringback meanwhile.
       - competitor: "Number@statusCallbackEvent"
         telnyx: "Number@statusCallbackEvent"
         notes: "Twilio: initiated, ringing, answered, completed (default completed). Telnyx adds amd and dtmf."
@@ -353,7 +353,7 @@ mappings:
       - competitor: "Number@statusCallback / Sip@statusCallback"
         telnyx: "Number@statusCallback / Sip@statusCallback"
         notes: "Telnyx: applies to outbound legs only; inbound status callbacks are configured on the connection."
-        difference: null
+        difference: Telnyx Number/Sip statusCallback applies to outbound legs only; configure inbound status callbacks on the connection.
       - competitor: "Sip@statusCallbackEvent"
         telnyx: "Sip@statusCallbackEvent"
         notes: "Twilio default none; Telnyx default completed."
@@ -377,7 +377,7 @@ mappings:
       - competitor: "Number@byoc"
         telnyx: null
         notes: "Twilio BYOC trunk routing; Telnyx routes via connections and outbound voice profiles."
-        difference: null
+        difference: "No Telnyx equivalent: drop Number@byoc and route through connections and outbound voice profiles."
       - competitor: "Dial action DialCallStatus, DialCallSid, DialCallDuration"
         telnyx: "DialCallStatus, DialCallSid, DialCallDuration"
         notes: "Same names in the Telnyx texml-call-completed example, which adds HangupCause, SipHangupCause, ErrorCode. Telnyx DialCallStatus value set is not documented."
@@ -426,11 +426,11 @@ mappings:
       - competitor: To
         telnyx: To
         notes: "TeXML POST /v2/texml/Accounts/{account_sid}/Calls. Call Control: 'to' on POST /v2/calls."
-        difference: null
+        difference: Use POST /v2/texml/Accounts/{account_sid}/Calls with To; Call Control uses lowercase 'to' on POST /v2/calls.
       - competitor: From
         telnyx: From
         notes: "Call Control: 'from'."
-        difference: null
+        difference: Use From for TeXML; Call Control uses lowercase 'from'.
       - competitor: "AccountSid"
         telnyx: "account_sid in path"
         notes: "Path parameter. On Telnyx this is the Telnyx account id (UUID), and it must match the API key's account or the request returns 404."
@@ -442,11 +442,11 @@ mappings:
       - competitor: Url
         telnyx: Url
         notes: "Call Control has no URL; it uses webhook_url plus commands."
-        difference: null
+        difference: For Call Control there is no Url; use webhook_url plus commands.
       - competitor: Method
         telnyx: UrlMethod
         notes: "UrlMethod on the account-scoped endpoint POST /v2/texml/Accounts/{account_sid}/Calls (Python texml.accounts.calls.calls, Node client.texml.accounts.calls.calls). The connection-scoped POST /v2/texml/calls/{connection_id} names it Method and accepts only From, To, Url, Method and Texml (telnyx-python types/texml/call_create_params.py)."
-        difference: null
+        difference: On POST /v2/texml/Accounts/{account_sid}/Calls rename Method to UrlMethod; the connection-scoped POST /v2/texml/calls/{connection_id} names it Method and accepts only From, To, Url, Method and Texml.
       - competitor: Twiml
         telnyx: Texml
         notes: "Inline markup; cannot be combined with Url."
@@ -454,11 +454,11 @@ mappings:
       - competitor: FallbackUrl
         telnyx: FallbackUrl
         notes: "FallbackMethod is not listed on Telnyx create."
-        difference: null
+        difference: Do not send FallbackMethod on Telnyx call create, as it is not listed.
       - competitor: StatusCallback / StatusCallbackMethod
         telnyx: StatusCallback / StatusCallbackMethod
         notes: "Call Control: webhook_url / webhook_url_method."
-        difference: null
+        difference: For TeXML keep StatusCallback/StatusCallbackMethod; for Call Control use webhook_url / webhook_url_method.
       - competitor: StatusCallbackEvent
         telnyx: StatusCallbackEvent
         notes: "Twilio takes repeated parameters; Telnyx takes one space-separated string."
@@ -470,7 +470,7 @@ mappings:
       - competitor: TimeLimit
         telnyx: TimeLimit
         notes: "Telnyx TeXML 30-14400, default 14400. Call Control time_limit_secs 30-43200."
-        difference: null
+        difference: Keep TimeLimit within Telnyx TeXML range 30-14400 (default 14400); Call Control uses time_limit_secs 30-43200.
       - competitor: CallerId
         telnyx: CallerId
         notes: "Twilio: number or SIP address. Telnyx: display name, max 128 characters. Call Control: from_display_name."
@@ -478,11 +478,11 @@ mappings:
       - competitor: SendDigits
         telnyx: SendDigits
         notes: "Twilio max 32; Telnyx max 64. Call Control: send_digits_on_answer. Twilio ignores MachineDetection when SendDigits is set; Telnyx does not document the interaction."
-        difference: null
+        difference: Keep SendDigits to Telnyx's max of 64 characters (Twilio 32); Call Control uses send_digits_on_answer; interaction with MachineDetection is undocumented on Telnyx.
       - competitor: Record / RecordingChannels / RecordingTrack / RecordingStatusCallback*
         telnyx: Record / RecordingChannels / RecordingTrack / RecordingStatusCallback*
         notes: "RecordingChannels mono/dual on create. Call Control: record=record-from-answer, record_channels single/dual (default dual)."
-        difference: null
+        difference: Use Record/RecordingChannels/RecordingTrack/RecordingStatusCallback*; for Call Control use record=record-from-answer and record_channels single/dual (default dual) instead of mono/dual.
       - competitor: Trim
         telnyx: Trim
         notes: "Same."
@@ -494,11 +494,11 @@ mappings:
       - competitor: MachineDetection
         telnyx: MachineDetection
         notes: "Twilio Enable, DetectMessageEnd. Telnyx Enable, Disable, DetectMessageEnd plus DetectionMode (Regular, Premium, PremiumCallScreening). Call Control answering_machine_detection: detect, detect_beep, detect_words, greeting_end, premium, premium_ios_call_screening_detection, disabled."
-        difference: null
+        difference: Telnyx MachineDetection accepts Enable, Disable, DetectMessageEnd plus DetectionMode (Regular, Premium, PremiumCallScreening); Call Control uses answering_machine_detection values such as detect, detect_beep, detect_words, greeting_end, premium, disabled.
       - competitor: AsyncAmd / AsyncAmdStatusCallback / AsyncAmdStatusCallbackMethod
         telnyx: AsyncAmd / AsyncAmdStatusCallback / AsyncAmdStatusCallbackMethod
         notes: "Telnyx AsyncAmd is a boolean (Twilio string 'true'/'false'). The Telnyx callback adds CallSidLegacy and ConnectionId."
-        difference: null
+        difference: Send AsyncAmd as a boolean on Telnyx (Twilio uses string 'true'/'false'); the Telnyx callback adds CallSidLegacy and ConnectionId.
       - competitor: MachineDetectionTimeout
         telnyx: MachineDetectionTimeout
         notes: "Twilio seconds, default 30. Telnyx milliseconds, 500-60000; the outbound-call API reference gives default 30000."
@@ -522,11 +522,11 @@ mappings:
       - competitor: "CallReason, CallerDisplayName (create), Byoc, CallToken, RecordingConfigurationId, ClientNotificationUrl"
         telnyx: null
         notes: "Absent on Telnyx create."
-        difference: null
+        difference: "No Telnyx equivalent: drop these parameters on call create."
       - competitor: "CallStatus"
         telnyx: "CallStatus"
         notes: "Call status values. Twilio: queued, ringing, in-progress, completed, busy, failed, no-answer, canceled. Telnyx TeXML call enum: ringing, in-progress, canceled, completed, failed, busy, no-answer ('queued' appears only in a create-response example)."
-        difference: null
+        difference: Handle Telnyx TeXML CallStatus values ringing, in-progress, canceled, completed, failed, busy, no-answer; 'queued' appears only in a create-response example.
       - competitor: "CallSid format (CA + 32 hex)"
         telnyx: "CallSid (v3:... call control id) and CallSidLegacy"
         notes: "Telnyx CallSid values are not CA-prefixed."
@@ -569,11 +569,11 @@ mappings:
       - competitor: "Enqueue@waitUrlMethod"
         telnyx: "Enqueue@waitUrlMethod"
         notes: "Twilio default POST if waitUrl set, otherwise GET. Telnyx default POST."
-        difference: null
+        difference: Telnyx Enqueue@waitUrlMethod defaults to POST, while Twilio defaults to GET when waitUrl is not set; set it explicitly.
       - competitor: "Enqueue@workflowSid / Task"
         telnyx: null
         notes: "Enqueue@workflowSid with a nested <Task>. TaskRouter integration; see taskrouter.yaml."
-        difference: null
+        difference: "No Telnyx equivalent: Enqueue@workflowSid and nested <Task> are TaskRouter-only, so drop them and flag in migration notes."
       - competitor: "Enqueue"
         telnyx: "unconfirmed"
         notes: "Queue name given as element text. The Telnyx Enqueue example uses <Enqueue/> with no name. Telnyx-only attribute Enqueue@maxWaitTimeSecs (no Twilio parameter): Telnyx: Enqueue@maxWaitTimeSecs. Telnyx-only, default 14400."
@@ -589,11 +589,11 @@ mappings:
       - competitor: "Queue@reservationSid / postWorkActivitySid"
         telnyx: null
         notes: "TaskRouter only."
-        difference: null
+        difference: "No Telnyx equivalent: Queue@reservationSid / postWorkActivitySid are TaskRouter-only, so drop them."
       - competitor: "DequeingCallSid (Dial action param)"
         telnyx: null
         notes: "Absent from the Telnyx queue webhook example."
-        difference: null
+        difference: "No Telnyx equivalent: DequeingCallSid is absent from the Telnyx queue webhook, so do not depend on it."
       - competitor: "Queues REST FriendlyName / MaxSize"
         telnyx: "/v2/texml/Accounts/{account_sid}/Queues FriendlyName / MaxSize"
         notes: "Twilio MaxSize default 1000, max 5000; Telnyx lists none. Call Control enqueue max_size defaults to 100 and is fixed once the queue exists."
@@ -605,7 +605,7 @@ mappings:
       - competitor: "Leave"
         telnyx: "<Leave> / Call Control leave_queue"
         notes: "TeXML continues after <Enqueue>. Call Control leave_queue leaves the call parked, waiting for commands."
-        difference: null
+        difference: Use TeXML <Leave> or Call Control leave_queue; note Call Control leave_queue leaves the call parked waiting for commands, while TeXML continues after <Enqueue>.
     gaps:
       - feature: "Queue Members dequeue by CallSid or Front"
         severity: workaround
@@ -644,7 +644,7 @@ mappings:
       - competitor: "Conference@maxParticipants"
         telnyx: "Conference@maxParticipants"
         notes: "Both default 250. Telnyx TeXML verb 2-250; TeXML REST participant create allows 2-800."
-        difference: null
+        difference: Keep Conference@maxParticipants within Telnyx TeXML verb range 2-250 (default 250); TeXML REST participant create allows 2-800.
       - competitor: "Conference@record"
         telnyx: "Conference@record"
         notes: "do-not-record, record-from-start."
@@ -664,11 +664,11 @@ mappings:
       - competitor: "Conference@jitterBufferSize / region / eventCallbackUrl / recordingConfigurationId"
         telnyx: null
         notes: "Absent."
-        difference: null
+        difference: "No Telnyx equivalent: drop these Conference attributes."
       - competitor: "Participant create From, To, Label, Muted, StartConferenceOnEnter, EndConferenceOnExit, EarlyMedia, WaitUrl, Coaching, CallSidToCoach, Beep, ConferenceRecord, ConferenceTrim, Record, MachineDetection*"
         telnyx: "same names on /v2/texml/Accounts/{account_sid}/Conferences/{sid}/Participants"
         notes: "Timeout 5-120 default 30 on Telnyx. StatusCallbackEvent is a space-separated string. WaitMethod, Region, JitterBufferSize, Byoc, CallReason absent."
-        difference: null
+        difference: Use the same participant-create names on /v2/texml/Accounts/{account_sid}/Conferences/{sid}/Participants; Timeout is 5-120 (default 30), StatusCallbackEvent is a space-separated string, and WaitMethod, Region, JitterBufferSize, Byoc, CallReason do not exist.
       - competitor: "Participant update Muted, Hold, HoldUrl, AnnounceUrl, BeepOnExit, EndConferenceOnExit, Coaching, CallSidToCoach"
         telnyx: "same names"
         notes: "Both accept the participant label in the path."
@@ -684,7 +684,7 @@ mappings:
       - competitor: "reason_conference_ended"
         telnyx: "reason_conference_ended"
         notes: "Telnyx lacks the *-kicked values and adds time-exceeded."
-        difference: null
+        difference: Telnyx reason_conference_ended lacks the *-kicked values and adds time-exceeded; update any value handling.
     gaps:
       - feature: "Conference mute/hold/modify/announcement status events"
         severity: workaround
@@ -718,7 +718,7 @@ mappings:
       - competitor: "Record@maxLength"
         telnyx: "Record@maxLength"
         notes: "Both default 3600 seconds (Twilio 120 when transcribe=true). Telnyx 0-14400, 0 = infinite. Telnyx-only attribute Record@format (no Twilio parameter): Telnyx: Record@format. mp3 or wav, default mp3."
-        difference: null
+        difference: Keep Record@maxLength within Telnyx range 0-14400 (0 = infinite, default 3600; Twilio uses 120 with transcribe=true); Telnyx adds Record@format (mp3 or wav, default mp3).
       - competitor: "Record@finishOnKey / playBeep / action / method"
         telnyx: "same attributes"
         notes: "finishOnKey default 1234567890*#, playBeep true, method POST. Twilio action defaults to the current document; Telnyx has no default."
@@ -734,11 +734,11 @@ mappings:
       - competitor: "Record@recordingStatusCallback / Method / Event"
         telnyx: "same attributes"
         notes: "Twilio events in-progress, completed, absent. Telnyx in-progress, completed. Default completed."
-        difference: null
+        difference: Telnyx Record@recordingStatusCallbackEvent supports only in-progress and completed (default completed); drop Twilio's 'absent'.
       - competitor: "Record action params RecordingUrl, RecordingDuration, Digits"
         telnyx: "RecordingUrl, RecordingDuration, RecordingSid, RecordingStatus, RecordingChannels, RecordingSource"
         notes: "Names from the Telnyx recording-completed example. Digits is not documented on Telnyx."
-        difference: null
+        difference: Read RecordingUrl, RecordingDuration, RecordingSid, RecordingStatus, RecordingChannels, RecordingSource from the Telnyx callback; Digits is not documented on Telnyx.
       - competitor: "RecordingUrl"
         telnyx: "RecordingUrl"
         notes: "Recording media URL lifetime. Telnyx Record page: recording URLs are valid for 10 minutes after the call ends."
@@ -746,7 +746,7 @@ mappings:
       - competitor: "recordings.list"
         telnyx: "GET /v2/texml/Accounts/{account_sid}/Recordings.json"
         notes: "GET .../Recordings.json filtered by CallSid or ConferenceSid. Telnyx filters: Page, PageSize, DateCreated only. Use per-call or per-conference recording endpoints."
-        difference: null
+        difference: Telnyx Recordings.json filters only by Page, PageSize, DateCreated, so CallSid/ConferenceSid filtering is unavailable; use the per-call or per-conference recording endpoints.
       - competitor: "RecordingUrl.mp3 / RecordingUrl.wav"
         telnyx: "media_url (TeXML) or download_urls.mp3/.wav (GET /v2/recordings/{id})"
         notes: "Twilio serves recording media by appending .mp3 or .wav to the recording URL. The suffix convention is not documented on Telnyx."
@@ -758,7 +758,7 @@ mappings:
       - competitor: "RecordingStatus"
         telnyx: "in-progress, completed, paused, stopped"
         notes: "Recording status values. Twilio also has processing, absent, deleted."
-        difference: null
+        difference: Handle Telnyx RecordingStatus values in-progress, completed, paused, stopped; Twilio's processing, absent, deleted do not exist.
 
   # ------------------------------------------------------------ transcription
   - flow: voice.transcription
@@ -790,7 +790,7 @@ mappings:
       - competitor: "Transcription callback TranscriptionText, TranscriptionStatus, TranscriptionSid, RecordingSid, RecordingUrl"
         telnyx: "same names"
         notes: "The Telnyx example lacks TranscriptionUrl."
-        difference: null
+        difference: Read TranscriptionText, TranscriptionStatus, TranscriptionSid, RecordingSid, RecordingUrl; the Telnyx example lacks TranscriptionUrl.
       - competitor: "Transcription@track"
         telnyx: "Transcription@transcriptionTracks"
         notes: "Twilio inbound_track, outbound_track, both_tracks (default both_tracks). Telnyx inbound, outbound, both (default inbound)."
@@ -798,11 +798,11 @@ mappings:
       - competitor: "Transcription@statusCallbackUrl"
         telnyx: "Transcription@transcriptionCallback (+ transcriptionCallbackMethod)"
         notes: "Renamed."
-        difference: null
+        difference: Rename Transcription@statusCallbackUrl to Transcription@transcriptionCallback (plus transcriptionCallbackMethod).
       - competitor: "Transcription@languageCode"
         telnyx: "Transcription@language"
         notes: "Twilio default en-US; Telnyx default en."
-        difference: null
+        difference: Rename Transcription@languageCode to Transcription@language; the Telnyx default is en (Twilio en-US), so set it explicitly.
       - competitor: "Transcription@transcriptionEngine"
         telnyx: "Transcription@transcriptionEngine"
         notes: "Twilio google, deepgram, auto. Telnyx capitalised names (Google default, Telnyx, Deepgram, Azure and others)."
@@ -810,11 +810,11 @@ mappings:
       - competitor: "Transcription@speechModel / partialResults / hints"
         telnyx: "model / interimResults / hints"
         notes: "interimResults applies to the Google (A) engine only; hints to Deepgram Nova-2 only."
-        difference: null
+        difference: Rename speechModel/partialResults/hints to model/interimResults/hints; interimResults applies to the Google (A) engine only and hints to Deepgram Nova-2 only.
       - competitor: "Transcription@name, profanityFilter, enableAutomaticPunctuation, inboundTrackLabel, outboundTrackLabel, intelligenceService"
         telnyx: null
         notes: "Absent. <Stop><Transcription> has no name on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent: drop these Transcription attributes; <Stop><Transcription> has no name on Telnyx."
       - competitor: "TranscriptionEvent / TranscriptionData"
         telnyx: "unconfirmed"
         notes: "Twilio callback events transcription-started, -content, -stopped, -error; fields TranscriptionData, Final, Track. The Telnyx TeXML transcription callback reference page has no schema."
@@ -869,7 +869,7 @@ mappings:
       - competitor: "Stream@name"
         telnyx: "<Stop><Stream/>"
         notes: "Used by <Stop><Stream name> to stop a named stream. Telnyx stops the current stream; no stop-by-name."
-        difference: null
+        difference: Telnyx <Stop><Stream/> stops the current stream; there is no stop-by-name, so do not rely on Stream@name to target a stream.
       - competitor: "Parameter@name / Parameter@value"
         telnyx: "<Parameter> / custom_parameters"
         notes: "Custom <Parameter name value> nested in <Stream>. Telnyx TeXML <Stream> accepts <Parameter> children and Call Control streaming_start takes custom_parameters [{name, value}]; both arrive in the WebSocket start frame as start.custom_parameters keyed by name. Sources: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream, https://developers.telnyx.com/api-reference/call-commands/streaming-start."
@@ -898,7 +898,7 @@ mappings:
       - competitor: "start.accountSid / stop.accountSid"
         telnyx: "start.user_id / stop.user_id"
         notes: "Account identifier (Twilio AC..., Telnyx user UUID). Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
-        difference: null
+        difference: Read the account identifier from start.user_id / stop.user_id (a Telnyx user UUID) instead of accountSid.
       - competitor: "start.tracks"
         telnyx: null
         notes: "Twilio lists the streamed tracks (inbound, outbound). Telnyx start has no tracks field; the track set is whatever stream_track / Stream@track requested (inbound_track default, outbound_track, both_tracks). Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
@@ -946,7 +946,7 @@ mappings:
       - competitor: "dtmf / dtmf.digit / dtmf.track"
         telnyx: "dtmf / dtmf.digit / occurred_at"
         notes: "Inbound key press. Twilio: dtmf.track (always inbound) and dtmf.digit, bidirectional streams only. Telnyx: dtmf.digit (0-9, *, #, A-D) and a top-level occurred_at; frames may arrive out of order, so sort by occurred_at. No track field on Telnyx. Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
-        difference: null
+        difference: "Read dtmf.digit (0-9, *, #, A-D) and the top-level occurred_at on Telnyx; there is no dtmf.track field and frames may arrive out of order, so sort by occurred_at."
       - competitor: "dtmf.digits"
         telnyx: null
         notes: "Twilio accepts an outbound {event: dtmf, streamSid, dtmf: {digits}} frame (w and W add pauses) played in order with media. No outbound DTMF frame is documented for Telnyx media streams; send digits with Call Control send_dtmf (POST /v2/calls/{call_control_id}/actions/send_dtmf). Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming, https://developers.telnyx.com/api-reference/call-commands/send-dtmf."
@@ -954,7 +954,7 @@ mappings:
       - competitor: "Streams REST create Url, Name, Track, StatusCallback"
         telnyx: "/v2/texml/Accounts/{account_sid}/Calls/{call_sid}/Streams.json same fields"
         notes: "Telnyx adds BidirectionalMode, BidirectionalCodec. Stop uses the stream UUID, not the name."
-        difference: null
+        difference: Use /v2/texml/Accounts/{account_sid}/Calls/{call_sid}/Streams.json with the same fields (Telnyx adds BidirectionalMode, BidirectionalCodec); stop a stream by its stream UUID, not its name.
     gaps:
       - feature: "More than one stream on a call"
         severity: workaround
@@ -984,7 +984,7 @@ mappings:
       - competitor: "ConversationRelay@welcomeGreeting / welcomeGreeting"
         telnyx: "ConversationRelay@welcomeGreeting"
         notes: "Text spoken when the session starts. No default on either. Copy the text; the Telnyx voice comes from the voice attribute."
-        difference: null
+        difference: Copy the welcomeGreeting text across; the Telnyx voice comes from the voice attribute.
       - competitor: "ConversationRelay@welcomeGreetingInterruptible"
         telnyx: "ConversationRelay@welcomeGreetingInterruptible"
         notes: "Values none, any, speech, dtmf on both; default any on both. Telnyx also accepts true (any) and false (none)."
@@ -1044,7 +1044,7 @@ mappings:
       - competitor: "ConversationRelay@partialPromptOnHangup / applicationReconnect / debug"
         telnyx: null
         notes: "Twilio session options (partialPromptOnHangup default true, applicationReconnect default false, debug=debugging). Not documented on Telnyx."
-        difference: null
+        difference: "No documented Telnyx equivalent: drop partialPromptOnHangup, applicationReconnect and debug, and flag it in the migration notes."
       - competitor: "ConversationRelay@intelligenceService / conversationConfiguration / conversationId"
         telnyx: null
         notes: "Links to Twilio Conversation Intelligence and Conversation Orchestrator; no Telnyx equivalent on the verb."
@@ -1092,7 +1092,7 @@ mappings:
       - competitor: "error / error.description"
         telnyx: "error / error.description"
         notes: "Same shape. Telnyx sends it for malformed or invalid app frames and may close the WebSocket after repeated invalid frames. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
-        difference: null
+        difference: Telnyx sends error frames for malformed or invalid app frames and may close the WebSocket after repeated invalid frames, so validate outgoing frames.
       - competitor: "info / info.name / info.value"
         telnyx: "info / info.name / info.value"
         notes: "Telnyx sends info frames only for the events attribute tokens speaker-events (agentSpeaking, clientSpeaking on/off) and tokens-played (tokensPlayed). Other Twilio info names are not documented on Telnyx. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
@@ -1116,7 +1116,7 @@ mappings:
       - competitor: "language / language.ttsLanguage / language.transcriptionLanguage"
         telnyx: "language / language.ttsLanguage / language.transcriptionLanguage"
         notes: "Switch TTS and/or STT language mid-session; Telnyx requires at least one of the two. Declare the target languages with <Language> children so a voice and transcription provider exist for them. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."
-        difference: null
+        difference: Telnyx language messages require at least one of ttsLanguage or transcriptionLanguage; declare target languages with <Language> children so a voice and transcription provider exist for them.
       - competitor: "language.hints / language.ttsProvider / language.voice / language.transcriptionProvider / language.speechModel"
         telnyx: null
         notes: "Twilio lets the language frame change providers, voice, model and hints. The Telnyx language frame documents only ttsLanguage and transcriptionLanguage. Sources: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/conversation-relay."

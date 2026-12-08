@@ -74,7 +74,7 @@ mappings:
       - competitor: "From / from / from_number"
         telnyx: from
         notes: "SignalWire Messaging REST rejects verified caller IDs as senders; Telnyx also needs a Telnyx-owned number on a messaging profile."
-        difference: null
+        difference: Send from a Telnyx-owned number on a messaging profile; verified caller IDs cannot be used as senders.
       - competitor: "MessagingServiceSid (a Number Group id)"
         telnyx: "messaging_profile_id on POST /v2/messages/number_pool"
         notes: "SignalWire calls sender pools Number Groups."
@@ -86,15 +86,15 @@ mappings:
       - competitor: "MediaUrl (compat, up to 8) / media (REST, max 7) / media (RELAY, SWML)"
         telnyx: media_urls
         notes: "Telnyx API reference: up to 10 URLs, combined 5 MiB; carrier limits may be lower."
-        difference: null
+        difference: Send media_urls (up to 10 URLs, combined 5 MiB on Telnyx; carrier limits may be lower) instead of MediaUrl/media.
       - competitor: "SendAsMms / send_as_mms"
         telnyx: "type=MMS"
         notes: "Semantic equivalence not verified."
-        difference: null
+        difference: Replace SendAsMms with type=MMS; semantic equivalence is not verified.
       - competitor: "StatusCallback / status_callback"
         telnyx: webhook_url
         notes: "Telnyx also has webhook_failover_url and use_profile_webhooks."
-        difference: null
+        difference: Replace StatusCallback with webhook_url; Telnyx also has webhook_failover_url and use_profile_webhooks.
       - competitor: "ApplicationSid (cXML Application for status callbacks)"
         telnyx: null
         notes: null
@@ -114,7 +114,7 @@ mappings:
       - competitor: "tags / region / context (RELAY, SWML send_sms)"
         telnyx: null
         notes: "context routes status events to RELAY clients."
-        difference: null
+        difference: "No Telnyx equivalent: drop tags/region/context (context routed status events to RELAY clients)."
       - competitor: "WhatsApp message_type / template_id (REST, SWML reply)"
         telnyx: "POST /v2/messages/whatsapp"
         notes: "Not compared field by field."
@@ -162,7 +162,7 @@ mappings:
       - competitor: "To / message.to"
         telnyx: "data.payload.to[0].phone_number"
         notes: "Telnyx 'to' is an array."
-        difference: null
+        difference: Read data.payload.to[0].phone_number; Telnyx 'to' is an array.
       - competitor: "Body / message.body"
         telnyx: data.payload.text
         notes: null
@@ -170,7 +170,7 @@ mappings:
       - competitor: "NumMedia, MediaUrl{N}, MediaContentType{N} / message.media.url, content_type, size"
         telnyx: "data.payload.media[].url / content_type / size"
         notes: "Telnyx-hosted inbound media links expire after 30 days."
-        difference: null
+        difference: Read data.payload.media[].url / content_type / size instead of NumMedia/MediaUrl{N}; Telnyx-hosted inbound media links expire after 30 days, so download them.
       - competitor: "message.segments / NumSegments"
         telnyx: data.payload.parts
         notes: null
@@ -228,7 +228,7 @@ mappings:
       - competitor: "ErrorCode / error_code / error_message"
         telnyx: "data.payload.errors[]"
         notes: "Codes differ."
-        difference: null
+        difference: Read errors from data.payload.errors[]; error codes differ from SignalWire's.
       - competitor: "SmsSid (same as MessageSid)"
         telnyx: data.payload.id
         notes: null

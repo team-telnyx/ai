@@ -41,7 +41,7 @@ mappings:
       - competitor: applicationId
         telnyx: "Messaging messaging_profile_id"
         notes: "Required on every Bandwidth send. On Telnyx it is required only for number-pool or alphanumeric sends; otherwise the profile of the 'from' number applies."
-        difference: null
+        difference: Send messaging_profile_id on Telnyx only for number-pool or alphanumeric sends; otherwise the profile of the 'from' number applies.
       - competitor: to (array of E.164, unique)
         telnyx: "Messaging to (single string); group MMS via POST /v2/messages/group_mms"
         notes: "Bandwidth sends a group message when 'to' has several numbers and emits one messageId per recipient in callbacks."
@@ -53,31 +53,31 @@ mappings:
       - competitor: text
         telnyx: "Messaging text"
         notes: "Bandwidth max 2048 characters. Telnyx auto_detect=true rejects over-long bodies (error 40328 above 765 GSM-7 / 670 UCS-2 chars)."
-        difference: null
+        difference: Telnyx auto_detect=true rejects over-long bodies (error 40328 above 765 GSM-7 / 670 UCS-2 characters), far below Bandwidth's 2048-character limit.
       - competitor: media (array of URLs, each up to 4096 chars)
         telnyx: "Messaging media_urls"
         notes: "Telnyx: total media size must be under 1 MB. Bandwidth media API uploads up to 3.75 MB, stored 48 h, readable only with Bandwidth credentials."
         difference: "Media hosted on the Bandwidth media API is not reachable by Telnyx; re-host it on public or signed URLs and keep total size under 1 MB."
       - competitor: tag
-        telnyx: null
-        notes: "Bandwidth tag (max 1024 chars) is echoed in callbacks. Telnyx webhook payloads carry a 'tags' array, but no tag field was found on the send-message request."
-        difference: null
+        telnyx: tags
+        notes: "Bandwidth tag (max 1024 chars) is echoed in callbacks. Telnyx webhook payloads carry a 'tags' array; the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents tags (array of strings) on the send request. Newly added: absent from the 1 Dec 2026 public OpenAPI spec and the SDK types, so pass it as an extra body parameter and test before relying on it."
+        difference: "Send tags: [tag] (an array) instead of a single tag string, and read it back from the tags array in webhooks."
       - competitor: priority (default | high)
         telnyx: null
         notes: "No send priority on Telnyx /v2/messages."
-        difference: null
+        difference: "No Telnyx equivalent: drop priority, as /v2/messages has no send priority."
       - competitor: expiration (RFC-3339)
-        telnyx: null
-        notes: "Telnyx payloads show valid_until, but no expiration field was found on the send-message request. Scheduled send (Telnyx-only): Telnyx: Messaging send_at; POST /v2/messages/schedule. Bandwidth has no scheduled send; listed for completeness."
-        difference: null
+        telnyx: validity_period_secs
+        notes: "Telnyx payloads show valid_until. Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter. Newly added: absent from the 1 Dec 2026 public OpenAPI spec, so test before relying on it. Scheduled send (Telnyx-only): Telnyx: Messaging send_at; POST /v2/messages/schedule. Bandwidth has no scheduled send; listed for completeness."
+        difference: "Convert the absolute expiration time to a relative validity_period_secs in milliseconds (despite the name)."
       - competitor: "Application OutboundCallbackUrl / OutboundCallbackCreds"
         telnyx: "Messaging profile webhook_url / webhook_failover_url; per-message webhook_url"
         notes: "Bandwidth status callbacks go only to the application's URL. Telnyx allows a per-message override (use_profile_webhooks)."
-        difference: null
+        difference: Configure webhook_url / webhook_failover_url on the messaging profile; Telnyx also allows a per-message webhook_url override (use_profile_webhooks).
       - competitor: "id"
         telnyx: "Response: data.id"
         notes: "Send response: HTTP 202 Accepted with the message id."
-        difference: null
+        difference: Read the message id from data.id in the Telnyx send response; Bandwidth returned HTTP 202 Accepted with the id.
     gaps:
       - feature: "Media larger than 1 MB total"
         severity: workaround
@@ -112,7 +112,7 @@ mappings:
       - competitor: type
         telnyx: "data.event_type"
         notes: "message-received becomes message.received."
-        difference: null
+        difference: Switch on data.event_type, where message-received becomes message.received.
       - competitor: message.id
         telnyx: "data.payload.id"
         notes: null
@@ -120,7 +120,7 @@ mappings:
       - competitor: message.from
         telnyx: "data.payload.from.phone_number"
         notes: "Telnyx 'from' is an object with carrier and line_type."
-        difference: null
+        difference: Read data.payload.from.phone_number; Telnyx 'from' is an object that also carries carrier and line_type.
       - competitor: message.to (array of strings)
         telnyx: "data.payload.to[].phone_number"
         notes: null
@@ -132,7 +132,7 @@ mappings:
       - competitor: message.media (array of URL strings)
         telnyx: "data.payload.media[].url (with content_type, size)"
         notes: "Bandwidth inbound media URLs must be downloaded with Bandwidth credentials."
-        difference: null
+        difference: Read media from data.payload.media[].url (with content_type, size) instead of an array of URL strings; Bandwidth media URLs needed Bandwidth credentials to download.
       - competitor: message.applicationId
         telnyx: "data.payload.messaging_profile_id"
         notes: null
@@ -140,7 +140,7 @@ mappings:
       - competitor: message.owner
         telnyx: null
         notes: "Use data.payload.to[].phone_number."
-        difference: null
+        difference: "No Telnyx field: use data.payload.to[].phone_number instead of message.owner."
       - competitor: message.segmentCount
         telnyx: "data.payload.parts"
         notes: null
@@ -172,7 +172,7 @@ mappings:
       - competitor: message-sending
         telnyx: null
         notes: "Bandwidth sends it for MMS only, before terminal events."
-        difference: null
+        difference: "No Telnyx equivalent: drop handling of message-sending (Bandwidth sent it for MMS only, before terminal events)."
       - competitor: message-sent
         telnyx: "message.sent"
         notes: null
@@ -188,7 +188,7 @@ mappings:
       - competitor: errorCode
         telnyx: "data.payload.errors[]"
         notes: "Error code catalogues differ; remap any code-specific logic."
-        difference: null
+        difference: Read data.payload.errors[] and remap any code-specific logic, since error code catalogues differ.
       - competitor: description
         telnyx: null
         notes: null
@@ -200,7 +200,7 @@ mappings:
       - competitor: message-read / session-started (RBM)
         telnyx: null
         notes: "RCS Business Messaging; see unmapped."
-        difference: null
+        difference: "No Telnyx equivalent: drop message-read / session-started RBM event handling and flag it in the migration notes."
     gaps: []
 
   # ------------------------------------------------------------------ compliance
@@ -242,7 +242,7 @@ mappings:
       - competitor: businessAddress.name
         telnyx: "businessName"
         notes: "Telnyx endpoint: POST /v2/messaging_tollfree/verification/requests."
-        difference: null
+        difference: Send businessName to POST /v2/messaging_tollfree/verification/requests instead of businessAddress.name.
       - competitor: businessAddress.url
         telnyx: "corporateWebsite"
         notes: null
@@ -270,11 +270,11 @@ mappings:
       - competitor: optInWorkflow.description / optInWorkflow.imageUrls / optInWorkflow.confirmationResponse
         telnyx: "optInWorkflow / optInWorkflowImageURLs / optInConfirmationResponse"
         notes: "optInWorkflowImageURLs is required on Telnyx."
-        difference: null
+        difference: Rename to optInWorkflow, optInWorkflowImageURLs and optInConfirmationResponse; optInWorkflowImageURLs is required on Telnyx.
       - competitor: additionalInformation
         telnyx: "additionalInformation"
         notes: "Required on Telnyx; optional on Bandwidth."
-        difference: null
+        difference: Send additionalInformation, which is required on Telnyx (optional on Bandwidth).
       - competitor: isvReseller / helpMessageResponse / ageGatedContent
         telnyx: "isvReseller / helpMessageResponse / ageGatedContent"
         notes: null
@@ -290,7 +290,7 @@ mappings:
       - competitor: businessRegistrationNumber / businessRegistrationType / businessRegistrationIssuingCountry
         telnyx: "businessRegistrationNumber / businessRegistrationType / businessRegistrationCountry"
         notes: "Telnyx requires these (except for SOLE_PROPRIETOR) from 2026-02-17."
-        difference: null
+        difference: Rename businessRegistrationIssuingCountry to businessRegistrationCountry; Telnyx requires these fields (except for SOLE_PROPRIETOR) from 2026-02-17.
       - competitor: businessEntityType
         telnyx: "entityType"
         notes: null
@@ -302,7 +302,7 @@ mappings:
       - competitor: "status"
         telnyx: "GET /v2/messaging_tollfree/verification/requests/{id} and status_history"
         notes: "Values VERIFIED | UNVERIFIED | PENDING."
-        difference: null
+        difference: Check toll-free verification status via GET /v2/messaging_tollfree/verification/requests/{id} and status_history; Bandwidth values were VERIFIED | UNVERIFIED | PENDING.
     gaps:
       - feature: "Whether an approved Bandwidth toll-free verification carries over after porting"
         severity: blocker

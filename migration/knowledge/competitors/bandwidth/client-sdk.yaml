@@ -109,11 +109,11 @@ mappings:
       - competitor: "token / endpointToken / deviceToken"
         telnyx: "login_token"
         notes: "Server: POST /v2/telephony_credentials/{id}/token. Client: new TelnyxRTC({ login_token }); iOS TxConfig(token:); Android TokenConfig(sipToken =)."
-        difference: null
+        difference: "Send login_token instead of token: create it server-side with POST /v2/telephony_credentials/{id}/token and pass it as new TelnyxRTC({ login_token }), iOS TxConfig(token:), Android TokenConfig(sipToken =)."
       - competitor: "setOAuthToken"
         telnyx: "login_token"
         notes: "In-App Calling uses a Bandwidth Identity OAuth2 token on the client. Telnyx uses a per-user login token; never ship the account API key."
-        difference: null
+        difference: Replace the Bandwidth OAuth2 token with a per-user Telnyx login_token; never ship the account API key to the client.
       - competitor: "endpointId"
         telnyx: "sip_username"
         notes: "The server targets an endpoint by id in <Connect><Endpoint>. On Telnyx, inbound calls target sip:<sip_username>@sip.telnyx.com."
@@ -121,11 +121,11 @@ mappings:
       - competitor: "expirationTimestamp"
         telnyx: null
         notes: "Bandwidth endpoint tokens last 24 hours, after which the endpoint and its calls end. Telnyx login tokens also last 24 hours, but expiry does not end the user's identity; refresh with client.login on TOKEN_EXPIRING_SOON."
-        difference: null
+        difference: "No expirationTimestamp: Telnyx login tokens also last 24 hours but expiry does not end the identity; refresh with client.login on TOKEN_EXPIRING_SOON."
       - competitor: "type / direction"
         telnyx: null
         notes: "Endpoint type WEBRTC and direction (e.g. BIDIRECTIONAL). Telnyx credentials can place and receive calls; outbound destinations are governed by the outbound voice profile and sip_uri_calling_preference."
-        difference: null
+        difference: "No Telnyx equivalent: drop endpoint type/direction; Telnyx credentials can place and receive calls, with outbound destinations governed by the outbound voice profile and sip_uri_calling_preference."
       - competitor: "eventCallbackUrl / eventFallbackUrl"
         telnyx: "webhook_event_url"
         notes: "Bandwidth posts endpoint lifecycle and outbound-request events to these URLs. The Telnyx credential connection has webhook_event_url; whether it reproduces the request/approve flow is an open question in the Telnyx target."
@@ -133,7 +133,7 @@ mappings:
       - competitor: "tag / connectionMetadata"
         telnyx: "customHeaders / clientState"
         notes: "Per-endpoint metadata. Telnyx: send per-call X- headers (customHeaders) from the client, which arrive in webhooks as sip_headers."
-        difference: null
+        difference: Replace per-endpoint tag/connectionMetadata with per-call customHeaders (X- headers) or clientState; headers arrive in webhooks as sip_headers.
       - competitor: "publishPermissions / deviceApiVersion / sessionId / participantId"
         telnyx: null
         notes: "Legacy WebRTC API participant/session model. No Telnyx equivalent; the client call itself replaces sessions."
@@ -142,7 +142,7 @@ mappings:
       - competitor: "BandwidthRtc / BandwidthRTCClient / BandwidthRTC / BandwidthUA"
         telnyx: "TelnyxRTC"
         notes: "iOS TxClient; Android TelnyxClient; Flutter TelnyxClient; React Native createTelnyxVoipClient."
-        difference: null
+        difference: Replace the Bandwidth client class with TelnyxRTC (iOS TxClient, Android/Flutter TelnyxClient, React Native createTelnyxVoipClient).
       - competitor: "connect / init"
         telnyx: "connect"
         notes: null
@@ -166,7 +166,7 @@ mappings:
       - competitor: "EndpointType.PHONE_NUMBER / EndpointType.ENDPOINT / EndpointType.CALL_ID"
         telnyx: "destinationNumber"
         notes: "PHONE_NUMBER -> E.164 destinationNumber; ENDPOINT (another app user) -> sip:<sip_username>@sip.telnyx.com; CALL_ID has no client-side equivalent (bridge server-side)."
-        difference: null
+        difference: Map PHONE_NUMBER to an E.164 destinationNumber and ENDPOINT to sip:<sip_username>@sip.telnyx.com; CALL_ID has no client-side equivalent, so bridge server-side.
       - competitor: "onStreamAvailable / acceptStream / incomingCall"
         telnyx: "telnyx.notification"
         notes: "Bandwidth signals an inbound bridge as a stream; Telnyx signals a ringing call (callUpdate, call.state ringing, then call.answer())."
@@ -178,7 +178,7 @@ mappings:
       - competitor: "declineStream"
         telnyx: "hangup"
         notes: "hangup() on a ringing inbound call rejects it."
-        difference: null
+        difference: Replace declineStream with hangup() on the ringing inbound call, which rejects it.
       - competitor: "hangupConnection / terminate / unpublish"
         telnyx: "hangup"
         notes: null
@@ -194,11 +194,11 @@ mappings:
       - competitor: "sendDtmf / sendDTMF"
         telnyx: "dtmf"
         notes: "Bandwidth BRTC accepts ',' for a pause; check before sending pauses via Telnyx dtmf."
-        difference: null
+        difference: Bandwidth accepts ',' as a pause in DTMF; check before sending pauses through Telnyx dtmf.
       - competitor: "setCameraEnabled / publish"
         telnyx: "video / muteVideo / unmuteVideo"
         notes: "Telnyx JS supports 1:1 call video; Bandwidth publish() of arbitrary streams has no equivalent."
-        difference: null
+        difference: Use Telnyx video / muteVideo / unmuteVideo for 1:1 call video; Bandwidth publish() of arbitrary streams has no equivalent.
       - competitor: "Connect@Endpoint / Endpoint"
         telnyx: "TeXML Dial@Sip / Call Control transfer.to"
         notes: "Server-side bridge to a client: TeXML <Dial><Sip>sip:<sip_username>@sip.telnyx.com</Sip></Dial> or Call Control transfer to the same SIP URI."

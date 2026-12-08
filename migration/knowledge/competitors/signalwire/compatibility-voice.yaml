@@ -250,7 +250,7 @@ mappings:
       - competitor: "Dial@trim"
         telnyx: null
         notes: "SignalWire default do-not-trim on Dial."
-        difference: null
+        difference: "No Telnyx equivalent: Dial@trim is not supported (SignalWire default do-not-trim), so drop it."
       - competitor: "Dial@recordingStatusCallback / Method / Event"
         telnyx: "Dial@recordingStatusCallback / Method / Event"
         notes: "Events completed, in-progress, absent (SignalWire); default completed."
@@ -278,7 +278,7 @@ mappings:
       - competitor: "Sip@sessionTimeout"
         telnyx: null
         notes: "SignalWire SIP Session-Expires (default about 600 s)."
-        difference: null
+        difference: "No Telnyx equivalent: drop Sip@sessionTimeout (SignalWire SIP Session-Expires, default about 600 s)."
       - competitor: "Dial action DialCallStatus, DialCallSid, DialCallDuration, RecordingUrl"
         telnyx: "DialCallStatus, DialCallSid, DialCallDuration"
         notes: "Telnyx adds HangupCause, SipHangupCause, ErrorCode. SignalWire <Sip> adds DialSipCallId, DialSipResponseCode, DialSipHeader_*."
@@ -333,7 +333,7 @@ mappings:
       - competitor: "FallbackUrl / FallbackMethod"
         telnyx: "FallbackUrl"
         notes: "FallbackMethod is not listed on Telnyx create."
-        difference: null
+        difference: Use FallbackUrl only; FallbackMethod is not listed on the Telnyx create request.
       - competitor: "StatusCallback / StatusCallbackMethod / StatusCallbackEvent"
         telnyx: "StatusCallback / StatusCallbackMethod / StatusCallbackEvent"
         notes: "SignalWire events initiated, ringing, answered, completed, ringing_forwarded, ringing_queued; default completed. Telnyx takes one space-separated string."
@@ -361,7 +361,7 @@ mappings:
       - competitor: MachineWordsThreshold
         telnyx: null
         notes: "SignalWire-only, default 6 words."
-        difference: null
+        difference: "No Telnyx equivalent: drop MachineWordsThreshold (SignalWire-only, default 6 words)."
       - competitor: "AsyncAmd / AsyncAmdStatusCallback / AsyncAmdStatusCallbackMethod"
         telnyx: "AsyncAmd / AsyncAmdStatusCallback / AsyncAmdStatusCallbackMethod"
         notes: null
@@ -369,7 +369,7 @@ mappings:
       - competitor: AsyncAmdPartialResults
         telnyx: null
         notes: "SignalWire-only interim AMD results."
-        difference: null
+        difference: "No Telnyx equivalent: drop AsyncAmdPartialResults (SignalWire-only interim AMD results)."
       - competitor: "Record / RecordingChannels / RecordingTrack / RecordingStatusCallback* / Trim"
         telnyx: "Record / RecordingChannels / RecordingTrack / RecordingStatusCallback* / Trim"
         notes: "SignalWire Record is boolean; RecordingChannels mono (default) or dual; Trim default trim-silence."
@@ -381,11 +381,11 @@ mappings:
       - competitor: MaxPricePerMinute
         telnyx: null
         notes: "SignalWire rejects the call above this USD rate."
-        difference: null
+        difference: "No Telnyx equivalent: drop MaxPricePerMinute, so calls are not rejected above a USD rate; flag it in the migration notes."
       - competitor: "Status / Url / Method (update a call; Status completed or canceled)"
         telnyx: "POST /v2/texml/Accounts/{account_sid}/Calls/{call_sid} Status, Url, Method"
         notes: "Only Status=completed is documented on Telnyx."
-        difference: null
+        difference: Update a call with POST /v2/texml/Accounts/{account_sid}/Calls/{call_sid}; only Status=completed is documented on Telnyx (no canceled).
       - competitor: "CallSid format (UUID)"
         telnyx: "CallSid (v3:... call control id)"
         notes: "SignalWire Call SIDs are UUIDs."
@@ -414,7 +414,7 @@ mappings:
       - competitor: "Queue@url / method; url params DequeingCallSid, QueueSid, QueueTime"
         telnyx: "Queue@url / method"
         notes: "DequeingCallSid is not in the Telnyx example."
-        difference: null
+        difference: DequeingCallSid is not in the Telnyx Queue example, so do not rely on it.
     gaps: []
 
   # ------------------------------------------------------------ conferences
@@ -447,7 +447,7 @@ mappings:
       - competitor: "Conference@emitCallQuality / eventCallbackUrl"
         telnyx: null
         notes: "SignalWire-only (participant-call-quality stats; recording callback fallback URL)."
-        difference: null
+        difference: "No Telnyx equivalent: drop Conference@emitCallQuality / eventCallbackUrl."
       - competitor: "Conference@recordingStatusCallback / Event / Method"
         telnyx: "Conference@recordingStatusCallback / Event / Method"
         notes: null
@@ -491,11 +491,11 @@ mappings:
       - competitor: "Record@recordingStatusCallback / Method / Event"
         telnyx: "Record@recordingStatusCallback / Method / Event"
         notes: "SignalWire events completed, in-progress, absent; Telnyx in-progress, completed."
-        difference: null
+        difference: Telnyx recordingStatusCallbackEvent supports only in-progress and completed; drop 'absent'.
       - competitor: "Record action RecordingUrl, RecordingDuration, Digits"
         telnyx: "RecordingUrl, RecordingDuration"
         notes: "Digits on Telnyx not documented."
-        difference: null
+        difference: Read RecordingUrl and RecordingDuration; Digits is not documented on Telnyx.
     gaps:
       - feature: "storageUrl / recordingStorageUrl direct upload"
         severity: workaround
@@ -554,7 +554,7 @@ mappings:
       - competitor: "Stream@realtime"
         telnyx: null
         notes: "SignalWire: managed packet delay for bidirectional streams (default false)."
-        difference: null
+        difference: "No Telnyx equivalent: drop Stream@realtime (SignalWire managed packet delay, default false)."
       - competitor: "Connect Stream (bidirectional)"
         telnyx: "Stream@bidirectionalMode (mp3|rtp)"
         notes: "Use rtp mode for raw audio replies."

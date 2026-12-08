@@ -81,7 +81,7 @@ mappings:
       - competitor: "domain region"
         telnyx: "connection inbound.sip_region / anchorsite_override"
         notes: "Regional hosts sip-us, sip-eu, sip-ap (.vonage.com); Vonage fails Request URIs without a regional component."
-        difference: null
+        difference: Use connection inbound.sip_region or anchorsite_override instead of Vonage regional hosts (sip-us, sip-eu, sip-ap), which do not apply on Telnyx.
       - competitor: "number voiceCallbackType=sip / voiceCallbackValue"
         telnyx: "phone number connection_id (assign the DID to the SIP connection)"
         notes: null
@@ -93,7 +93,7 @@ mappings:
       - competitor: "dtmf"
         telnyx: "connection dtmf_type=RFC 2833"
         notes: "Vonage: out-of-band DTMF per RFC 4733."
-        difference: null
+        difference: Set dtmf_type=RFC 2833 on the connection; Vonage used out-of-band DTMF per RFC 4733.
       - competitor: "Caller ID in From header, E.164"
         telnyx: "Outbound Voice Profile + number ownership"
         notes: null

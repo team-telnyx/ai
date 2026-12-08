@@ -74,7 +74,7 @@ mappings:
       - competitor: channel
         telnyx: "type (SMS | MMS)"
         notes: "Telnyx infers MMS from media_urls; type is optional. whatsapp, rcs, messenger, viber channels: see unmapped."
-        difference: null
+        difference: Send type as SMS or MMS (optional; Telnyx infers MMS from media_urls); whatsapp, rcs, messenger and viber channels are unmapped, so flag them.
       - competitor: message_type / messageType
         telnyx: null
         notes: "text, image, audio, video, file, vcard, content. Telnyx has one send shape: text plus media_urls."
@@ -90,7 +90,7 @@ mappings:
       - competitor: sms.content_id / sms.entity_id
         telnyx: null
         notes: "India DLT template and principal-entity IDs. No field on the Telnyx send request."
-        difference: null
+        difference: "No Telnyx equivalent: India DLT content_id/entity_id have no field on the Telnyx send request; drop them and flag in the migration notes."
       - competitor: sms.pool_id
         telnyx: messaging_profile_id
         notes: "Vonage Number Pools pick the sender; from stays required as fallback. Telnyx number pool is a messaging profile setting (POST /messages/number_pool or messaging_profile_id without from)."
@@ -108,13 +108,13 @@ mappings:
         notes: "v0.1 vs v1 webhook formats on Vonage."
         difference: "Handlers must be rewritten for the Telnyx event envelope anyway."
       - competitor: ttl
-        telnyx: null
-        notes: "SMS: 20-604800 s (Vonage default 72 h attempted delivery). MMS: 300-259200 s. No validity field on Telnyx /v2/messages."
-        difference: null
+        telnyx: validity_period_secs
+        notes: "Vonage SMS API ttl is milliseconds; Messages API ttl is seconds (SMS: 20-604800 s, default 72 h attempted delivery; MMS: 300-259200 s). Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter. Newly added: absent from the 1 Dec 2026 public OpenAPI spec, so test before relying on it."
+        difference: "Convert to milliseconds for validity_period_secs (despite the name); the Telnyx default is 1 hour, shorter than Vonage's 72 h."
       - competitor: trusted_recipient / trustedRecipient (trusted_sender deprecated)
         telnyx: null
         notes: "Bypasses Vonage Fraud Defender rules per message."
-        difference: null
+        difference: "No Telnyx equivalent: drop trusted_recipient, since there is no per-message fraud-rule bypass on Telnyx; flag it in the migration notes."
       - competitor: failover
         telnyx: null
         notes: "Vonage sends the next message in the array (for example WhatsApp then SMS) when the previous one is rejected or not delivered in time."
@@ -134,7 +134,7 @@ mappings:
       - competitor: mms.participants
         telnyx: "POST /v2/messages/group_mms (to as an array)"
         notes: "Vonage group MMS participants."
-        difference: null
+        difference: Send group MMS via POST /v2/messages/group_mms with the recipients as a 'to' array.
       - competitor: "response message_uuid / messageUUID"
         telnyx: data.id
         notes: null
@@ -151,19 +151,19 @@ mappings:
       - competitor: "sms type (text | unicode | binary)"
         telnyx: encoding
         notes: "Binary SMS (body, udh, protocol-id) is not supported by Telnyx /v2/messages."
-        difference: null
+        difference: Map sms type to Telnyx encoding; binary SMS (body, udh, protocol-id) is not supported by /v2/messages, so flag any binary usage.
       - competitor: status-report-req
         telnyx: "use_profile_webhooks / webhook_url"
         notes: "Vonage default true. Telnyx sends delivery webhooks when a webhook URL is set."
-        difference: null
+        difference: Drop status-report-req; Telnyx sends delivery webhooks whenever a webhook URL is set (webhook_url or profile webhooks).
       - competitor: "sms callback"
         telnyx: webhook_url
         notes: "Per-message delivery-receipt URL, max 100 characters on Vonage."
         difference: null
       - competitor: "sms ttl"
-        telnyx: null
-        notes: "Milliseconds (20000-604800000, default 259200000) on the SMS API, seconds on Messages."
-        difference: null
+        telnyx: validity_period_secs
+        notes: "Milliseconds (20000-604800000, default 259200000) on the SMS API, seconds on Messages. Telnyx validity_period_secs is documented in milliseconds despite the name, default 3600000 (1 hour); newly added and not yet in the public OpenAPI spec or SDK types (see the ttl row)."
+        difference: "SMS API ttl is already milliseconds: pass it as validity_period_secs unchanged; the Telnyx default is 1 hour, shorter than Vonage's 72 h."
       - competitor: "sms client-ref / account-ref"
         telnyx: null
         notes: null
@@ -171,7 +171,7 @@ mappings:
       - competitor: "sms message-class / udh / body / protocol-id"
         telnyx: null
         notes: "Flash SMS and binary SMS options."
-        difference: null
+        difference: "No Telnyx equivalent: drop message-class/udh/body/protocol-id (Flash and binary SMS) and flag any use in the migration notes."
       - competitor: "sms entity-id / content-id / pool-id / trusted-number"
         telnyx: "messaging_profile_id (pool only)"
         notes: null
@@ -250,7 +250,7 @@ mappings:
       - competitor: image.url / video.url / audio.url / file.url / vcard.url
         telnyx: "data.payload.media[].url"
         notes: "Vonage sends one typed object; Telnyx an array with url and content_type."
-        difference: null
+        difference: Replace the single typed url object with a Telnyx media array of entries carrying url and content_type under data.payload.media.
       - competitor: sms.keyword
         telnyx: null
         notes: "Vonage uppercases the first word. Derive it from text."
@@ -301,7 +301,7 @@ mappings:
       - competitor: error.type / error.title / error.detail
         telnyx: "data.payload.errors[] (code, title, detail)"
         notes: "Error codes differ."
-        difference: null
+        difference: Rewrite error handling for Telnyx data.payload.errors[] (code, title, detail); error codes differ from Vonage's error.type/title/detail.
       - competitor: client_ref
         telnyx: null
         notes: null
@@ -309,7 +309,7 @@ mappings:
       - competitor: sms.count_total / sms.segments[]
         telnyx: data.payload.parts
         notes: "Per-segment status is not reported by Telnyx."
-        difference: null
+        difference: Read data.payload.parts for segment count; Telnyx does not report per-segment status, so drop any sms.segments[] handling.
       - competitor: usage.price
         telnyx: data.payload.cost.amount
         notes: null
@@ -317,11 +317,11 @@ mappings:
       - competitor: workflow.items_number / items_total
         telnyx: null
         notes: "Failover workflow position."
-        difference: null
+        difference: "No Telnyx equivalent: drop failover workflow position fields (items_number/items_total)."
       - competitor: "DLR status"
         telnyx: "data.payload.to[].status"
         notes: "Suggested mapping: accepted/buffered->sent, delivered->delivered, failed/expired->delivery_failed, rejected->sending_failed, unknown->delivery_unconfirmed."
-        difference: null
+        difference: "Map Vonage DLR statuses to Telnyx to[].status: accepted/buffered->sent, delivered->delivered, failed/expired->delivery_failed, rejected->sending_failed, unknown->delivery_unconfirmed."
       - competitor: "legacy err-code / scts / network-code / price / messageId / client-ref"
         telnyx: "data.payload.errors / completed_at / to[].carrier / cost / id / null"
         notes: null

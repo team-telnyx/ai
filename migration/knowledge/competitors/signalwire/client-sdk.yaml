@@ -120,7 +120,7 @@ mappings:
       - competitor: "token / jwt_token"
         telnyx: "login_token"
         notes: "SAT or v2 RELAY JWT passed to the SDK. Telnyx JS: new TelnyxRTC({ login_token }); iOS TxConfig(token:); Android TokenConfig(sipToken =); Flutter TokenConfig(sipToken:)."
-        difference: null
+        difference: "Pass login_token instead of token/jwt_token: JS new TelnyxRTC({ login_token }), iOS TxConfig(token:), Android TokenConfig(sipToken =), Flutter TokenConfig(sipToken:)."
       - competitor: "expire_at / expires_in"
         telnyx: null
         notes: "SignalWire SATs default to 2 hours and accept expire_at; v2 JWT accepts expires_in. Telnyx login tokens last 24 hours (or until the credential expires) and take no lifetime parameter."
@@ -132,7 +132,7 @@ mappings:
       - competitor: "password / first_name / last_name / display_name / job_title / time_zone / country / company_name"
         telnyx: null
         notes: "Subscriber profile fields. Telnyx credentials only carry a name label; keep profile data in the app's own user store."
-        difference: null
+        difference: "No Telnyx equivalent: credentials only carry a name label, so keep subscriber profile data in the app's own user store."
       - competitor: "allowed_addresses"
         telnyx: null
         notes: "Guest tokens are restricted to up to 10 Fabric addresses. Telnyx login tokens are not destination-scoped."
@@ -140,7 +140,7 @@ mappings:
       - competitor: "region / ch / application_id"
         telnyx: null
         notes: "SignalWire routing overrides and application binding on the token. On Telnyx, routing is set by the credential connection and its outbound voice profile."
-        difference: null
+        difference: "No Telnyx equivalent: drop region/ch/application_id; routing is set by the credential connection and its outbound voice profile."
       - competitor: "project"
         telnyx: null
         notes: "v2 Relay({ project }) project id. Telnyx clients need only the login token."
@@ -152,20 +152,20 @@ mappings:
       - competitor: "login / passwd / password"
         telnyx: "login / password"
         notes: "Verto credential login. Telnyx JS also accepts SIP credential login and password (new TelnyxRTC({ login, password })); prefer login_token so passwords stay server-side."
-        difference: null
+        difference: Telnyx JS also accepts SIP credential login/password, but prefer login_token so passwords stay server-side.
       # ---- client setup and registration
       - competitor: "SignalWire / StaticCredentialProvider / Relay / Verto"
         telnyx: "TelnyxRTC"
         notes: "Client constructor. iOS TxClient, Android TelnyxClient, Flutter TelnyxClient, React Native createTelnyxVoipClient."
-        difference: null
+        difference: Replace the SignalWire client constructor with TelnyxRTC (iOS TxClient, Android/Flutter TelnyxClient, React Native createTelnyxVoipClient).
       - competitor: "updateToken / refreshToken / CredentialProvider.refresh"
         telnyx: "login"
         notes: "JS: client.login({ creds: { login_token } }) when telnyx.warning TOKEN_EXPIRING_SOON fires."
-        difference: null
+        difference: "Call client.login({ creds: { login_token } }) when the telnyx.warning TOKEN_EXPIRING_SOON event fires."
       - competitor: "online / register / connect"
         telnyx: "connect"
         notes: "Telnyx clients become reachable for inbound calls as soon as they connect and log in (telnyx.ready). There is no separate online step."
-        difference: null
+        difference: "Drop the separate online/register step: Telnyx clients are reachable for inbound calls as soon as they connect and log in (telnyx.ready)."
       - competitor: "offline / unregister / disconnect"
         telnyx: "disconnect"
         notes: null
@@ -190,7 +190,7 @@ mappings:
       - competitor: "dial / newCall"
         telnyx: "newCall"
         notes: "JS client.newCall({ destinationNumber, callerNumber, callerName }); iOS txClient.newCall(callerName:callerNumber:destinationNumber:callId:); Android newInvite; Flutter newInvite."
-        difference: null
+        difference: Use newCall (JS/iOS) or newInvite (Android/Flutter) with destinationNumber, callerNumber, callerName.
       - competitor: "to / destinationNumber"
         telnyx: "destinationNumber"
         notes: "v3/v4 dial a Fabric address (/private/<subscriber>, /public/<resource>) instead of a phone number. Telnyx dials E.164 numbers or SIP URIs directly from the credential connection; to reach another app user dial sip:<sip_username>@sip.telnyx.com."
@@ -198,7 +198,7 @@ mappings:
       - competitor: "callerNumber"
         telnyx: "callerNumber"
         notes: "Must be a Telnyx number on the account or permitted by the outbound voice profile."
-        difference: null
+        difference: callerNumber must be a Telnyx number on the account or one permitted by the outbound voice profile.
       - competitor: "rootElement / remoteElement"
         telnyx: "remoteElement"
         notes: "v3 rootElement is a container where the SDK injects video; Telnyx remoteElement must be an <audio autoplay> or <video autoplay> element (or its id). v4 has no rootElement (remoteStream$ -> srcObject); Telnyx also exposes call.remoteStream."
@@ -210,7 +210,7 @@ mappings:
       - competitor: "audio / video"
         telnyx: "audio / video"
         notes: "MediaStreamConstraints on both. Telnyx video is 1:1 call video only."
-        difference: null
+        difference: Telnyx video is 1:1 call video only.
       - competitor: "userVariables"
         telnyx: "customHeaders / clientState"
         notes: "SignalWire userVariables reach SWML/RELAY as variables. Telnyx: customHeaders (X- prefixed SIP headers, arrive in webhook sip_headers) or clientState (not delivered to Call Control webhooks)."
@@ -227,19 +227,19 @@ mappings:
       - competitor: "answer / invite.accept"
         telnyx: "answer"
         notes: "JS call.answer(); iOS call.answer() or txClient.answerFromCallkit(answerAction:); Android telnyxClient.acceptCall(callId, callerIdNumber); Flutter client.acceptCall(...)."
-        difference: null
+        difference: Use call.answer() (JS/iOS), answerFromCallkit(answerAction:) for CallKit, or acceptCall(...) on Android/Flutter.
       - competitor: "reject / invite.reject"
         telnyx: "hangup"
         notes: "Telnyx has no reject; hangup() on a ringing inbound call rejects it."
-        difference: null
+        difference: "Telnyx has no reject: call hangup() on the ringing inbound call."
       - competitor: "hangup / leave / end"
         telnyx: "hangup"
         notes: "Android endCall(callId); Flutter call.endCall()."
-        difference: null
+        difference: Use hangup(); on Android call endCall(callId) and on Flutter call.endCall().
       - competitor: "audioMute / muteAudio / self.mute"
         telnyx: "muteAudio"
         notes: "Android and Flutter only have the toggle onMuteUnmutePressed."
-        difference: null
+        difference: Use muteAudio on JS/iOS; Android and Flutter only have the toggle onMuteUnmutePressed.
       - competitor: "audioUnmute / unmuteAudio / self.unmute"
         telnyx: "unmuteAudio"
         notes: null
@@ -247,7 +247,7 @@ mappings:
       - competitor: "toggleMute / toggleAudioMute / self.toggleMute"
         telnyx: "toggleAudioMute"
         notes: "v4 exposes mute state via audioMuted$; Telnyx JS has no mute-state observable, so track it in the app."
-        difference: null
+        difference: Use toggleAudioMute; Telnyx JS has no mute-state observable (SignalWire v4's audioMuted$), so track mute state in the app.
       - competitor: "hold / unhold / toggleHold"
         telnyx: "hold / unhold / toggleHold"
         notes: "Same names on Telnyx JS; iOS hold()/unhold(); Android onHoldUnholdPressed(callId); Flutter onHoldUnholdPressed()."
@@ -255,7 +255,7 @@ mappings:
       - competitor: "sendDigits / dtmf"
         telnyx: "dtmf"
         notes: "JS call.dtmf('1'); iOS call.dtmf(dtmf:); Android call.dtmf(callId, tone); Flutter call.dtmf(tone)."
-        difference: null
+        difference: "Replace sendDigits with dtmf: JS call.dtmf('1'), iOS call.dtmf(dtmf:), Android call.dtmf(callId, tone), Flutter call.dtmf(tone)."
       - competitor: "deaf / undeaf / toggleDeaf / self.toggleDeaf"
         telnyx: "deaf / undeaf"
         notes: "Present on the Telnyx JS call object."

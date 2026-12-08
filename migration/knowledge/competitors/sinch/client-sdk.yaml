@@ -136,7 +136,7 @@ mappings:
       - competitor: "getSinchClientBuilder / SinchClient.builder / SinchRTC.client"
         telnyx: "TelnyxRTC"
         notes: "Client constructor. iOS TxClient + TxConfig; Android TelnyxClient + TokenConfig; Flutter TelnyxClient + TokenConfig."
-        difference: null
+        difference: Replace the Sinch client builder with TelnyxRTC (JS), TxClient + TxConfig (iOS), or TelnyxClient + TokenConfig (Android/Flutter).
       - competitor: "applicationKey"
         telnyx: null
         notes: "Sinch app key identifies the voice app on every client. Telnyx clients carry no app id; the telephony credential behind the login token is bound to a credential connection (connection_id)."
@@ -168,7 +168,7 @@ mappings:
       - competitor: "start"
         telnyx: "connect"
         notes: "JS client.connect(); iOS txClient.connect(txConfig:); Android telnyxClient.connect(tokenConfig =); Flutter connectWithToken."
-        difference: null
+        difference: "Replace start with connect: JS client.connect(), iOS txClient.connect(txConfig:), Android telnyxClient.connect(tokenConfig =), Flutter connectWithToken."
       - competitor: "terminate / terminateGracefully"
         telnyx: "disconnect"
         notes: null
@@ -176,7 +176,7 @@ mappings:
       - competitor: "onClientStarted / clientDidStart"
         telnyx: "telnyx.ready"
         notes: "iOS TxClientDelegate onClientReady; Android socketResponseFlow CLIENT_READY."
-        difference: null
+        difference: Listen for telnyx.ready (JS), onClientReady (iOS) or CLIENT_READY (Android) instead of the Sinch client-started callback.
       - competitor: "onClientFailed / clientDidFail"
         telnyx: "telnyx.error"
         notes: null
@@ -185,11 +185,11 @@ mappings:
       - competitor: "callPhoneNumber / dialPhoneNumber"
         telnyx: "newCall"
         notes: "JS client.newCall({ destinationNumber, callerNumber }); iOS newCall(callerName:callerNumber:destinationNumber:callId:); Android/Flutter newInvite(callerName, callerNumber, destinationNumber, clientState)."
-        difference: null
+        difference: Replace callPhoneNumber/dialPhoneNumber with newCall (JS {destinationNumber, callerNumber}; iOS newCall(...); Android/Flutter newInvite(...)).
       - competitor: "cli"
         telnyx: "callerNumber"
         notes: "Sinch dialPhoneNumber options.cli (JS) or callPhoneNumber(number, cli) (Android). Must be a Telnyx number on the account or permitted by the outbound voice profile."
-        difference: null
+        difference: Rename cli to callerNumber, which must be a Telnyx number on the account or permitted by the outbound voice profile.
       - competitor: "callUser / callUserVideo"
         telnyx: "newCall"
         notes: "App-to-app call to a Sinch userId. Telnyx: newCall with destinationNumber sip:<sip_username>@sip.telnyx.com (connection sip_uri_calling_preference internal or unrestricted). callUserVideo -> newCall({ video: true }) in JS."
@@ -201,7 +201,7 @@ mappings:
       - competitor: "transport"
         telnyx: null
         notes: "dialSip transport udp/tcp/tls. Telnyx routes SIP URIs from its own network; transport is not a client option."
-        difference: null
+        difference: "No Telnyx equivalent: drop the dialSip transport option, since Telnyx routes SIP URIs from its own network."
       - competitor: "headers / callHeaders / callheaders"
         telnyx: "customHeaders"
         notes: "Sinch call headers reach the callee SDK and callbacks. Telnyx customHeaders are X- prefixed SIP headers (JS array of {name, value}; iOS/Android map) and arrive in webhooks as sip_headers."
@@ -213,12 +213,12 @@ mappings:
       - competitor: "serviceId"
         telnyx: null
         notes: "Sinch DialOptions.serviceId. No Telnyx equivalent."
-        difference: null
+        difference: "No Telnyx equivalent: drop DialOptions.serviceId."
       # ---- inbound and call control
       - competitor: "onIncomingCall / didReceiveIncomingCall"
         telnyx: "telnyx.notification"
         notes: "JS callUpdate with call.state ringing; iOS TxClientDelegate onIncomingCall; Android socketResponseFlow INVITE; Flutter onSocketMessageReceived SocketMethod.invite."
-        difference: null
+        difference: Handle incoming calls via telnyx.notification with call.state ringing (JS), onIncomingCall (iOS), or the INVITE socket method (Android/Flutter).
       - competitor: "answer"
         telnyx: "answer"
         notes: "iOS answerFromCallkit(answerAction:) when using CallKit; Android/Flutter acceptCall."
@@ -238,31 +238,31 @@ mappings:
       - competitor: "sendDtmf / sendDTMF"
         telnyx: "dtmf"
         notes: "JS call.dtmf('1'); iOS call.dtmf(dtmf:); Android call.dtmf(callId, tone)."
-        difference: null
+        difference: "Rename sendDtmf to dtmf: JS call.dtmf('1'), iOS call.dtmf(dtmf:), Android call.dtmf(callId, tone)."
       - competitor: "pauseVideo / resumeVideo"
         telnyx: "muteVideo / unmuteVideo"
         notes: "Telnyx JS call video mute; mobile Telnyx SDKs are audio-focused (see gaps)."
-        difference: null
+        difference: Use muteVideo/unmuteVideo in Telnyx JS; mobile Telnyx SDKs are audio-focused, so flag video pause/resume on mobile.
       - competitor: "enableSpeaker / disableSpeaker"
         telnyx: "setSpeaker / setEarpiece / setAudioOutputDevice"
         notes: "Telnyx iOS txClient.setSpeaker() / setEarpiece(); Android telnyxClient.setAudioOutputDevice(audioDevice). Browser: choose the output device on the media element."
-        difference: null
+        difference: Use setSpeaker/setEarpiece on iOS, setAudioOutputDevice on Android, and choose the output device on the media element in browsers.
       - competitor: "onCallProgressing / onCallRinging / callDidProgress"
         telnyx: "telnyx.notification"
         notes: "call.state trying / requesting / ringing / early on Telnyx JS."
-        difference: null
+        difference: Map progress callbacks to telnyx.notification with call.state trying/requesting/ringing/early.
       - competitor: "onCallEstablished / onCallAnswered / callDidEstablish / callDidAnswer"
         telnyx: "telnyx.notification"
         notes: "call.state active."
-        difference: null
+        difference: Map established/answered callbacks to telnyx.notification with call.state active.
       - competitor: "onCallEnded / callDidEnd"
         telnyx: "telnyx.notification"
         notes: "call.state hangup then destroy; the hangup cause is on the call object."
-        difference: null
+        difference: Map ended callbacks to call.state hangup then destroy; read the hangup cause from the call object.
       - competitor: "onRemoteTrack / incomingStream"
         telnyx: "remoteElement / remoteStream"
         notes: "JS: set client.remoteElement to an <audio autoplay> element or read call.remoteStream."
-        difference: null
+        difference: In JS, set client.remoteElement to an <audio autoplay> element or read call.remoteStream instead of onRemoteTrack.
       # ---- push
       - competitor: "setSupportManagedPush / enableManagedPushNotifications / pushConfiguration"
         telnyx: "pushDeviceToken / fcmToken / notificationToken"
@@ -271,7 +271,7 @@ mappings:
       - competitor: "relayRemotePushNotification / queryPushNotificationPayload / isSinchPushPayload"
         telnyx: "processVoIPNotification / txPushMetaData / handlePushNotification"
         notes: "iOS processVoIPNotification(txConfig:serverConfiguration:pushMetaData:); Android connect(..., txPushMetaData = data['metadata']); Flutter handlePushNotification."
-        difference: null
+        difference: Replace Sinch push helpers with processVoIPNotification (iOS), connect(..., txPushMetaData = data['metadata']) (Android) or handlePushNotification (Flutter).
       # ---- SVAML routing to an app user
       - competitor: "connectMxp / destination.type=userName"
         telnyx: "TeXML Dial@Sip / Call Control transfer.to"
@@ -280,7 +280,7 @@ mappings:
       - competitor: "destination.endpoint"
         telnyx: "Sip"
         notes: "Sinch username -> sip:<sip_username>@sip.telnyx.com."
-        difference: null
+        difference: Convert Sinch usernames to sip:<sip_username>@sip.telnyx.com for the destination endpoint.
     gaps:
       - feature: "App-chosen user ids as routable identities (callUser, connectMxp userName)"
         severity: workaround

@@ -45,7 +45,7 @@ mappings:
       - competitor: "provider credentials (OpenAI, ElevenLabs, Deepgram, ... keys stored in dashboard.vapi.ai/keys)"
         telnyx: "integration secrets (POST /v2/integration_secrets), referenced by *_api_key_ref fields"
         notes: "The Vapi import creates placeholder secrets with matching names; values must be re-entered."
-        difference: null
+        difference: Create Telnyx integration secrets (POST /v2/integration_secrets) and reference them via *_api_key_ref fields; re-enter values since the import creates only placeholders.
     gaps: []
   - flow: platform.webhook_security
     constructs:
@@ -70,15 +70,15 @@ mappings:
       - competitor: "HMAC credential (secretKey, algorithm sha256 | sha512 | sha1, signatureHeader default x-signature, timestampHeader default x-timestamp, payloadFormat default {timestamp}.{body})"
         telnyx: "Ed25519 verification (as above)"
         notes: "Remove the HMAC verifier and add Ed25519 verification."
-        difference: null
+        difference: Remove the HMAC verifier (secretKey, x-signature headers) and add Ed25519 verification.
       - competitor: "OAuth2 credential (Vapi fetches a token and sends it to the server)"
         telnyx: null
         notes: "Telnyx does not send OAuth tokens on its webhooks. Use Ed25519 verification instead."
-        difference: null
+        difference: "No Telnyx equivalent: Telnyx does not send OAuth tokens on webhooks; drop the OAuth2 credential and use Ed25519 signature verification."
       - competitor: "server.headers (static headers on server URL requests)"
         telnyx: "webhook tool headers / external_llm.extra_headers / websocket_settings.auth_ref"
         notes: "Static headers survive only on the Telnyx surfaces that support them. Platform webhooks are signed, not header-authenticated."
-        difference: null
+        difference: Static server.headers survive only on webhook tool headers, external_llm.extra_headers and websocket_settings.auth_ref; platform webhooks are signed, not header-authenticated.
       - competitor: "server.staticIpAddressesEnabled (requests from Vapi's static IPs)"
         telnyx: null
         notes: "Telnyx webhook source IP ranges were not researched here."
@@ -108,7 +108,7 @@ mappings:
       - competitor: "serverMessages (which events are sent; default list: conversation-update, end-of-call-report, function-call, hang, speech-update, status-update, tool-calls, transfer-destination-request, handoff-destination-request, user-interrupted, assistant.started)"
         telnyx: null
         notes: "Telnyx has no per-assistant event subscription list. Events come from the TeXML app or Call Control callbacks, insight webhooks, the dynamic-variables webhook, and optional websocket_settings."
-        difference: null
+        difference: "No Telnyx equivalent: drop serverMessages subscription lists; events come from the TeXML app or Call Control callbacks, insight webhooks, the dynamic-variables webhook and optional websocket_settings."
       - competitor: "end-of-call-report (artifact.transcript, artifact.messages, artifact.recordingUrl, analysis.summary, analysis.structuredData, analysis.successEvaluation, endedReason, cost, startedAt, endedAt)"
         telnyx: "call.conversation.ended + conversation_insight_result (insight webhook) + call.conversation_insights.generated"
         notes: "Transcript arrives in call.conversation.ended (telephony_settings.conversation_ended_full_history=true for tool calls and results). Analysis arrives in insight webhooks. The recording comes from the recording callbacks or API."
@@ -116,7 +116,7 @@ mappings:
       - competitor: "status-update (scheduled, queued, ringing, in-progress, forwarding, ended)"
         telnyx: "TeXML status callbacks (initiated, ringing, answered, completed | no-answer | busy | canceled | failed) or Call Control call.* events; call.conversation.created when the assistant starts"
         notes: "Map status names explicitly in the handler."
-        difference: null
+        difference: "Map status names explicitly: use TeXML status callbacks (initiated, ringing, answered, completed, no-answer, busy, canceled, failed) or Call Control call.* events, and call.conversation.created when the assistant starts."
       - competitor: "transcript / conversation-update / speech-update / user-interrupted / model-output"
         telnyx: "call.ai_gather.message_history_updated (send_message_history_updates=true) or websocket_settings conversation event stream"
         notes: "The WebSocket event stream carries transcript, response, telephony and delegation events."
@@ -132,11 +132,11 @@ mappings:
       - competitor: "transfer-destination-request / handoff-destination-request / knowledge-base-request"
         telnyx: null
         notes: "No request-response hooks at transfer, handoff or retrieval time. See tools.yaml and assistants.yaml."
-        difference: null
+        difference: "No Telnyx equivalent: no request-response hooks exist at transfer, handoff or retrieval time; drop them and flag in the migration notes."
       - competitor: "hang, language-change-detected, phone-call-control, voice-input, voice-request, chat.*, session.*, call.deleted, call.artifact.upload"
         telnyx: null
         notes: "No equivalents mapped. voice-request (custom TTS server) has no Telnyx equivalent."
-        difference: null
+        difference: "No Telnyx equivalent: drop these server messages; voice-request (custom TTS server) has no equivalent."
       - competitor: "server.timeoutSeconds / server.backoffPlan"
         telnyx: "Telnyx retries platform webhooks"
         notes: "Response deadline: server.timeoutSeconds default 20; no retries unless backoffPlan is set. Telnyx says to acknowledge promptly and that deliveries can repeat. The receiving-webhooks doc says retry timing and timeouts are product-specific and gives no numbers."

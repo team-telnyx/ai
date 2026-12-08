@@ -120,7 +120,7 @@ mappings:
       - competitor: "play.volume / play.loop"
         telnyx: "Play@loop; playback_start.loop"
         notes: "Volume in dB has no TeXML attribute."
-        difference: null
+        difference: "Telnyx has no volume (dB) attribute in TeXML: drop play.volume and use Play@loop / playback_start.loop."
       - competitor: "play.status_url (calling.call.play events)"
         telnyx: "call.playback.started / call.playback.ended webhooks (Call Control)"
         notes: null
@@ -152,7 +152,7 @@ mappings:
       - competitor: "prompt.speech_language / speech_hints / speech_engine"
         telnyx: "Gather@language / hints or keyterms / transcriptionEngine"
         notes: "SWML speech_engine values include Google and Deepgram (per page)."
-        difference: null
+        difference: Use Gather@language / hints or keyterms / transcriptionEngine in place of prompt speech_language / speech_hints / speech_engine.
       - competitor: "prompt outputs prompt_result, prompt_value, prompt_value_raw, prompt_digit_terminator, prompt_speech_confidence"
         telnyx: "Gather action Digits, SpeechResult, Confidence; Call Control call.gather.ended payload.digits"
         notes: "SWML prompt_value for speech is normalized (lower case, punctuation collapsed)."
@@ -172,7 +172,7 @@ mappings:
       - competitor: "hangup.reason (hangup, cancel, busy, noAnswer, decline, error)"
         telnyx: "TeXML <Hangup> / <Reject reason>; Call Control hangup / reject cause"
         notes: "Call Control reject causes CALL_REJECTED, NOT_FOUND, TEMPORARILY_UNAVAILABLE, USER_BUSY."
-        difference: null
+        difference: Replace hangup.reason with TeXML <Hangup> / <Reject reason> or Call Control hangup / reject cause (CALL_REJECTED, NOT_FOUND, TEMPORARILY_UNAVAILABLE, USER_BUSY).
       - competitor: "send_digits.digits (0-9 * # A-D W w)"
         telnyx: "send_dtmf.digits / Play@digits"
         notes: "Telnyx Play digits accept 0-9 * # w."
@@ -219,7 +219,7 @@ mappings:
       - competitor: "connect.from / from_name"
         telnyx: "Dial@callerId / fromDisplayName; transfer.from / from_display_name"
         notes: "SWML from defaults to the caller's number."
-        difference: null
+        difference: Use Dial@callerId / fromDisplayName or transfer.from / from_display_name; set the caller number explicitly, since SWML from defaulted to the caller's number.
       - competitor: "connect.timeout"
         telnyx: "Dial@timeout; transfer.timeout_secs"
         notes: "SWML default 60. Telnyx default 30 (TeXML max 120)."
@@ -235,15 +235,15 @@ mappings:
       - competitor: "connect.ringback"
         telnyx: "Dial@ringTone / audioUrl; transfer.audio_url"
         notes: "SWML accepts a playlist (ring:, http audio) or false."
-        difference: null
+        difference: Use Dial@ringTone / audioUrl or transfer.audio_url; SWML's playlist or false options do not carry over.
       - competitor: "connect.confirm / confirm_timeout"
         telnyx: "Number@url / Sip@url (whisper document)"
         notes: "SWML confirm runs SWML on the answering leg."
-        difference: null
+        difference: Replace confirm/confirm_timeout with a Number@url / Sip@url whisper document; SWML confirm ran SWML on the answering leg.
       - competitor: "connect.headers (name, value)"
         telnyx: "transfer.custom_headers / sip_headers"
         notes: "SIP only."
-        difference: null
+        difference: Use transfer.custom_headers / sip_headers; these are SIP only.
       - competitor: "connect.username / password"
         telnyx: "Sip@username / password; transfer.sip_auth_username / sip_auth_password"
         notes: null
@@ -271,7 +271,7 @@ mappings:
       - competitor: "sip_refer.to_uri / to / username / password / status_url"
         telnyx: "TeXML <Refer><Sip>; Call Control refer sip_address / sip_auth_username / sip_auth_password"
         notes: "SWML status events calling.call.refer with sip_refer_response_code, sip_notify_response_code."
-        difference: null
+        difference: Use TeXML <Refer><Sip> or Call Control refer with sip_address / sip_auth_username / sip_auth_password; SWML's calling.call.refer status events have no equivalent noted.
     gaps:
       - feature: "Resource Address destinations (/public/..., /private/...) and call:<id> bridging"
         severity: workaround
@@ -298,7 +298,7 @@ mappings:
       - competitor: "params.to / params.from"
         telnyx: "To / From (TeXML); to / from (Call Control dial)"
         notes: "SignalWire to also accepts verto:, client: and Resource Addresses."
-        difference: null
+        difference: "Use To/From (TeXML) or to/from (Call Control dial); SignalWire's verto:, client: and Resource Address destinations do not carry over."
       - competitor: "params.url / params.swml (inline SWML) / url_method / fallback_url"
         telnyx: "Url / Texml / UrlMethod / FallbackUrl (TeXML)"
         notes: "Inline SWML must be rewritten as TeXML or Call Control logic."
@@ -318,7 +318,7 @@ mappings:
       - competitor: "params.send_digits"
         telnyx: "SendDigits; dial.send_digits_on_answer"
         notes: "SignalWire max 98 chars incl. A-D, w, W, ','."
-        difference: null
+        difference: Use SendDigits or dial.send_digits_on_answer in place of params.send_digits (SignalWire max 98 chars incl. A-D, w, W, ',').
       - competitor: "params.username / password / headers / codecs / transport"
         telnyx: "dial.sip_auth_username / sip_auth_password / custom_headers / preferred_codecs / sip_transport_protocol"
         notes: null
@@ -396,7 +396,7 @@ mappings:
       - competitor: "join_conference.max_participants (<=250) / min_participants (default 2)"
         telnyx: "Conference@maxParticipants"
         notes: "min_participants has no equivalent."
-        difference: null
+        difference: Use Conference@maxParticipants; min_participants has no equivalent, so drop it.
       - competitor: "join_conference.record / trim / recording_status_callback*"
         telnyx: "Conference@record / trim / recordingStatusCallback*"
         notes: "SWML trim default trim-silence."
@@ -437,7 +437,7 @@ mappings:
       - competitor: "record_call.direction (speak, listen, both; default both) / record.direction (default speak)"
         telnyx: "record_start.recording_track (inbound, outbound, both)"
         notes: "speak = what the party says (inbound), listen = what the party hears (outbound)."
-        difference: null
+        difference: "Use record_start.recording_track (inbound, outbound, both): speak = what the party says (inbound), listen = what the party hears (outbound)."
       - competitor: "record_call.beep / record.beep"
         telnyx: "record_start.play_beep; Record@playBeep"
         notes: "SWML default false; TeXML playBeep default true."
@@ -449,7 +449,7 @@ mappings:
       - competitor: "record.initial_timeout / end_silence_timeout (default 4.0 / 5.0 s)"
         telnyx: "Record@timeout; record_start.timeout_secs"
         notes: "No initial-timeout equivalent."
-        difference: null
+        difference: Use Record@timeout or record_start.timeout_secs; there is no initial-timeout equivalent.
       - competitor: "record.max_length / record_call.max_length (0 = no limit)"
         telnyx: "Record@maxLength; record_start.max_length (0 = infinite)"
         notes: null
@@ -494,7 +494,7 @@ mappings:
       - competitor: "start.hints / speech_timeout / vad_silence_ms / vad_thresh"
         telnyx: null
         notes: "Engine-specific tuning; check transcription_engine_config."
-        difference: null
+        difference: "No Telnyx equivalent: drop engine-specific tuning and check transcription_engine_config."
       - competitor: "start.ai_summary / ai_summary_prompt / ai_model; action.summarize"
         telnyx: null
         notes: "No built-in summary on Call Control transcription."

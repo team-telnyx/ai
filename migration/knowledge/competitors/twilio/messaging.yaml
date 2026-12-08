@@ -53,11 +53,11 @@ mappings:
       - competitor: To
         telnyx: to
         notes: "E.164 or short code. Twilio also accepts channel addresses such as whatsapp:+1...; Telnyx uses separate endpoints per channel."
-        difference: null
+        difference: Use lowercase to with E.164 or short code only; Telnyx uses separate endpoints per channel instead of channel-prefixed addresses like whatsapp:+1....
       - competitor: From
         telnyx: from
         notes: "Required on POST /v2/messages unless sending through the number pool endpoint."
-        difference: null
+        difference: Send from on POST /v2/messages; it is required unless sending through the number pool endpoint.
       - competitor: MessagingServiceSid
         telnyx: messaging_profile_id
         notes: "For pool sending use POST /v2/messages/number_pool with messaging_profile_id and to (no from). On /v2/messages it is required only for alphanumeric sender sends."
@@ -65,7 +65,7 @@ mappings:
       - competitor: Body
         telnyx: text
         notes: "Twilio up to 1600 characters. Telnyx response reports parts (1-25); with auto_detect=true Telnyx rejects text over 765 GSM-7 / 670 UCS-2 characters (error 40328)."
-        difference: null
+        difference: Rename Body to text; Telnyx reports parts (1-25) and with auto_detect=true rejects text over 765 GSM-7 / 670 UCS-2 characters (error 40328), lower than Twilio's 1600.
       - competitor: MediaUrl
         telnyx: media_urls
         notes: "Twilio: up to 10 URLs, 5 MB for jpeg/png/gif, 500 KB other types. Telnyx API reference: up to 10 URLs, combined 5 MiB; the Telnyx MMS guide gives carrier-dependent limits of 1 MB for images and 600 KB for other media. Telnyx also has type (SMS|MMS) and subject."
@@ -73,11 +73,11 @@ mappings:
       - competitor: StatusCallback
         telnyx: webhook_url
         notes: "Telnyx also has webhook_failover_url and use_profile_webhooks (default true). Message-level webhooks are tried before the profile's."
-        difference: null
+        difference: Replace StatusCallback with webhook_url; optionally set webhook_failover_url and use_profile_webhooks (default true); message-level webhooks are tried before the profile's.
       - competitor: ApplicationSid
         telnyx: null
         notes: "Use webhook_url."
-        difference: null
+        difference: "No Telnyx equivalent: drop ApplicationSid and use webhook_url."
       - competitor: ValidityPeriod
         telnyx: validity_period_secs
         notes: "Twilio seconds, 1-36000, default 36000. Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast). Newly added: absent from the 1 Dec 2026 public OpenAPI spec, so test before relying on it."
@@ -89,55 +89,55 @@ mappings:
       - competitor: "Status=canceled (cancel a scheduled message)"
         telnyx: "DELETE /v2/messages/{id}"
         notes: "Only for status scheduled with send_at more than 1 minute away."
-        difference: null
+        difference: Cancel a scheduled message with DELETE /v2/messages/{id}, only valid for status scheduled with send_at more than 1 minute away.
       - competitor: SmartEncoded
         telnyx: encoding
         notes: "Telnyx encoding auto|gsm7|ucs2 (default auto); gsm7 returns 400 for unencodable characters. Profile-level smart_encoding also exists."
-        difference: null
+        difference: Replace SmartEncoded with encoding (auto|gsm7|ucs2, default auto); gsm7 returns 400 for unencodable characters; profile-level smart_encoding also exists.
       - competitor: ShortenUrls
         telnyx: null
         notes: "Telnyx link shortening is profile-level (url_shortener_settings)."
-        difference: null
+        difference: "No per-message Telnyx equivalent: drop ShortenUrls and configure link shortening at profile level (url_shortener_settings)."
       - competitor: SendAsMms
         telnyx: type
         notes: "type=MMS; semantic equivalence not verified."
-        difference: null
+        difference: Replace SendAsMms with type=MMS; semantic equivalence is not verified.
       - competitor: "MaxPrice, Attempt, ProvideFeedback, MessageIntent, RiskCheck, TrafficType, ContentRetention, AddressRetention, PersistentAction"
         telnyx: null
         notes: "No Telnyx fields. Twilio marks MaxPrice obsolete since 2024-06-03."
-        difference: null
+        difference: "No Telnyx fields: drop these parameters (Twilio marks MaxPrice obsolete since 2024-06-03)."
       - competitor: "ContentSid / ContentVariables"
         telnyx: null
         notes: "Content templates have no /v2/messages equivalent; WhatsApp templates go through /v2/messages/whatsapp."
-        difference: null
+        difference: "No /v2/messages equivalent: drop ContentSid/ContentVariables; send WhatsApp templates through /v2/messages/whatsapp."
       - competitor: "Service FriendlyName"
         telnyx: "messaging profile name"
         notes: "Telnyx max 200 characters. Telnyx-only setting, messaging profile whitelisted_destinations (no Twilio parameter). Telnyx: messaging profile whitelisted_destinations. Required on Telnyx: ISO alpha-2 country list or ['*']. Sends to other countries fail. New required setting."
-        difference: null
+        difference: Map FriendlyName to messaging profile name (max 200 chars) and set the required whitelisted_destinations (ISO alpha-2 list or ['*']) on the profile, or sends to other countries fail.
       - competitor: "Service StickySender"
         telnyx: "number_pool_settings.sticky_sender"
         notes: "Requires the number_pool_settings object (toll_free_weight, long_code_weight, skip_unhealthy)."
-        difference: null
+        difference: Map StickySender to number_pool_settings.sticky_sender, which requires the number_pool_settings object (toll_free_weight, long_code_weight, skip_unhealthy).
       - competitor: "Service AreaCodeGeomatch"
         telnyx: "number_pool_settings.geomatch"
         notes: "NANP only."
-        difference: null
+        difference: Map AreaCodeGeomatch to number_pool_settings.geomatch, which is NANP only.
       - competitor: "Service SmartEncoding"
         telnyx: "smart_encoding"
         notes: "Default false."
-        difference: null
+        difference: Map SmartEncoding to profile smart_encoding, which defaults to false; set it explicitly.
       - competitor: "Service MmsConverter"
         telnyx: "mms_fall_back_to_sms"
         notes: "Telnyx also has mms_transcoding for resizing. Semantics differ slightly."
-        difference: null
+        difference: Map MmsConverter to mms_fall_back_to_sms (Telnyx also has mms_transcoding for resizing); semantics differ slightly.
       - competitor: "Service ValidityPeriod"
         telnyx: null
         notes: "Telnyx has validity only per message."
-        difference: null
+        difference: "No profile-level Telnyx equivalent: set validity per message only."
       - competitor: "Service AlphaSenders"
         telnyx: "alpha_sender"
         notes: "Up to 11 characters: letters, digits, spaces."
-        difference: null
+        difference: Map AlphaSenders to alpha_sender, up to 11 characters of letters, digits, spaces.
     gaps:
       - feature: "Scheduling more than 5 days ahead"
         severity: workaround
@@ -170,15 +170,15 @@ mappings:
       - competitor: MessageSid
         telnyx: data.payload.id
         notes: "Telnyx payload is JSON under data.payload."
-        difference: null
+        difference: Read the message id from data.payload.id; the Telnyx webhook is JSON under data.payload.
       - competitor: From
         telnyx: data.payload.from.phone_number
         notes: "Telnyx also gives carrier and line_type."
-        difference: null
+        difference: Read the sender from data.payload.from.phone_number; Telnyx also gives carrier and line_type.
       - competitor: To
         telnyx: "data.payload.to[0].phone_number"
         notes: "Telnyx 'to' is an array."
-        difference: null
+        difference: Read data.payload.to[0].phone_number; Telnyx 'to' is an array.
       - competitor: Body
         telnyx: data.payload.text
         notes: null
@@ -202,11 +202,11 @@ mappings:
       - competitor: "FromCity, FromState, FromZip, FromCountry, ToCity, ToState, ToZip, ToCountry"
         telnyx: null
         notes: "No geographic fields on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent: these geographic fields are not provided, drop them."
       - competitor: OptOutType
         telnyx: data.payload.autoresponse_type
         notes: "STOP, START, HELP in Telnyx examples."
-        difference: null
+        difference: Read data.payload.autoresponse_type (STOP, START, HELP in Telnyx examples) instead of OptOutType.
       - competitor: "Message / Redirect"
         telnyx: null
         notes: "Messaging TwiML <Message> / <Redirect> returned as the webhook response. Telnyx messaging webhooks expect a 2xx within 10 seconds; no markup reply is documented."
@@ -214,7 +214,7 @@ mappings:
       - competitor: "Default opt-out keywords STOP, UNSUBSCRIBE, END, QUIT, STOPALL, REVOKE, OPTOUT, CANCEL"
         telnyx: "STOP, STOPALL, STOP ALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, OPTOUT, OPT-OUT; START, UNSTOP; HELP"
         notes: "Telnyx defaults per the advanced opt-in/out guide."
-        difference: null
+        difference: "Telnyx default keywords differ: opt-out STOP, STOPALL, STOP ALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, OPTOUT, OPT-OUT; opt-in START, UNSTOP; HELP."
     gaps:
       - feature: "Advanced Opt-Out custom keywords and replies"
         severity: workaround
@@ -245,7 +245,7 @@ mappings:
       - competitor: MessageStatus
         telnyx: "data.event_type + data.payload.to[].status"
         notes: "Telnyx events: message.sent (accepted by carrier), message.finalized (terminal). Telnyx to[].status enum: queued, sending, sent, expired, sending_failed, delivery_unconfirmed, delivered, delivery_failed, read."
-        difference: null
+        difference: Read data.event_type (message.sent = accepted by carrier, message.finalized = terminal) and data.payload.to[].status (queued, sending, sent, expired, sending_failed, delivery_unconfirmed, delivered, delivery_failed, read) instead of MessageStatus.
       - competitor: "status queued / sending / sent / delivered / read"
         telnyx: "queued / sending / sent / delivered / read"
         notes: "Same names."
@@ -257,19 +257,19 @@ mappings:
       - competitor: "status failed"
         telnyx: "sending_failed or expired"
         notes: "Mapping is an inference."
-        difference: null
+        difference: Map Twilio failed to Telnyx sending_failed or expired; this mapping is an inference, so flag it in the migration notes.
       - competitor: "status accepted / scheduled / canceled / receiving / received"
         telnyx: null
         notes: "accepted is a Messaging Service queue state. 'scheduled' appears in the Telnyx scheduling guide but not in the API enum. Inbound has no status lifecycle on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent statuses: accepted (a Messaging Service queue state) and received do not exist; 'scheduled' is in the scheduling guide but not the API enum; inbound has no status lifecycle."
       - competitor: MessageSid
         telnyx: data.payload.id
         notes: "Deduplicate webhooks on data.id (the event id)."
-        difference: null
+        difference: Read the message id from data.payload.id and deduplicate webhooks on data.id (the event id).
       - competitor: ErrorCode
         telnyx: "data.payload.errors[]"
         notes: "Subfield names not confirmed; Telnyx codes differ from Twilio's."
-        difference: null
+        difference: Read errors from data.payload.errors[] (subfield names unconfirmed) and do not reuse Twilio error-code handling, because Telnyx codes differ.
       - competitor: AccountSid
         telnyx: data.payload.organization_id
         notes: null
@@ -289,15 +289,15 @@ mappings:
       - competitor: "TrustHub CustomerProfile + TrustProduct + BrandRegistrations"
         telnyx: "POST /v2/10dlc/brand (+ /v2/10dlc/brand/{brandId}/vetting)"
         notes: "Telnyx has no TrustHub layer."
-        difference: null
+        difference: Replace TrustHub with POST /v2/10dlc/brand (plus /v2/10dlc/brand/{brandId}/vetting); Telnyx has no TrustHub layer, so drop CustomerProfile/TrustProduct steps.
       - competitor: "usAppToPerson"
         telnyx: "POST /v2/10dlc/campaignBuilder"
         notes: "Twilio endpoint POST /v1/Services/{Sid}/Compliance/Usa2p (SDK messaging.v1.services(sid).usAppToPerson). Telnyx campaigns are not tied to a messaging profile."
-        difference: null
+        difference: Create campaigns with POST /v2/10dlc/campaignBuilder instead of Services/{Sid}/Compliance/Usa2p; Telnyx campaigns are not tied to a messaging profile.
       - competitor: "Service PhoneNumberSid"
         telnyx: "POST /v2/10dlc/phone_number_campaigns {phoneNumber, campaignId}"
         notes: "Campaign number assignment via Services/{Sid}/PhoneNumbers. The Telnyx quickstart shows /v2/10dlc/phoneNumberCampaign; the API reference path is used here."
-        difference: null
+        difference: Assign numbers to a campaign with POST /v2/10dlc/phone_number_campaigns {phoneNumber, campaignId} (the quickstart's /v2/10dlc/phoneNumberCampaign differs from the API reference path).
       - competitor: "CampaignId"
         telnyx: "POST /v2/10dlc/campaign/acceptSharing/{campaignId}"
         notes: "Existing TCR campaign (CampaignId on the Twilio Usa2p resource). TCR campaign sharing to Telnyx as connectivity partner, for customers who are their own CSP. Shared campaigns cannot be edited in the Telnyx portal."
@@ -305,15 +305,15 @@ mappings:
       - competitor: "TFV BusinessName / BusinessWebsite / UseCaseCategories / UseCaseSummary / ProductionMessageSample / MessageVolume"
         telnyx: "businessName / corporateWebsite / useCase / useCaseSummary / productionMessageContent / messageVolume"
         notes: "POST /v2/messaging_tollfree/verification/requests. useCase is a single enum, not a list."
-        difference: null
+        difference: Use POST /v2/messaging_tollfree/verification/requests with businessName, corporateWebsite, useCase, useCaseSummary, productionMessageContent, messageVolume; useCase is a single enum, not a list.
       - competitor: "TFV OptInType / OptInImageUrls / OptInKeywords / OptInConfirmationMessage / HelpMessageSample"
         telnyx: "optInWorkflow / optInWorkflowImageURLs [{url}] / optInKeywords / optInConfirmationResponse / helpMessageResponse"
         notes: "optInWorkflow is free text."
-        difference: null
+        difference: Rename to optInWorkflow (free text), optInWorkflowImageURLs [{url}], optInKeywords, optInConfirmationResponse, helpMessageResponse.
       - competitor: "TFV TollfreePhoneNumberSid"
         telnyx: "phoneNumbers [{phoneNumber}]"
         notes: "Several numbers per request on Telnyx."
-        difference: null
+        difference: Replace TollfreePhoneNumberSid with phoneNumbers [{phoneNumber}]; Telnyx accepts several numbers per request.
       - competitor: "TFV BusinessStreetAddress/2, City, StateProvinceRegion, PostalCode"
         telnyx: "businessAddr1/2, businessCity, businessState, businessZip"
         notes: null
@@ -321,7 +321,7 @@ mappings:
       - competitor: "TFV BusinessContactFirstName/LastName/Email/Phone, AdditionalInformation"
         telnyx: "businessContactFirstName/LastName/Email/Phone, additionalInformation"
         notes: "Required on Telnyx."
-        difference: null
+        difference: Send businessContactFirstName/LastName/Email/Phone and additionalInformation, which are required on Telnyx.
       - competitor: "TFV BusinessType / BusinessRegistrationNumber / BusinessRegistrationAuthority / BusinessRegistrationCountry / DoingBusinessAs"
         telnyx: "entityType / businessRegistrationNumber / businessRegistrationType / businessRegistrationCountry / doingBusinessAs"
         notes: null
@@ -333,7 +333,7 @@ mappings:
       - competitor: "TFV NotificationEmail, CustomerProfileSid, ExternalReferenceId, BusinessCountry, VettingProvider, VettingId"
         telnyx: null
         notes: "Use webhookUrl for status notifications."
-        difference: null
+        difference: "No Telnyx equivalent: drop these fields and use webhookUrl for status notifications."
       - competitor: "TFV status PENDING_REVIEW, IN_REVIEW, TWILIO_APPROVED, TWILIO_REJECTED"
         telnyx: "unconfirmed (Verified, Rejected, Waiting For ..., In Progress seen in search results only)"
         notes: null

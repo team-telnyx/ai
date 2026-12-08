@@ -37,7 +37,7 @@ mappings:
       - competitor: xi-api-key
         telnyx: "Authorization: Bearer <TELNYX_API_KEY>"
         notes: "ElevenLabs sends the key in the xi-api-key header. Different header name and scheme; SDK construction changes."
-        difference: null
+        difference: "Replace the xi-api-key header with Authorization: Bearer <TELNYX_API_KEY>, and change SDK construction accordingly."
       - competitor: ELEVENLABS_API_KEY
         telnyx: TELNYX_API_KEY
         notes: "Keep ELEVENLABS_API_KEY only if ElevenLabs voices stay in use; then store it as a Telnyx integration secret (voice_settings.api_key_ref) rather than in app config."
@@ -49,11 +49,11 @@ mappings:
       - competitor: "workspace secrets (/v1/convai/secrets: tool headers, custom LLM keys, webhook headers)"
         telnyx: "integration secrets (POST /v2/integration_secrets), referenced by *_api_key_ref fields"
         notes: "The import creates placeholder secrets with matching names; values must be re-entered."
-        difference: null
+        difference: Re-enter secrets as Telnyx integration secrets (POST /v2/integration_secrets) referenced by *_api_key_ref; import creates only placeholders with matching names.
       - competitor: "signed URLs / conversation tokens / platform_settings.auth.allowlist for web sessions"
         telnyx: "telephony_settings.supports_unauthenticated_web_calls or WebRTC credentials"
         notes: "Web client migration is unmapped (agents.yaml)."
-        difference: null
+        difference: Replace signed URLs, conversation tokens and the auth allowlist with telephony_settings.supports_unauthenticated_web_calls or WebRTC credentials.
     gaps: []
   - flow: platform.webhook_security
     constructs:
@@ -80,7 +80,7 @@ mappings:
       - competitor: request_headers
         telnyx: "telnyx-signature-ed25519 on the dynamic-variables webhook"
         notes: "Secret headers the customer configures on the conversation initiation webhook. Telnyx signs the dynamic-variables webhook (vapi research), so header secrets become signature checks."
-        difference: null
+        difference: Replace configured header secrets on the conversation initiation webhook with verification of telnyx-signature-ed25519 on the dynamic-variables webhook.
     gaps: []
   - flow: platform.webhook_payload
     constructs:
@@ -111,27 +111,27 @@ mappings:
       - competitor: "data.metadata.{start_time_unix_secs, call_duration_secs, cost, termination_reason, phone_call, batch_call}"
         telnyx: "TeXML status callbacks / call.* events (timestamps, duration) + Telnyx billing"
         notes: "Cost is not in Telnyx AI webhooks."
-        difference: null
+        difference: Read timestamps and duration from TeXML status callbacks or call.* events; cost is not in Telnyx AI webhooks, so use Telnyx billing.
       - competitor: "data.conversation_initiation_client_data.dynamic_variables"
         telnyx: "dynamic variables echoed in Telnyx conversation events (not confirmed)"
         notes: "If downstream code reads the variables back from the post-call webhook, store them at call start instead (open question)."
-        difference: null
+        difference: Store dynamic variables at call start if downstream code reads them from the post-call webhook, as Telnyx echoing them in conversation events is unconfirmed.
       - competitor: "post_call_audio (data.full_audio base64 MP3)"
         telnyx: "recording callbacks with a download URL"
         notes: "See agents.yaml voice.recording."
-        difference: null
+        difference: Fetch audio from recording callbacks with a download URL instead of base64 MP3 in the post-call webhook.
       - competitor: "call_initiation_failure (failure_reason busy | no-answer | unknown, metadata)"
         telnyx: "TeXML status callback CallStatus no-answer | busy | failed | canceled"
         notes: "Set StatusCallback / StatusCallbackEvent on ai_calls."
-        difference: null
+        difference: Use TeXML status callback CallStatus (no-answer, busy, failed, canceled) by setting StatusCallback/StatusCallbackEvent on ai_calls.
       - competitor: "answering_machine_detection event (Twilio AMD verdict)"
         telnyx: "AsyncAmdStatusCallback"
         notes: "TeXML ai_calls parameter."
-        difference: null
+        difference: Use the TeXML ai_calls AsyncAmdStatusCallback parameter for answering machine detection results.
       - competitor: "workspace webhook options: transcript_format (json | OpenTelemetry), exclude_transcript, unredacted_* events"
         telnyx: null
         notes: "No equivalent formats."
-        difference: null
+        difference: "No Telnyx equivalent: drop transcript_format, exclude_transcript and unredacted_* webhook options."
       - competitor: "initiation webhook request {caller_id, agent_id, called_number, call_sid, conversation_id}"
         telnyx: "dynamic_variables_webhook_url request (assistant.initialization) {telnyx_conversation_channel, telnyx_agent_target, telnyx_end_user_target, call_control_id, assistant_id}"
         notes: "Field renames: caller_id -> telnyx_end_user_target; called_number -> telnyx_agent_target; call_sid -> call_control_id; agent_id -> assistant_id."
@@ -143,7 +143,7 @@ mappings:
       - competitor: "client_events / monitoring WebSocket (monitoring_enabled)"
         telnyx: websocket_settings
         notes: "Telnyx streams transcript, response and telephony events to the customer's WebSocket server."
-        difference: null
+        difference: Use websocket_settings, which streams transcript, response and telephony events to your WebSocket server.
     gaps:
       - feature: "Single post-call webhook with transcript, analysis and metadata"
         severity: workaround

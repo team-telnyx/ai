@@ -80,7 +80,7 @@ mappings:
       - competitor: workflow.entity_id / workflow.content_id
         telnyx: null
         notes: "India DLT identifiers."
-        difference: null
+        difference: "No Telnyx equivalent: drop India DLT entity_id/content_id (workflow identifiers)."
       - competitor: workflow.reuse_code
         telnyx: null
         notes: "Vonage reuses the PIN across channels in a workflow."
@@ -116,7 +116,7 @@ mappings:
       - competitor: fraud_check / fraudCheck
         telnyx: null
         notes: "Vonage default false (account capability)."
-        difference: null
+        difference: "No Telnyx equivalent: drop fraud_check (Vonage account capability, default false)."
       - competitor: "response request_id / requestId"
         telnyx: "data.id (verification id)"
         notes: null
@@ -137,7 +137,7 @@ mappings:
       - competitor: "cancel / cancel_verification"
         telnyx: null
         notes: "No cancel endpoint found on Telnyx Verify; let the code expire."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
       - competitor: "nextWorkflow / trigger_next_workflow / next_workflow"
         telnyx: "trigger the next channel (trigger_call, trigger_whatsapp_verification)"
         notes: null
@@ -154,11 +154,11 @@ mappings:
       - competitor: "v1 brand"
         telnyx: "verify profile sms.app_name"
         notes: "Max 18 characters."
-        difference: null
+        difference: Set brand as verify profile sms.app_name (max 18 characters on Vonage).
       - competitor: "v1 sender_id"
         telnyx: "verify profile sms.alpha_sender"
         notes: "Vonage default 'VERIFY', max 11 characters. Telnyx default 'Telnyx'."
-        difference: null
+        difference: Set sender_id as verify profile sms.alpha_sender (max 11 characters); the Telnyx default is 'Telnyx' rather than Vonage's 'VERIFY'.
       - competitor: "v1 code_length"
         telnyx: "verify profile sms.code_length / call.code_length"
         notes: "Vonage v1: 4 or 6, default 4."
@@ -170,7 +170,7 @@ mappings:
       - competitor: "v1 pin_expiry"
         telnyx: "timeout_secs / *.default_verification_timeout_secs"
         notes: "Vonage 60-3600 s, default 300; must be a multiple of next_event_wait. Telnyx profile default 300."
-        difference: null
+        difference: Use timeout_secs or the profile default_verification_timeout_secs; Vonage's 60-3600 s range and next_event_wait multiple rule do not apply, and the Telnyx profile default is 300.
       - competitor: "v1 next_event_wait / workflow_id"
         telnyx: null
         notes: "workflow_id 1-7 picks a fixed SMS/TTS sequence (1 = SMS, TTS, TTS); next_event_wait 60-900 s, default 300."
@@ -186,11 +186,11 @@ mappings:
       - competitor: "v1 cmd"
         telnyx: null
         notes: "POST /verify/control/json cmd=cancel | trigger_next_event. Cancellation allowed only after 30 s on Vonage."
-        difference: null
+        difference: "No Telnyx equivalent: drop verify control commands (cancel, trigger_next_event); Vonage allowed cancellation only after 30 s."
       - competitor: "v1 payee / amount"
         telnyx: null
         notes: "POST /verify/psd2/json: PSD2 Strong Customer Authentication wording with payee and amount."
-        difference: null
+        difference: "No Telnyx equivalent: drop PSD2 payee/amount verification wording and flag it in the migration notes."
     gaps:
       - feature: "Automatic multi-channel workflow (SMS then voice then WhatsApp)"
         severity: workaround

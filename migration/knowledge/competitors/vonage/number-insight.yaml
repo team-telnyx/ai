@@ -48,7 +48,7 @@ mappings:
       - competitor: cnam
         telnyx: "type=caller-name (or enhanced-caller-name)"
         notes: "Vonage cnam=true, US numbers only, extra charge. Telnyx caller-name is US; enhanced-caller-name has broader coverage."
-        difference: null
+        difference: Use type=caller-name (US numbers only) or enhanced-caller-name (broader coverage) in place of cnam=true.
       - competitor: "level advanced (endpoint /ni/advanced, /ni/advanced/async)"
         telnyx: "type=carrier (+ caller-identity)"
         notes: "Advanced adds valid_number, reachable, roaming and lookup_outcome."
@@ -60,11 +60,11 @@ mappings:
       - competitor: "ip / real_time_data"
         telnyx: null
         notes: "Both deprecated on Vonage."
-        difference: null
+        difference: "No Telnyx equivalent: drop ip and real_time_data, which are deprecated on Vonage."
       - competitor: international_format_number
         telnyx: data.phone_number
         notes: "Vonage omits '+'."
-        difference: null
+        difference: Read data.phone_number for the international format; Vonage omits the '+', so adjust any code that adds or strips it.
       - competitor: national_format_number
         telnyx: data.national_format
         notes: null
@@ -92,7 +92,7 @@ mappings:
       - competitor: original_carrier.*
         telnyx: null
         notes: "Original (pre-port) carrier is not in the Telnyx response; portability data covers NANP numbers."
-        difference: null
+        difference: "No Telnyx equivalent: original (pre-port) carrier is not in the Telnyx response; portability data covers NANP numbers only, so flag the gap."
       - competitor: ported
         telnyx: "data.portability.ported_status (NANP)"
         notes: "Vonage: unknown, ported, not_ported, assumed_not_ported, assumed_ported. Telnyx: Y, N or empty."
@@ -108,7 +108,7 @@ mappings:
       - competitor: caller_identity.caller_type
         telnyx: "data.caller_identity.entity_type (type=caller-identity)"
         notes: "Vonage business | consumer | unknown. Telnyx entity_type value set not confirmed."
-        difference: null
+        difference: Read caller_type from data.caller_identity.entity_type (type=caller-identity); the Vonage business/consumer/unknown value set is not confirmed for Telnyx, so do not hardcode comparisons.
       - competitor: valid_number
         telnyx: data.valid_number
         notes: "Vonage enum: unknown, valid, not_valid, inferred, inferred_not_valid. Telnyx boolean."
@@ -116,15 +116,15 @@ mappings:
       - competitor: reachable / roaming.*
         telnyx: null
         notes: "Vonage advanced only (mobile)."
-        difference: null
+        difference: "No Telnyx equivalent: reachable and roaming.* (Vonage advanced, mobile only) are not available; drop them and flag in the migration notes."
       - competitor: status / status_message / lookup_outcome
         telnyx: "HTTP status + errors"
         notes: "Vonage returns HTTP 200 with status 0 on success."
-        difference: null
+        difference: Check the HTTP status and errors array instead of a status 0 body; Vonage returns HTTP 200 with status 0 on success.
       - competitor: request_price / remaining_balance / refund_price
         telnyx: null
         notes: "EUR pricing fields in every Vonage response."
-        difference: null
+        difference: "No Telnyx equivalent: drop request_price, remaining_balance and refund_price (EUR pricing fields in every Vonage response)."
     gaps:
       - feature: "Reachability and roaming (advanced)"
         severity: workaround

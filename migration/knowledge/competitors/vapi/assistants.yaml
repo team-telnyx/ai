@@ -66,7 +66,7 @@ mappings:
       - competitor: "model.messages (non-system seed messages)"
         telnyx: null
         notes: "No seeded message history on the assistant. Call Control ai_assistant_start accepts message_history per call."
-        difference: null
+        difference: "No Telnyx equivalent: seeded message history is not supported on the assistant; pass message_history per call via Call Control ai_assistant_start instead."
       # --------------------------------------------------------- first message
       - competitor: firstMessage
         telnyx: greeting
@@ -104,15 +104,15 @@ mappings:
       - competitor: model.emotionRecognitionEnabled
         telnyx: null
         notes: "No equivalent documented."
-        difference: null
+        difference: "No Telnyx equivalent: drop emotionRecognitionEnabled."
       - competitor: model.numFastTurns
         telnyx: null
         notes: "No equivalent. The closest concept is delegation_settings (frontend and backend models), which is not a turn-count switch."
-        difference: null
+        difference: "No Telnyx equivalent: drop numFastTurns; delegation_settings is not a turn-count switch."
       - competitor: "model.reasoningEffort, serviceTier, promptCacheKey, promptCacheRetention"
         telnyx: null
         notes: "OpenAI-specific knobs. No Telnyx equivalent documented."
-        difference: null
+        difference: "No Telnyx equivalent: drop the OpenAI-specific knobs reasoningEffort, serviceTier, promptCacheKey and promptCacheRetention."
       - competitor: model.tools / model.toolIds / model.toolRefs
         telnyx: tools / tool_ids
         notes: "import: hangup, transfer and webhook tools carried; MCP servers carried. Field-level tool mapping is in tools.yaml. toolRefs (version pins) have no equal; Telnyx versions whole assistants instead."
@@ -129,19 +129,19 @@ mappings:
       - competitor: "voice (provider 11labs) credential"
         telnyx: voice_settings.api_key_ref
         notes: "ElevenLabs on Telnyx needs the customer's own ElevenLabs key stored as an integration secret. The import creates placeholder secrets; re-enter the value."
-        difference: null
+        difference: Store the customer's own ElevenLabs key as an integration secret and set voice_settings.api_key_ref; re-enter the value because import creates only placeholder secrets.
       - competitor: voice.speed
         telnyx: voice_settings.voice_speed
         notes: "Default 1. Telnyx clamps ElevenLabs to 0.7–1.2; Telnyx Ultra 0.6–1.5."
-        difference: null
+        difference: Map to voice_settings.voice_speed; Telnyx clamps ElevenLabs to 0.7-1.2 and Telnyx Ultra to 0.6-1.5.
       - competitor: voice.stability (11labs)
         telnyx: voice_settings.temperature
         notes: "Telnyx documents voice_settings.temperature as the ElevenLabs stability setting."
-        difference: null
+        difference: Map stability to voice_settings.temperature (the ElevenLabs stability setting on Telnyx).
       - competitor: voice.similarityBoost / voice.style / voice.useSpeakerBoost (11labs)
         telnyx: voice_settings.similarity_boost / voice_settings.style / voice_settings.use_speaker_boost
         notes: "ElevenLabs only. Telnyx defaults: 0.5, 0, true."
-        difference: null
+        difference: Map to voice_settings similarity_boost/style/use_speaker_boost (ElevenLabs only); Telnyx defaults are 0.5, 0, true.
       - competitor: voice.model (11labs, e.g. eleven_turbo_v2_5)
         telnyx: voice_settings.voice
         notes: "The ElevenLabs model is the middle segment of the Telnyx voice id (elevenlabs.<Model>.<VoiceId>)."
@@ -149,7 +149,7 @@ mappings:
       - competitor: "voice.language (11labs) / voice language hints"
         telnyx: voice_settings.language
         notes: "Telnyx voice_settings.language is documented for Soniox only. MiniMax has language_boost."
-        difference: null
+        difference: Telnyx voice_settings.language is documented for Soniox only (MiniMax has language_boost); do not set it for other providers.
       - competitor: "voice.chunkPlan, voice.cachingEnabled, voice.optimizeStreamingLatency, voice.enableSsmlParsing, voice.pronunciationDictionaryLocators"
         telnyx: null
         notes: "No Telnyx equivalents documented."
@@ -157,7 +157,7 @@ mappings:
       - competitor: voice.fallbackPlan
         telnyx: null
         notes: "No TTS fallback list documented on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent: drop voice.fallbackPlan, as no TTS fallback list is documented."
       # ----------------------------------------------------------- transcriber
       - competitor: "transcriber.provider + transcriber.model"
         telnyx: transcription.model
@@ -186,7 +186,7 @@ mappings:
       - competitor: "transcriber.redaction, profanityFilter, confidenceThreshold, endpointing, mipOptOut"
         telnyx: null
         notes: "No Telnyx transcription equivalents documented. Recording redaction exists separately (telephony_settings.recording_settings.redaction)."
-        difference: null
+        difference: "No Telnyx equivalent: drop redaction, profanityFilter, confidenceThreshold, endpointing and mipOptOut; recording redaction exists separately in telephony_settings.recording_settings.redaction."
       # ------------------------------------------------ turn-taking and silence
       - competitor: startSpeakingPlan.waitSeconds
         telnyx: interruption_settings.start_speaking_plan.wait_seconds
@@ -219,7 +219,7 @@ mappings:
       - competitor: endCallMessage
         telnyx: null
         notes: "No farewell-message field. Put the farewell in the instructions next to when to use the hangup tool."
-        difference: null
+        difference: "No Telnyx equivalent: drop endCallMessage and put the farewell in the instructions next to when to use the hangup tool."
       - competitor: endCallPhrases
         telnyx: null
         notes: "No phrase-triggered hang-up. Describe the ending condition in the hangup tool description."
@@ -240,7 +240,7 @@ mappings:
       - competitor: "tools.messages"
         telnyx: voice_settings.tool_call_audio
         notes: "Tool-call filler audio (tool messages[type=request-start]). Telnyx can play a predefined 'typing' sound or an MP3 during tool execution, separate from the per-tool spoken messages."
-        difference: null
+        difference: Use voice_settings.tool_call_audio for filler audio (predefined 'typing' sound or MP3) during tool execution, separate from per-tool spoken messages.
       # ------------------------------------------------------------- voicemail
       - competitor: voicemailDetection (provider vapi, google, openai, twilio)
         telnyx: telephony_settings.voicemail_detection
@@ -254,11 +254,11 @@ mappings:
       - competitor: "customer.number"
         telnyx: "{{telnyx_end_user_target}}"
         notes: "Vapi template variable {{customer.number}}. System variable rename. The import copies references unchanged, so this must be rewritten in instructions, greeting and tools."
-        difference: null
+        difference: Rewrite {{customer.number}} to {{telnyx_end_user_target}} in instructions, greeting and tools, as import copies references unchanged.
       - competitor: "phoneNumber.number"
         telnyx: "{{telnyx_agent_target}}"
         notes: "Vapi template variable {{phoneNumber.number}}. System variable rename."
-        difference: null
+        difference: Rewrite {{phoneNumber.number}} to {{telnyx_agent_target}} in instructions, greeting and tools.
       - competitor: "call.id"
         telnyx: "{{call_control_id}}"
         notes: "Vapi template variable {{call.id}}. Different identifiers: the Vapi call id is a UUID; the Telnyx call_control_id is a Call Control leg id."
@@ -270,7 +270,7 @@ mappings:
       - competitor: "{{transport.conversationType}} / call.type"
         telnyx: "{{telnyx_conversation_channel}}"
         notes: "Telnyx values: phone call, web call or SMS chat."
-        difference: null
+        difference: Rewrite the conversation-type variable to {{telnyx_conversation_channel}}, whose values are phone call, web call or SMS chat.
       - competitor: "custom variables (assistantOverrides.variableValues at call time)"
         telnyx: "dynamic_variables (defaults) + per-call values"
         notes: "import: variable references and defaults carried. Per call: TeXML ai_calls AIAssistantDynamicVariables, scheduled event dynamic_variables, X- SIP headers, or dynamic_variables_webhook_url (assistant.initialization event, default 1.5 s timeout, max 10 s). Precedence: API, SIP headers, webhook, defaults."
@@ -287,7 +287,7 @@ mappings:
       - competitor: "compliancePlan.securityFilterPlan / recordingConsentPlan"
         telnyx: null
         notes: "No equivalents documented. Recording-consent announcements must go in the greeting or instructions."
-        difference: null
+        difference: "No Telnyx equivalent: drop securityFilterPlan/recordingConsentPlan and put recording-consent announcements in the greeting or instructions."
       # ------------------------------------------------------- post-call analysis
       - competitor: analysisPlan.summaryPlan
         telnyx: insight_settings.insight_group_id
@@ -300,7 +300,7 @@ mappings:
       - competitor: analysisPlan.successEvaluationPlan (rubric)
         telnyx: "insight (free text or json_schema) in the same group"
         notes: "import: success criteria carried per the importing guide. Rubric enums such as NumericScale and PassFail become prompt text or a schema."
-        difference: null
+        difference: Convert the success-evaluation rubric (NumericScale, PassFail etc.) into insight prompt text or a json_schema.
       - competitor: "artifactPlan.structuredOutputIds / structuredOutputs / scorecardIds / analysisPlan.outcomeIds"
         telnyx: "insights in an insight group"
         notes: "Export the definitions with GET /structured-output and GET /observability/scorecard, then rebuild them as insights."
@@ -321,7 +321,7 @@ mappings:
       - competitor: "credentials / credentialIds (BYO provider keys)"
         telnyx: "integration secrets (llm_api_key_ref, voice_settings.api_key_ref, transcription.api_key_ref, external_llm.llm_api_key_ref)"
         notes: "import: placeholder integration secrets are created with the Vapi names; values must be re-entered (importing guide)."
-        difference: null
+        difference: Re-enter provider API keys as Telnyx integration secrets referenced by *_api_key_ref fields; import creates only placeholder secrets with the Vapi names.
       - competitor: "keypadInputPlan (DTMF from caller: enabled, timeoutSeconds, delimiters)"
         telnyx: telephony_settings.disable_dtmf
         notes: "Telnyx documents only a switch to disable inbound DTMF (must be true when a pay tool is configured)."
@@ -329,11 +329,11 @@ mappings:
       - competitor: "clientMessages (events to web/mobile SDKs)"
         telnyx: null
         notes: "Client event delivery goes through the Telnyx WebRTC SDKs (for example aiAssistantManager transcript updates in telnyx-webrtc-client-ios). Out of scope for voice.ai_agent; see unmapped."
-        difference: null
+        difference: "No Telnyx equivalent: client event delivery goes through the Telnyx WebRTC SDKs and is out of scope here; drop clientMessages and flag it."
       - competitor: "modelOutputInMessagesEnabled, transportConfigurations"
         telnyx: null
         notes: "No equivalents. transportConfigurations only apply to Vapi-carried Twilio calls."
-        difference: null
+        difference: "No Telnyx equivalent: drop modelOutputInMessagesEnabled and transportConfigurations."
     gaps:
       - feature: "LLM, voice and transcriber providers Telnyx doesn't host or document (for example Anthropic hosted inside Vapi; Cartesia, PlayHT, Deepgram, OpenAI, Hume and Rime voices; Gladia and Google STT)"
         severity: workaround
@@ -377,11 +377,11 @@ mappings:
       - competitor: "artifactPlan.recordingPath / recordingUseCustomStorageEnabled (S3 or GCP upload)"
         telnyx: null
         notes: "No custom-bucket upload documented on the assistant. Download recordings through the Telnyx recordings API and copy them to the bucket."
-        difference: null
+        difference: "No Telnyx equivalent: no custom-bucket upload on the assistant; download recordings through the Telnyx recordings API and copy them to the bucket."
       - competitor: artifactPlan.videoRecordingEnabled
         telnyx: null
         notes: "Web-call video only. No equivalent."
-        difference: null
+        difference: "No Telnyx equivalent: drop videoRecordingEnabled (web-call video only)."
     gaps:
       - feature: "Automatic upload of recordings to the customer's S3 or GCP bucket"
         severity: workaround
@@ -399,7 +399,7 @@ mappings:
       - competitor: "serverMessages transcript / conversation-update (live)"
         telnyx: telephony_settings.send_message_history_updates / websocket_settings
         notes: "send_message_history_updates sends call.ai_gather.message_history_updated webhooks. websocket_settings streams transcript events."
-        difference: null
+        difference: Use telephony_settings.send_message_history_updates (call.ai_gather.message_history_updated webhooks) or websocket_settings for live transcript events.
     gaps: []
 unmapped:
   - name: Squads

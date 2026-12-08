@@ -53,7 +53,7 @@ mappings:
       - competitor: VONAGE_API_KEY / NEXMO_API_KEY
         telnyx: null
         notes: "Account identifier, also the api_key claim in signed webhooks. Not a credential on Telnyx."
-        difference: null
+        difference: Remove VONAGE_API_KEY usage; it is not a credential on Telnyx (also the api_key claim in signed webhooks).
       - competitor: VONAGE_API_SECRET / NEXMO_API_SECRET
         telnyx: TELNYX_API_KEY
         notes: null
@@ -61,11 +61,11 @@ mappings:
       - competitor: VONAGE_APPLICATION_ID / NEXMO_APPLICATION_ID
         telnyx: "connection_id (TeXML / Call Control application id) and messaging_profile_id"
         notes: "On Vonage the application id selects webhooks and is a JWT claim. On Telnyx it is a request parameter, not part of auth."
-        difference: null
+        difference: Replace the application id with Telnyx connection_id (TeXML/Call Control application) and messaging_profile_id passed as request parameters; they are not part of auth.
       - competitor: VONAGE_PRIVATE_KEY / VONAGE_PRIVATE_KEY_PATH / VONAGE_APPLICATION_PRIVATE_KEY_PATH
         telnyx: null
         notes: "Delete the key file from the deployment once migrated."
-        difference: null
+        difference: "No Telnyx equivalent: remove the private key env vars and delete the key file from the deployment once migrated."
       - competitor: "signature_secret / signatureSecret / SignatureSecret credentials"
         telnyx: null
         notes: "Vonage SignatureSecret credentials (api_key + signature secret) sign outbound SMS API requests with a sig parameter instead of sending api_secret (https://developer.vonage.com/en/getting-started/concepts/signing-messages). The same secret verifies signed inbound webhooks; that use is mapped under platform.webhook_security (VONAGE_SIGNATURE_SECRET)."
@@ -81,7 +81,7 @@ mappings:
       - competitor: "JWT sub / acl"
         telnyx: "Telnyx WebRTC login token / SIP credential"
         notes: "Only for apps using @vonage/client-sdk."
-        difference: null
+        difference: Replace JWT sub/acl with a Telnyx WebRTC login token or SIP credential; only relevant for apps using @vonage/client-sdk.
     gaps:
       - feature: "Subaccounts (/accounts/{api_key}/subaccounts) and secret rotation API"
         severity: workaround
@@ -113,7 +113,7 @@ mappings:
       - competitor: VONAGE_SIGNATURE_SECRET
         telnyx: TELNYX_PUBLIC_KEY
         notes: "Shared secret becomes a public key."
-        difference: null
+        difference: Replace the shared signature secret with TELNYX_PUBLIC_KEY; verification changes from shared secret to public key.
       - competitor: payload_hash
         telnyx: "Ed25519 signature over '{timestamp}|{raw body}'"
         notes: "Vonage says comparing payload_hash is optional over TLS; Telnyx always binds the body."
@@ -156,7 +156,7 @@ mappings:
       - competitor: capabilities.voice.webhooks.answer_url.address
         telnyx: "TeXML application voice_url (or Call Control application webhook_event_url)"
         notes: "Vonage answer_url must return an NCCO."
-        difference: null
+        difference: Point the application at a TeXML voice_url (or Call Control webhook_event_url) and return TeXML/Call Control instead of an NCCO.
       - competitor: capabilities.voice.webhooks.answer_url.http_method
         telnyx: "TeXML application voice_method"
         notes: "Vonage answer default GET; Telnyx voice_method get | post, default post."
@@ -164,7 +164,7 @@ mappings:
       - competitor: capabilities.voice.webhooks.fallback_answer_url
         telnyx: "TeXML application voice_fallback_url"
         notes: "Vonage tries answer_url twice, then fallback twice, then ends the call. Extra params reason and original_request."
-        difference: null
+        difference: Set TeXML voice_fallback_url; Vonage's retry behavior (answer_url twice, fallback twice, then end call) and extra params reason/original_request do not carry over.
       - competitor: capabilities.voice.webhooks.event_url
         telnyx: "TeXML application status_callback / Call Control webhook_event_url"
         notes: null
@@ -192,7 +192,7 @@ mappings:
       - competitor: capabilities.messages.version
         telnyx: "messaging profile webhook_api_version"
         notes: "Vonage v0.1 or v1. Telnyx 1, 2 (default) or 2010-04-01 (TwiML-style)."
-        difference: null
+        difference: "Set the messaging profile webhook_api_version: Telnyx accepts 1, 2 (default) or 2010-04-01 (TwiML-style), not Vonage's v0.1/v1."
       - competitor: capabilities.verify.webhooks.status_url
         telnyx: "verify profile webhook_url"
         notes: null
@@ -200,7 +200,7 @@ mappings:
       - competitor: keys.public_key
         telnyx: null
         notes: "Public half of the JWT key pair."
-        difference: null
+        difference: "No Telnyx equivalent: drop keys.public_key (public half of the JWT key pair)."
       - competitor: "Voice event body: uuid, conversation_uuid, status, direction, timestamp, from, to"
         telnyx: "TeXML: CallSid, CallStatus, From, To, Timestamp (form); Call Control: data.event_type, data.payload.call_control_id, call_leg_id, call_session_id, from, to, direction"
         notes: "Vonage status values (started, ringing, answered, completed, busy, cancelled, unanswered, rejected, failed, timeout) map to TeXML CallStatus (initiated, ringing, in-progress, completed, busy, no-answer, failed, canceled) or Call Control events (call.initiated, call.answered, call.hangup with hangup_cause)."
@@ -208,7 +208,7 @@ mappings:
       - competitor: "Voice completed: duration, price (EUR), rate, network, disconnected_by"
         telnyx: "TeXML completed callback CallDuration, HangupSource, HangupCause"
         notes: "No price on Telnyx call callbacks."
-        difference: null
+        difference: Use TeXML completed callback CallDuration, HangupSource and HangupCause; Telnyx call callbacks carry no price, so drop price handling.
       - competitor: "event_url response"
         telnyx: "TeXML action URLs return TeXML; status callbacks do not"
         notes: null
@@ -253,7 +253,7 @@ mappings:
       - competitor: "search size / index"
         telnyx: "filter[limit]"
         notes: "Vonage max 100 per page."
-        difference: null
+        difference: Replace size/index paging with filter[limit] (Vonage max 100 per page).
       - competitor: "buy country + msisdn (+ target_api_key)"
         telnyx: "POST /v2/number_orders phone_numbers[].phone_number"
         notes: "target_api_key buys for a subaccount."
@@ -265,7 +265,7 @@ mappings:
       - competitor: "update moHttpUrl"
         telnyx: "messaging profile webhook_url"
         notes: "Legacy per-number inbound SMS URL."
-        difference: null
+        difference: Set the inbound SMS URL as webhook_url on the messaging profile instead of per-number moHttpUrl.
       - competitor: "update voiceCallbackType (sip | tel | app) + voiceCallbackValue"
         telnyx: "connection_id (SIP connection) or number call forwarding"
         notes: null

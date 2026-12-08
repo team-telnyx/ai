@@ -76,11 +76,11 @@ mappings:
       - competitor: "start / vapi.start / assistantId"
         telnyx: "anonymous_login.target_id / telnyx-ai-agent@agent-id / TelnyxAIAgentProvider.agentId / startConversation"
         notes: "JS: new TelnyxRTC({ anonymous_login: { target_type: 'ai_assistant', target_id } }) then client.newCall({ destinationNumber: 'xxx' }); destinationNumber is ignored. React: <TelnyxAIAgentProvider agentId> and useClient().startConversation(). Widget: agent-id. Use the Telnyx assistant id from the import, not the Vapi id."
-        difference: null
+        difference: Use anonymous_login (target_type 'ai_assistant', target_id) with the Telnyx assistant id; destinationNumber is ignored. React uses TelnyxAIAgentProvider agentId and startConversation(); the widget uses agent-id.
       - competitor: "start.assistant / assistant / vapi-widget@assistant"
         telnyx: null
         notes: "A transient inline assistant object has no client-side equivalent. Create the assistant (POST /v2/ai/assistants) and pass its id."
-        difference: null
+        difference: "No Telnyx equivalent: inline transient assistant objects are unsupported; create the assistant via POST /v2/ai/assistants and pass its id."
       - competitor: "assistantOverrides.variableValues / variableValues"
         telnyx: "customHeaders / telnyx-ai-agent@call-custom-headers / CallParams.customHeaders"
         notes: "X- custom SIP headers on the call become dynamic variables (X-Account-Number becomes {{account_number}}). JS: newCall({ customHeaders: [{ name: 'X-Name', value: 'Ada' }] }) or startConversation({ customHeaders }); widget: call-custom-headers JSON array; iOS/Android/Flutter widgets: CallParams.customHeaders. Vapi templates use LiquidJS {{ name }}; Telnyx uses {{name}}."
@@ -92,15 +92,15 @@ mappings:
       - competitor: "assistantOverrides.metadata"
         telnyx: "customHeaders"
         notes: "Pass correlation data as X- headers; they reach the assistant as dynamic variables."
-        difference: null
+        difference: Pass correlation data as X- customHeaders; they reach the assistant as dynamic variables.
       - competitor: "stop / vapi.stop / end"
         telnyx: "call.hangup / endConversation"
         notes: "JS: call.hangup(); React ai-agent-lib: useClient().endConversation(). Vapi end() also sends an end-call control message first."
-        difference: null
+        difference: Use call.hangup() in JS or endConversation() in React ai-agent-lib; Vapi's end() also sent an end-call control message first.
       - competitor: "setMuted / isMuted"
         telnyx: "call.muteAudio / call.unmuteAudio"
         notes: "The JS SDK has no isMuted(); track mute state in the app (the Telnyx widget toggles with muteAudio/unmuteAudio)."
-        difference: null
+        difference: Track mute state in the app, since the Telnyx JS SDK has no isMuted(); use call.muteAudio/unmuteAudio.
       - competitor: "send / add-message"
         telnyx: "sendConversationMessage / sendAIAssistantMessage"
         notes: "JS call.sendConversationMessage(text) and React useClient().sendConversationMessage(text); iOS TxClient.sendAIAssistantMessage(_:); Android TelnyxClient.sendAIAssistantMessage(message). These send a user text turn."
@@ -108,11 +108,11 @@ mappings:
       - competitor: say
         telnyx: null
         notes: "No client call that makes the assistant speak a literal string. See gaps."
-        difference: null
+        difference: "No Telnyx equivalent: no client call makes the assistant speak a literal string; drop say and flag it."
       - competitor: "call-start / call-end"
         telnyx: "telnyx.notification callUpdate / conversation.update / useConnectionState"
         notes: "JS: telnyx.notification with type callUpdate, switch on call.state (active, hangup, destroy). Widget DOM event conversation.update detail.callState. React: useConnectionState / useConversation."
-        difference: null
+        difference: Switch on call.state (active, hangup, destroy) in telnyx.notification callUpdate; the widget uses conversation.update detail.callState and React uses useConnectionState/useConversation.
       - competitor: "speech-start / speech-end"
         telnyx: "conversation.agent.state / useAgentState"
         notes: "Widget event conversation.agent.state and React useAgentState report listening, speaking or thinking."
@@ -128,15 +128,15 @@ mappings:
       - competitor: volume-level
         telnyx: null
         notes: "No audio-level event. Measure with the Web Audio API on the remote audio element if a visualiser needs it."
-        difference: null
+        difference: "No Telnyx equivalent: no audio-level event; measure with the Web Audio API on the remote audio element if a visualiser needs it."
       - competitor: error
         telnyx: "telnyx.error / agent.error"
         notes: "JS SDK telnyx.error; widget agent.error."
-        difference: null
+        difference: Listen for telnyx.error in the JS SDK or agent.error in the widget.
       - competitor: "vapi-widget@public-key"
         telnyx: null
         notes: "Remove; the Telnyx widget needs no key."
-        difference: null
+        difference: Remove the public-key attribute; the Telnyx widget needs no key.
       - competitor: "vapi-widget@assistant-id / VapiWidget.assistantId"
         telnyx: telnyx-ai-agent@agent-id
         notes: "Replace <vapi-widget> with <telnyx-ai-agent agent-id> from @telnyx/ai-agent-widget (script https://unpkg.com/@telnyx/ai-agent-widget)."
@@ -144,11 +144,11 @@ mappings:
       - competitor: vapi-widget@assistant-overrides
         telnyx: "telnyx-ai-agent@call-custom-headers / telnyx-ai-agent@version-id"
         notes: "variableValues become X- headers; other overrides become assistant versions."
-        difference: null
+        difference: Convert variableValues to X- call-custom-headers and other overrides to assistant versions (version-id).
       - competitor: vapi-widget@mode
         telnyx: "telnyx-ai-agent@text-only / telnyx-ai-agent@chat-mode"
         notes: "mode=chat maps to text-only (no call); chat-mode hides audio but still places a WebRTC call."
-        difference: null
+        difference: Map mode=chat to text-only (no call); chat-mode only hides audio but still places a WebRTC call.
       - competitor: "vapi-widget@theme / vapi-widget@position / vapi-widget@size / vapi-widget@radius / vapi-widget@base-color / vapi-widget@accent-color / vapi-widget@main-label / vapi-widget@start-button-text / vapi-widget@end-button-text"
         telnyx: telnyx-ai-agent@position
         notes: "The Telnyx widget's appearance is configured on the assistant (widget settings), with only position (static | fixed) as an attribute."
@@ -156,19 +156,19 @@ mappings:
       - competitor: "vapi-widget@require-consent / vapi-widget@terms-content"
         telnyx: null
         notes: "No consent gate attribute; render a consent step before inserting the widget."
-        difference: null
+        difference: "No Telnyx equivalent: there is no consent gate attribute; render a consent step before inserting the widget."
       - competitor: "VapiWidget.onCallStart / VapiWidget.onCallEnd / VapiWidget.onMessage / VapiWidget.onError"
         telnyx: "conversation.update / transcript.item / agent.error"
         notes: "Attach DOM listeners on the <telnyx-ai-agent> element, or use @telnyx/ai-agent-lib hooks in React."
-        difference: null
+        difference: Attach DOM listeners for conversation.update, transcript.item and agent.error on the <telnyx-ai-agent> element, or use @telnyx/ai-agent-lib hooks in React.
       - competitor: "VapiClient / Vapi(apiKey:) / start(assistantId:assistantOverrides:)"
         telnyx: "TxClient.anonymousLogin / AIAssistantWidget"
         notes: "iOS: TxClient.anonymousLogin(targetId:targetType:targetVersionId:userVariables:) then newCall, or the SwiftUI AIAssistantWidget(assistantId:) from TelnyxVoiceAIWidget. Android: TelnyxClient.anonymousLogin(targetId, ...) or AIAssistantWidget(assistantId = ...). Flutter: TelnyxClient.anonymousLogin(targetId:) or TelnyxVoiceAiWidget(assistantId:)."
-        difference: null
+        difference: Use TxClient.anonymousLogin then newCall (iOS), TelnyxClient.anonymousLogin (Android/Flutter), or the AIAssistantWidget/TelnyxVoiceAiWidget with the assistant id.
       - competitor: "useVapi / VapiProvider"
         telnyx: "@telnyx/react-voice-commons-sdk"
         notes: "No Telnyx React Native AI widget was found; use the React Native voice SDK and a call to the assistant (anonymous login support in React Native not confirmed, see open_questions)."
-        difference: null
+        difference: No Telnyx React Native AI widget was found; use @telnyx/react-voice-commons-sdk and place a call to the assistant (anonymous login in React Native is unconfirmed).
     gaps:
       - feature: "Per-session assistantOverrides (model, voice, firstMessage, transcriber, tools)"
         severity: workaround

@@ -42,7 +42,7 @@ mappings:
       - competitor: app_id
         telnyx: "messaging_profile_id (nearest)"
         notes: "The Sinch app owns the WhatsApp sender credential and callbacks. On Telnyx the sender number carries its messaging profile; pass messaging_profile_id only for numbers not on Telnyx."
-        difference: null
+        difference: Use messaging_profile_id only for numbers not on Telnyx; otherwise the sender number already carries its messaging profile.
       - competitor: "recipient.identified_by.channel_identities"
         telnyx: to
         notes: "Use the WHATSAPP identity (phone number) as +E.164 in to. Sinch contact_id recipients must be resolved to a number in the app first."
@@ -66,7 +66,7 @@ mappings:
       - competitor: message.template_message.channel_template
         telnyx: whatsapp_message.template
         notes: "For WhatsApp, Sinch template_id is the WhatsApp template name; it becomes template.name with language.code from language_code. Sinch omni_template (Sinch-managed, versioned) has no Telnyx equivalent; resolve it to the underlying WhatsApp template."
-        difference: null
+        difference: Use the WhatsApp template name as template.name with language.code from language_code; Sinch omni_template has no Telnyx equivalent, so resolve it to the underlying WhatsApp template.
       - competitor: "message.template_message.channel_template.WHATSAPP.parameters / message.template_message.omni_template.parameters"
         telnyx: whatsapp_message.template.components
         notes: "Sinch WhatsApp keys encode component, index and field: body[1]text, header[1]image.link, button[0]url[1]text, button[0]quick_reply[1]payload. Telnyx: [{type: header|body, parameters: [...]}, {type: button, sub_type: url|quick_reply, index: 0, parameters: [...]}] with parameters in 1-based order."
@@ -74,7 +74,7 @@ mappings:
       - competitor: message.explicit_channel_message
         telnyx: whatsapp_message
         notes: "A raw WhatsApp payload keyed by channel; its Cloud API object usually moves into whatsapp_message unchanged apart from field validation."
-        difference: null
+        difference: Move the raw Cloud API object into whatsapp_message, expecting field validation to reject invalid fields.
       - competitor: channel_priority_order
         telnyx: null
         notes: "Sinch can fall back across channels (for example WHATSAPP then SMS) using delivery reports. Telnyx sends one channel per request."
@@ -90,11 +90,11 @@ mappings:
       - competitor: ttl
         telnyx: null
         notes: "No validity setting on the Telnyx WhatsApp endpoint."
-        difference: null
+        difference: "No Telnyx equivalent: drop ttl, as the Telnyx WhatsApp endpoint has no validity setting."
       - competitor: "message_delivery_report.status (QUEUED_ON_CHANNEL / DELIVERED / READ / FAILED / SWITCHING_CHANNEL)"
         telnyx: "message.sent / message.finalized to[].status / message.read"
         notes: "QUEUED_ON_CHANNEL -> message.sent; DELIVERED -> to[].status delivered; FAILED -> delivery_failed with errors; READ -> message.read. SWITCHING_CHANNEL has no equivalent."
-        difference: null
+        difference: Map QUEUED_ON_CHANNEL->message.sent, DELIVERED->to[].status delivered, FAILED->delivery_failed with errors, READ->message.read; SWITCHING_CHANNEL has no equivalent.
       - competitor: "message.contact_message (MESSAGE_INBOUND)"
         telnyx: payload.body
         notes: "Inbound message.received with payload.type WHATSAPP: text under body.text.body, media under body.<type> with a Telnyx-hosted url, selections under body.interactive."

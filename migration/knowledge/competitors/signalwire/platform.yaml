@@ -76,11 +76,11 @@ mappings:
       - competitor: "SIGNALWIRE_API_TOKEN (API token; formats swapi_... 42 chars or PT... 50 chars)"
         telnyx: TELNYX_API_KEY
         notes: "SignalWire tokens can be scoped per API (401 when a scope is missing)."
-        difference: null
+        difference: Replace SIGNALWIRE_API_TOKEN with TELNYX_API_KEY; SignalWire tokens could be scoped per API, so review scoping.
       - competitor: "SIGNALWIRE_PROJECT_ID / SIGNALWIRE_API_PROJECT"
         telnyx: null
         notes: "TeXML REST paths take the Telnyx account id as {account_sid}."
-        difference: null
+        difference: "No Telnyx credential: drop the project id env var, but TeXML REST paths take the Telnyx account id as {account_sid}."
       - competitor: "SIGNALWIRE_SPACE_URL / SIGNALWIRE_API_HOSTNAME / signalwireSpaceUrl / signalwire_space_url / host"
         telnyx: "api.telnyx.com (fixed host)"
         notes: "Every SignalWire API call targets the customer's Space host ({space}.signalwire.com)."
@@ -88,7 +88,7 @@ mappings:
       - competitor: "SIGNALWIRE_JWT_TOKEN (RELAY JWT)"
         telnyx: null
         notes: "Browser/WebRTC tokens map to Telnyx telephony credentials + on-demand tokens (not researched here)."
-        difference: null
+        difference: "No direct equivalent: map browser/WebRTC tokens to Telnyx telephony credentials plus on-demand tokens (not researched)."
       - competitor: "Subprojects (own Project ID and tokens) / Personal access tokens (Space admin)"
         telnyx: "Managed accounts (unconfirmed equivalent)"
         notes: null
@@ -136,11 +136,11 @@ mappings:
       - competitor: "X-Signalwire-Signature (SWML and AI requests; hex HMAC-SHA1 of url + raw body)"
         telnyx: "telnyx-signature-ed25519"
         notes: "Covers SWML fetches, execute/transfer URLs, messaging SWML, SWAIG function webhooks, data_map webhooks, includes, post_prompt_url and debug_webhook_url."
-        difference: null
+        difference: Verify webhooks with telnyx-signature-ed25519 instead of X-Signalwire-Signature (hex HMAC-SHA1 of url + raw body); this applies to every endpoint that SignalWire signed.
       - competitor: "X-Signalwire-SHA256-Signature (hex HMAC-SHA256, call requests only)"
         telnyx: "telnyx-signature-ed25519"
         notes: "Messaging SWML requests carry only the SHA-1 header."
-        difference: null
+        difference: Verify with telnyx-signature-ed25519 instead of the X-Signalwire-SHA256-Signature HMAC header.
       - competitor: "Signing Key (swpsk_... 42 chars or PSK_... 28 chars), per project; SIGNALWIRE_SIGNING_KEY"
         telnyx: TELNYX_PUBLIC_KEY
         notes: "SignalWire uses a shared secret; Telnyx a public key from the Portal."
@@ -148,15 +148,15 @@ mappings:
       - competitor: "Python RequestValidator (signalwire.request_validator) hex HMAC over url + raw string body, Twilio fallback"
         telnyx: "client.webhooks.unwrap (Python, Node)"
         notes: "The Python validator wraps twilio.request_validator for form bodies."
-        difference: null
+        difference: Replace the SignalWire RequestValidator with client.webhooks.unwrap (Python, Node); the Python validator wrapped twilio.request_validator for form bodies.
       - competitor: "request / post_prompt_url (unsigned: SWML request during calls, amazon_bedrock summary)"
         telnyx: null
         notes: "SignalWire recommends basic auth or a shared header for these."
-        difference: null
+        difference: "No Telnyx equivalent for these unsigned requests: protect them with basic auth or a shared header as SignalWire recommends, and flag it in the migration notes."
       - competitor: "Authorization (basic auth embedded in webhook URLs)"
         telnyx: null
         notes: "Telnyx basic-auth-in-URL support was not confirmed; use signature checks."
-        difference: null
+        difference: "Telnyx basic-auth-in-URL support was not confirmed: drop embedded Authorization and use signature checks."
       - competitor: "Stream@authorizationBearerToken / stream.authorization_bearer_token"
         telnyx: "streaming_start.stream_auth_token or Ed25519-signed WebSocket handshake ('{telnyx-timestamp}|{stream_url}')"
         notes: null
@@ -323,7 +323,7 @@ mappings:
       - competitor: "to"
         telnyx: phone_number
         notes: "POST /v2/verifications/sms or /call."
-        difference: null
+        difference: Send phone_number instead of to, via POST /v2/verifications/sms or /call.
       - competitor: "from (optional; SignalWire uses a verified number otherwise)"
         telnyx: "verify profile sender settings"
         notes: null

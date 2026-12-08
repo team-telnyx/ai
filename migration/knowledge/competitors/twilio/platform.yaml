@@ -50,11 +50,11 @@ mappings:
       - competitor: TWILIO_AUTH_TOKEN
         telnyx: TELNYX_API_KEY
         notes: "Both SDKs read their variable automatically (Twilio Node, Python, Go, Java; Telnyx Node and Python)."
-        difference: null
+        difference: Replace TWILIO_AUTH_TOKEN with TELNYX_API_KEY; the Telnyx Node and Python SDKs read it automatically.
       - competitor: TWILIO_ACCOUNT_SID
         telnyx: null
         notes: "Not a credential on Telnyx. TeXML REST paths take the Telnyx account id (UUID) as {account_sid}."
-        difference: null
+        difference: "No Telnyx credential: drop TWILIO_ACCOUNT_SID, but TeXML REST paths still take the Telnyx account id (UUID) as {account_sid}."
       - competitor: "TWILIO_API_KEY / TWILIO_API_SECRET / TWILIO_API_KEY_SID / TWILIO_API_KEY_SECRET / API_KEY_SID / API_SECRET / API_KEY_SECRET"
         telnyx: TELNYX_API_KEY
         notes: "Twilio API key credentials are a pair: the API key SID is the Basic-auth username and the API key secret the password (Twilio's examples read TWILIO_API_KEY and TWILIO_API_SECRET; app-chosen names such as API_KEY_SID / API_SECRET hold the same values). Telnyx API v2 uses one secret API key sent as Authorization: Bearer; there is no key id to pair with it. Sources: https://www.twilio.com/docs/usage/requests-to-twilio, https://www.twilio.com/docs/iam/api-keys, https://developers.telnyx.com/docs/development/api-fundamentals/authentication, https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys."
@@ -66,11 +66,11 @@ mappings:
       - competitor: "accountSid (client option with API key auth)"
         telnyx: null
         notes: "Twilio needs the Account SID beside an API key because the key does not name the account. A Telnyx API key identifies the account by itself. TeXML REST paths still take the Telnyx account id as {account_sid}. Sources: https://www.twilio.com/docs/usage/requests-to-twilio, https://www.twilio.com/docs/iam/api-keys, https://developers.telnyx.com/docs/development/api-fundamentals/authentication, https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys."
-        difference: null
+        difference: Drop the accountSid client option, since a Telnyx API key identifies the account by itself; TeXML REST paths still take the Telnyx account id as {account_sid}.
       - competitor: "TWILIO_REGION / TWILIO_EDGE"
         telnyx: "api.telnyx.eu host"
         notes: "Twilio regional hosts need region-specific credentials. No Telnyx edge concept was found."
-        difference: null
+        difference: "No Telnyx edge concept found: drop TWILIO_REGION/TWILIO_EDGE and use the api.telnyx.eu host only if EU routing is needed."
       - competitor: "limit / PageSize (list call used as a credential check, e.g. messages.list(limit: 1))"
         telnyx: "GET /v2/balance (credential check); page[size] on list endpoints"
         notes: "Apps often validate Twilio credentials by listing one resource. Telnyx documents GET /v2/balance as the read-only first request to validate an API key (401 on a bad key). Telnyx list endpoints paginate with page[number] and page[size]; in telnyx-node pass them as quoted keys, e.g. phoneNumbers.list({ 'page[size]': 20 }) (a nested page: { size } object is a TypeScript error). Sources: https://developers.telnyx.com/docs/development/api-fundamentals/first-api-request, https://developers.telnyx.com/docs/development/api-fundamentals/pagination-filtering-sorting."
@@ -111,7 +111,7 @@ mappings:
       - competitor: "Signing key = auth token"
         telnyx: TELNYX_PUBLIC_KEY
         notes: "Public key, read by the Telnyx SDKs."
-        difference: null
+        difference: Replace the auth-token signing key with the Telnyx public key (TELNYX_PUBLIC_KEY) read by the Telnyx SDKs for webhook verification.
       - competitor: "twilio.validateRequest / RequestValidator.validate / client.NewRequestValidator"
         telnyx: "client.webhooks.unwrap(rawBody, {headers}) (Node), client.webhooks.unwrap (Python)"
         notes: "Telnyx messaging docs recommend rejecting timestamps older than 5 minutes; SDK enforcement not documented."
@@ -155,7 +155,7 @@ mappings:
       - competitor: "I-Twilio-Idempotency-Token"
         telnyx: data.id
         notes: "Use the event id to deduplicate; equivalence is an inference."
-        difference: null
+        difference: Deduplicate webhooks on data.id (the event id) instead of I-Twilio-Idempotency-Token; equivalence is an inference.
       - competitor: "ct / rt / tt / rc / rp"
         telnyx: "webhook_timeout_secs (0-30), webhook_event_failover_url on the application"
         notes: "Twilio connection overrides #ct, #rt, #tt, #rc, #rp set in the webhook URL fragment. Twilio defaults: connect 5000 ms, read 15000 ms, 1 retry. Telnyx messaging: 10 s timeout, primary then failover, sequence retried once. Telnyx voice: retries on 408, 429, 5xx."
@@ -163,7 +163,7 @@ mappings:
       - competitor: "VoiceFallbackUrl / SmsFallbackUrl"
         telnyx: "webhook_event_failover_url / webhook_failover_url"
         notes: "Telnyx failover is about delivery failure; semantic equivalence unconfirmed."
-        difference: null
+        difference: Use webhook_event_failover_url (voice) or webhook_failover_url (messaging); Telnyx failover is about delivery failure and semantic equivalence is unconfirmed.
     gaps: []
 
   # ------------------------------------------------------------ numbers
@@ -191,15 +191,15 @@ mappings:
       - competitor: "availablePhoneNumbers"
         telnyx: "GET /v2/available_phone_numbers filter[country_code], filter[phone_number_type]=local|toll_free|mobile|national|shared_cost"
         notes: "Twilio path AvailablePhoneNumbers/{CC}/Local|TollFree|Mobile."
-        difference: null
+        difference: Use GET /v2/available_phone_numbers with filter[country_code] and filter[phone_number_type]=local|toll_free|mobile|national|shared_cost instead of AvailablePhoneNumbers/{CC}/Local|TollFree|Mobile.
       - competitor: AreaCode
         telnyx: "filter[national_destination_code]"
         notes: "Name confirmed; semantics assumed equivalent for NANP."
-        difference: null
+        difference: Use filter[national_destination_code] instead of AreaCode; equivalence is assumed for NANP.
       - competitor: Contains
         telnyx: "filter[phone_number][contains] (also starts_with, ends_with)"
         notes: "Twilio supports wildcard patterns; parity unconfirmed."
-        difference: null
+        difference: Use filter[phone_number][contains] (also starts_with, ends_with); Twilio's wildcard patterns may not be supported, parity unconfirmed.
       - competitor: "InRegion / InLocality / InRateCenter"
         telnyx: "filter[administrative_area] / filter[locality] / filter[rate_center]"
         notes: null
@@ -215,7 +215,7 @@ mappings:
       - competitor: "InPostalCode, InLata, NearNumber, NearLatLong, Distance, Beta, ExcludeAllAddressRequired"
         telnyx: null
         notes: "No equivalent seen."
-        difference: null
+        difference: "No Telnyx equivalent: drop these search filters."
       - competitor: "IncomingPhoneNumbers PhoneNumber"
         telnyx: "POST /v2/number_orders phone_numbers[].phone_number"
         notes: "PhoneNumber on IncomingPhoneNumbers create (buy a number). Order status pending, success or failure; fulfilment may be asynchronous. Order can also set connection_id and messaging_profile_id. Porting numbers away from Twilio: Telnyx: POST /v2/porting_orders {phone_numbers}. Creates draft orders (may be split) that need end-user and LOA details before submission."
@@ -227,7 +227,7 @@ mappings:
       - competitor: SmsUrl
         telnyx: "messaging_profile_id (PATCH /v2/phone_numbers/{id}/messaging)"
         notes: "Webhook URL lives on the messaging profile."
-        difference: null
+        difference: Set the SMS webhook on the messaging profile and assign it with messaging_profile_id via PATCH /v2/phone_numbers/{id}/messaging instead of SmsUrl on the number.
       - competitor: TrunkSid
         telnyx: connection_id
         notes: null
@@ -235,11 +235,11 @@ mappings:
       - competitor: "AddressSid / BundleSid"
         telnyx: "bundle_id / requirement_group_id (on the number order)"
         notes: "Equivalence unconfirmed."
-        difference: null
+        difference: Use bundle_id / requirement_group_id on the number order instead of AddressSid/BundleSid; equivalence unconfirmed.
       - competitor: "incomingPhoneNumbers.remove"
         telnyx: "DELETE /v2/phone_numbers/{id}"
         notes: "DELETE IncomingPhoneNumbers/{Sid} releases the number. Telnyx has deletion_lock_enabled. Path not confirmed on an opened page."
-        difference: null
+        difference: Release numbers with DELETE /v2/phone_numbers/{id} (path unconfirmed on an opened page); Telnyx also has deletion_lock_enabled, which may block deletion.
     gaps: []
 unmapped: []
 open_questions:

@@ -46,7 +46,7 @@ mappings:
       - competitor: src
         telnyx: from
         notes: "The WhatsApp Business number, as +E.164, registered on the Telnyx-connected WABA. Plivo powerpack_uuid (sender pool) has no WhatsApp equivalent on Telnyx."
-        difference: null
+        difference: Send from as the WhatsApp Business number in +E.164 registered on the Telnyx-connected WABA; Plivo powerpack_uuid (sender pool) has no WhatsApp equivalent.
       - competitor: dst
         telnyx: to
         notes: "Telnyx takes one recipient per request; split Plivo '<'-separated bulk destinations into separate sends."
@@ -54,7 +54,7 @@ mappings:
       - competitor: text
         telnyx: whatsapp_message.text.body
         notes: "Free-form text, max 4096 characters on Plivo / 4096 bytes on Telnyx, only inside the 24-hour window."
-        difference: null
+        difference: Send text in whatsapp_message.text.body, limited to 4096 bytes on Telnyx (characters on Plivo), only inside the 24-hour window.
       - competitor: media_urls
         telnyx: "whatsapp_message.image.link / whatsapp_message.document.link / whatsapp_message.video.link / whatsapp_message.audio.link"
         notes: "Plivo takes a single media URL for WhatsApp, with text as caption. Telnyx needs the typed media object; caption max 1024 bytes."
@@ -62,7 +62,7 @@ mappings:
       - competitor: template.name
         telnyx: whatsapp_message.template.name
         notes: "Re-create and approve the template on the Telnyx-connected WABA."
-        difference: null
+        difference: Re-create and approve the template on the Telnyx-connected WABA, then send whatsapp_message.template.name.
       - competitor: template.language
         telnyx: whatsapp_message.template.language.code
         notes: "Plivo takes a string; Telnyx takes {code, policy}."
@@ -74,7 +74,7 @@ mappings:
       - competitor: interactive
         telnyx: whatsapp_message.interactive
         notes: "Reply buttons, lists and CTA URL buttons map to Telnyx interactive types button, list and cta_url."
-        difference: null
+        difference: Map reply buttons, lists and CTA URL buttons to Telnyx interactive types button, list and cta_url.
       - competitor: "location.latitude / location.longitude / location.name / location.address"
         telnyx: "whatsapp_message.location.latitude / whatsapp_message.location.longitude / whatsapp_message.location.name / whatsapp_message.location.address"
         notes: "Telnyx requires latitude and longitude as strings."
@@ -82,15 +82,15 @@ mappings:
       - competitor: url
         telnyx: webhook_url
         notes: "Plivo method (GET/POST) has no Telnyx field; Telnyx always POSTs JSON."
-        difference: null
+        difference: Use webhook_url; Plivo's GET/POST method choice has no Telnyx field, since Telnyx always POSTs JSON.
       - competitor: message_expiry
         telnyx: null
         notes: "No validity setting on the Telnyx WhatsApp endpoint."
-        difference: null
+        difference: "No Telnyx equivalent: the WhatsApp endpoint has no validity setting, so drop message_expiry."
       - competitor: "Status=read"
         telnyx: "message.read event"
         notes: "Plivo statuses queued, sent, delivered, undelivered, failed, read (WhatsApp only). Telnyx: message.sent, message.finalized to[].status, message.read."
-        difference: null
+        difference: Handle Telnyx message.sent, message.finalized (to[].status) and message.read events instead of Plivo status values.
       - competitor: "Type / Text / From / To (inbound Message URL)"
         telnyx: "payload.type / payload.body.text.body / payload.from.phone_number / payload.to"
         notes: "Inbound arrives as message.received JSON with payload.type WHATSAPP; Plivo's form fields and Message XML replies are replaced by JSON parsing and an API send."

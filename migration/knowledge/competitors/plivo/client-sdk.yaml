@@ -140,7 +140,7 @@ mappings:
       - competitor: loginWithAccessToken
         telnyx: "JS new TelnyxRTC({ login_token }); iOS TxConfig(token:); Android TokenConfig(sipToken); Flutter connectWithToken; RN loginWithToken"
         notes: "Plivo access tokens (browser SDK 2.2.16+) are minted by POST /v1/Account/{auth_id}/JWT/Token/. Telnyx tokens come from POST /v2/telephony_credentials/{id}/token."
-        difference: null
+        difference: Mint tokens with POST /v2/telephony_credentials/{id}/token and log in with login_token (JS new TelnyxRTC, iOS TxConfig(token:), Android TokenConfig(sipToken), Flutter connectWithToken, RN loginWithToken).
       - competitor: loginWithAccessTokenGenerator
         telnyx: "JS client.login({ creds: { login_token } }) on telnyx.warning TOKEN_EXPIRING_SOON"
         notes: "Plivo pulls fresh tokens from a generator object. Telnyx JS warns before expiry and the app logs in again with a new token."
@@ -157,7 +157,7 @@ mappings:
       - competitor: iss / nbf
         telnyx: null
         notes: "Telnyx mints the token from the credential; no issuer or not-before is set."
-        difference: null
+        difference: "No Telnyx equivalent: the token is minted from the credential, so drop iss/nbf."
       - competitor: exp
         telnyx: "telephony_credentials expires_at"
         notes: "Plivo max 24 h, docs recommend 5 minutes. Telnyx tokens last 24 h or until the credential's expires_at."
@@ -186,7 +186,7 @@ mappings:
       - competitor: app_id
         telnyx: "telephony_credentials connection_id"
         notes: "Plivo app_id is optional; Telnyx connection_id is required."
-        difference: null
+        difference: Replace app_id with telephony_credentials connection_id, which is required on Telnyx (optional on Plivo).
       - competitor: sip_registered
         telnyx: null
         notes: "Plivo Endpoint GET shows whether the endpoint is registered. No registration-status field on the Telnyx telephony credential was verified."
@@ -199,15 +199,15 @@ mappings:
       - competitor: debug
         telnyx: "JS debug (TelnyxRTC option); iOS TxConfig debug / logLevel; Android logLevel"
         notes: "Plivo debug takes a log level string (for example 'ERROR', 'ALL'); Telnyx JS debug is a boolean."
-        difference: null
+        difference: Telnyx JS debug is a boolean (iOS TxConfig debug/logLevel, Android logLevel), not a Plivo log-level string like 'ERROR' or 'ALL'.
       - competitor: permOnClick
         telnyx: null
         notes: "Plivo can defer the microphone prompt to the first call. Telnyx JS requests media when a call starts; prompt earlier with getUserMedia if needed."
-        difference: null
+        difference: "No Telnyx equivalent: Telnyx JS requests media when a call starts; prompt earlier with getUserMedia if needed."
       - competitor: codecs
         telnyx: "JS newCall preferred_codecs; iOS newCall(preferredCodecs:); Android newInvite(preferredCodecs)"
         notes: "Plivo sets codec order per client; Telnyx per call."
-        difference: null
+        difference: Set codecs per call on Telnyx (JS newCall preferred_codecs, iOS newCall(preferredCodecs:), Android newInvite(preferredCodecs)) instead of per client.
       - competitor: audioConstraints
         telnyx: "JS newCall audio (MediaTrackConstraints)"
         notes: null
@@ -219,15 +219,15 @@ mappings:
       - competitor: enableTracking / enableQualityTracking
         telnyx: "JS enableCallReports"
         notes: "Both send call-quality stats to the vendor. Telnyx enableCallReports defaults to true."
-        difference: null
+        difference: Use JS enableCallReports, which defaults to true on Telnyx.
       - competitor: clientRegion
         telnyx: "JS region (TelnyxRTC option)"
         notes: "Region values differ; map them to Telnyx Region identifiers."
-        difference: null
+        difference: Map clientRegion to the JS region option; region values differ, so use Telnyx Region identifiers.
       - competitor: usePlivoStunServer / usePlivoStunServers
         telnyx: "JS iceServers; iOS/Android SDK defaults"
         notes: "Telnyx picks STUN/TURN from region unless iceServers is set. The d.ts spells the option usePlivoStunServer, the docs usePlivoStunServers."
-        difference: null
+        difference: Telnyx picks STUN/TURN from region unless iceServers is set; drop usePlivoStunServer(s) and pass iceServers if custom servers are needed.
       - competitor: closeProtection
         telnyx: "JS hangupOnBeforeUnload"
         notes: "Plivo closeProtection prompts before the tab closes during a call; Telnyx hangupOnBeforeUnload (default true) sends a BYE on unload instead of prompting."
@@ -235,7 +235,7 @@ mappings:
       - competitor: allowMultipleIncomingCalls
         telnyx: null
         notes: "Telnyx JS delivers each inbound call as its own callUpdate; decide in the app whether to ring, reject or queue extra calls."
-        difference: null
+        difference: "No Telnyx option: each inbound call arrives as its own callUpdate, so decide in the app whether to ring, reject or queue extra calls."
       - competitor: maxAverageBitrate / dscp / registrationRefreshTimer
         telnyx: null
         notes: "No equivalent options were verified in the Telnyx SDKs."
@@ -256,23 +256,23 @@ mappings:
       - competitor: reject
         telnyx: "JS call.hangup(); iOS call.hangup(); Android TelnyxClient.endCall(callId)"
         notes: "Telnyx has no reject method; hangup on a ringing inbound call rejects it."
-        difference: null
+        difference: "Telnyx has no reject method: call hangup() (Android endCall(callId)) on the ringing inbound call."
       - competitor: ignore
         telnyx: null
         notes: "Plivo ignore(callUUID) stops local ringing while the caller keeps hearing ringback. Stop the ringtone in the app and leave the Telnyx call unanswered."
-        difference: null
+        difference: "No Telnyx equivalent for ignore: stop the ringtone in the app and leave the Telnyx call unanswered."
       - competitor: hangup
         telnyx: "JS call.hangup(); iOS call.hangup(); Android TelnyxClient.endCall(callId); Flutter call.endCall()"
         notes: "Plivo browser hangup() acts on the current call; Telnyx acts on a Call object."
-        difference: null
+        difference: Telnyx hangup acts on a Call object (JS/iOS call.hangup(), Android endCall(callId), Flutter call.endCall()), not on the current call as in Plivo's browser hangup().
       - competitor: mute / unmute
         telnyx: "JS call.muteAudio() / call.unmuteAudio(); iOS call.muteAudio() / call.unmuteAudio(); Android call.onMuteUnmutePressed()"
         notes: "Android is a toggle."
-        difference: null
+        difference: Use call.muteAudio() / call.unmuteAudio() on JS and iOS; Android has a single toggle, call.onMuteUnmutePressed().
       - competitor: hold / unhold
         telnyx: "JS call.hold() / call.unhold(); iOS call.hold() / call.unhold(); Android call.onHoldUnholdPressed(callId)"
         notes: "Plivo hold/unhold exist on the mobile SDKs (PlivoIncoming, PlivoOutgoing, Android IO)."
-        difference: null
+        difference: Use call.hold() / call.unhold() on JS and iOS, and call.onHoldUnholdPressed(callId) on Android.
       - competitor: sendDtmf / sendDigits
         telnyx: "JS call.dtmf(digits); iOS call.dtmf(dtmf:); Android call.dtmf(callId, tone)"
         notes: null
@@ -280,15 +280,15 @@ mappings:
       - competitor: setRingTone / setRingToneBack
         telnyx: "JS ringtoneFile / ringbackFile (TelnyxRTC options); iOS TxConfig ringtone / ringBackTone; Android ringtone / ringBackTone"
         notes: "Telnyx sets tones at client creation, not at runtime."
-        difference: null
+        difference: Set ringtone/ringback at client creation (JS ringtoneFile / ringbackFile; iOS TxConfig ringtone / ringBackTone; Android ringtone / ringBackTone); Telnyx cannot change them at runtime.
       - competitor: getCallUUID / getLastCallUUID
         telnyx: "JS call.id; JS call.telnyxIDs.telnyxCallControlId"
         notes: "Plivo CallUUID matches the server-side call. Telnyx call.id is the client call id; call.telnyxIDs.telnyxCallControlId links to Call Control."
-        difference: null
+        difference: Use JS call.id (the client call id) and call.telnyxIDs.telnyxCallControlId to link to the server-side Call Control call; call.id does not match the server-side call.
       - competitor: submitCallQualityFeedback
         telnyx: null
         notes: "No call-rating API was verified in the Telnyx SDKs; collect ratings in your own backend."
-        difference: null
+        difference: "No Telnyx call-rating API verified: drop submitCallQualityFeedback and collect ratings in your own backend."
       # ---- events
       - competitor: onLogin
         telnyx: "JS telnyx.ready; iOS TxClientDelegate onClientReady(); Android SocketStatus / socketResponseFlow login response"
@@ -297,7 +297,7 @@ mappings:
       - competitor: onLoginFailed
         telnyx: "JS telnyx.error; iOS TxClientDelegate onClientError(error:)"
         notes: "Plivo passes a cause (for example 10006 for an expired token)."
-        difference: null
+        difference: Handle login failures via JS telnyx.error or iOS TxClientDelegate onClientError(error:); Plivo passed a cause code (for example 10006 for an expired token).
       - competitor: onLogout / onConnectionChange
         telnyx: "JS telnyx.socket.close / telnyx.socket.open; iOS onSocketDisconnected() / onSocketConnected()"
         notes: null
@@ -329,11 +329,11 @@ mappings:
       - competitor: onDtmfReceived / onIncomingDigit
         telnyx: null
         notes: "No inbound-DTMF event was verified in the Telnyx client SDKs; detect digits server-side with Call Control gather."
-        difference: null
+        difference: "No inbound-DTMF event verified in the Telnyx client SDKs: detect digits server-side with Call Control gather."
       - competitor: onMediaPermission / onWebrtcNotSupported
         telnyx: "JS telnyx.error"
         notes: "Telnyx surfaces media-permission failures as errors; check WebRTC support in the app before creating the client."
-        difference: null
+        difference: Handle media-permission failures through JS telnyx.error, and check WebRTC support in the app before creating the client.
       # ---- mobile push
       - competitor: deviceToken
         telnyx: "iOS TxConfig pushDeviceToken; Android TokenConfig / CredentialConfig fcmToken"

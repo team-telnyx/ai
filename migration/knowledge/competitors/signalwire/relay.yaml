@@ -102,7 +102,7 @@ mappings:
       - competitor: "call.playTTS({ text, voice, language, gender })"
         telnyx: "speak {payload, voice, language, payload_type}"
         notes: "Telnyx voice is required; gender-only selection must become a voice id."
-        difference: null
+        difference: Use speak {payload, voice, language, payload_type}; Telnyx voice is required, so gender-only selection must become a voice id.
       - competitor: "call.playAudio({ url }) / playSilence({ duration }) / playRingtone({ name, duration })"
         telnyx: "playback_start {audio_url, loop}; bridge play_ringtone / ringtone (during bridge)"
         notes: "Silence and standalone ringtone playback have no direct command."
@@ -110,7 +110,7 @@ mappings:
       - competitor: "call.play({ playlist / media: [{type: tts|audio|silence|ringtone, ...}], volume })"
         telnyx: "sequence of speak / playback_start commands"
         notes: "Telnyx queues consecutive speak commands."
-        difference: null
+        difference: Replace play playlists with a sequence of speak / playback_start commands; Telnyx queues consecutive speak commands; volume is not carried over.
       - competitor: "call.promptTTS / promptAudio / prompt({ digits: {max, digitTimeout, terminators}, initialTimeout })"
         telnyx: "gather_using_speak / gather_using_audio {maximum_digits, inter_digit_timeout_millis, terminating_digit, timeout_millis}"
         notes: "RELAY timeouts are seconds; Telnyx milliseconds. Telnyx defaults: maximum_digits 128, terminating_digit '#', inter-digit 5000 ms, overall 60000 ms, maximum_tries 3."
@@ -122,7 +122,7 @@ mappings:
       - competitor: "call.collect({ digits | speech, initialTimeout, partialResults })"
         telnyx: "gather {minimum_digits, maximum_digits, initial_timeout_millis, inter_digit_timeout_millis, terminating_digit}"
         notes: "Collect without prompt audio."
-        difference: null
+        difference: Use gather {minimum_digits, maximum_digits, initial_timeout_millis, inter_digit_timeout_millis, terminating_digit}; collect without prompt audio.
       - competitor: "prompt result: result.digits / result.text (speech) / result.type"
         telnyx: "call.gather.ended payload.digits and status"
         notes: null
@@ -172,11 +172,11 @@ mappings:
       - competitor: "timeout"
         telnyx: "dial.timeout_secs"
         notes: "Telnyx default 30."
-        difference: null
+        difference: Use dial.timeout_secs, which defaults to 30 on Telnyx.
       - competitor: "maxDuration"
         telnyx: "dial.time_limit_secs"
         notes: "Telnyx default 14400."
-        difference: null
+        difference: Use dial.time_limit_secs, which defaults to 14400 on Telnyx.
       - competitor: "callStateUrl / callStateEvents"
         telnyx: "dial.webhook_url / webhook_url_method"
         notes: null
@@ -217,7 +217,7 @@ mappings:
       - competitor: "connectPhone.to / from / timeout"
         telnyx: "transfer.to / from / timeout_secs"
         notes: "connect bridges a new leg to the current call. Telnyx transfer does the same for an answered call; or dial + bridge for more control."
-        difference: null
+        difference: Use transfer.to / from / timeout_secs for an answered call, or dial + bridge for more control.
       - competitor: "ringback (playlist)"
         telnyx: "transfer.audio_url / media_name"
         notes: null
@@ -258,7 +258,7 @@ mappings:
       - competitor: "audio.direction (listen | speak | both)"
         telnyx: "record_start.recording_track (outbound | inbound | both)"
         notes: "speak = what the party says (inbound to SignalWire)."
-        difference: null
+        difference: "Map direction to record_start.recording_track (outbound | inbound | both): speak = what the party says (inbound), listen = what the party hears (outbound)."
       - competitor: "audio.beep"
         telnyx: "record_start.play_beep"
         notes: null
@@ -266,11 +266,11 @@ mappings:
       - competitor: "audio.initialTimeout / endSilenceTimeout"
         telnyx: "record_start.timeout_secs"
         notes: "No initial-timeout equivalent."
-        difference: null
+        difference: Use record_start.timeout_secs; there is no initial-timeout equivalent.
       - competitor: "audio.terminators"
         telnyx: null
         notes: "Use a gather or dtmf webhook to stop recording."
-        difference: null
+        difference: "No Telnyx equivalent: use a gather or dtmf webhook to stop recording instead of terminators."
       - competitor: "recording.pause({ behavior: silence|skip }) / resume / stop"
         telnyx: "record_pause / record_resume / record_stop"
         notes: null
@@ -331,7 +331,7 @@ mappings:
       - competitor: "queueEnter (queue name)"
         telnyx: "enqueue {queue_name, max_wait_time_secs, max_size}"
         notes: "Telnyx max_size default 100."
-        difference: null
+        difference: Use enqueue {queue_name, max_wait_time_secs, max_size}; Telnyx max_size defaults to 100.
       - competitor: "queueLeave"
         telnyx: "leave_queue"
         notes: null
@@ -348,7 +348,7 @@ mappings:
       - competitor: "call.ai (SWML ai configuration)"
         telnyx: "ai_assistant_start {assistant: {id}, greeting, message_history}"
         notes: "See ai-agents.yaml for the agent definition."
-        difference: null
+        difference: "Replace call.ai with ai_assistant_start {assistant: {id}, greeting, message_history}; define the agent separately."
       - competitor: "call.aiMessage (role, message_text)"
         telnyx: "ai_assistant_add_messages"
         notes: null

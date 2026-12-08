@@ -87,7 +87,7 @@ mappings:
       - competitor: to.shaken
         telnyx: null
         notes: "Vonage lets FCC-obliged customers pass their own signed PASSporT (by request only). No per-call customer-signed Identity field was found on Telnyx create-call APIs."
-        difference: null
+        difference: "No Telnyx equivalent: no per-call customer-signed Identity (PASSporT) field was found on Telnyx create-call APIs; drop to.shaken and flag it."
       - competitor: "to.headers (type sip)"
         telnyx: "Call Control dial.custom_headers; TeXML REST CustomHeaders"
         notes: "Vonage sends each key as an 'X-key' SIP header. Telnyx custom_headers take {name, value}; include the X- prefix yourself."
@@ -95,7 +95,7 @@ mappings:
       - competitor: "to.standard_headers.User-to-User"
         telnyx: "Call Control dial.sip_headers (User-to-User)"
         notes: "Only User-to-User is supported on both sides. Not on the TeXML REST create-call request."
-        difference: null
+        difference: Pass User-to-User via Call Control dial.sip_headers; it is not available on the TeXML REST create-call request, and only User-to-User is supported.
       - competitor: from.number
         telnyx: "TeXML REST From; Call Control dial.from"
         notes: "Vonage accepts E.164 without '+' (or a SIP URI). Telnyx expects +E.164 owned by or verified on the account."
@@ -151,7 +151,7 @@ mappings:
       - competitor: advanced_machine_detection.call_screener / advancedMachineDetection.callScreener
         telnyx: "TeXML REST DetectionMode=PremiumCallScreening; Call Control dial.answering_machine_detection=premium_ios_call_screening_detection"
         notes: "Vonage Beta; needs behavior=continue and mode=default. Telnyx premium call-screening detection is the nearest feature; result values differ (Vonage sub_state prompt_end / prompt_end_timeout)."
-        difference: null
+        difference: Use TeXML DetectionMode=PremiumCallScreening or Call Control answering_machine_detection=premium_ios_call_screening_detection; result values differ from Vonage's sub_state prompt_end/prompt_end_timeout.
       - competitor: "machine / human event (status, sub_state beep_start | fax | beep_timeout, call_uuid)"
         telnyx: "TeXML AMD callback AnsweredBy; Call Control call.machine.detection.ended / call.machine.greeting.ended"
         notes: "TeXML AnsweredBy: human, machine_start, machine_end_beep, machine_end_silence, machine_end_other, fax, unknown. Call Control result: human | machine | not_sure, greeting result for the beep."
@@ -159,15 +159,15 @@ mappings:
       - competitor: return_cps_on_started / returnCpsOnStarted
         telnyx: null
         notes: "Adds cps_region_usage, cps_global_usage, cps_limit to the started event. No Telnyx equivalent found."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
       - competitor: "transferCallWithNCCO / transfer_call_ncco / destination.ncco"
         telnyx: "TeXML REST Update call Texml; Call Control commands"
         notes: "PUT /v1/calls/{uuid} {action: transfer, destination: {type: ncco, ncco: [...]}} replaces the running NCCO."
-        difference: null
+        difference: Replace the NCCO transfer with TeXML REST Update call (Texml) or Call Control commands; Telnyx has no destination.ncco.
       - competitor: "transferCallWithURL / transfer_call_answer_url / destination.url"
         telnyx: "TeXML REST Update call Url / Method"
         notes: "PUT /v1/calls/{uuid} {action: transfer, destination: {type: ncco, url: [...]}}."
-        difference: null
+        difference: Replace the transfer-by-URL with TeXML REST Update call Url/Method; do not send an NCCO destination.
       - competitor: "hangupCall / hangup"
         telnyx: "TeXML REST Update call Status=completed; Call Control hangup"
         notes: null
@@ -183,7 +183,7 @@ mappings:
       - competitor: "playDTMF / play_dtmf_into_call"
         telnyx: "Call Control send_dtmf.digits"
         notes: "PUT /v1/calls/{uuid}/dtmf {digits}. Telnyx digits accept 0-9, A-D, *, #, w/W pauses."
-        difference: null
+        difference: "Use Call Control send_dtmf.digits; Telnyx digits accept 0-9, A-D, *, # and w/W pauses."
       - competitor: "subscribeDTMF / unsubscribeDTMF"
         telnyx: "Call Control call.dtmf.received webhook"
         notes: "PUT|DELETE /v1/calls/{uuid}/input/dtmf {event_url}. Vonage needs a subscription and an input action in asynchronous mode; Telnyx sends call.dtmf.received to the application webhook without subscribing."
@@ -254,11 +254,11 @@ mappings:
       - competitor: talk@loop
         telnyx: "TeXML <Say loop>; Call Control speak.loop"
         notes: "Vonage default 1, 0 = infinite. TeXML loop 0-10, 0 = infinite."
-        difference: null
+        difference: Use TeXML <Say loop> or speak.loop; TeXML loop is 0-10 with 0 = infinite.
       - competitor: talk@level
         telnyx: null
         notes: "Volume -1..1. No TeXML <Say> attribute."
-        difference: null
+        difference: "No Telnyx equivalent: drop talk level (volume -1..1), since TeXML <Say> has no such attribute."
       - competitor: talk@bargeIn / talk@bargeInType
         telnyx: "TeXML <Say> nested inside <Gather>"
         notes: "Vonage bargeIn=true lets input interrupt the prompt and requires a following input action. In TeXML, nest <Say>/<Play> inside <Gather>; Telnyx starts timing after nested verbs finish. Call Control: gather_using_speak."
@@ -284,7 +284,7 @@ mappings:
       - competitor: input@type
         telnyx: "TeXML <Gather input>"
         notes: "Vonage ['dtmf'], ['speech'] or both. TeXML input 'dtmf', 'speech', 'dtmf speech' (default dtmf). Call Control gather / gather_using_speak handle DTMF only; speech needs TeXML or Call Control transcription/gather_using_ai."
-        difference: null
+        difference: Use TeXML <Gather input> ('dtmf', 'speech' or 'dtmf speech', default dtmf); Call Control gather handles DTMF only, so speech needs TeXML or transcription/gather_using_ai.
       - competitor: input@eventUrl
         telnyx: "TeXML <Gather action>"
         notes: "Vonage posts the input event (JSON) and the response NCCO replaces the rest. TeXML posts form fields Digits, SpeechResult, Confidence to action and executes the returned TeXML."
@@ -296,7 +296,7 @@ mappings:
       - competitor: input@mode
         telnyx: "Call Control call.dtmf.received"
         notes: "asynchronous mode streams each digit to the call's DTMF subscription instead of collecting. TeXML has no background DTMF; use Call Control (call.dtmf.received is sent for every digit)."
-        difference: null
+        difference: Use Call Control call.dtmf.received for per-digit streaming; TeXML has no background DTMF.
       - competitor: input@dtmf.maxDigits
         telnyx: "TeXML <Gather numDigits> or <Gather maxDigits>; Call Control gather.maximum_digits"
         notes: "Vonage: max 20, default 4. TeXML maxDigits 1-128 default 128; Call Control default 128."
@@ -320,7 +320,7 @@ mappings:
       - competitor: input@speech.maxDuration
         telnyx: null
         notes: "Vonage 1-60 s (1-300 with provider), default 60. No TeXML attribute found."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
       - competitor: input@speech.language
         telnyx: "TeXML <Gather language>"
         notes: "Legacy ASR field (documented in the ASR guide). TeXML default en-US; supported values depend on transcriptionEngine/model."
@@ -328,7 +328,7 @@ mappings:
       - competitor: input@speech.context
         telnyx: "TeXML <Gather hints> / <Gather keyterms>"
         notes: "hints apply to Deepgram Nova-2 models; keyterms to Nova-3/Flux."
-        difference: null
+        difference: Use TeXML <Gather hints> (Deepgram Nova-2 models) or <Gather keyterms> (Nova-3/Flux) in place of speech.context.
       - competitor: input@speech.provider / input@speech.providerOptions
         telnyx: "TeXML <Gather transcriptionEngine model>"
         notes: "Vonage providers deepgram, google. TeXML engines include Google, Deepgram and others; model like deepgram/nova-3."
@@ -363,7 +363,7 @@ mappings:
       - competitor: "answer webhook from_user / custom_data"
         telnyx: null
         notes: "Client SDK (in-app) calls only. See unmapped Client SDK."
-        difference: null
+        difference: "No Telnyx equivalent: from_user/custom_data apply only to Client SDK calls; drop them (see the unmapped Client SDK entry)."
       - competitor: "SipHeader_X-"
         telnyx: "TeXML request SIP header parameters (unconfirmed naming)"
         notes: "Vonage passes inbound X- headers as SipHeader_<name>."
@@ -404,7 +404,7 @@ mappings:
       - competitor: connect@endpoint
         telnyx: "TeXML <Dial> with <Number> or <Sip>; Call Control transfer.to / dial.to"
         notes: "Vonage allows exactly one endpoint per connect, so simultaneous ringing is built with several outbound calls joined into a conversation. TeXML <Dial> takes several nouns (simultaneous by default, sequential='true' for sequential)."
-        difference: null
+        difference: Replace single-endpoint connect with TeXML <Dial> nouns (simultaneous by default, sequential='true' for sequential) or Call Control transfer.to/dial.to; no conversation-joined outbound calls needed.
       - competitor: connect@endpoint.number
         telnyx: "TeXML <Number> body; Call Control transfer.to"
         notes: "E.164 without '+' on Vonage."
@@ -416,7 +416,7 @@ mappings:
       - competitor: connect@endpoint.onAnswer.url / connect@endpoint.onAnswer.ringbackTone
         telnyx: "TeXML <Number url> / <Sip url>"
         notes: "Vonage runs an NCCO on the callee (call whisper) before connecting. TeXML <Number url> runs a TeXML document on the called party (Gather/Hangup) while the caller hears ringback."
-        difference: null
+        difference: Replace onAnswer NCCO whisper with TeXML <Number url>/<Sip url>, which runs a TeXML document (Gather/Hangup) on the called party while the caller hears ringback.
       - competitor: connect@endpoint.uri (type sip)
         telnyx: "TeXML <Sip> body; Call Control transfer.to (SIP URI)"
         notes: "Vonage ';transport=tls' and ';media=srtp' URI params. Telnyx: append ';secure=true' / ';secure=srtp' on Call Control; TeXML REST MediaEncryption; Call Control sip_transport_protocol=TLS."
@@ -436,7 +436,7 @@ mappings:
       - competitor: connect@from
         telnyx: "TeXML <Dial callerId>; Call Control transfer.from"
         notes: "Must be a Vonage number for PSTN. Telnyx transfer.from defaults to the original caller's number."
-        difference: null
+        difference: Use TeXML <Dial callerId> or transfer.from; Telnyx transfer.from defaults to the original caller's number, and the Vonage-number restriction does not apply.
       - competitor: connect@randomFromNumber
         telnyx: null
         notes: null
@@ -468,11 +468,11 @@ mappings:
       - competitor: "connect@endpoint.extension"
         telnyx: null
         notes: "connect endpoint {type: vbc, extension}: a Vonage Business Communications extension."
-        difference: null
+        difference: "No Telnyx equivalent: drop the vbc (Vonage Business Communications) extension endpoint and flag it in the migration notes."
       - competitor: "number voiceCallbackType=tel|sip + voiceCallbackValue"
         telnyx: "Phone number call forwarding (portal / phone number voice settings) or a SIP connection"
         notes: "Forwarding configured on the number with no code."
-        difference: null
+        difference: Configure forwarding on the number (portal/phone number voice settings) or via a SIP connection, with no code, instead of voiceCallbackType/Value.
     gaps:
       - feature: "connect to a VBC extension"
         severity: blocker
@@ -502,7 +502,7 @@ mappings:
       - competitor: conversation@name
         telnyx: "TeXML <Dial><Conference> body; Call Control conferences create name / join"
         notes: "Vonage names are scoped to the application and region and live for conversations_ttl (default 48 h); up to 200 participants. TeXML <Conference maxParticipants> is 2-250, default 250."
-        difference: null
+        difference: Use TeXML <Conference> or Call Control conferences create/join; Vonage naming scope, 48 h TTL and 200-participant limit differ, and TeXML maxParticipants is 2-250 (default 250).
       - competitor: conversation@musicOnHoldUrl
         telnyx: "TeXML <Conference waitUrl>"
         notes: "Vonage: array with one MP3 URL. TeXML waitUrl takes MP3/WAV or a TeXML document."
@@ -582,7 +582,7 @@ mappings:
       - competitor: record@endOnSilence
         telnyx: "TeXML <Record timeout>; Call Control record_start.timeout_secs"
         notes: "Vonage 3-10 s. Telnyx timer starts only after speech is detected; 0 = infinite; silence detection uses transcription and is charged."
-        difference: null
+        difference: Use TeXML <Record timeout> or record_start.timeout_secs; the Telnyx timer starts only after speech is detected, 0 = infinite, and silence detection uses charged transcription.
       - competitor: record@endOnKey
         telnyx: "TeXML <Record finishOnKey>"
         notes: "Vonage: one key. TeXML default '1234567890*#' (any key ends)."
@@ -645,11 +645,11 @@ mappings:
       - competitor: "record@transcription.providerOptions.diarize / speaker_labels / max_speakers"
         telnyx: "Call Control record_start.transcription_speaker_diarization / transcription_min_speaker_count / transcription_max_speaker_count"
         notes: "Telnyx diarization options apply to the google engine only."
-        difference: null
+        difference: Use the Call Control record_start.transcription_* diarization/speaker-count options, which apply to the google engine only.
       - competitor: "record@transcription.sentimentAnalysis / providerOptions.sentiment / language_identification / alternatives"
         telnyx: null
         notes: "Call Control record_start.transcription_language accepts auto_detect."
-        difference: null
+        difference: "No Telnyx equivalent: drop sentimentAnalysis, sentiment, language_identification and alternatives; use record_start.transcription_language=auto_detect for language detection."
     gaps:
       - feature: "Sentiment analysis and multi-alternative transcripts"
         severity: workaround
@@ -709,7 +709,7 @@ mappings:
       - competitor: "websocket notify"
         telnyx: "'mark' messages"
         notes: "Vonage {\"action\": \"notify\", \"payload\": {...}} is answered with websocket:notify when playback reaches the marker; Telnyx mark messages report when playback finished."
-        difference: null
+        difference: Handle Telnyx 'mark' messages, which report when playback finished, instead of Vonage notify/websocket:notify.
       - competitor: "websocket dtmf"
         telnyx: "Telnyx stream 'dtmf' event / Call Control call.dtmf.received (unconfirmed on the socket)"
         notes: "Vonage sends {\"event\": \"websocket:dtmf\", \"digit\": \"5\", \"duration\": 260} per key press."

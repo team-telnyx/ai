@@ -28,7 +28,7 @@ mappings:
       - competitor: "PhoneNumber / lookups.v2.phoneNumbers"
         telnyx: "GET /v2/number_lookup/{phone_number}"
         notes: "Lookup v2 endpoint GET /v2/PhoneNumbers/{PhoneNumber}; the number is a path parameter."
-        difference: null
+        difference: Call GET /v2/number_lookup/{phone_number} with the number as a path parameter instead of Lookup v2 /v2/PhoneNumbers/{PhoneNumber}.
       - competitor: "Fields=line_type_intelligence"
         telnyx: "type=carrier"
         notes: null
@@ -36,11 +36,11 @@ mappings:
       - competitor: "Fields=caller_name"
         telnyx: "type=caller-name"
         notes: "Telnyx also offers type=enhanced-caller-name (caller_name, entity_type)."
-        difference: null
+        difference: Use the type=caller-name parameter instead of Fields=caller_name; type=enhanced-caller-name also returns caller_name and entity_type.
       - competitor: "Fields=validation"
         telnyx: null
         notes: "Telnyx always returns valid_number."
-        difference: null
+        difference: "No Telnyx equivalent field: drop Fields=validation, since Telnyx always returns valid_number."
       - competitor: "Fields=identity_match"
         telnyx: "type=caller-identity (nearest)"
         notes: "Telnyx returns name, address and a confidence score for US/CA numbers; it does not match supplied input."
@@ -48,7 +48,7 @@ mappings:
       - competitor: "Fields=sim_swap, call_forwarding, line_status, reassigned_number, sms_pumping_risk, phone_number_quality_score, pre_fill"
         telnyx: null
         notes: "No Telnyx equivalent found."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
       - competitor: CountryCode
         telnyx: null
         notes: "Send E.164."
@@ -64,19 +64,19 @@ mappings:
       - competitor: "phone_number / national_format / country_code"
         telnyx: "phone_number / national_format / country_code"
         notes: "national_format string formatting may differ."
-        difference: null
+        difference: Keep phone_number/national_format/country_code, but do not rely on identical national_format string formatting.
       - competitor: calling_country_code
         telnyx: null
         notes: "Derive from the number."
-        difference: null
+        difference: "No Telnyx field: derive calling_country_code from the number."
       - competitor: "line_type_intelligence.carrier_name"
         telnyx: "carrier.name"
         notes: "Telnyx also has carrier.normalized_carrier and a portability object (lrn, ported_status, spid, ocn...)."
-        difference: null
+        difference: Read carrier.name instead of line_type_intelligence.carrier_name; Telnyx also provides carrier.normalized_carrier and a portability object (lrn, ported_status, spid, ocn).
       - competitor: "line_type_intelligence.mobile_country_code / mobile_network_code"
         telnyx: "carrier.mobile_country_code / carrier.mobile_network_code"
         notes: "MNC format may differ (Telnyx example '0866')."
-        difference: null
+        difference: Read carrier.mobile_country_code and carrier.mobile_network_code; the MNC format may differ (Telnyx example '0866').
       - competitor: "line_type_intelligence.type"
         telnyx: "carrier.type"
         notes: "mobile->mobile, landline->'fixed line', fixedVoip and nonFixedVoip->voip, tollFree->'toll free', premium->'premium rate', sharedCost->'shared cost', personal->'personal number', pager, uan, voicemail, unknown unchanged. Telnyx adds 'fixed line or mobile'."
@@ -85,7 +85,7 @@ mappings:
       - competitor: "Type=carrier (v1)"
         telnyx: "type=carrier"
         notes: "Lookup v1 Type=carrier; Type=caller-name maps to Telnyx type=caller-name."
-        difference: null
+        difference: Use lowercase type=carrier (and type=caller-name) instead of Lookup v1 Type=carrier.
       - competitor: "carrier.name"
         telnyx: "carrier.name"
         notes: "Lookup v1 carrier name. Telnyx also has carrier.normalized_carrier."
@@ -109,7 +109,7 @@ mappings:
       - competitor: "caller_name.caller_type (BUSINESS/CONSUMER)"
         telnyx: "enhanced caller name entity_type (nearest)"
         notes: "Value equivalence unconfirmed."
-        difference: null
+        difference: Map caller_type (BUSINESS/CONSUMER) to the nearest Telnyx enhanced caller name entity_type; value equivalence is unconfirmed, so verify values.
     gaps:
       - feature: "Non-fixed VoIP detection (fraud screening)"
         severity: workaround

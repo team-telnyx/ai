@@ -50,7 +50,7 @@ mappings:
       - competitor: To
         telnyx: to
         notes: "Strip the whatsapp: prefix. Telnyx also accepts a BSUID for users who hide their number."
-        difference: null
+        difference: "Strip the whatsapp: prefix from to; Telnyx also accepts a BSUID for users who hide their number."
       - competitor: MessagingServiceSid
         telnyx: messaging_profile_id
         notes: "Twilio can send WhatsApp from a Messaging Service sender pool. Telnyx resolves the profile from from for Telnyx numbers; messaging_profile_id is needed only for numbers not on Telnyx. There is no WhatsApp sender pool."
@@ -66,7 +66,7 @@ mappings:
       - competitor: Body
         telnyx: whatsapp_message.text.body
         notes: "Free-form text, only inside the 24-hour window. Telnyx body 1-4096 bytes. Twilio ignores Body when ContentSid is set."
-        difference: null
+        difference: Send text in whatsapp_message.text.body (1-4096 bytes), free-form only inside the 24-hour window.
       - competitor: MediaUrl
         telnyx: "whatsapp_message.image.link / whatsapp_message.document.link / whatsapp_message.video.link / whatsapp_message.audio.link"
         notes: "One media item per message on Telnyx, typed by kind, with caption (max 1024 bytes) instead of Body. Twilio inbound/outbound WhatsApp media limit 16 MB per message."
@@ -74,7 +74,7 @@ mappings:
       - competitor: StatusCallback
         telnyx: webhook_url
         notes: "Per-message override; the messaging profile webhook is the default."
-        difference: null
+        difference: Use webhook_url as a per-message override; the messaging profile webhook is the default.
       - competitor: "Status=read"
         telnyx: "message.read event"
         notes: "Twilio status callbacks carry MessageStatus queued, sent, delivered, read, failed, undelivered. Telnyx sends message.sent, message.finalized (to[].status delivered / delivery_failed ...) and message.read (documented in the WhatsApp quickstart)."
@@ -86,7 +86,7 @@ mappings:
       - competitor: WaId
         telnyx: payload.from.phone_number
         notes: "Twilio WaId is the user's WhatsApp id (usually the number). Telnyx inbound has from.phone_number, or body.from_user_id (BSUID) for users who hide their number."
-        difference: null
+        difference: Read payload.from.phone_number instead of WaId; for users who hide their number Telnyx gives body.from_user_id (BSUID).
       - competitor: "ButtonPayload / ButtonText"
         telnyx: payload.body.interactive
         notes: "Quick-reply and list selections arrive on message.received with the button or row id; flow submissions under body.interactive.nfm_reply.response_json."
@@ -98,7 +98,7 @@ mappings:
       - competitor: "Latitude / Longitude / Address / Label"
         telnyx: whatsapp_message.location
         notes: "Outbound location messages take latitude and longitude as strings on Telnyx. Inbound location field names were not confirmed."
-        difference: null
+        difference: Use whatsapp_message.location with latitude and longitude as strings; inbound location field names are unconfirmed.
       - competitor: "Content types (twilio/text, twilio/quick-reply, twilio/card, twilio/list-picker, twilio/call-to-action)"
         telnyx: whatsapp_message.interactive
         notes: "Inside the window, Twilio rich content becomes Telnyx interactive messages (button up to 3, list, cta_url, carousel, flow, location_request_message)."

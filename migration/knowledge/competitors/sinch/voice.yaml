@@ -148,7 +148,7 @@ mappings:
       - competitor: "amd.duration (seconds from answer to result)"
         telnyx: null
         notes: "Compute from event timestamps (occurred_at) if needed."
-        difference: null
+        difference: "No Telnyx equivalent: compute amd.duration from event timestamps (occurred_at) if needed."
       - competitor: hangup
         telnyx: "Call Control hangup; TeXML REST update call Status=completed"
         notes: "PATCH /calls/id/{callId} with action=hangup."
@@ -168,7 +168,7 @@ mappings:
       - competitor: "maxCps / ttlSeconds"
         telnyx: null
         notes: "Voice v2 batches: POST /v2/projects/{projectId}/batches with maxCps, ttlSeconds, @param templating. No Telnyx batch-calling endpoint found."
-        difference: null
+        difference: "No Telnyx equivalent: no batch-calling endpoint found; drop maxCps/ttlSeconds batches and place calls individually, flagging it."
     gaps:
       - feature: "Inline SVAML in customCallout so a call runs with no callbacks"
         severity: workaround
@@ -249,7 +249,7 @@ mappings:
       - competitor: "runMenu@menus.mainPrompt (#tts[], #ssml[], #href[] or URL; ';'-separated)"
         telnyx: "Call Control gather_using_speak.payload (+ payload_type=ssml) or gather_using_audio.audio_url; TeXML <Gather> with nested <Say>/<Play>"
         notes: "Multiple prompts in one Sinch string need concatenated TTS or separate speak/playback before the gather."
-        difference: null
+        difference: Use gather_using_speak.payload (payload_type=ssml) or gather_using_audio.audio_url, or TeXML <Gather> with nested <Say>/<Play>; multiple prompts need concatenated TTS or separate speak/playback before the gather.
       - competitor: "runMenu@menus.repeatPrompt + runMenu@menus.repeats"
         telnyx: "Call Control gather_using_speak.invalid_payload + maximum_tries (default 3)"
         notes: "Sinch repeats counts replays of repeatPrompt after the first play; Telnyx maximum_tries counts all attempts."
@@ -265,7 +265,7 @@ mappings:
       - competitor: "runMenu@menus.maxTimeoutMills (default 20000, voice input only)"
         telnyx: null
         notes: "Maximum time to collect spoken input. TeXML <Gather speechTimeout> is the nearest control (end-of-speech silence, not a cap)."
-        difference: null
+        difference: "No Telnyx equivalent: TeXML <Gather speechTimeout> is the nearest control but is end-of-speech silence, not a maximum cap; drop maxTimeoutMills and flag it."
       - competitor: "runMenu@menus.options.dtmf + runMenu@menus.options.action (menu(id) | return(value))"
         telnyx: "Call Control gather_using_speak.valid_digits (default 0123456789#*)"
         notes: "Sinch maps each digit to a navigation or a return value; Telnyx returns the digits and the app maps them."
@@ -297,19 +297,19 @@ mappings:
       - competitor: "menuResult.inputMethod (dtmf | voice)"
         telnyx: null
         notes: "TeXML distinguishes Digits from SpeechResult fields."
-        difference: null
+        difference: "No Telnyx equivalent: distinguish input method by checking TeXML Digits versus SpeechResult fields."
       - competitor: "continue (action, ACE/PIE)"
         telnyx: null
         notes: "Lets Sinch proceed with call setup. On Telnyx, simply issue no further command (or bridge/transfer as needed)."
-        difference: null
+        difference: "No Telnyx equivalent: drop the continue action and simply issue no further command (or bridge/transfer as needed)."
       - competitor: "hangup (action)"
         telnyx: "Call Control hangup (answered) or reject (unanswered, cause CALL_REJECTED / USER_BUSY); TeXML <Hangup> / <Reject>"
         notes: "DiCE responses only accept hangup."
-        difference: null
+        difference: Use Call Control hangup (answered) or reject (unanswered, CALL_REJECTED/USER_BUSY), or TeXML <Hangup>/<Reject>; Sinch DiCE responses only accept hangup.
       - competitor: "Voice v2 menu@startMenu / gotoMenu@menuName"
         telnyx: "Application state machine around Call Control gather_using_speak"
         notes: "v2 menus are a map keyed by name with regex matching and nested events."
-        difference: null
+        difference: "No direct Telnyx equivalent: rebuild v2 menus (startMenu/gotoMenu, regex matching, nested events) as an application state machine around gather_using_speak."
       - competitor: "Voice v2 messages@messages (say.text max 600, say.format TEXT|SSML, say.voiceName; play.url) / stopMessages"
         telnyx: "Call Control speak (payload, payload_type, voice) / playback_start (audio_url) / playback_stop"
         notes: "Sinch v2 voiceName is an enum of 750+ Sinch voice names; none exist on Telnyx."
@@ -317,7 +317,7 @@ mappings:
       - competitor: pause@durationMilliseconds
         telnyx: "TeXML <Pause length> (seconds); Call Control: no pause command (use a timer)"
         notes: "Voice v2."
-        difference: null
+        difference: Use TeXML <Pause length> (seconds); Call Control has no pause command, so use a timer.
       - competitor: "Voice v2 webhook@url / webhook@fallbackUrl (mid-call webhook, 5 s timeout)"
         telnyx: "Call Control webhook_url / webhook_failover on the connection; TeXML <Redirect>"
         notes: null
@@ -382,7 +382,7 @@ mappings:
       - competitor: "connectPstn@locale"
         telnyx: null
         notes: "Locale for the connect leg (default en-US); no Telnyx equivalent needed."
-        difference: null
+        difference: "No Telnyx equivalent: drop connectPstn locale; none is needed."
       - competitor: "connectPstn@suppressCallbacks / connectSip@suppressCallbacks"
         telnyx: null
         notes: "Suppresses ACE and DiCE. Telnyx always sends call.answered / call.hangup."
@@ -394,7 +394,7 @@ mappings:
       - competitor: "connectSip@destination.endpoint (SIP address) / connectSip@destination.type=sip"
         telnyx: "Call Control transfer.to / dial.to (sip:user@host); TeXML <Dial><Sip>"
         notes: "Sinch requires allowing Sinch IPs on the SIP server; allow Telnyx signalling IPs instead."
-        difference: null
+        difference: Use transfer.to/dial.to (sip:user@host) or TeXML <Dial><Sip>, and allow Telnyx signalling IPs on the SIP server instead of Sinch IPs.
       - competitor: "connectSip@transport (UDP | TCP | TLS, default UDP)"
         telnyx: "Call Control transfer.sip_transport_protocol / dial.sip_transport_protocol (UDP | TCP | TLS, default UDP)"
         notes: null
@@ -406,7 +406,7 @@ mappings:
       - competitor: "connectSip@moh (ring | music1 | music2 | music3)"
         telnyx: null
         notes: "Hold audio when the SIP leg puts the call on hold. No Telnyx per-call SIP hold-music setting found."
-        difference: null
+        difference: "No Telnyx equivalent: no per-call SIP hold-music setting found; drop connectSip moh and flag it."
       - competitor: "ICE rdnis / callHeaders"
         telnyx: "call.initiated payload (custom_headers / sip headers)"
         notes: "Telnyx diversion data and header field names on call.initiated were not confirmed here."
@@ -525,7 +525,7 @@ mappings:
       - competitor: "startRecording (instruction) / record=true on an action"
         telnyx: "Call Control record_start; Call Control answer.record / transfer.record=record-from-answer; TeXML <Record> or <Dial record>"
         notes: "Sinch records from the point the instruction runs; the conference-level flag records the room until it empties."
-        difference: null
+        difference: Use record_start, answer.record, transfer.record=record-from-answer, or TeXML <Record>/<Dial record>; Sinch records from the instruction point while the conference flag records until the room empties.
       - competitor: "stopRecording (instruction, PIE only)"
         telnyx: "Call Control record_stop"
         notes: null
@@ -557,7 +557,7 @@ mappings:
       - competitor: "Notify type=access_key_read_permission_detected"
         telnyx: null
         notes: "Sinch warns when bucket credentials allow reads."
-        difference: null
+        difference: "No Telnyx equivalent: drop the access_key_read_permission_detected notify."
     gaps:
       - feature: "Per-call destination bucket and object path in the recording request"
         severity: workaround

@@ -58,7 +58,7 @@ mappings:
       - competitor: body
         telnyx: "whatsapp_message.text.body / whatsapp_message.image / whatsapp_message.interactive"
         notes: "SignalWire body is a string for text and a typed object ({link | id, caption}, location, contacts, interactive) otherwise; Telnyx puts the same object under the field named by the type."
-        difference: null
+        difference: Send the typed object under the field named by the message type (whatsapp_message.text.body, .image, .interactive) rather than SignalWire's single body.
       - competitor: template_id
         telnyx: whatsapp_message.template.template_id
         notes: "SignalWire accepts its own or Meta's template id. Use the Telnyx template id or template.name + language after re-creating the template on the Telnyx-connected WABA."
@@ -78,7 +78,7 @@ mappings:
       - competitor: "status (queued, sent, delivered, read, undelivered, failed)"
         telnyx: "message.sent / message.finalized to[].status / message.read"
         notes: "SignalWire WhatsApp messages can move from delivered to read; Telnyx sends message.read separately."
-        difference: null
+        difference: Handle the Telnyx message.sent, message.finalized (to[].status) and message.read events; message.read arrives as a separate event.
       - competitor: "message_type / tag / whatsapp_context (inbound)"
         telnyx: "payload.body.interactive / payload.body.image"
         notes: "SignalWire inbound body carries the selected button or row id, tag its title, and whatsapp_context the media or location object; from has no leading +. Telnyx message.received has the WhatsApp object under payload.body with +E.164 from.phone_number."

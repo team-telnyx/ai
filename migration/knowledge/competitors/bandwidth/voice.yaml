@@ -48,15 +48,15 @@ mappings:
       - competitor: to
         telnyx: "TeXML REST To; Call Control dial.to"
         notes: "Bandwidth accepts an E.164 number or a SIP URI. Call Control dial.to accepts a DID or SIP URI (or an array). The TeXML REST To field is documented as a phone number only."
-        difference: null
+        difference: Telnyx TeXML REST To is documented as a phone number only; for a SIP URI use Call Control dial.to, which accepts a DID or SIP URI (or an array).
       - competitor: from
         telnyx: "TeXML REST From; Call Control dial.from"
         notes: "Must be a number on the Telnyx account after porting."
-        difference: null
+        difference: Use a from number that is on the Telnyx account after porting.
       - competitor: applicationId
         telnyx: "TeXML REST ApplicationSid; Call Control dial.connection_id"
         notes: "Bandwidth Voice-V2 application id becomes the Telnyx TeXML application id or Call Control application (connection) id."
-        difference: null
+        difference: Replace applicationId with the Telnyx TeXML application id (ApplicationSid) or the Call Control application (connection) id (dial.connection_id).
       - competitor: answerUrl
         telnyx: "TeXML REST Url"
         notes: "Bandwidth posts a JSON 'answer' event and expects BXML. TeXML requests Url with form-encoded or query parameters and expects TeXML. Call Control has no answer URL; the app receives call.answered on the connection webhook and issues commands."
@@ -64,7 +64,7 @@ mappings:
       - competitor: answerMethod
         telnyx: "TeXML REST UrlMethod"
         notes: "Both default to POST (TeXML default is inherited from the TeXML application setting)."
-        difference: null
+        difference: Replace answerMethod with TeXML REST UrlMethod; the TeXML default is inherited from the TeXML application setting.
       - competitor: answerFallbackUrl
         telnyx: "TeXML REST FallbackUrl"
         notes: null
@@ -76,7 +76,7 @@ mappings:
       - competitor: disconnectUrl
         telnyx: "TeXML REST StatusCallback with StatusCallbackEvent=completed"
         notes: "StatusCallbackEvent defaults to 'completed'. Call Control sends call.hangup to the connection webhook (or dial.webhook_url)."
-        difference: null
+        difference: Replace disconnectUrl with StatusCallback and StatusCallbackEvent=completed (the default); Call Control sends call.hangup to the connection webhook or dial.webhook_url.
       - competitor: disconnectMethod
         telnyx: "TeXML REST StatusCallbackMethod"
         notes: null
@@ -88,11 +88,11 @@ mappings:
       - competitor: callbackTimeout
         telnyx: null
         notes: "Bandwidth: per-call webhook delivery timeout, 1-25 s, default 15. No per-call equivalent was found on the Telnyx create-call APIs."
-        difference: null
+        difference: "No per-call webhook timeout found on the Telnyx create-call APIs: drop callbackTimeout (Bandwidth 1-25 s, default 15) and flag it in the migration notes."
       - competitor: privacy
         telnyx: "Call Control dial.privacy"
         notes: "Bandwidth boolean true maps to Call Control privacy='id'. No privacy field on the TeXML REST create-call request."
-        difference: null
+        difference: Use Call Control dial.privacy with privacy='id' for Bandwidth's boolean true; the TeXML REST create-call request has no privacy field.
       - competitor: displayName
         telnyx: "TeXML REST CallerId; Call Control dial.from_display_name"
         notes: "In the TeXML REST API, CallerId is the SIP From display name (max 128 chars), not the number. Bandwidth allows 256 chars."
@@ -100,15 +100,15 @@ mappings:
       - competitor: uui
         telnyx: "Call Control dial.sip_headers (User-to-User)"
         notes: "Call Control documents only the User-to-User header in sip_headers. No UUI field on the TeXML REST create-call request."
-        difference: null
+        difference: Use Call Control dial.sip_headers with the User-to-User header only; the TeXML REST create-call request has no UUI field.
       - competitor: requestedAttestationLevel
         telnyx: null
         notes: "Bandwidth Hosted Signing Service option; no per-call attestation request on the Telnyx create-call APIs."
-        difference: null
+        difference: "No Telnyx equivalent: drop requestedAttestationLevel, since there is no per-call attestation request on the create-call APIs."
       - competitor: identity
         telnyx: null
         notes: "Self-signed SIP Identity header pass-through; no equivalent found."
-        difference: null
+        difference: "No equivalent found for the self-signed SIP Identity header pass-through: drop identity and flag it in the migration notes."
       - competitor: machineDetection.mode
         telnyx: "TeXML REST MachineDetection + AsyncAmd"
         notes: "Bandwidth: 'async' (default, result in machineDetectionComplete callback) or 'sync' (answer callback waits and includes machineDetectionResult). TeXML: MachineDetection=Enable turns AMD on; AsyncAmd=false (default) blocks execution until AMD completes."
@@ -132,15 +132,15 @@ mappings:
       - competitor: machineDetection.machineSpeechEndThreshold
         telnyx: null
         notes: "No separate end-of-message silence threshold for machines on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent: drop machineSpeechEndThreshold, as there is no separate end-of-message silence threshold."
       - competitor: machineDetection.delayResult
         telnyx: "TeXML REST MachineDetection=DetectMessageEnd"
         notes: "Bandwidth delays the answering-machine result until the greeting ends or a beep; DetectMessageEnd is the closest Telnyx mode."
-        difference: null
+        difference: Use TeXML REST MachineDetection=DetectMessageEnd as the closest mode to delayResult.
       - competitor: machineDetection.callbackUrl / callbackMethod
         telnyx: "TeXML REST AsyncAmdStatusCallback / AsyncAmdStatusCallbackMethod"
         notes: "Call Control sends call.machine.detection.ended (and greeting events) to the connection webhook."
-        difference: null
+        difference: Use AsyncAmdStatusCallback / AsyncAmdStatusCallbackMethod on TeXML; Call Control sends call.machine.detection.ended (and greeting events) to the connection webhook.
       - competitor: machineDetectionResult.value (answering-machine | human | silence | timeout | error)
         telnyx: "TeXML AMD callback AnsweredBy (human | machine_start | machine_end_beep | machine_end_silence | machine_end_other | fax | unknown)"
         notes: "Map answering-machine to machine_*, human to human, silence/timeout/error to unknown."
@@ -148,7 +148,7 @@ mappings:
       - competitor: priority
         telnyx: null
         notes: "Bandwidth queues outbound calls per account with priority 1-5; no Telnyx equivalent."
-        difference: null
+        difference: "No Telnyx equivalent: drop outbound-call priority (Bandwidth queued per account with priority 1-5) and flag it in the migration notes."
       - competitor: tag
         telnyx: "Call Control dial.client_state"
         notes: "Bandwidth tag is a plain string (max 4096) echoed on all webhooks. client_state must be Base64. TeXML has no tag; carry state in query parameters on Url."
@@ -156,15 +156,15 @@ mappings:
       - competitor: "state"
         telnyx: "TeXML REST Update call Status=completed; Call Control hangup"
         notes: "Update Call with state=completed."
-        difference: null
+        difference: End a call with TeXML REST Update call Status=completed (or Call Control hangup) instead of state=completed.
       - competitor: "Update Call redirectUrl / redirectMethod"
         telnyx: "TeXML REST Update call Url / Method"
         notes: "Bandwidth fires a Redirect event to redirectUrl; TeXML fetches new instructions from Url."
-        difference: null
+        difference: Use TeXML REST Update call Url / Method, which fetches new instructions from Url, instead of redirectUrl / redirectMethod (no Redirect event is fired).
       - competitor: "updateCallBxml"
         telnyx: "TeXML REST Update call Texml"
         notes: "PUT /calls/{callId}/bxml. Inline replacement document."
-        difference: null
+        difference: Use TeXML REST Update call Texml to replace the call's document inline instead of PUT /calls/{callId}/bxml.
     gaps:
       - feature: "Per-call webhook timeout (callbackTimeout) and per-URL Basic auth credentials"
         severity: workaround
@@ -208,15 +208,15 @@ mappings:
       - competitor: gatherFallbackUrl / gatherFallbackMethod
         telnyx: null
         notes: "No per-verb fallback URL on TeXML <Gather>."
-        difference: null
+        difference: "No Telnyx equivalent: TeXML <Gather> has no per-verb fallback URL, so drop gatherFallbackUrl/gatherFallbackMethod."
       - competitor: username / password / fallbackUsername / fallbackPassword
         telnyx: null
         notes: "No per-verb Basic auth on TeXML; verify Telnyx signatures on the action route instead."
-        difference: null
+        difference: "No per-verb Basic auth on TeXML: drop these attributes and verify Telnyx signatures on the action route instead."
       - competitor: tag
         telnyx: null
         notes: "Carry state as query parameters on the action URL (TeXML) or client_state (Call Control)."
-        difference: null
+        difference: "No tag on TeXML: carry state as query parameters on the action URL, or use client_state in Call Control."
       - competitor: terminatingDigits
         telnyx: "TeXML <Gather finishOnKey>; Call Control gather_using_speak.terminating_digit"
         notes: "Bandwidth default is \"\" (no terminating digit). TeXML finishOnKey default is '#'. Call Control terminating_digit default is '#'; an empty string disables it."
@@ -244,11 +244,11 @@ mappings:
       - competitor: hints
         telnyx: "TeXML <Gather hints> or keyterms"
         notes: "On Telnyx Deepgram engines, hints only apply to Nova-2 models and are dropped on Nova-3/Flux; use keyterms there."
-        difference: null
+        difference: Use TeXML <Gather hints> or keyterms; on Telnyx Deepgram engines hints only apply to Nova-2 models and are dropped on Nova-3/Flux, so use keyterms there.
       - competitor: language
         telnyx: "TeXML <Gather language>"
         notes: "Both use BCP-47 style codes such as en-US. TeXML default en-US; Bandwidth default not stated. Supported list depends on the Telnyx transcriptionEngine/model."
-        difference: null
+        difference: TeXML <Gather language> defaults to en-US and the supported list depends on the Telnyx transcriptionEngine/model.
       - competitor: speechModel
         telnyx: "TeXML <Gather transcriptionEngine> + model"
         notes: "Bandwidth values: default, numbers_and_commands, phone_call, experimental_conversations, experimental_utterances, googlev2_long, googlev2_short, googlev2_telephony, googlev2_telephony_short. TeXML model format is vendor/model-name (default deepgram/nova-3 on Deepgram); useEnhanced applies to phone_call and video models."
@@ -268,15 +268,15 @@ mappings:
       - competitor: "digits"
         telnyx: "TeXML Gather callback Digits"
         notes: "Gather callback field."
-        difference: null
+        difference: Read the Gather callback field Digits.
       - competitor: "text"
         telnyx: "TeXML Gather callback SpeechResult (plus Confidence)"
         notes: "Gather callback field (speech result)."
-        difference: null
+        difference: Read the Gather callback SpeechResult (plus Confidence) instead of text.
       - competitor: "terminatingDigit"
         telnyx: null
         notes: "Gather callback field. Not in the TeXML Gather callback schema."
-        difference: null
+        difference: "No Telnyx equivalent: terminatingDigit is not in the TeXML Gather callback schema, so drop it."
     gaps:
       - feature: "Separate firstDigitTimeout and interDigitTimeout in markup"
         severity: workaround
@@ -297,7 +297,7 @@ mappings:
       - competitor: "text content (text or SSML)"
         telnyx: "TeXML <Say> text; Call Control speak.payload (payload_type=ssml)"
         notes: "Bandwidth supports SSML break, emphasis, lang, p, phoneme, prosody, s, say-as, sub. Call Control speak accepts payload_type 'ssml'. SSML support inside TeXML <Say> is not stated on the Say page."
-        difference: null
+        difference: Use TeXML <Say> text or Call Control speak.payload with payload_type=ssml; SSML support inside TeXML <Say> is not stated, so verify before relying on it.
       - competitor: voice
         telnyx: "TeXML <Say voice>; Call Control speak.voice"
         notes: "Bandwidth names such as salli, joey, ivy, ruth, stephen, justin match Amazon Polly voice ids and can map to Polly.Salli etc. Names such as julie, kate, susan, dave, paul have no documented Telnyx equivalent. TeXML default voice is 'man' (en-US only)."
@@ -328,7 +328,7 @@ mappings:
       - competitor: username / password
         telnyx: null
         notes: "Bandwidth sends Basic credentials when fetching the audio. TeXML <Play> has no credential attributes; use a public or pre-signed URL, or Telnyx media storage (mediaStorage=true)."
-        difference: null
+        difference: "TeXML <Play> has no credential attributes: use a public or pre-signed URL, or Telnyx media storage (mediaStorage=true)."
     gaps:
       - feature: "Authenticated audio fetch"
         severity: workaround
@@ -359,7 +359,7 @@ mappings:
       - competitor: answerCall
         telnyx: null
         notes: "Bandwidth default true; false plays ringing without answering. TeXML answers inbound calls before fetching instructions, so ringing cannot be played on an unanswered call from TeXML."
-        difference: null
+        difference: "No Telnyx equivalent: TeXML answers inbound calls before fetching instructions, so ringing cannot be played on an unanswered call."
     gaps:
       - feature: "<Ring answerCall=\"false\"> (ring without answering)"
         severity: workaround
@@ -382,7 +382,7 @@ mappings:
       - competitor: toneInterval
         telnyx: null
         notes: "Bandwidth: ms 50-5000, default 400. No Telnyx equivalent."
-        difference: null
+        difference: "No Telnyx equivalent: drop toneInterval (Bandwidth 50-5000 ms, default 400)."
     gaps: []
 
   - flow: voice.inbound.ivr
@@ -408,11 +408,11 @@ mappings:
       - competitor: redirectFallbackUrl / redirectFallbackMethod / username / password / fallbackUsername / fallbackPassword / tag
         telnyx: null
         notes: "No TeXML equivalents."
-        difference: null
+        difference: "No TeXML equivalents: drop these <Redirect> attributes."
       - competitor: "Hangup"
         telnyx: "TeXML <Reject reason>"
         notes: "<Hangup> on an unanswered inbound call (reject). Bandwidth notes rejected calls are not charged and an empty <Response/> equals <Hangup/>. TeXML <Reject> as the first verb prevents answering and incurs no cost; reason is rejected (default) or busy."
-        difference: null
+        difference: Use TeXML <Reject> as the first verb to refuse an unanswered inbound call without answering or cost; reason is rejected (default) or busy.
       - competitor: "Hangup"
         telnyx: "TeXML <Hangup>"
         notes: "<Hangup> on an answered call."
@@ -420,7 +420,7 @@ mappings:
       - competitor: "Tag"
         telnyx: "Call Control client_state"
         notes: "Tag text. TeXML has no tag; keep state in query parameters on subsequent URLs."
-        difference: null
+        difference: Use Call Control client_state; TeXML has no tag, so keep state in query parameters on subsequent URLs.
     gaps:
       - feature: "<Tag> and tag attributes echoed on every later webhook"
         severity: workaround
@@ -435,7 +435,7 @@ mappings:
       - competitor: dtmfUrl / dtmfMethod
         telnyx: "Call Control call.dtmf.received webhook; TeXML <Number statusCallbackEvent=\"dtmf\">"
         notes: "Bandwidth collects DTMF in the background during <Conference>, <Transfer> or <Bridge> and posts a dtmf event per collection. TeXML exposes a 'dtmf' status callback event only on dialed <Number>/<Sip> legs."
-        difference: null
+        difference: TeXML exposes a 'dtmf' status callback event only on dialed <Number>/<Sip> legs (or Call Control call.dtmf.received); background DTMF collection during <Conference>/<Transfer>/<Bridge> is not available.
     gaps:
       - feature: "Background DTMF collection on the current leg from markup"
         severity: workaround
@@ -464,7 +464,7 @@ mappings:
       - competitor: "PhoneNumber / SipUri"
         telnyx: "TeXML <Dial> with <Number> / <Sip> nouns"
         notes: "Transfer children (1-8, rung simultaneously). Both ring multiple destinations at the same time and bridge the first to answer. TeXML also supports sequential=\"true\". Bandwidth limit is 8 destinations; the TeXML limit is not stated. Call Control transfer takes one 'to'. SIP credentials (Telnyx-only): Telnyx: TeXML <Sip username> / <Sip password>. Bandwidth <SipUri> has no SIP auth attributes; Telnyx adds them."
-        difference: null
+        difference: Use <Dial> with <Number>/<Sip> nouns, ringing simultaneously (sequential="true" also supported); the TeXML destination limit is not stated, Bandwidth's was 8, Call Control transfer takes one 'to'; <Sip username/password> auth attributes are available.
       - competitor: transferCallerId
         telnyx: "TeXML <Dial callerId>; Call Control transfer.from"
         notes: "Bandwidth default is the remote party's number (the original caller). The TeXML default caller ID is not stated."
@@ -472,7 +472,7 @@ mappings:
       - competitor: privacy
         telnyx: "TeXML <Dial privacy>; Call Control transfer.privacy"
         notes: "Bandwidth boolean true maps to privacy=\"id\"; TeXML default 'none'."
-        difference: null
+        difference: Use TeXML <Dial privacy> / Call Control transfer.privacy with privacy="id" for Bandwidth's boolean true; TeXML default is 'none'.
       - competitor: transferCallerDisplayName
         telnyx: "TeXML <Dial fromDisplayName>; Call Control transfer.from_display_name"
         notes: "Bandwidth: max 256 chars. TeXML: max 128 chars of letters, numbers, spaces and -_~!.+ only."
@@ -488,11 +488,11 @@ mappings:
       - competitor: transferCompleteFallbackUrl / transferCompleteFallbackMethod / username / password / fallbackUsername / fallbackPassword
         telnyx: null
         notes: "No per-verb fallback or Basic auth on TeXML <Dial>."
-        difference: null
+        difference: "No Telnyx equivalent: TeXML <Dial> has no per-verb fallback or Basic auth, so drop these attributes."
       - competitor: tag
         telnyx: null
         notes: "Use query parameters on action URL, or Call Control transfer.client_state / target_leg_client_state."
-        difference: null
+        difference: "No tag attribute: use query parameters on the action URL, or Call Control transfer.client_state / target_leg_client_state."
       - competitor: diversionTreatment (none | propagate | stack)
         telnyx: "TeXML <Dial passDiversionHeader>; Call Control transfer.diversion"
         notes: "propagate maps to passDiversionHeader=\"true\". No Telnyx option to stack a new Diversion header."
@@ -504,11 +504,11 @@ mappings:
       - competitor: requestedAttestationLevel / identity
         telnyx: null
         notes: "No per-transfer STIR/SHAKEN controls found."
-        difference: null
+        difference: "No Telnyx equivalent: no per-transfer STIR/SHAKEN controls found, so drop requestedAttestationLevel/identity."
       - competitor: "PhoneNumber@uui / SipUri@uui"
         telnyx: "Call Control transfer.sip_headers (User-to-User)"
         notes: "No UUI attribute on TeXML <Dial>/<Number>/<Sip>."
-        difference: null
+        difference: "No UUI attribute on TeXML <Dial>/<Number>/<Sip>: use Call Control transfer.sip_headers (User-to-User) instead."
       - competitor: "<PhoneNumber>/<SipUri> transferAnswerUrl / transferAnswerMethod"
         telnyx: "TeXML <Number url> / <Sip url> + method"
         notes: "Bandwidth runs any returned BXML on the callee before bridging. The TeXML url document is documented to contain <Gather> and <Hangup> verbs. Call Control transfer.audio_url/media_name plays a file to the callee before bridging."
@@ -542,7 +542,7 @@ mappings:
       - competitor: privacy / callerDisplayName
         telnyx: "TeXML <Dial privacy> / fromDisplayName"
         notes: "Display name max 128 on TeXML vs 256 on Bandwidth."
-        difference: null
+        difference: Use TeXML <Dial privacy> / fromDisplayName; the display name max is 128 on TeXML versus 256 on Bandwidth.
       - competitor: callTimeout
         telnyx: "TeXML <Dial timeout>"
         notes: "Bandwidth 1-300 s default 30; TeXML 5-120 s default 30."
@@ -550,7 +550,7 @@ mappings:
       - competitor: diversionTreatment / diversionReason
         telnyx: "TeXML <Dial passDiversionHeader>"
         notes: "Only 'propagate' is reproducible."
-        difference: null
+        difference: Use TeXML <Dial passDiversionHeader>; only 'propagate' diversion treatment is reproducible.
       - competitor: uui
         telnyx: "Call Control transfer.sip_headers (User-to-User)"
         notes: null
@@ -569,7 +569,7 @@ mappings:
       - competitor: "text content (target callId)"
         telnyx: "Call Control bridge.call_control_id"
         notes: "Bandwidth bridges the current call with another active call by id. TeXML has no verb that bridges to an arbitrary call id; Call Control bridge does."
-        difference: null
+        difference: TeXML has no verb that bridges to an arbitrary call id; use Call Control bridge.call_control_id.
       - competitor: bridgeCompleteUrl / bridgeCompleteMethod
         telnyx: "Call Control call.bridged / call.hangup webhooks; bridge.park_after_unbridge=\"self\""
         notes: "Bandwidth returns BXML for the leg that executed <Bridge> when the bridge ends. In Call Control, the leg hangs up after unbridge unless park_after_unbridge='self' (or hold_after_unbridge) is set, then the app issues new commands."
@@ -577,7 +577,7 @@ mappings:
       - competitor: bridgeTargetCompleteUrl / bridgeTargetCompleteMethod
         telnyx: "Call Control park_after_unbridge on the target leg"
         notes: "Bandwidth hangs up the target if bridgeTargetCompleteUrl is not set."
-        difference: null
+        difference: Bandwidth hangs up the target if bridgeTargetCompleteUrl is unset; on Telnyx use Call Control park_after_unbridge on the target leg.
       - competitor: fallback URLs / username / password / tag
         telnyx: null
         notes: null
@@ -627,7 +627,7 @@ mappings:
       - competitor: hold
         telnyx: "TeXML REST Update a conference participant (hold)"
         notes: "No hold attribute on TeXML <Conference>; participant hold is a REST update."
-        difference: null
+        difference: "TeXML <Conference> has no hold attribute: hold a participant with a TeXML REST Update a conference participant call."
       - competitor: callIdsToCoach
         telnyx: "Call Control dial.supervise_call_control_id + supervisor_role=whisper; TeXML REST SuperviseCallSid + SupervisingRole"
         notes: "Bandwidth coaching makes the coach audible only to listed calls inside the conference. Telnyx supervision attaches a new leg to one call with roles barge/whisper/monitor."
@@ -651,15 +651,15 @@ mappings:
       - competitor: "updateConferenceMember / ConferenceMember mute / ConferenceMember hold"
         telnyx: "TeXML REST Update a conference participant"
         notes: "Update Conference Member (mute, hold)."
-        difference: null
+        difference: Mute and hold conference members through TeXML REST Update a conference participant.
       - competitor: "updateConferenceBxml"
         telnyx: null
         notes: "PUT /conferences/{conferenceId}/bxml. No conference-wide markup replacement found on TeXML REST."
-        difference: null
+        difference: "No conference-wide markup replacement found on TeXML REST: drop updateConferenceBxml and flag it in the migration notes."
       - competitor: "StartRecording"
         telnyx: "TeXML <Conference record=\"record-from-start\"> + recordingStatusCallback"
         notes: "<StartRecording> inside a conference. Bandwidth conference recordings are single-channel and fire conferenceRecordingAvailable."
-        difference: null
+        difference: Use TeXML <Conference record="record-from-start"> with recordingStatusCallback instead of <StartRecording>.
     gaps:
       - feature: "Conference callbacks that return BXML (created/join/exit)"
         severity: workaround
@@ -722,7 +722,7 @@ mappings:
       - competitor: recordingName
         telnyx: null
         notes: "Call Control record_start.custom_file_name is the nearest field."
-        difference: null
+        difference: "No Telnyx field: Call Control record_start.custom_file_name is the nearest option to recordingName."
       - competitor: transcribe / transcriptionAvailableUrl / transcriptionAvailableMethod
         telnyx: "TeXML <Record transcription> / transcriptionCallback"
         notes: "See voice.transcription mapping."
@@ -730,7 +730,7 @@ mappings:
       - competitor: detectLanguage
         telnyx: null
         notes: "Set transcriptionLanguage explicitly."
-        difference: null
+        difference: "No Telnyx equivalent: set transcriptionLanguage explicitly instead of detectLanguage."
     gaps:
       - feature: "Recording retrieval any time via authenticated media URL"
         severity: workaround
@@ -748,7 +748,7 @@ mappings:
       - competitor: "StartRecording"
         telnyx: "TeXML <Start><Recording>; TeXML REST Request recording for a call; Call Control record_start"
         notes: "Bandwidth records until hangup or <StopRecording>; only one active recording per call."
-        difference: null
+        difference: Use TeXML <Start><Recording>, TeXML REST Request recording for a call, or Call Control record_start; Bandwidth allowed only one active recording per call.
       - competitor: recordingAvailableUrl / recordingAvailableMethod
         telnyx: "TeXML REST RecordingStatusCallback / RecordingStatusCallbackMethod"
         notes: null
@@ -760,11 +760,11 @@ mappings:
       - competitor: fileFormat
         telnyx: "Call Control record_start.format"
         notes: "Bandwidth default wav. Call Control format is required (wav or mp3). No format field on the TeXML REST recording request."
-        difference: null
+        difference: Call Control record_start.format is required (wav or mp3), while Bandwidth defaulted to wav; the TeXML REST recording request has no format field.
       - competitor: transcribe / transcriptionAvailableUrl / detectLanguage
         telnyx: "Call Control record_start.transcription / transcription_engine / transcription_language"
         notes: "Bandwidth ignores transcription for conference recordings."
-        difference: null
+        difference: Use Call Control record_start.transcription / transcription_engine / transcription_language.
       - competitor: recordingName / tag / username / password
         telnyx: "Call Control record_start.custom_file_name (recordingName only)"
         notes: null
@@ -772,7 +772,7 @@ mappings:
       - competitor: "PauseRecording / ResumeRecording / StopRecording"
         telnyx: "TeXML REST Update recording on a call Status (paused | in-progress | stopped); Call Control record_pause / record_resume / record_stop"
         notes: "No pause/resume verbs in TeXML markup; TeXML <Stop> children do not include Recording."
-        difference: null
+        difference: "TeXML markup has no pause/resume verbs: use TeXML REST Update recording on a call Status (paused | in-progress | stopped) or Call Control record_pause / record_resume / record_stop."
       - competitor: "StartRecording"
         telnyx: "TeXML REST PlayBeep (default true); Call Control record_start.play_beep"
         notes: "Beep on <StartRecording>. Bandwidth does not beep on <StartRecording>."
@@ -825,7 +825,7 @@ mappings:
       - competitor: name
         telnyx: null
         notes: "TeXML <Stop><Transcription/> takes no attributes."
-        difference: null
+        difference: TeXML <Stop><Transcription/> takes no attributes, so drop name.
       - competitor: tracks (inbound | outbound | both)
         telnyx: "TeXML <Transcription transcriptionTracks>"
         notes: "Same values, both default inbound."
@@ -837,7 +837,7 @@ mappings:
       - competitor: destination (wss)
         telnyx: null
         notes: "Bandwidth can deliver transcripts over a WebSocket; no WebSocket destination on TeXML <Transcription>."
-        difference: null
+        difference: "No WebSocket destination on TeXML <Transcription>: drop destination and receive transcripts via callback."
       - competitor: stabilized
         telnyx: "TeXML <Transcription interimResults>"
         notes: "Bandwidth stabilized=true (default) sends only stable results. TeXML interimResults=false (default) sends only finals; interimResults applies to transcription engine A (Google) only."
@@ -845,7 +845,7 @@ mappings:
       - competitor: detectLanguage
         telnyx: null
         notes: "Bandwidth auto-detects among en-US, pt-PT, de-DE, it-IT, es-ES, fr-FR, nl-NL, ro-RO."
-        difference: null
+        difference: "No Telnyx equivalent: drop detectLanguage (Bandwidth auto-detected a fixed language set) and set language explicitly."
       - competitor: preferredLanguages
         telnyx: "TeXML <Transcription language>"
         notes: "Bandwidth accepts a comma-separated list (default en-US). TeXML takes one language; default 'en'."
@@ -853,7 +853,7 @@ mappings:
       - competitor: "CustomParam@name / CustomParam@value"
         telnyx: null
         notes: "Up to 12. No custom parameters on TeXML <Transcription>."
-        difference: null
+        difference: "No Telnyx equivalent: TeXML <Transcription> has no custom parameters, so drop CustomParam."
       - competitor: username / password
         telnyx: null
         notes: null
@@ -893,7 +893,7 @@ mappings:
       - competitor: name
         telnyx: "TeXML <Stream name>"
         notes: "TeXML <Stop><Stream/> takes no name; it stops the current stream."
-        difference: null
+        difference: TeXML <Stop><Stream/> takes no name and stops the current stream.
       - competitor: tracks (inbound | outbound | both)
         telnyx: "TeXML <Stream track> (inbound_track | outbound_track | both_tracks)"
         notes: "Both default inbound."
@@ -909,7 +909,7 @@ mappings:
       - competitor: streamEventUrl / streamEventMethod
         telnyx: "TeXML <Stream statusCallback> / statusCallbackMethod"
         notes: "Telnyx events: stream-started, stream-stopped, stream-failed."
-        difference: null
+        difference: Use TeXML <Stream statusCallback> / statusCallbackMethod; Telnyx events are stream-started, stream-stopped, stream-failed.
       - competitor: username / password
         telnyx: null
         notes: null
@@ -917,11 +917,11 @@ mappings:
       - competitor: "StreamParam@name / StreamParam@value"
         telnyx: "TeXML <Stream><Parameter name value>; Call Control streaming_start.custom_parameters"
         notes: "Up to 12. Bandwidth delivers them as streamParams in the 'start' message. The Telnyx field name inside the 'start' message is not shown in the media-streaming guide."
-        difference: null
+        difference: Use TeXML <Stream><Parameter name value> or Call Control streaming_start.custom_parameters; the Telnyx field name inside the 'start' message is not shown in the guide.
       - competitor: "StopStream@wait"
         telnyx: null
         notes: "Bandwidth <StopStream wait=\"true\">. Bandwidth holds the call until the WebSocket closes. TeXML <Start> is non-blocking and has no wait; keep the call alive with <Pause> (max 180 s each) or redirects."
-        difference: null
+        difference: "TeXML <Start> is non-blocking and has no wait: keep the call alive with <Pause> (max 180 s each) or redirects instead of StopStream wait."
       - competitor: "WebSocket codec (always PCMU 8 kHz)"
         telnyx: "TeXML <Stream codec>"
         notes: "Telnyx default 'default' uses the call's codec; transcoding only between PCMU and PCMA."
@@ -933,7 +933,7 @@ mappings:
       - competitor: "media.track / media.sequenceNumber / media.payload"
         telnyx: "WS message 'media' (sequence_number, stream_id, media.track, media.chunk, media.timestamp, media.payload)"
         notes: "WebSocket message 'media' with track, sequenceNumber, payload. Telnyx does not guarantee order; reorder by sequence_number or chunk."
-        difference: null
+        difference: Read the Telnyx WS 'media' message (sequence_number, stream_id, media.track, media.chunk, media.timestamp, media.payload); order is not guaranteed, so reorder by sequence_number or chunk.
       - competitor: "stop"
         telnyx: "WS message 'stop'"
         notes: "WebSocket message 'stop'."

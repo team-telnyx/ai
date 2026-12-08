@@ -112,7 +112,7 @@ mappings:
       - competitor: "AgentBase(name=...) / saved agent name"
         telnyx: name
         notes: "Required on Telnyx."
-        difference: null
+        difference: Always send name; it is required on Telnyx.
       - competitor: "ai.prompt.text / set_prompt_text"
         telnyx: instructions
         notes: null
@@ -132,7 +132,7 @@ mappings:
       - competitor: "ai.params.static_greeting"
         telnyx: greeting
         notes: "params.static_greeting_no_barge=true means the caller cannot interrupt it."
-        difference: null
+        difference: Map static_greeting to greeting; static_greeting_no_barge=true means the caller cannot interrupt it.
       - competitor: "ai.params.static_greeting_no_barge"
         telnyx: interruption_settings.disable_greeting_interruption
         notes: null
@@ -140,7 +140,7 @@ mappings:
       - competitor: "ai.params.wait_for_user"
         telnyx: greeting
         notes: "wait_for_user=true: set greeting to an empty string."
-        difference: null
+        difference: For wait_for_user=true, set greeting to an empty string.
       - competitor: "ai.global_data / set_global_data"
         telnyx: dynamic_variables
         notes: "SWML global_data is read and written by SWAIG functions (set_global_data action). Telnyx dynamic_variables are set per call (TeXML AIAssistantDynamicVariables, dynamic_variables_webhook_url) and by an update_dynamic_variables tool."
@@ -165,7 +165,7 @@ mappings:
       - competitor: "ai.params.conscience"
         telnyx: instructions
         notes: "Append to instructions."
-        difference: null
+        difference: Append the conscience text to instructions.
       - competitor: "ai.params.convo (seed conversation)"
         telnyx: "ai_assistant_start message_history (per call)"
         notes: null
@@ -194,7 +194,7 @@ mappings:
       - competitor: "ai.languages.params (stability, similarity, speakingRate, temperature)"
         telnyx: "voice_settings.temperature / similarity_boost / voice_speed"
         notes: "Telnyx documents voice_settings.temperature as ElevenLabs stability."
-        difference: null
+        difference: Map to voice_settings.temperature / similarity_boost / voice_speed; Telnyx documents voice_settings.temperature as ElevenLabs stability.
       - competitor: "ai.languages.speech_fillers / ai.languages.function_fillers / SWAIG.functions.fillers"
         telnyx: "webhook tool messages[type=request_start]; voice_settings.tool_call_audio"
         notes: null
@@ -214,7 +214,7 @@ mappings:
       - competitor: "ai.params.enable_barge / barge_min_words / barge_match_string / interrupt_on_noise / transparent_barge"
         telnyx: "interruption_settings.enable / interrupt_prediction_threshold"
         notes: "Telnyx exposes on/off and a threshold only."
-        difference: null
+        difference: Map to interruption_settings.enable / interrupt_prediction_threshold; Telnyx exposes only on/off and a threshold, so drop barge_min_words, match string, noise and transparent options.
       - competitor: "ai.params.attention_timeout / attention_timeout_prompt / inactivity_timeout"
         telnyx: "telephony_settings.user_idle_reply_secs / user_idle_timeout_secs"
         notes: "SignalWire milliseconds; Telnyx seconds."
@@ -234,7 +234,7 @@ mappings:
       - competitor: "ai.params.digit_timeout / digit_terminators"
         telnyx: telephony_settings.disable_dtmf
         notes: "Telnyx documents only a switch."
-        difference: null
+        difference: Telnyx documents only a switch, telephony_settings.disable_dtmf; digit_timeout and digit_terminators cannot be set.
       - competitor: "ai.params.local_tz"
         telnyx: "{{telnyx_current_time}} timezone variants"
         notes: null
@@ -243,7 +243,7 @@ mappings:
       - competitor: "SWAIG.functions.function / description / parameters"
         telnyx: "tools[type=webhook].webhook.name / description / body_parameters"
         notes: "Both JSON Schema."
-        difference: null
+        difference: Map SWAIG functions to tools[type=webhook].webhook name / description / body_parameters (both use JSON Schema).
       - competitor: "SWAIG.functions.web_hook_url / SWAIG.defaults.web_hook_url"
         telnyx: webhook.url
         notes: "Telnyx needs a URL on each tool."
@@ -251,7 +251,7 @@ mappings:
       - competitor: "web_hook_auth_user / web_hook_auth_password"
         telnyx: webhook.headers (Authorization)
         notes: "Store the secret as an integration secret."
-        difference: null
+        difference: Replace basic-auth user/password with an Authorization entry in webhook.headers, storing the secret as an integration secret.
       - competitor: "SWAIG request body: function, argument.parsed[0], call_id, caller_id_num, global_data, meta_data, ai_session_id"
         telnyx: "webhook tool body = the model's arguments (body_parameters)"
         notes: "SignalWire wraps arguments in argument.parsed[0] with call metadata. Telnyx posts the arguments directly; call id arrives in an x-telnyx-call-control-id style header for async tools (see vapi/tools.yaml)."
@@ -263,7 +263,7 @@ mappings:
       - competitor: "action.SWML (connect or transfer; FunctionResult connect or swml_transfer)"
         telnyx: "tools[type=transfer] targets[].to; handoff tool for another assistant"
         notes: "Telnyx allows one transfer tool with many targets."
-        difference: null
+        difference: Map transfer actions to a tools[type=transfer] with targets[].to (one transfer tool with many targets), or the handoff tool for another assistant.
       - competitor: "action hangup / params.enable_end_call (default true)"
         telnyx: "tools[type=hangup]"
         notes: null
@@ -291,7 +291,7 @@ mappings:
       - competitor: "reserved functions startup_hook / hangup_hook"
         telnyx: "call.conversation.created / call.conversation.ended webhooks"
         notes: "Event names from telnyx/voice.ai_agent.yaml context; payloads not compared."
-        difference: null
+        difference: Replace startup_hook/hangup_hook with call.conversation.created / call.conversation.ended webhooks; payloads were not compared.
       - competitor: "add_skill (Agents SDK skills such as datetime, math, web_search, native_vector_search)"
         telnyx: "built-in tools (retrieval, webhook) or integrations"
         notes: "Skills render to SWAIG functions, often data_map or local handlers."

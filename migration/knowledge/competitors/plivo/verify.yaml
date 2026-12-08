@@ -71,15 +71,15 @@ mappings:
       - competitor: recipient
         telnyx: phone_number
         notes: "E.164."
-        difference: null
+        difference: Send phone_number instead of recipient, in E.164.
       - competitor: "channel=sms"
         telnyx: "POST /v2/verifications/sms"
         notes: "Plivo default channel is sms."
-        difference: null
+        difference: Use POST /v2/verifications/sms; the channel is the endpoint rather than a parameter defaulting to sms.
       - competitor: "channel=voice"
         telnyx: "POST /v2/verifications/call"
         notes: "Resend on another channel within the same session: on Telnyx send a new trigger request on the other channel endpoint. Plivo keeps one session and one OTP across attempts within the expiry window. Whether a Telnyx call trigger reuses the pending SMS code is not documented. Verify by phone number + profile, not by a single session id, when channels are mixed."
-        difference: null
+        difference: Use POST /v2/verifications/call, and to resend on another channel send a new trigger on that endpoint; verify by phone number + profile, not a single session id, when channels are mixed.
       - competitor: code_length
         telnyx: null
         notes: "Plivo per-request override (4-8). Telnyx code length is a profile setting."
@@ -95,15 +95,15 @@ mappings:
       - competitor: app_hash
         telnyx: null
         notes: "Android SMS Retriever hash. No Telnyx field found."
-        difference: null
+        difference: "No Telnyx field found: drop app_hash (Android SMS Retriever hash)."
       - competitor: "url / method (status callback)"
         telnyx: "Verify profile webhook_url"
         notes: "Telnyx verification webhooks are configured on the profile."
-        difference: null
+        difference: Configure verification webhooks on the Verify profile (webhook_url) rather than per request url/method.
       - competitor: "check_fs=false / fraud_check (skip Fraud Shield)"
         telnyx: null
         notes: "The overview page names check_fs; plivo-python's verify_session.create takes fraud_check."
-        difference: null
+        difference: "No Telnyx equivalent: drop check_fs/fraud_check (skip Fraud Shield)."
       - competitor: "otp / dtmf (plivo-python verify_session.create arguments)"
         telnyx: "custom_code / null"
         notes: "Present in the SDK signature but not described on the Session API page; otp presumably supplies a custom code (Telnyx custom_code is numeric only)."
@@ -116,7 +116,7 @@ mappings:
       - competitor: "Validate otp (POST /Verify/Session/{session_uuid}/)"
         telnyx: "POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id} or verify by verification id"
         notes: "Plivo allows at most 10 validation attempts per session. Plivo validate success message is 'session validated successfully.'; on Telnyx check data.response_code == 'accepted'. Plivo signals failure with an error response; the error body was not documented on the Session page. Telnyx returns response_code rejected. Branch on response_code instead of the message string or HTTP error."
-        difference: null
+        difference: Verify with POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id} and branch on data.response_code ('accepted' or 'rejected') instead of the message string or HTTP error.
       - competitor: "Session status in-progress / verified / expired"
         telnyx: "status pending / accepted / expired (also invalid, error)"
         notes: null
@@ -128,7 +128,7 @@ mappings:
       - competitor: "List sessions (GET /Verify/Session/, 20 requests/minute)"
         telnyx: "GET /v2/verifications/by_phone_number/{phone_number}"
         notes: "Telnyx lists by phone number; no account-wide session search was confirmed."
-        difference: null
+        difference: List verifications with GET /v2/verifications/by_phone_number/{phone_number}; no account-wide session search was confirmed.
     gaps:
       - feature: "Per-request code length, locale and brand name"
         severity: workaround

@@ -52,7 +52,7 @@ mappings:
       - competitor: to
         telnyx: to
         notes: "Add the leading +. Both accept a BSUID for users who hide their number (Vonage inbound whatsapp.sender.user_id; Telnyx body.from_user_id)."
-        difference: null
+        difference: Add the leading + to 'to'; BSUID users are identified by body.from_user_id on Telnyx.
       - competitor: message_type
         telnyx: whatsapp_message.type
         notes: "text, image, audio, video, sticker, template, reaction map one to one; Vonage file becomes document; custom carries a raw Meta payload whose fields map to the matching Telnyx whatsapp_message type (interactive, location, contacts, template)."
@@ -60,15 +60,15 @@ mappings:
       - competitor: text
         telnyx: whatsapp_message.text.body
         notes: "Both limit text to 4096 (Vonage characters, Telnyx bytes). Only inside the 24-hour window."
-        difference: null
+        difference: Keep text within 4096 bytes (Telnyx counts bytes, Vonage characters) and only send inside the 24-hour window.
       - competitor: "image.url / video.url / audio.url / file.url / sticker.url"
         telnyx: "whatsapp_message.image.link / whatsapp_message.video.link / whatsapp_message.audio.link / whatsapp_message.document.link / whatsapp_message.sticker.link"
         notes: "url becomes link; caption carries over (max 1024 bytes on Telnyx; not on audio or stickers)."
-        difference: null
+        difference: Rename url to link under whatsapp_message.* (document for files); caption max 1024 bytes on Telnyx, and not on audio or stickers.
       - competitor: template.name
         telnyx: whatsapp_message.template.name
         notes: "The template must exist and be approved on the WABA connected to Telnyx."
-        difference: null
+        difference: Ensure the referenced template exists and is approved on the WABA connected to Telnyx before sending template.name.
       - competitor: template.parameters
         telnyx: whatsapp_message.template.components
         notes: "Vonage positional string array for {{1}}, {{2}}. Telnyx: [{type: body, parameters: [{type: text, text: ...}, ...]}]."
@@ -88,7 +88,7 @@ mappings:
       - competitor: client_ref
         telnyx: whatsapp_message.biz_opaque_callback_data
         notes: "Echoed in delivery webhooks on both."
-        difference: null
+        difference: Rename client_ref to whatsapp_message.biz_opaque_callback_data.
       - competitor: webhook_url
         telnyx: webhook_url
         notes: "Per-message status URL; the Telnyx messaging profile webhook is the default."
@@ -96,19 +96,19 @@ mappings:
       - competitor: webhook_version
         telnyx: null
         notes: "No Telnyx equivalent; one webhook format."
-        difference: null
+        difference: "No Telnyx equivalent: drop webhook_version, since Telnyx uses a single webhook format."
       - competitor: "status (submitted, delivered, read, rejected, undeliverable)"
         telnyx: "message.sent / message.finalized to[].status / message.read"
         notes: "Vonage status webhook carries status read for WhatsApp; Telnyx emits message.read (WhatsApp quickstart) and final delivery state in message.finalized."
-        difference: null
+        difference: Handle Telnyx message.sent, message.finalized (to[].status) and message.read events instead of Vonage status values; read is a separate message.read event.
       - competitor: "profile.name"
         telnyx: null
         notes: "Vonage inbound and status webhooks include the WhatsApp profile name. Not confirmed in Telnyx inbound payloads."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
       - competitor: "reply.id / reply.title / button.payload"
         telnyx: payload.body.interactive
         notes: "Vonage inbound reply (list/button selections) and button (flows). Telnyx inbound message.received carries the selection under body.interactive; flow responses under body.interactive.nfm_reply.response_json."
-        difference: null
+        difference: Read inbound selections from payload.body.interactive; flow responses are under body.interactive.nfm_reply.response_json.
       - competitor: failover
         telnyx: null
         notes: "Vonage can fall back from WhatsApp to SMS in one request. Telnyx has no multi-channel failover; implement it on message.finalized."

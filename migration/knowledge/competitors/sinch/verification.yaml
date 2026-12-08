@@ -46,7 +46,7 @@ mappings:
       - competitor: "method=sms"
         telnyx: "POST /v2/verifications/sms"
         notes: "Requires a Telnyx Verify profile (verify_profile_id)."
-        difference: null
+        difference: Create a Telnyx Verify profile first; verify_profile_id is required for POST /v2/verifications/sms.
       - competitor: "method=callout (phone call reads the code)"
         telnyx: "POST /v2/verifications/call"
         notes: null
@@ -62,7 +62,7 @@ mappings:
       - competitor: "method=seamless (data verification via mobile carrier; response seamless.targetUri)"
         telnyx: null
         notes: "No Telnyx equivalent found."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
       - competitor: "identity.endpoint (identity.type=number)"
         telnyx: "phone_number"
         notes: "+E.164 on Telnyx."
@@ -70,7 +70,7 @@ mappings:
       - competitor: "Verification app (application key/secret)"
         telnyx: "verify_profile_id"
         notes: "Create one Telnyx Verify profile per Sinch Verification app."
-        difference: null
+        difference: Create one Telnyx Verify profile per Sinch Verification app and use verify_profile_id instead of application key/secret.
       - competitor: reference
         telnyx: null
         notes: "Sinch: unique per verification, echoed on events, and queryable (GET /verifications/reference/{reference})."
@@ -114,7 +114,7 @@ mappings:
       - competitor: "source (intercepted | manual)"
         telnyx: null
         notes: "Android SMS interception by the Sinch SDK."
-        difference: null
+        difference: "No Telnyx equivalent: drop source (Android SMS interception by the Sinch SDK)."
       - competitor: "VerificationResultEvent / VerificationSmsDeliveredEvent callbacks"
         telnyx: "Verify profile webhook_url (+ webhook_failover_url)"
         notes: "Telnyx Verify event names were not re-verified here."

@@ -72,7 +72,7 @@ mappings:
       - competitor: "body (mt_text, max 2000 chars)"
         telnyx: "Messaging text"
         notes: "Telnyx auto_detect=true rejects text longer than 765 characters (error 40328); encoding default auto."
-        difference: null
+        difference: Map body to text; with auto_detect=true Telnyx rejects text over 765 characters (error 40328), and encoding defaults to auto.
       - competitor: parameters
         telnyx: null
         notes: "Shape {key: {msisdn: value, default: value}} with ${key} placeholders in body. Sinch substitutes per recipient server-side; keys are case sensitive; recipients with no value and no default fail."
@@ -84,7 +84,7 @@ mappings:
       - competitor: "callback_url / event_destination_target / eventDestinationTarget"
         telnyx: "Messaging webhook_url (+ webhook_failover_url)"
         notes: "Overrides the service plan default callback URL. REST name callback_url; Python SDK 2.x send_sms names it event_destination_target, Java SDK eventDestinationTarget, Node SDK callback_url (per SDK READMEs)."
-        difference: null
+        difference: Use webhook_url (plus webhook_failover_url); SDK parameter names for the callback differ (Python event_destination_target, Java eventDestinationTarget, Node callback_url).
       - competitor: client_reference
         telnyx: null
         notes: "Echoed on delivery reports (and on MO replies when enabled by Sinch). Telnyx /v2/messages has no echo field; the message id is returned on send."
@@ -92,15 +92,15 @@ mappings:
       - competitor: send_at
         telnyx: "Messaging send_at, or POST /messages/schedule"
         notes: "Telnyx scheduling is accurate to the minute."
-        difference: null
+        difference: Use send_at or POST /messages/schedule; Telnyx scheduling is accurate only to the minute.
       - competitor: "expire_at (default and max 3 days after send_at)"
-        telnyx: null
-        notes: "No message validity period found on the Telnyx send request."
-        difference: null
+        telnyx: validity_period_secs
+        notes: "Telnyx validity_period_secs is documented in milliseconds despite the name, default 3600000 (1 hour), on the published API reference (developers.telnyx.com/api-reference/messages/send-a-message); newly added and not yet in the public OpenAPI spec or SDK types, so pass it as an extra body parameter and test it."
+        difference: "Convert the absolute expire_at into a relative validity_period_secs in milliseconds; the Telnyx default is 1 hour, not Sinch's 3 days."
       - competitor: flash_message
         telnyx: null
         notes: "Class 0 / flash SMS not found on Telnyx."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
       - competitor: "max_number_of_message_parts / truncate_concat"
         telnyx: "Messaging auto_detect (rejects > 765 chars) (nearest)"
         notes: "Sinch refuses or truncates messages that would exceed N parts."
@@ -108,11 +108,11 @@ mappings:
       - competitor: "from_ton / from_npi"
         telnyx: null
         notes: "SMPP addressing overrides; not exposed on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent: drop from_ton/from_npi (SMPP addressing overrides)."
       - competitor: "type=mt_binary (body Base64, udh hex, max 140 bytes)"
         telnyx: null
         notes: "No binary SMS / UDH send found on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent: drop mt_binary/UDH sends, as binary SMS is not supported; flag any usage."
       - competitor: "type=mt_media body.url / body.message / body.subject (MMS via SMS API, US)"
         telnyx: "Messaging media_urls / text / subject (type=MMS)"
         notes: "Sinch takes one media URL per batch; Telnyx accepts a list with total media under 1 MB."
@@ -124,7 +124,7 @@ mappings:
       - competitor: feedback_enabled
         telnyx: null
         notes: "Sinch delivery feedback (POST /batches/{id}/delivery_feedback) for conversion tracking."
-        difference: null
+        difference: "No Telnyx equivalent: drop feedback_enabled and delivery_feedback conversion-tracking calls."
       - competitor: "MMS slide"
         telnyx: "Messaging media_urls + text"
         notes: "sendmms slide[]: max 8 slides; image/audio/video/contact/calendar/pdf url + message-text. Telnyx MMS has no slide ordering; all media and one text body."
@@ -132,7 +132,7 @@ mappings:
       - competitor: message-subject
         telnyx: "Messaging subject"
         notes: "MMS sendmms field."
-        difference: null
+        difference: Rename message-subject to subject.
       - competitor: "MMS fallback-sms-text / disable-fallback-sms / disable-fallback-sms-link / fallback-sms-link-expiration"
         telnyx: null
         notes: "Sinch can deliver a fallback SMS with a hosted link when MMS fails."
@@ -140,7 +140,7 @@ mappings:
       - competitor: mms-expiry-timestamp
         telnyx: null
         notes: "MMS sendmms field; default and max 3 days."
-        difference: null
+        difference: "No Telnyx equivalent: drop mms-expiry-timestamp."
       - competitor: "MMS to / from without + (country code digits only)"
         telnyx: "Messaging to / from (+E.164)"
         notes: null
@@ -207,11 +207,11 @@ mappings:
       - competitor: "id / received_at / sent_at / operator_id"
         telnyx: "data.payload.id / data.payload.received_at / data.occurred_at / from.carrier (nearest)"
         notes: "Telnyx carrier name instead of MCC/MNC."
-        difference: null
+        difference: Map inbound fields to data.payload.id/received_at, data.occurred_at and from.carrier; Telnyx gives a carrier name instead of MCC/MNC.
       - competitor: "body.media[].url / content_type / status / code (mo_media)"
         telnyx: "data.payload.media[].url / content_type"
         notes: "Telnyx inbound media URLs are temporary; download promptly (per Telnyx messaging docs)."
-        difference: null
+        difference: "Download inbound media promptly: Telnyx inbound media URLs are temporary."
       - competitor: "mo_binary body + udh"
         telnyx: null
         notes: null
@@ -227,7 +227,7 @@ mappings:
       - competitor: inbounds.list
         telnyx: null
         notes: "GET /inbounds polling. No inbound message list endpoint is used in Telnyx guidance; rely on webhooks (Telnyx message detail retrieval exists for known ids)."
-        difference: null
+        difference: "No Telnyx equivalent: replace inbounds.list polling with webhooks (message detail retrieval exists for known ids)."
     gaps:
       - feature: "Inbound polling (list inbounds)"
         severity: workaround
@@ -302,7 +302,7 @@ mappings:
       - competitor: "campaignRegistrations:submit brandId, useCase, subUseCases, description, sample1-4, messageFlow, optInMessage, stopMessage, helpMessage, optinKeywords, optoutKeywords, helpKeywords, embeddedLink, embeddedPhone, numberPool, ageGated, directLending, subscriberOptIn/OptOut/Help, autoRenewal, terms_and_conditions_link, privacy_policy_link"
         telnyx: "POST /10dlc/campaignBuilder (brandId, usecase, subUsecases, description, sample1-5, messageFlow, optinMessage, optoutMessage, helpMessage, optinKeywords, optoutKeywords, helpKeywords, embeddedLink, embeddedPhone, numberPool, ageGated, directLending, subscriberOptin/Optout/Help, autoRenewal, termsAndConditionsLink, privacyPolicyLink)"
         notes: "Near one-to-one. Renames: useCase -> usecase, stopMessage -> optoutMessage, optInMessage -> optinMessage, subscriberOptIn -> subscriberOptin, terms_and_conditions_link -> termsAndConditionsLink."
-        difference: null
+        difference: Map campaign fields to POST /10dlc/campaignBuilder, renaming useCase->usecase, stopMessage->optoutMessage, optInMessage->optinMessage, subscriberOptIn->subscriberOptin, terms_and_conditions_link->termsAndConditionsLink.
       - competitor: smsConfiguration.campaignId
         telnyx: "POST /10dlc/phone_number_campaigns (phoneNumber, campaignId)"
         notes: "Set on the number."
@@ -310,7 +310,7 @@ mappings:
       - competitor: "tfnVerification phoneNumber, businessName, businessAddress1/2, businessCity, businessState, businessZipCode, businessCountry, businessContact*, corporateWebsite, messageVolume, useCase, useCaseSummary, productionMessageContent, optInWorkflowDescription, optInWorkflowImageUrls, businessRegistrationNumber/Type/Country, businessType, businessDba, termsAndConditionsUrl, privacyPolicyUrl, isvReseller, helpMessageResponse, campaignVerifyAuthorizationToken"
         telnyx: "POST /messaging_tollfree/verification/requests (phoneNumbers[], businessName, businessAddr1/2, businessCity, businessState, businessZip, businessContact*, corporateWebsite, messageVolume, useCase, useCaseSummary, productionMessageContent, optInWorkflow, optInWorkflowImageURLs, businessRegistrationNumber/Type/Country, entityType, doingBusinessAs, termsAndConditionURL, privacyPolicyURL, isvReseller, helpMessageResponse, campaignVerifyAuthorizationToken)"
         notes: "Renames: businessAddress1 -> businessAddr1, businessZipCode -> businessZip, optInWorkflowDescription -> optInWorkflow, optInWorkflowImageUrls -> optInWorkflowImageURLs, businessType -> entityType, businessDba -> doingBusinessAs, termsAndConditionsUrl -> termsAndConditionURL, privacyPolicyUrl -> privacyPolicyURL; Telnyx takes a phoneNumbers list."
-        difference: null
+        difference: "Map to POST /messaging_tollfree/verification/requests with renames: businessAddress1->businessAddr1, businessZipCode->businessZip, optInWorkflowDescription->optInWorkflow, optInWorkflowImageUrls->optInWorkflowImageURLs, businessType->entityType, businessDba->doingBusinessAs, termsAndConditionsUrl->termsAndConditionURL, privacyPolicyUrl->privacyPolicyURL; send phoneNumbers as a list."
     gaps:
       - feature: "Moving approved Sinch 10DLC campaigns and toll-free verifications to Telnyx"
         severity: blocker

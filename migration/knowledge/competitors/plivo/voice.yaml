@@ -106,7 +106,7 @@ mappings:
       - competitor: "GetDigits@action / GetInput@action"
         telnyx: "Gather@action"
         notes: "GetInput marks action as required. Telnyx documents no default either; always set it."
-        difference: null
+        difference: Always set Gather@action on Telnyx, since no default is documented.
       - competitor: "GetDigits@method / GetInput@method"
         telnyx: null
         notes: "Plivo default POST. The Telnyx Gather page says the action request uses the method set on the TeXML application; Gather has no method attribute."
@@ -142,7 +142,7 @@ mappings:
       - competitor: "GetDigits@validDigits"
         telnyx: "Gather@validDigits"
         notes: "Plivo default '1234567890*#'. On Telnyx invalid digits are sent to invalidDigitsAction."
-        difference: null
+        difference: Invalid digits on Telnyx Gather are sent to invalidDigitsAction.
       - competitor: "GetDigits@invalidDigitsSound"
         telnyx: "Gather@invalidDigitsAction"
         notes: "Plivo plays an audio URL on an invalid digit and keeps collecting. Telnyx sends the invalid digits to a URL that returns new TeXML."
@@ -150,7 +150,7 @@ mappings:
       - competitor: "GetDigits@log / GetInput@log"
         telnyx: null
         notes: "Plivo default true; 'false' keeps sensitive digits out of Plivo logs. No equivalent attribute found on Telnyx Gather."
-        difference: null
+        difference: "No Telnyx Gather attribute found to keep digits out of logs: drop log and flag it in the migration notes."
       - competitor: "Digits (action parameter)"
         telnyx: "Digits"
         notes: "Same name in the TeXML Gather callback. Plivo excludes the finishOnKey digit."
@@ -175,7 +175,7 @@ mappings:
       - competitor: "GetInput@startInputTimeout"
         telnyx: null
         notes: "Seconds to wait for the caller to begin input. No separate start-of-input timer on Telnyx Gather."
-        difference: null
+        difference: "No separate start-of-input timer on Telnyx Gather: drop startInputTimeout."
       - competitor: "GetInput@numDigits"
         telnyx: "Gather@maxDigits / Gather@numDigits"
         notes: "Plivo maximum 1-32, default 32. Telnyx maxDigits default 128."
@@ -183,7 +183,7 @@ mappings:
       - competitor: "GetInput@language"
         telnyx: "Gather@language"
         notes: "Both default en-US. Telnyx reduces unsupported tags to the base language per transcriptionEngine/model."
-        difference: null
+        difference: Telnyx reduces unsupported language tags to the base language per transcriptionEngine/model.
       - competitor: "GetInput@speechModel"
         telnyx: "Gather@transcriptionEngine + Gather@model"
         notes: "Plivo values: default, command_and_search, phone_call (Google-style model names). Telnyx picks an engine (Google, Telnyx, Deepgram, Azure, ...) and a vendor/model string such as deepgram/nova-3; useEnhanced works for the phone_call and video models."
@@ -203,19 +203,19 @@ mappings:
       - competitor: "InputType (action parameter)"
         telnyx: null
         notes: "Telnyx does not send an input-type field; infer it from which of Digits or SpeechResult is present."
-        difference: null
+        difference: "Telnyx does not send an input-type field: infer it from which of Digits or SpeechResult is present."
       - competitor: "Speech (action parameter)"
         telnyx: "SpeechResult"
         notes: "Renamed."
-        difference: null
+        difference: Rename the Speech action parameter to SpeechResult.
       - competitor: "SpeechConfidenceScore (action parameter)"
         telnyx: "Confidence"
         notes: "Twilio-style name in the TeXML Gather callback (see competitors/twilio/programmable-voice.yaml); both 0.0-1.0."
-        difference: null
+        difference: Read Confidence (0.0-1.0) instead of SpeechConfidenceScore.
       - competitor: "BilledAmount (action parameter)"
         telnyx: null
         notes: "No per-gather cost field."
-        difference: null
+        difference: "No Telnyx equivalent: there is no per-gather cost field, so drop BilledAmount."
       # Speak / Play / DTMF / Wait
       - competitor: "Speak@voice"
         telnyx: "Say@voice"
@@ -332,7 +332,7 @@ mappings:
       - competitor: "Dial@timeLimit"
         telnyx: "Dial@timeLimit"
         notes: "Both default 14400 seconds. Telnyx range 60-14400."
-        difference: null
+        difference: Keep Dial@timeLimit within Telnyx range 60-14400 (default 14400).
       - competitor: "Dial@callerId"
         telnyx: "Dial@callerId"
         notes: "Plivo defaults to the caller's ID. Telnyx requires a valid E.164 number."
@@ -372,7 +372,7 @@ mappings:
       - competitor: "Dial@callType=whatsapp"
         telnyx: null
         notes: "Plivo can place the B-leg as a WhatsApp voice call."
-        difference: null
+        difference: "No Telnyx equivalent: drop callType=whatsapp, since the B-leg cannot be placed as a WhatsApp voice call."
       - competitor: "Number@sendDigits"
         telnyx: "Number@sendDigits"
         notes: "Plivo w = 0.5 s. Telnyx: 0-9, #, *, w."
@@ -380,7 +380,7 @@ mappings:
       - competitor: "Number@sendDigitsMode=rfc2833 / Number@sendOnPreanswer"
         telnyx: null
         notes: "No equivalents on the Telnyx Number noun."
-        difference: null
+        difference: "No equivalents on the Telnyx Number noun: drop sendDigitsMode=rfc2833 and sendOnPreanswer."
       - competitor: User
         telnyx: "<Sip>"
         notes: "<User> dials a SIP URI. Plivo User dials a SIP URI or Plivo endpoint."
@@ -388,7 +388,7 @@ mappings:
       - competitor: "User@sipAuthUsername / User@sipAuthPassword"
         telnyx: "Sip@username / Sip@password"
         notes: "Plivo password 8-128 characters."
-        difference: null
+        difference: Rename to Sip@username / Sip@password.
       - competitor: Number
         telnyx: "Multiple <Number>/<Sip> (Dial@sequential=false)"
         notes: "Multiple <Number>/<User> nouns in one <Dial> ring simultaneously. Both ring all destinations; first answer wins."
@@ -408,7 +408,7 @@ mappings:
       - competitor: "DialHangupCause / DialRingStatus (action parameters)"
         telnyx: "HangupCause / null"
         notes: "HangupCause appears in the Telnyx call-completed callback example; value sets differ."
-        difference: null
+        difference: Read HangupCause from the Telnyx call-completed callback; value sets differ and there is no DialRingStatus.
     gaps:
       - feature: "dialMusic XML ringback documents"
         severity: cosmetic
@@ -462,11 +462,11 @@ mappings:
       - competitor: answer_url
         telnyx: "TeXML REST Url"
         notes: "Required on Plivo. On Telnyx Url is optional: without Url or Texml the TeXML application's XML request URL is used. Call Control has no answer URL; the app gets call.answered and issues commands. Telnyx also requires a value with no Plivo counterpart: TeXML REST ApplicationSid / Call Control dial.connection_id, the TeXML application (or Call Control application) the call belongs to. Plivo outbound calls are not tied to an application. New required value."
-        difference: null
+        difference: Telnyx Url is optional (without Url or Texml the TeXML application's XML request URL is used) but you must add ApplicationSid (TeXML REST) or dial.connection_id (Call Control); Call Control has no answer URL, so handle call.answered and issue commands.
       - competitor: answer_method
         telnyx: "TeXML REST UrlMethod"
         notes: "Both default POST."
-        difference: null
+        difference: Rename answer_method to TeXML REST UrlMethod.
       - competitor: "ring_url / ring_method"
         telnyx: "TeXML REST StatusCallback + StatusCallbackEvent (ringing) / StatusCallbackMethod"
         notes: "Plivo posts Event=Ring with CallStatus=ringing. The TeXML REST spec does not enumerate StatusCallbackEvent values; <Dial> nouns accept initiated, ringing, answered, amd, dtmf, completed."
@@ -474,31 +474,31 @@ mappings:
       - competitor: "hangup_url / hangup_method"
         telnyx: "TeXML REST StatusCallback (StatusCallbackEvent default completed) / StatusCallbackMethod; Call Control call.hangup webhook"
         notes: "Plivo posts Event=Hangup with StartTime, AnswerTime, EndTime and CallStatus=completed."
-        difference: null
+        difference: Use TeXML REST StatusCallback (StatusCallbackEvent default completed) / StatusCallbackMethod, or the Call Control call.hangup webhook, instead of hangup_url.
       - competitor: "fallback_url"
         telnyx: "TeXML REST FallbackUrl"
         notes: "Plivo calls it after answer_url fails 3 retries or 60 s."
-        difference: null
+        difference: Use TeXML REST FallbackUrl; Plivo called it after answer_url failed 3 retries or 60 s.
       - competitor: "fallback_method"
         telnyx: null
         notes: "No FallbackMethod on the TeXML create request."
-        difference: null
+        difference: "No FallbackMethod on the TeXML create request: drop fallback_method."
       - competitor: caller_name
         telnyx: "TeXML REST CallerId; Call Control dial.from_display_name"
         notes: "Plivo up to 50 characters. Telnyx CallerId is the display name (max 128, letters, digits, spaces, -_~!.+), default the From number."
-        difference: null
+        difference: Use TeXML REST CallerId or Call Control dial.from_display_name; Telnyx CallerId is the display name (max 128, letters, digits, spaces, -_~!.+), defaulting to the From number.
       - competitor: send_digits
         telnyx: "TeXML REST SendDigits; Call Control dial.send_digits_on_answer"
         notes: "Plivo w = 0.5 s, W = 1 s. Telnyx accepts 0-9, A-D, w, W, *, # (max 64)."
-        difference: null
+        difference: "Use SendDigits / send_digits_on_answer with 0-9, A-D, w, W, *, # (max 64); Plivo w = 0.5 s and W = 1 s."
       - competitor: send_on_preanswer
         telnyx: null
         notes: "Plivo default false."
-        difference: null
+        difference: "No Telnyx equivalent: drop send_on_preanswer."
       - competitor: time_limit
         telnyx: "TeXML REST TimeLimit; Call Control dial.time_limit_secs"
         notes: "Plivo default 14400. TeXML 30-14400 (default 14400); Call Control 30-43200 (default 14400)."
-        difference: null
+        difference: Use TeXML TimeLimit (30-14400, default 14400) or Call Control dial.time_limit_secs (30-43200, default 14400).
       - competitor: ring_timeout
         telnyx: "TeXML REST Timeout; Call Control dial.timeout_secs"
         notes: "Plivo default not stated on the Call page. TeXML 5-120 (default 30); Call Control 5-600 (default 30)."
@@ -526,15 +526,15 @@ mappings:
       - competitor: machine_detection_initial_silence
         telnyx: "TeXML REST MachineDetectionSilenceTimeout; Call Control answering_machine_detection_config.initial_silence_millis"
         notes: "Plivo ms 2000-10000. TeXML default 3500 (ignored in Premium); Call Control default 3500. Mapping by parameter meaning."
-        difference: null
+        difference: Map to MachineDetectionSilenceTimeout / answering_machine_detection_config.initial_silence_millis; Telnyx default 3500 (ignored in Premium), so set it explicitly.
       - competitor: machine_detection_initial_greeting
         telnyx: "TeXML REST MachineDetectionSpeechThreshold; Call Control answering_machine_detection_config.greeting_duration_millis"
         notes: "Plivo ms 1000-5000 (maximum greeting length). TeXML default 3500; Call Control default 3500."
-        difference: null
+        difference: Map to MachineDetectionSpeechThreshold / answering_machine_detection_config.greeting_duration_millis; Telnyx default is 3500.
       - competitor: machine_detection_silence
         telnyx: "TeXML REST MachineDetectionSpeechEndThreshold; Call Control answering_machine_detection_config.after_greeting_silence_millis"
         notes: "Plivo ms 500-5000 (silence after speech that ends the greeting). TeXML default 800; Call Control default 800."
-        difference: null
+        difference: Map to MachineDetectionSpeechEndThreshold / answering_machine_detection_config.after_greeting_silence_millis; Telnyx default is 800.
       - competitor: machine_detection_maximum_words
         telnyx: "Call Control answering_machine_detection_config.maximum_number_of_words"
         notes: "Plivo 2-10. Call Control default 5. No TeXML field."
@@ -546,7 +546,7 @@ mappings:
       - competitor: machine_detection_answer_time
         telnyx: "Call Control answering_machine_detection_config.total_analysis_time_millis"
         notes: "Plivo ms 100-45000, total analysis time. Overlaps machine_detection_time; which one Plivo honours when both are set is not documented."
-        difference: null
+        difference: Map to Call Control answering_machine_detection_config.total_analysis_time_millis (no TeXML field listed); which of this and machine_detection_time Plivo honours when both are set is undocumented.
       - competitor: "Machine=true (machine_detection_url parameter)"
         telnyx: "AnsweredBy (TeXML AMD callback); data.payload.result (Call Control call.machine.detection.ended)"
         notes: "Plivo sends Machine=true, Event=MachineDetection only when a machine is found. TeXML AnsweredBy values: human, machine_start, fax, unknown (+ machine_end_* with DetectMessageEnd). Call Control result: human, machine, not_sure."
@@ -562,11 +562,11 @@ mappings:
       - competitor: "parent_call_uuid / parent_auth_id / error_if_parent_not_found"
         telnyx: null
         notes: "Plivo call-tracking fields."
-        difference: null
+        difference: "No Telnyx equivalent: drop the Plivo call-tracking fields."
       - competitor: "call_type=whatsapp_voice"
         telnyx: null
         notes: "WhatsApp voice calling."
-        difference: null
+        difference: "No Telnyx equivalent: drop call_type=whatsapp_voice."
       - competitor: "Response request_uuid (message 'call fired')"
         telnyx: "TeXML REST call_sid; Call Control data.call_control_id"
         notes: "Plivo returns a request UUID; the CallUUID arrives in callbacks (RequestUUID links them). Telnyx returns the call id synchronously."
@@ -582,7 +582,7 @@ mappings:
       - competitor: request_uuid
         telnyx: "Call Control hangup on the returned call_control_id"
         notes: "Cancel a request: DELETE /Request/{request_uuid}/. Cancels a queued or ringing outbound call."
-        difference: null
+        difference: Cancel a queued or ringing outbound call with Call Control hangup on the returned call_control_id instead of DELETE /Request/{request_uuid}/.
       - competitor: "Play API urls / loop / legs / mix / length"
         telnyx: "Call Control playback_start.audio_url / loop / target_legs / overlay"
         notes: "Plivo urls is comma-separated (mp3, wav); loop boolean; legs aleg|bleg|both (default aleg); mix default true. Telnyx audio_url is one file (queue several commands), loop 1-100 or 'infinity', target_legs self|opposite|both (default self). No TeXML REST play endpoint."
@@ -594,11 +594,11 @@ mappings:
       - competitor: "DTMF API digits / leg"
         telnyx: "Call Control send_dtmf.digits"
         notes: "Plivo leg aleg|bleg (default aleg). On Telnyx send to the call_control_id of the leg that should hear the tones."
-        difference: null
+        difference: Use Call Control send_dtmf.digits on the call_control_id of the leg that should hear the tones, replacing Plivo's leg aleg|bleg parameter.
       - competitor: "CallStatus values (ringing, in-progress, completed, busy, failed, timeout, no-answer)"
         telnyx: "CallStatus (ringing, in-progress, canceled, completed, failed, busy, no-answer)"
         notes: "Plivo 'timeout' corresponds to Telnyx 'no-answer'."
-        difference: null
+        difference: Map Plivo CallStatus 'timeout' to Telnyx 'no-answer'; Telnyx also has 'canceled'.
       - competitor: "hangup_cause_name / hangup_cause_code / hangup_source (CDR)"
         telnyx: "Call Control call.hangup hangup_cause / hangup_source; TeXML HangupCause"
         notes: "Plivo uses names such as NORMAL_CLEARING or 'End Of XML Instructions' with numeric codes (4010, 8011...). Value sets differ."
@@ -665,11 +665,11 @@ mappings:
       - competitor: "Conference@hangupOnStar"
         telnyx: null
         notes: "Telnyx Dial@hangupOnStar does not apply to the Conference noun."
-        difference: null
+        difference: "No Telnyx equivalent: Conference@hangupOnStar is not supported, since Telnyx Dial@hangupOnStar does not apply to the Conference noun."
       - competitor: "Conference@stayAlone"
         telnyx: null
         notes: "Plivo default true."
-        difference: null
+        difference: "No Telnyx equivalent: drop Conference@stayAlone (Plivo default true) and flag it in the migration notes."
       - competitor: "Conference@startConferenceOnEnter / Conference@endConferenceOnExit"
         telnyx: "Conference@startConferenceOnEnter / Conference@endConferenceOnExit"
         notes: "Same defaults (true / false)."
@@ -677,19 +677,19 @@ mappings:
       - competitor: "Conference@waitSound"
         telnyx: "Conference@waitUrl (+ waitMethod)"
         notes: "Plivo URL must return XML (Play, Speak, Wait). Telnyx accepts MP3/WAV or a TeXML document; no default."
-        difference: null
+        difference: "Replace waitSound with Conference@waitUrl (+ waitMethod): Telnyx accepts MP3/WAV or a TeXML document, not Plivo's Play/Speak/Wait XML, and has no default."
       - competitor: "Conference@record / Conference@recordFileFormat"
         telnyx: "Conference@record=record-from-start / null"
         notes: "Plivo record boolean, format mp3|wav. Telnyx Conference verb has no format attribute."
-        difference: null
+        difference: Use Conference@record=record-from-start; the Telnyx Conference verb has no format attribute, so drop recordFileFormat.
       - competitor: "Conference@transcriptionType / transcriptionUrl / transcriptionMethod"
         telnyx: null
         notes: "No conference transcription attribute on Telnyx."
-        difference: null
+        difference: "No Telnyx equivalent: drop conference transcription attributes."
       - competitor: "Conference@action / Conference@method / Conference@redirect"
         telnyx: "Dial@action / Dial@method"
         notes: "Plivo calls action when the member leaves, with ConferenceName, ConferenceUUID, ConferenceMemberID, RecordUrl, RecordingID."
-        difference: null
+        difference: Use Dial@action / Dial@method; the Plivo parameters ConferenceName, ConferenceUUID, ConferenceMemberID, RecordUrl, RecordingID are not sent.
       - competitor: "Conference@callbackUrl / callbackMethod (ConferenceAction enter, exit, digits, floor, record)"
         telnyx: "Conference@statusCallback / statusCallbackMethod + statusCallbackEvent (start, end, join, leave, speaker) and Conference@recordingStatusCallback"
         notes: "enter -> join, exit -> leave, floor -> speaker, record -> recording callback. Plivo sends all events; Telnyx needs statusCallbackEvent."
@@ -697,7 +697,7 @@ mappings:
       - competitor: "Conference@digitsMatch / Conference@relayDTMF / Conference@floorEvent"
         telnyx: "null / null / statusCallbackEvent=speaker"
         notes: "Plivo relayDTMF default true."
-        difference: null
+        difference: No Telnyx equivalent for digitsMatch/relayDTMF (Plivo relayDTMF defaults true); floorEvent maps to statusCallbackEvent=speaker.
       - competitor: "ConferenceUUID / ConferenceMemberID (callback parameters)"
         telnyx: "ConferenceSid / CallSid or ParticipantLabel"
         notes: "Telnyx identifies participants by call sid or participantLabel."
@@ -705,11 +705,11 @@ mappings:
       - competitor: "Member Mute / Kick / Play / Speak (Conference API)"
         telnyx: "TeXML REST participant update Muted / delete participant / AnnounceUrl; Call Control conference mute, play, speak"
         notes: "Plivo addresses members by member_id (or 'all')."
-        difference: null
+        difference: Use TeXML REST participant update Muted / delete participant / AnnounceUrl, or Call Control conference mute, play, speak, addressing participants by Telnyx ids rather than member_id or 'all'.
       - competitor: "Member Deaf"
         telnyx: null
         notes: "No deaf (stop hearing) control found."
-        difference: null
+        difference: "No Telnyx equivalent: no deaf (stop hearing) control found for conference members."
       - competitor: "MultiPartyCall@role (Agent, Customer, Supervisor) + coachMode"
         telnyx: "TeXML REST participant create/update Coaching + CallSidToCoach; Call Control conference join supervisor_role=whisper"
         notes: "Plivo coachMode (default true for supervisors) lets only agents hear the supervisor. Telnyx has no role attribute on the TeXML Conference verb."
@@ -717,7 +717,7 @@ mappings:
       - competitor: "MultiPartyCall@maxDuration / maxParticipants"
         telnyx: "Dial@timeLimit / Conference@maxParticipants"
         notes: "Plivo maxDuration 300-28800 (default 14400), maxParticipants 2-10 (default 10)."
-        difference: null
+        difference: Map to Dial@timeLimit and Conference@maxParticipants; Telnyx limits differ from Plivo's maxDuration 300-28800 (default 14400) and maxParticipants 2-10 (default 10).
       - competitor: "MultiPartyCall@mute / hold / startMpcOnEnter / endMpcOnExit"
         telnyx: "Conference@muted / TeXML REST participant update Hold / Conference@startConferenceOnEnter / Conference@endConferenceOnExit"
         notes: null
@@ -725,11 +725,11 @@ mappings:
       - competitor: "MultiPartyCall@enterSound / exitSound"
         telnyx: "Conference@beep"
         notes: "Plivo defaults beep:1 on enter and beep:2 on exit; Telnyx default beep='true'."
-        difference: null
+        difference: Replace enterSound/exitSound with Conference@beep, which defaults to 'true' (Plivo used beep:1 on enter and beep:2 on exit).
       - competitor: "MultiPartyCall@waitMusicUrl / agentHoldMusicUrl / customerHoldMusicUrl"
         telnyx: "Conference@waitUrl / TeXML REST participant update HoldUrl"
         notes: "Per-role hold music becomes per-participant HoldUrl on hold."
-        difference: null
+        difference: Replace per-role hold music with Conference@waitUrl and a per-participant HoldUrl set when holding via TeXML REST participant update.
       - competitor: "MultiPartyCall@waitForAgent"
         telnyx: "Conference@startConferenceOnEnter='false' for customers"
         notes: null
@@ -786,11 +786,11 @@ mappings:
       - competitor: "Record@redirect"
         telnyx: null
         notes: "Plivo default true."
-        difference: null
+        difference: "No Telnyx equivalent: drop Record@redirect (Plivo default true)."
       - competitor: "Record@fileFormat"
         telnyx: "Record@format"
         notes: "Both mp3 (default) or wav."
-        difference: null
+        difference: Rename Record@fileFormat to Record@format (mp3 default, or wav).
       - competitor: "Record@timeout"
         telnyx: "Record@timeout"
         notes: "Plivo: seconds of silence before stopping, default 15. Telnyx default 0 (never stop on silence); the timer starts after speech is detected and silence detection uses billed transcription."
@@ -810,7 +810,7 @@ mappings:
       - competitor: "Record@recordSession='true'"
         telnyx: "<Start><Recording/></Start>"
         notes: "Both start a background recording and continue to the next instruction until the call ends."
-        difference: null
+        difference: Replace Record@recordSession='true' with <Start><Recording/></Start> for a background recording.
       - competitor: "Record@startOnDialAnswer='true'"
         telnyx: "Dial@record=record-from-answer (or record-from-answer-dual)"
         notes: null
@@ -826,7 +826,7 @@ mappings:
       - competitor: "RecordUrl / RecordingID / RecordingDuration (action and callback parameters)"
         telnyx: "RecordingUrl / RecordingSid / RecordingDuration"
         notes: "Plivo also sends RecordingDurationMs, RecordingStartMs, RecordingEndMs, which Telnyx does not. With recordSession or startOnDialAnswer Plivo sends -1 durations to action and final values to callbackUrl. Recording URL lifetime and access (Telnyx: RecordingUrl / GET /v2/recordings/{id} download_urls): Plivo recording URLs are public unless 'HTTP Auth on recordings' is enabled (Basic auth with Auth ID/Token); storage free for 90 days, then billed. Telnyx TeXML recording URLs are valid for 10 minutes after the call ends (per the Telnyx Record page as summarised in competitors/twilio). Download and store recordings in the callback instead of keeping provider URLs."
-        difference: null
+        difference: Read RecordingUrl / RecordingSid / RecordingDuration (no millisecond fields; durations are not -1 placeholders); Telnyx TeXML recording URLs are valid only 10 minutes after the call ends, so download and store recordings in the callback.
       - competitor: "Record API (live call) time_limit / file_format / record_channel_type / callback_url"
         telnyx: "TeXML REST POST /Calls/{call_sid}/Recordings.json (RecordingChannels, RecordingStatusCallback); Call Control record_start (format, channels, max_length)"
         notes: "Plivo time_limit default 60 seconds; record_channel_type default mono. Telnyx has no 60-second default."
@@ -838,7 +838,7 @@ mappings:
       - competitor: "Recordings API list / retrieve / delete"
         telnyx: "GET /v2/recordings, GET /v2/recordings/{id}, DELETE /v2/recordings/{id}"
         notes: "Plivo filters by call_uuid, add_time (30-day window), storage duration."
-        difference: null
+        difference: Use GET /v2/recordings, GET /v2/recordings/{id} and DELETE /v2/recordings/{id}; Plivo's call_uuid, 30-day add_time and storage-duration filters do not carry over.
     gaps:
       - feature: "Millisecond recording timestamps (RecordingStartMs, RecordingEndMs, RecordingDurationMs)"
         severity: cosmetic
@@ -857,11 +857,11 @@ mappings:
       - competitor: "Record@transcriptionType=auto"
         telnyx: "Record@transcription='true'"
         notes: "Plivo transcription is English only, for recordings 500 ms to 4 hours under 2 GB. Telnyx adds transcriptionEngine (A=Google default, B=Telnyx, Deepgram), transcriptionModel, transcriptionLanguage (default en-US)."
-        difference: null
+        difference: Use Record@transcription='true'; Telnyx adds transcriptionEngine (A=Google default, B=Telnyx, Deepgram), transcriptionModel and transcriptionLanguage (default en-US), whereas Plivo was English only.
       - competitor: "Record@transcriptionType=hybrid / manual"
         telnyx: null
         notes: "Plivo hybrid/manual involve human transcription."
-        difference: null
+        difference: "No Telnyx equivalent: drop hybrid/manual (human) transcription."
       - competitor: "Record@transcriptionUrl"
         telnyx: "Record@transcriptionCallback"
         notes: null
@@ -869,7 +869,7 @@ mappings:
       - competitor: "Record@transcriptionMethod / transcriptionReportType"
         telnyx: null
         notes: "Plivo report types full|compact (default compact)."
-        difference: null
+        difference: "No Telnyx equivalent: drop transcriptionMethod/transcriptionReportType."
       - competitor: "transcription / call_uuid / recording_id / duration / error (transcription callback)"
         telnyx: "TranscriptionText / CallSid / RecordingSid / null / TranscriptionStatus"
         notes: "Plivo uses snake_case lowercase names; Telnyx uses the Twilio-style names (see competitors/twilio)."
@@ -908,7 +908,7 @@ mappings:
       - competitor: "Stream (WebSocket URL in the element body)"
         telnyx: "Stream@url"
         notes: "Telnyx takes the URL as an attribute."
-        difference: null
+        difference: Pass the WebSocket URL as the Stream@url attribute, not in the element body.
       - competitor: "Stream@keepCallAlive"
         telnyx: "<Connect><Stream> (true) / <Start><Stream> (false)"
         notes: "Plivo default false: the stream forks and the next XML element runs. keepCallAlive='true' runs the stream exclusively until it disconnects."
@@ -928,7 +928,7 @@ mappings:
       - competitor: "Stream@streamTimeout"
         telnyx: null
         notes: "Plivo default 86400 seconds."
-        difference: null
+        difference: "No Telnyx equivalent: drop streamTimeout (Plivo default 86400 seconds)."
       - competitor: "Stream@extraHeaders"
         telnyx: "<Parameter name value> children"
         notes: "Plivo 'key=value' pairs (max 512 bytes, alphanumeric) delivered as extra_headers on every WebSocket event. Telnyx Parameters are delivered in the start message; Call Control uses client_state."
@@ -940,7 +940,7 @@ mappings:
       - competitor: "Stream@noiseCancellation / noiseCancellationLevel"
         telnyx: "<Start><Suppression direction noiseSuppressionEngine suppressionLevel/>"
         notes: "Plivo level 60-100 (default 85). Telnyx suppressionLevel 0-100 applies to the Krisp engine only."
-        difference: null
+        difference: Use <Start><Suppression direction noiseSuppressionEngine suppressionLevel/>; Telnyx suppressionLevel is 0-100 and applies to the Krisp engine only (Plivo level was 60-100, default 85).
       - competitor: "event"
         telnyx: "event"
         notes: "Frame type field on both. Plivo sends start, media, dtmf, playedStream, clearedAudio and accepts playAudio, checkpoint, clearAudio, sendDTMF. Telnyx sends connected, start, media, stop, dtmf, mark, error and accepts media, mark, clear. Sources: https://plivo.com/docs/voice-agents/audio-streaming/concepts/audio-streaming-reference, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
@@ -956,7 +956,7 @@ mappings:
       - competitor: "start.accountId"
         telnyx: "start.user_id"
         notes: "Account identifier (Plivo auth id string, Telnyx user UUID). Sources: https://plivo.com/docs/voice-agents/audio-streaming/concepts/audio-streaming-reference, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
-        difference: null
+        difference: Read the account identifier from start.user_id (a Telnyx user UUID) instead of accountId.
       - competitor: "start.tracks"
         telnyx: null
         notes: "Plivo lists the streamed tracks. Telnyx start has no tracks field; the tracks are whatever Stream@track / stream_track requested (inbound_track default, outbound_track, both_tracks). Sources: https://plivo.com/docs/voice-agents/audio-streaming/concepts/audio-streaming-reference, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
@@ -988,7 +988,7 @@ mappings:
       - competitor: "dtmf / dtmf.digit / dtmf.track / dtmf.timestamp"
         telnyx: "dtmf / dtmf.digit / occurred_at"
         notes: "Inbound key press. Plivo dtmf has track, digit and a Unix-ms timestamp. Telnyx dtmf has digit (0-9, *, #, A-D) and a top-level occurred_at; no track. Frames may arrive out of order, so sort by occurred_at. Sources: https://plivo.com/docs/voice-agents/audio-streaming/concepts/audio-streaming-reference, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
-        difference: null
+        difference: "Read dtmf.digit (0-9, *, #, A-D) and top-level occurred_at; there is no dtmf.track, and frames may arrive out of order, so sort by occurred_at."
       - competitor: "playAudio / playAudio.media.payload / media.contentType / media.sampleRate"
         telnyx: "media / media.payload"
         notes: "Plivo playAudio {event: playAudio, media: {contentType, sampleRate, payload}} needs bidirectional=true and audio matching the Stream contentType. Telnyx outbound frame is {event: media, media: {payload}} with no format fields: in bidirectionalMode rtp the payload is raw audio in bidirectionalCodec (default PCMU 8 kHz, chunks of 20 ms to 30 s); in the default mp3 mode it is a whole base64 MP3 file, at most one frame per second. Sources: https://plivo.com/docs/voice-agents/audio-streaming/concepts/audio-streaming-reference, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
@@ -1024,7 +1024,7 @@ mappings:
       - competitor: "DELETE /Call/{call_uuid}/Stream/{stream_id}/ / calls.stopStream / calls.delete_specific_stream / calls.stop_stream"
         telnyx: "streaming_stop stream_id / TeXML REST POST /v2/texml/Accounts/{account_sid}/Calls/{call_sid}/Streams/{streaming_sid}.json Status=stopped"
         notes: "Stop one stream by id. Plivo returns 204. Telnyx: Call Control streaming_stop with stream_id, or update the TeXML stream resource. Sources: https://plivo.com/docs/voice/api/audio-streams, https://developers.telnyx.com/api-reference/call-commands/streaming-stop, https://developers.telnyx.com/docs/voice/texml/rest-api/streams."
-        difference: null
+        difference: Stop one stream by id with Call Control streaming_stop (stream_id) or by updating the TeXML stream resource with Status=stopped, instead of DELETE /Call/{call_uuid}/Stream/{stream_id}/.
       - competitor: "GET /Call/{call_uuid}/Stream/ / calls.listStreams / calls.get_all_streams / calls.getStream / calls.get_stream"
         telnyx: null
         notes: "Plivo lists and fetches stream records (stream_id, service_url, audio_track, content_type, start_time, end_time, bill_duration, billed_amount). No list or get endpoint for streams is documented in the Telnyx Call Control or TeXML REST references; track streams from streaming.started / streaming.stopped webhooks or Stream status callbacks. Sources: https://plivo.com/docs/voice/api/audio-streams, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
@@ -1032,11 +1032,11 @@ mappings:
       - competitor: X-Plivo-Signature-V3
         telnyx: "telnyx-signature-ed25519 + telnyx-timestamp over '{timestamp}|{stream_url}'"
         notes: "Sent on the WebSocket upgrade. See platform.yaml."
-        difference: null
+        difference: Verify telnyx-signature-ed25519 and telnyx-timestamp over '{timestamp}|{stream_url}' on the WebSocket upgrade instead of X-Plivo-Signature-V3.
       - competitor: "service_url / bidirectional / audio_track / content_type"
         telnyx: "Call Control streaming_start (stream_url, stream_track, stream_codec, stream_bidirectional_mode); TeXML REST /Calls/{call_sid}/Streams.json"
         notes: "Audio Streams API start (service_url, bidirectional, audio_track, content_type ...)."
-        difference: null
+        difference: Start streams with Call Control streaming_start (stream_url, stream_track, stream_codec, stream_bidirectional_mode) or TeXML REST /Calls/{call_sid}/Streams.json instead of service_url/bidirectional/audio_track/content_type.
     gaps:
       - feature: "Default 8 kHz L16 linear PCM stream format"
         severity: workaround

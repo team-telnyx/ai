@@ -37,7 +37,7 @@ mappings:
       - competitor: "Service FriendlyName"
         telnyx: "verify profile name"
         notes: "POST /v2/verify_profiles; name is the only required field. Twilio max 32 characters."
-        difference: null
+        difference: Create a verify profile with POST /v2/verify_profiles; name is the only required field (Twilio FriendlyName max was 32 characters).
       - competitor: "Service CodeLength"
         telnyx: "sms.code_length / call.code_length"
         notes: "Per channel on Telnyx, default 5. Twilio range 4-10."
@@ -57,40 +57,40 @@ mappings:
       - competitor: "Service DtmfInputRequired, TtsName, Psd2Enabled, DoNotShareWarningEnabled, CustomCodeEnabled"
         telnyx: null
         notes: "custom_code is accepted per request on Telnyx without a profile flag."
-        difference: null
+        difference: "No profile-level Telnyx equivalent: drop these Service flags; custom_code is accepted per request without a profile flag."
       - competitor: "Service Whatsapp.MsgServiceSid / Whatsapp.From"
         telnyx: "whatsapp.waba_id / whatsapp.sender_phone_number / whatsapp.template_id"
         notes: "Bring your own WABA and Meta template."
-        difference: null
+        difference: Use whatsapp.waba_id / whatsapp.sender_phone_number / whatsapp.template_id; you must bring your own WABA and Meta template.
       - competitor: "Service Totp.*, Push.*, Passkeys.*"
         telnyx: null
         notes: "No Telnyx equivalent."
-        difference: null
+        difference: "No Telnyx equivalent: drop Totp, Push and Passkeys verification and flag it in the migration notes."
       # Verification
       - competitor: "Channel=sms / call / whatsapp"
         telnyx: "POST /v2/verifications/sms | /call | /whatsapp"
         notes: "Channel becomes the endpoint."
-        difference: null
+        difference: "Replace the Channel parameter with the endpoint: POST /v2/verifications/sms, /call or /whatsapp."
       - competitor: "Channel=email / sna / auto"
         telnyx: null
         notes: "Telnyx verification types: sms, call, flashcall, whatsapp."
-        difference: null
+        difference: No Telnyx equivalent for email, sna or auto channels; Telnyx verification types are sms, call, flashcall, whatsapp.
       - competitor: "ServiceSid"
         telnyx: verify_profile_id
         notes: "Twilio path parameter. UUID in the request body."
-        difference: null
+        difference: Replace the ServiceSid path parameter with verify_profile_id (UUID) in the request body.
       - competitor: To
         telnyx: phone_number
         notes: "Telnyx accepts E.164 phone numbers only."
-        difference: null
+        difference: Send phone_number instead of To; Telnyx accepts E.164 phone numbers only.
       - competitor: CustomCode
         telnyx: custom_code
         notes: "Numeric only on Telnyx."
-        difference: null
+        difference: Send custom_code, which must be numeric only on Telnyx.
       - competitor: SendDigits
         telnyx: extension
         notes: "Call channel only."
-        difference: null
+        difference: Replace SendDigits with extension, which applies to the call channel only.
       - competitor: "Locale, CustomFriendlyName, TemplateSid, TemplateCustomSubstitutions"
         telnyx: null
         notes: "Language and template are profile-level on Telnyx."

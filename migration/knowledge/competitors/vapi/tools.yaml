@@ -81,11 +81,11 @@ mappings:
       - competitor: function.description
         telnyx: webhook.description
         notes: "Required on Telnyx."
-        difference: null
+        difference: Always set webhook.description; it is required on Telnyx.
       - competitor: function.parameters (JSON Schema)
         telnyx: webhook.body_parameters
         notes: "JSON Schema object. Telnyx also has path_parameters and query_parameters, so URL params can be modelled without a body."
-        difference: null
+        difference: Put the JSON Schema in webhook.body_parameters; URL params can use Telnyx path_parameters and query_parameters instead of a body.
       - competitor: server.url
         telnyx: webhook.url
         notes: "Vapi resolves the URL by precedence tool.server, then assistant.server, then phoneNumber.server, then org server. Telnyx needs an explicit URL on each tool."
@@ -105,11 +105,11 @@ mappings:
       - competitor: "request-start / request-response-delayed / messages.timingMilliseconds"
         telnyx: "webhook.messages[type=request_start | request_response_delayed (timing_ms 100–120000)]"
         notes: "Vapi tool messages[type=request-start | request-response-delayed (timingMilliseconds)]. Same concept, snake_case type names."
-        difference: null
+        difference: Use messages type request_start / request_response_delayed with timing_ms (100-120000), in snake_case rather than kebab-case.
       - competitor: "request-complete / request-failed"
         telnyx: null
         notes: "Vapi tool messages[type=request-complete | request-failed]. No completion or failure message on Telnyx tools; the model words its own reply from the result."
-        difference: null
+        difference: "No Telnyx equivalent: drop request-complete/request-failed messages, as the model words its own reply from the result."
       - competitor: "results.message"
         telnyx: null
         notes: "tool-calls response results[].message (text to speak). Telnyx documents no per-response speak override."
@@ -129,7 +129,7 @@ mappings:
       - competitor: toolRefs / tool versions
         telnyx: null
         notes: "Telnyx versions assistants (versions, canary deploys), not individual tools."
-        difference: null
+        difference: "No Telnyx equivalent: drop toolRefs/tool versions; Telnyx versions assistants (versions, canary deploys), not individual tools."
       # ------------------------------------------------- apiRequest -> webhook
       - competitor: "apiRequest"
         telnyx: "type: webhook (url, method, headers, body_parameters, timeout_ms)"
@@ -154,7 +154,7 @@ mappings:
       - competitor: "query / knowledgeBases"
         telnyx: "type: retrieval (bucket_ids, max_num_results)"
         notes: "Vapi tool type: query (knowledgeBases). Upload the source files to Telnyx storage buckets first. The importing guide says Vapi-hosted files are moved and a retrieval tool is added; the skill says otherwise (see assistants.yaml)."
-        difference: null
+        difference: Use a retrieval tool (bucket_ids, max_num_results) and upload the source files to Telnyx storage buckets first instead of query/knowledgeBases.
       # --------------------------------------------------------------- handoff
       - competitor: "handoff / contextEngineeringPlan"
         telnyx: "type: handoff (ai_assistants [{id, name}], voice_mode unified | distinct)"
@@ -174,7 +174,7 @@ mappings:
       - competitor: "sipRequest"
         telnyx: null
         notes: "Vapi tool type: sipRequest (verb INFO | MESSAGE | NOTIFY). No equivalent."
-        difference: null
+        difference: "No Telnyx equivalent: drop sipRequest tools (INFO/MESSAGE/NOTIFY)."
       - competitor: "code / bash / computer / textEditor"
         telnyx: null
         notes: "Vapi tool types: code | bash | computer | textEditor. Vapi-hosted code execution. No Telnyx equivalent."
@@ -216,7 +216,7 @@ mappings:
       - competitor: "transferCall"
         telnyx: "type: transfer"
         notes: "Vapi tool type: transferCall. import: carried. Telnyx allows one transfer tool per assistant with many targets; merge every Vapi transferCall tool into it."
-        difference: null
+        difference: Merge every Vapi transferCall tool into the single Telnyx transfer tool, which allows one per assistant with many targets.
       - competitor: "destinations.number"
         telnyx: transfer.targets[].to
         notes: "Vapi destinations[type=number].number. E.164 number or SIP URI."
@@ -224,11 +224,11 @@ mappings:
       - competitor: "destinations.description"
         telnyx: transfer.targets[].name
         notes: "Vapi destinations[].description (used by the AI to choose). Telnyx targets have a name label only. Put the selection guidance in the tool description or instructions."
-        difference: null
+        difference: Telnyx targets have only a name label; put target selection guidance in the tool description or instructions.
       - competitor: "destinations.extension"
         telnyx: transfer.targets[].extension
         notes: "Vapi destinations[].extension. Telnyx allows 0-9, A-D, w (0.5 s pause), W (1 s pause), * and #; max 64 chars."
-        difference: null
+        difference: "Extensions allow 0-9, A-D, w (0.5 s pause), W (1 s pause), * and #, max 64 chars."
       - competitor: "destinations.callerId"
         telnyx: transfer.from (+ transfer.diversion)
         notes: "Vapi destinations[].callerId. from is required on Telnyx and applies to the whole tool, not per target. To present the original caller's number, set from to {{telnyx_end_user_target}} and diversion to the Telnyx number the call arrived on. A non-Telnyx caller id is accepted only while the inbound call is active and the number is owned or verified."
@@ -244,7 +244,7 @@ mappings:
       - competitor: "transferPlan.mode = warm-transfer-say-message | warm-transfer-say-summary"
         telnyx: transfer.warm_transfer_instructions / transfer.targets[].message
         notes: "Natural-language guidance for introducing the caller; a target message takes precedence."
-        difference: null
+        difference: Use transfer.warm_transfer_instructions or transfer.targets[].message for introducing the caller; a target message takes precedence.
       - competitor: "transferPlan.mode = warm-transfer-wait-for-operator-to-speak-first-* / warm-transfer-experimental"
         telnyx: transfer.warm_transfer_acceptance
         notes: "enabled, require_acceptance, timeout_secs (10–600, default 60), end_user_target_context_mode private | shared. Only for calls started with ai_assistant_start and single-caller conversations."
@@ -252,11 +252,11 @@ mappings:
       - competitor: "transferPlan.mode = warm-transfer-twiml / blind-transfer-add-summary-to-sip-header"
         telnyx: null
         notes: "No TwiML-on-destination step, and no summary-in-SIP-header mode. custom_headers with mustache templating can carry static or variable data."
-        difference: null
+        difference: "No Telnyx equivalent: no TwiML-on-destination step or summary-in-SIP-header mode; use custom_headers with mustache templating for static or variable data."
       - competitor: transferPlan.holdAudioUrl / transferCompleteAudioUrl
         telnyx: transfer.bridge_beep
         notes: "Telnyx offers a beep on bridge (target_legs self | both). Custom hold audio is not documented."
-        difference: null
+        difference: No documented Telnyx equivalent for custom hold audio; only transfer.bridge_beep (target_legs self or both) exists, so flag holdAudioUrl/transferCompleteAudioUrl.
       - competitor: transferPlan.fallbackPlan (destination busy, unreachable or not human)
         telnyx: transfer.voicemail_detection
         notes: "detection_mode disabled | premium. on_voicemail_detected.action stop_transfer | leave_message_and_stop_transfer."
@@ -264,15 +264,15 @@ mappings:
       - competitor: "destinations.sipUri"
         telnyx: "type: refer (targets[].sip_address, sip_auth_username, sip_auth_password)"
         notes: "Vapi destinations[type=sip].sipUri with transferPlan.sipVerb=refer (default). Use the SIP REFER tool when the Vapi destination was SIP and REFER was used. For a Telnyx-bridged SIP dial, use a transfer target with a SIP URI (sip_transport_protocol, media_encryption)."
-        difference: null
+        difference: For SIP destinations using REFER use the refer tool (sip_address, sip_auth_username, sip_auth_password); for Telnyx-bridged SIP dial use a transfer target with a SIP URI.
       - competitor: "destinations.sipHeaders"
         telnyx: refer.sip_headers / refer.custom_headers / transfer.custom_headers
         notes: "Vapi destinations[type=sip].sipHeaders. refer.sip_headers allows only User-to-User and Diversion. custom_headers takes arbitrary name/value pairs."
-        difference: null
+        difference: Use refer.sip_headers (only User-to-User and Diversion allowed) or custom_headers for arbitrary name/value pairs.
       - competitor: "transferPlan.sipVerb = bye | dial, dialTimeout"
         telnyx: null
         notes: "No equivalent switches documented."
-        difference: null
+        difference: "No Telnyx equivalent: drop sipVerb=bye and dial/dialTimeout switches."
       - competitor: "transfer-destination-request"
         telnyx: "transfer.targets as a dynamic variable string ('{{ targets }}')"
         notes: "transferCall with empty destinations + transfer-destination-request webhook. Telnyx targets can be a dynamic-variable string. Supply it from dynamic_variables_webhook_url at call start or from an update_dynamic_variables tool."

@@ -59,7 +59,7 @@ mappings:
       - competitor: "DisasterRecoveryUrl / DisasterRecoveryMethod"
         telnyx: null
         notes: "Nearest: secondary and tertiary inbound FQDN/IP targets; webhook_event_failover_url covers webhooks only."
-        difference: null
+        difference: "No Telnyx equivalent: use secondary and tertiary inbound FQDN/IP targets as the nearest option; webhook_event_failover_url covers webhooks only."
       - competitor: CnamLookupEnabled
         telnyx: null
         notes: "Not found on connections."
@@ -79,7 +79,7 @@ mappings:
       - competitor: "OriginationUrl Enabled"
         telnyx: null
         notes: "Only connection-level 'active'."
-        difference: null
+        difference: "No per-origination-URL enable flag on Telnyx: only the connection-level 'active' setting exists."
       - competitor: "CredentialLists"
         telnyx: "Credential connection user_name (4-32 alphanumeric) + password (8-128)"
         notes: null
@@ -87,7 +87,7 @@ mappings:
       - competitor: "IpAccessControlLists"
         telnyx: "IP connection + /v2/ips"
         notes: "outbound.ip_authentication_method selects credential or IP auth."
-        difference: null
+        difference: Replace IpAccessControlLists with a Telnyx IP connection plus /v2/ips; outbound.ip_authentication_method selects credential or IP auth.
       - competitor: "DomainName"
         telnyx: "inbound.sip_region (US, Europe, Australia) + anchorsite_override"
         notes: "Localized termination URIs built from the trunk domain (ashburn, umatilla, dublin, frankfurt, singapore, tokyo, sao-paulo, sydney). Anchor sites include Chicago, Ashburn, San Jose, Sydney, Amsterdam, London, Toronto, Vancouver, Frankfurt."
@@ -95,7 +95,7 @@ mappings:
       - competitor: "Trunk PhoneNumbers"
         telnyx: "phone number connection_id"
         notes: "PATCH /v2/phone_numbers/{id} with connection_id. Telnyx-only settings (no Twilio parameter): Telnyx: ani_number_format, dnis_number_format, codecs, channel_limit, shaken_stir_enabled, OVP whitelisted_destinations (default US, CA), max_destination_rate, daily_spend_limit. Telnyx-only settings to review; whitelisted_destinations blocks international termination by default. Add destination countries the PBX dials."
-        difference: null
+        difference: "Assign trunk numbers via PATCH /v2/phone_numbers/{id} with connection_id, and review Telnyx-only settings: whitelisted_destinations on the OVP blocks international termination by default (default US, CA), so add the countries the PBX dials."
     gaps:
       - feature: "Weighted origination across more than 3 targets"
         severity: workaround

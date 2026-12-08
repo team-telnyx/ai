@@ -43,7 +43,7 @@ mappings:
       - competitor: "features=SimSwap (simSwap.swapped, simSwap.swapPeriod)"
         telnyx: null
         notes: "No Telnyx SIM swap lookup found."
-        difference: null
+        difference: "No Telnyx equivalent: no SIM swap lookup found; drop SimSwap features and flag in the migration notes."
       - competitor: "features=VoIPDetection (voIPDetection.probability)"
         telnyx: "carrier.type == 'voip' (nearest)"
         notes: "Sinch returns a probability; Telnyx returns a line type."
@@ -51,11 +51,11 @@ mappings:
       - competitor: "features=RND + rndFeatureOptions.contactDate (rnd.disconnected)"
         telnyx: null
         notes: "Reassigned/disconnected number check; no Telnyx equivalent found."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
       - competitor: "line.carrier"
         telnyx: "carrier.name"
         notes: "Telnyx also returns carrier.normalized_carrier."
-        difference: null
+        difference: Read the carrier name from carrier.name (Telnyx also returns carrier.normalized_carrier).
       - competitor: "line.type (e.g. mobile, fixed, wireless)"
         telnyx: "carrier.type (mobile, fixed line, voip, toll free, ...)"
         notes: "Sinch value set is not enumerated in the spec; Telnyx values contain spaces."

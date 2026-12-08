@@ -71,15 +71,15 @@ mappings:
       - competitor: "endpoint address / port (default 5060) / transport (UDP default | TCP | TLS)"
         telnyx: "POST /fqdns (fqdn, port) or POST /ips (ip_address, port) on the connection; connection transport_protocol"
         notes: "Sinch: static endpoints are IP-authenticated inbound and outbound."
-        difference: null
+        difference: Create endpoints via POST /fqdns (fqdn, port) or POST /ips (ip_address, port) on the connection and set transport_protocol on the connection.
       - competitor: "endpoint priority (round-robin within equal priority)"
         telnyx: "fqdn_connections inbound.default_primary_fqdn_id / default_secondary_fqdn_id / default_tertiary_fqdn_id"
         notes: "Telnyx supports ordered failover; equal-priority round-robin was not confirmed."
-        difference: null
+        difference: Use inbound default_primary/secondary/tertiary_fqdn_id for ordered failover; equal-priority round-robin is not confirmed on Telnyx.
       - competitor: "endpoint isRegistered=true + credentialUsername (registered endpoint)"
         telnyx: "credential_connections user_name / password"
         notes: "One Telnyx credential connection per SIP registration identity."
-        difference: null
+        difference: Create one Telnyx credential connection (user_name/password) per SIP registration identity.
       - competitor: "credentialLists / credentials (username, password)"
         telnyx: "credential_connections user_name / password (or telephony credentials)"
         notes: null
@@ -91,19 +91,19 @@ mappings:
       - competitor: countryPermissions.enabled
         telnyx: "outbound_voice_profiles whitelisted_destinations"
         notes: "Set per country at countryPermissions/{isoCode}."
-        difference: null
+        difference: Use outbound_voice_profiles whitelisted_destinations instead of per-country countryPermissions.
       - competitor: "callBlockingRules (direction, callerCountry, calleeCountry, callerMatch, calleeMatch)"
         telnyx: null
         notes: "Telnyx OVP whitelisted_destinations and max_destination_rate cover country blocking outbound; prefix rules and inbound blocking were not found."
-        difference: null
+        difference: No confirmed Telnyx equivalent for prefix rules or inbound blocking; use OVP whitelisted_destinations and max_destination_rate for outbound country blocking and flag the rest.
       - competitor: voiceConfiguration.trunkId
         telnyx: "PATCH /phone_numbers/{id} connection_id"
         notes: "Numbers voiceConfiguration type=EST trunkId."
-        difference: null
+        difference: Assign trunks by PATCH /phone_numbers/{id} connection_id instead of voiceConfiguration trunkId.
       - competitor: emergencyAddress
         telnyx: "Telnyx emergency settings (POST /phone_numbers/{id}/actions/enable_emergency, dynamic_emergency_addresses)"
         notes: "Emergency address provisioning: Numbers activeNumbers/{phoneNumber}/emergencyAddress:provision / :validate."
-        difference: null
+        difference: Use Telnyx emergency settings (enable_emergency, dynamic_emergency_addresses) instead of Sinch emergencyAddress provision/validate.
     gaps:
       - feature: "Per-trunk SIP domain and CPS-based limits"
         severity: cosmetic

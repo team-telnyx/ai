@@ -90,15 +90,15 @@ mappings:
       - competitor: constant_value
         telnyx: webhook.preset_body_fields / webhook.preset_query_params
         notes: "A request_body_schema property or query property with constant_value. Fields the model cannot see or set."
-        difference: null
+        difference: Put constant values into webhook.preset_body_fields or preset_query_params, which the model cannot see or set.
       - competitor: dynamic_variable
         telnyx: "webhook.preset_body_fields with a {{variable}} value"
         notes: "A schema property with dynamic_variable (value filled from a dynamic variable). Whether preset fields render mustache variables is not documented (open question). Headers do support templating."
-        difference: null
+        difference: Use webhook.preset_body_fields with a {{variable}} value; whether preset fields render mustache variables is undocumented, though headers support templating.
       - competitor: "allowed_values / allowed_values_dynamic_variable (server-side rejection of LLM values)"
         telnyx: null
         notes: "No equivalent; validate in the backend."
-        difference: null
+        difference: "No Telnyx equivalent: drop allowed_values and validate LLM-provided values in the backend."
       - competitor: api_schema.request_headers (static values, {secret_id} secrets, dynamic variables incl. secret__*)
         telnyx: webhook.headers
         notes: "Telnyx headers are name/value pairs with mustache templating. The import creates placeholder integration secrets for tool credentials; re-enter values."
@@ -110,11 +110,11 @@ mappings:
       - competitor: api_schema.content_type (application/json | application/x-www-form-urlencoded)
         telnyx: null
         notes: "Telnyx sends JSON. Form-encoded targets need a proxy (open question whether Telnyx supports form bodies)."
-        difference: null
+        difference: Telnyx sends JSON only; form-encoded targets need a proxy.
       - competitor: api_schema.response_filter
         telnyx: null
         notes: "No response filter; trim large responses in the backend."
-        difference: null
+        difference: "No Telnyx equivalent: drop response_filter and trim large responses in the backend."
       - competitor: response_timeout_secs
         telnyx: timeout_ms
         notes: "Telnyx timeout_ms sits at tool level (sibling of type), default 5000. ElevenLabs default 20 s, range 5–300."
@@ -134,15 +134,15 @@ mappings:
       - competitor: interruption_mode (allow | disable_during_tool | disable_during_tool_and_turn)
         telnyx: null
         notes: "No per-tool interruption control."
-        difference: null
+        difference: "No Telnyx equivalent: drop per-tool interruption_mode."
       - competitor: tool_error_handling_mode (auto | summarized | hide ...)
         telnyx: null
         notes: "No equivalent."
-        difference: null
+        difference: "No Telnyx equivalent: drop tool_error_handling_mode."
       - competitor: follow_redirects / follow_redirects_allowed_domains
         telnyx: null
         notes: "Not documented on Telnyx."
-        difference: null
+        difference: "No documented Telnyx equivalent: follow_redirects settings are not supported; flag them."
       # ------------------------------------------------------------ client tool
       - competitor: type=client
         telnyx: "type: client_side_tool (name, description, parameters)"
@@ -218,7 +218,7 @@ mappings:
       - competitor: "transfer_to_number"
         telnyx: "type: transfer"
         notes: "import: carried. One Telnyx transfer tool holds all targets. Caller id on transfer is implicit on ElevenLabs; Telnyx maps it to transfer.from (+ transfer.diversion): from is required on Telnyx. To show the original caller, set from {{telnyx_end_user_target}} and diversion to the Telnyx number."
-        difference: null
+        difference: Set transfer.from, which is required on Telnyx (ElevenLabs caller id was implicit); to show the original caller set from {{telnyx_end_user_target}} and diversion to the Telnyx number.
       - competitor: transfers.transfer_destination.phone_number
         telnyx: transfer.targets[].to
         notes: "transfers[].transfer_destination {type: phone, phone_number}. E.164."
@@ -226,23 +226,23 @@ mappings:
       - competitor: transfers.transfer_destination.sip_uri
         telnyx: "type: refer (targets[].sip_address, sip_auth_username, sip_auth_password)"
         notes: "transfers[].transfer_destination {type: sip_uri, sip_uri} with transfer_type sip_refer. ElevenLabs accepts SIP URIs only for SIP REFER. Telnyx transfer targets also accept SIP URIs (bridged dial)."
-        difference: null
+        difference: Use the refer tool for SIP REFER (sip_address, sip_auth_username, sip_auth_password) or a transfer target with a SIP URI for a bridged dial.
       - competitor: "transfer_destination of type phone_dynamic_variable / sip_uri_dynamic_variable"
         telnyx: "transfer.targets as a dynamic-variable string"
         notes: "Fill the variable from the dynamic-variables webhook or an update_dynamic_variables tool."
-        difference: null
+        difference: Fill dynamic-variable transfer targets from the dynamic-variables webhook or an update_dynamic_variables tool.
       - competitor: transfers.condition
         telnyx: "transfer.targets[].name + tool description"
         notes: "transfers[].condition. Telnyx targets carry a name only; put the natural-language conditions in the tool description or instructions."
-        difference: null
+        difference: Telnyx targets carry a name only; put the natural-language transfer conditions in the tool description or instructions.
       - competitor: "transfer_type conference (default) / twilio_warm_conference_transfer (agent briefs the receiver)"
         telnyx: transfer.warm_transfer_instructions / transfer.targets[].message / transfer.warm_transfer_acceptance
         notes: "Warm briefing of the receiver. warm_transfer_acceptance (require_acceptance, timeout_secs) only for calls started with ai_assistant_start."
-        difference: null
+        difference: Use transfer.warm_transfer_instructions or targets[].message; warm_transfer_acceptance applies only to calls started with ai_assistant_start.
       - competitor: "transfer_type blind / twilio_cold_blind_transfer / sip_cold_conference_transfer"
         telnyx: "transfer (default behaviour)"
         notes: "Cold transfer is the Telnyx default."
-        difference: null
+        difference: Cold transfer is the Telnyx default; no blind transfer_type setting is needed.
       - competitor: "transfer_type sip_refer (custom_sip_headers max 20, uui, sip_refer_play_dialtone)"
         telnyx: "type: refer (sip_headers User-to-User | Diversion, custom_headers)"
         notes: "UUI maps to the User-to-User SIP header. ElevenLabs adds X-Conversation-ID and X-Caller-ID automatically."
@@ -250,19 +250,19 @@ mappings:
       - competitor: transfers.custom_sip_headers
         telnyx: transfer.custom_headers / refer.custom_headers
         notes: "transfers[].custom_sip_headers. Name/value pairs; mustache values allowed on Telnyx."
-        difference: null
+        difference: Use transfer.custom_headers or refer.custom_headers (name/value pairs; mustache values allowed).
       - competitor: transfers.post_dial_digits
         telnyx: transfer.targets[].extension
         notes: "transfers[].post_dial_digits: w = 0.5 s, W = 1 s; Twilio only. Telnyx extension accepts 0-9, A-D, w, W, *, #, max 64 chars."
-        difference: null
+        difference: "Use transfer.targets[].extension, which accepts 0-9, A-D, w, W, * and # (max 64 chars) and is not Twilio-only."
       - competitor: enable_client_message (default true, message to the caller while waiting)
         telnyx: null
         notes: "No field; describe the hold line in instructions."
-        difference: null
+        difference: "No Telnyx equivalent: drop enable_client_message and describe the hold line in instructions."
       - competitor: transfer_rules
         telnyx: "type: transfer / type: refer"
         notes: "transfer_rules[] holds per-provider configs: sip_cold_refer_transfer, twilio_warm_conference_transfer, exotel_*. After migration there is one provider (Telnyx); flatten to the rule that matches the target behaviour."
-        difference: null
+        difference: Flatten transfer_rules to a single Telnyx transfer or refer tool matching the target behavior, as only one provider remains.
     gaps:
       - feature: "Caller-facing hold message (enable_client_message) and per-destination transfer_message"
         severity: cosmetic

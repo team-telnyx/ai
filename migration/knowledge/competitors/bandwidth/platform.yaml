@@ -42,7 +42,7 @@ mappings:
       - competitor: "username / password (BW_USERNAME, BW_PASSWORD)"
         telnyx: "API key"
         notes: "Bandwidth API Users were scheduled for full decommissioning on 2026-12-02, so code still using them may already be failing."
-        difference: null
+        difference: Replace username/password (BW_USERNAME, BW_PASSWORD) with a Telnyx API key; Bandwidth API Users were scheduled for decommissioning on 2026-12-02, so code still using them may already be failing.
       - competitor: "accountId / BW_ACCOUNT_ID"
         telnyx: null
         notes: "Bandwidth puts accountId in every path. Telnyx paths are scoped by the API key. TeXML REST paths include an account_sid segment."
@@ -50,7 +50,7 @@ mappings:
       - competitor: "Catapult userId / apiToken / apiSecret"
         telnyx: "API key"
         notes: "Legacy v1 (api.catapult.inetwork.com) credentials."
-        difference: null
+        difference: Replace Catapult userId/apiToken/apiSecret (legacy v1 credentials) with a Telnyx API key.
     gaps: []
 
   # ------------------------------------------------------------------ callback auth
@@ -77,7 +77,7 @@ mappings:
       - competitor: "StartStream@destinationUsername / StartStream@destinationPassword"
         telnyx: "telnyx-signature-ed25519 over '{timestamp}|{stream_url}' on the WebSocket handshake; optional stream_auth_token"
         notes: "Sent as the WebSocket Authorization header."
-        difference: null
+        difference: Replace destinationUsername/destinationPassword with Telnyx's telnyx-signature-ed25519 over '{timestamp}|{stream_url}' on the WebSocket handshake, with an optional stream_auth_token.
     gaps: []
 
   # ------------------------------------------------------------------ payloads
@@ -121,7 +121,7 @@ mappings:
       - competitor: direction (inbound | outbound)
         telnyx: null
         notes: "TeXML instruction requests include CallingPartyType; a direction field was not found in the common TeXML request parameters."
-        difference: null
+        difference: No direction field found among common TeXML request parameters; TeXML requests include CallingPartyType, so derive direction from that and flag it in the migration notes.
       - competitor: accountId / applicationId
         telnyx: "TeXML AccountSid / ConnectionId"
         notes: null
@@ -129,7 +129,7 @@ mappings:
       - competitor: tag
         telnyx: "Call Control data.payload.client_state (Base64)"
         notes: "No TeXML equivalent."
-        difference: null
+        difference: Use Call Control data.payload.client_state (Base64) in place of tag; TeXML has no equivalent.
       - competitor: digits / text (gather)
         telnyx: "TeXML Digits / SpeechResult"
         notes: null
@@ -137,7 +137,7 @@ mappings:
       - competitor: "cause (hangup, busy, timeout, cancel, rejected, callback-error, invalid-bxml, application-error, account-limit, node-capacity-exceeded, error, unknown) / errorMessage"
         telnyx: "TeXML call-completed HangupCause, SipHangupCause, ErrorCode, ErrorMessage, CallStatus"
         notes: "Cause value sets differ; remap branch logic."
-        difference: null
+        difference: "Cause value sets differ: remap branch logic to TeXML call-completed HangupCause, SipHangupCause, ErrorCode, ErrorMessage and CallStatus."
       - competitor: startTime / answerTime / endTime
         telnyx: "TeXML StartTime / AnsweredTime / EndTime"
         notes: null
@@ -145,11 +145,11 @@ mappings:
       - competitor: sipCallId / sipHeaders / sipResponseCode
         telnyx: null
         notes: "Not in the TeXML call-completed schema checked; SipHangupCause is the nearest."
-        difference: null
+        difference: "Not in the TeXML call-completed schema checked: use SipHangupCause as the nearest field and flag the lost SIP detail in the migration notes."
       - competitor: "callbackTimeout"
         telnyx: "TeXML response: valid XML with root <Response>, HTTP 200"
         notes: "Synchronous webhook response is BXML; 15 s default timeout. Bandwidth async webhooks expect 201/200 and ignore the body."
-        difference: null
+        difference: Respond to TeXML webhooks with valid XML with root <Response> and HTTP 200 instead of BXML; Bandwidth's synchronous default timeout was 15 s.
       - competitor: "body"
         telnyx: "Messaging body: JSON object {data, meta}"
         notes: "Messaging body is a JSON array. See messaging.yaml for field-level mapping."

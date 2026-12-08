@@ -165,7 +165,7 @@ mappings:
       - competitor: apiUrl / websocketUrl
         telnyx: null
         notes: "Vonage ClientConfig overrides. Telnyx SDKs pick hosts from region/env; no direct URL override was verified."
-        difference: null
+        difference: "No direct Telnyx equivalent: drop apiUrl/websocketUrl overrides, since Telnyx SDKs pick hosts from region/env; flag it in the migration notes."
       # ---- JWT claims
       - competitor: sub
         telnyx: "POST /v2/telephony_credentials/{id}/token (the credential id selects the user)"
@@ -174,7 +174,7 @@ mappings:
       - competitor: application_id
         telnyx: "telephony_credentials connection_id"
         notes: "The credential is bound to a Credential Connection when created, so the token itself carries no application id."
-        difference: null
+        difference: Drop application_id from token claims; the Telnyx credential is bound to a Credential Connection (connection_id) when created, so the token carries no application id.
       - competitor: acl / acl.paths
         telnyx: null
         notes: "Vonage ACL paths (/*/users/**, /*/conversations/**, /*/sessions/**, /*/devices/**, /*/legs/**, ...) scope what the client may call. Telnyx login tokens have no per-path scope."
@@ -186,7 +186,7 @@ mappings:
       - competitor: iat / jti / nbf
         telnyx: null
         notes: "Standard claims the Vonage server signs. Telnyx mints the token; nothing to set."
-        difference: null
+        difference: "No Telnyx equivalent: drop iat/jti/nbf handling, because Telnyx mints the token and there is nothing to set."
       # ---- users
       - competitor: name
         telnyx: "telephony_credentials name"
@@ -195,11 +195,11 @@ mappings:
       - competitor: display_name
         telnyx: "JS newCall callerName; iOS newCall(callerName:); Android newInvite(callerName)"
         notes: "Telnyx has no display-name field on the credential; the caller name is set per call."
-        difference: null
+        difference: Remove display_name from credential setup; Telnyx has no display-name field there, so pass callerName per call via newCall/newInvite.
       - competitor: image_url / properties.custom_data
         telnyx: null
         notes: "Store avatar and profile data in your own user table."
-        difference: null
+        difference: "No Telnyx equivalent: drop image_url and custom_data from the user token and store avatar/profile data in your own user table."
       # ---- calls
       - competitor: serverCall
         telnyx: "JS client.newCall({ destinationNumber, callerNumber }); iOS TxClient.newCall(callerName:callerNumber:destinationNumber:callId:); Android TelnyxClient.newInvite(callerName, callerNumber, destinationNumber, clientState); RN voipClient.newCall"
@@ -216,7 +216,7 @@ mappings:
       - competitor: from_user
         telnyx: null
         notes: "Answer webhook field naming the calling Client SDK user. Telnyx client calls do not hit an answer URL by default; when they reach a server, identify the user by the credential's sip_username."
-        difference: null
+        difference: "No Telnyx equivalent: Telnyx client calls do not hit an answer URL by default; when they reach a server, identify the user by the credential's sip_username."
       - competitor: connect@endpoint.user
         telnyx: "TeXML <Dial><Sip>sip:<sip_username>@sip.telnyx.com</Sip></Dial>; Call Control dial.to"
         notes: "NCCO connect endpoint {type: app, user} rings every device logged in as that user."
@@ -224,11 +224,11 @@ mappings:
       - competitor: answer
         telnyx: "JS call.answer(); iOS call.answer() / TxClient.answerFromCallkit(answerAction:); Android TelnyxClient.acceptCall(callId, callerIdNumber); Flutter client.acceptCall"
         notes: "Vonage answers by callId on the client; Telnyx answers on the Call object (Android by callId)."
-        difference: null
+        difference: Answer on the Telnyx Call object (call.answer()) rather than by callId; Android is the exception and answers by callId via acceptCall.
       - competitor: reject
         telnyx: "JS call.hangup(); iOS call.hangup(); Android TelnyxClient.endCall(callId)"
         notes: "Telnyx has no reject method; hanging up a ringing inbound call rejects it."
-        difference: null
+        difference: "Replace reject with hangup: Telnyx has no reject method, and hanging up a ringing inbound call rejects it."
       - competitor: hangup
         telnyx: "JS call.hangup(); iOS call.hangup(); Android TelnyxClient.endCall(callId); Flutter call.endCall(); RN call.hangup()"
         notes: "Vonage hangup(callId, reasonText?, reasonCode?) can send a reason. No reason parameter was verified on Telnyx hangup."
@@ -236,7 +236,7 @@ mappings:
       - competitor: mute / unmute
         telnyx: "JS call.muteAudio() / call.unmuteAudio(); iOS call.muteAudio() / call.unmuteAudio(); Android call.onMuteUnmutePressed(); RN call.mute() / call.unmute()"
         notes: "Android is a toggle; track state in the app."
-        difference: null
+        difference: On Android, mute is a toggle (onMuteUnmutePressed), so track mute state in the app.
       - competitor: enableEarmuff / disableEarmuff
         telnyx: "JS call.deaf() / call.undeaf()"
         notes: "Vonage earmuff stops the user hearing the call (also callable via PUT /v1/calls/{uuid} action earmuff). Telnyx JS deaf() disables the remote audio tracks locally. No equivalent was found in the iOS or Android SDKs."
@@ -252,12 +252,12 @@ mappings:
       - competitor: reconnectCall
         telnyx: "JS keepConnectionAliveOnSocketClose (call state 'recovering'); iOS TxConfig reconnectClient"
         notes: "Vonage reconnectCall(callId) re-attaches media after a network change. Telnyx SDKs recover calls automatically on reconnect."
-        difference: null
+        difference: "Drop reconnectCall calls: Telnyx SDKs recover calls automatically on reconnect (JS keepConnectionAliveOnSocketClose, iOS TxConfig reconnectClient)."
       # ---- events
       - competitor: callInvite / setCallInviteListener / didReceiveInviteForCall
         telnyx: "JS telnyx.notification (type callUpdate, call.state ringing, call.direction inbound); iOS TxClientDelegate onIncomingCall(call:); Android socketResponseFlow SocketMethod.INVITE; Flutter SocketMethod.invite"
         notes: "Vonage passes (callId, from, channelType). Telnyx passes a Call object carrying the caller number and name."
-        difference: null
+        difference: Handle incoming calls via the Telnyx incoming-call event, which delivers a Call object carrying the caller number and name rather than (callId, from, channelType).
       - competitor: legStatusUpdate / setOnLegStatusUpdate / didReceiveLegStatusUpdateForCall
         telnyx: "JS telnyx.notification callUpdate call.state; iOS TxClientDelegate onCallStateUpdated(callState:callId:)"
         notes: "Vonage leg statuses (RINGING, ANSWERED, COMPLETED) per leg; Telnyx call states (new, trying, requesting, ringing, early, active, held, hangup, destroy) per call."
@@ -286,7 +286,7 @@ mappings:
       - competitor: vonagePushType / getPushNotificationType
         telnyx: null
         notes: "Vonage helpers that tell Vonage pushes apart. For Telnyx, check for the metadata key in the push payload."
-        difference: null
+        difference: "No Telnyx equivalent: drop the Vonage push-type helpers and instead check for the metadata key in the push payload."
       - competitor: token / projectId
         telnyx: "POST /v2/mobile_push_credentials (type ios certificate + private_key; type android project_account_json_file), then ios_push_credential_id / android_push_credential_id on the credential connection"
         notes: "Vonage: PUT /v1/applications/{app_id}/push_tokens/ios with the hex-encoded .p12 as token; /push_tokens/android with the Firebase service-account private key as token plus projectId."

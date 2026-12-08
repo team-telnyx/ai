@@ -51,19 +51,19 @@ mappings:
       - competitor: agent_id
         telnyx: AIAssistantId
         notes: "Use the Telnyx assistant id from the import response (import_metadata.import_id holds the ElevenLabs agent id)."
-        difference: null
+        difference: Pass the Telnyx assistant id (import_metadata.import_id holds the ElevenLabs agent id) as AIAssistantId.
       - competitor: "branch_id / environment (in conversation_initiation_client_data or batch body)"
         telnyx: AIAssistantVersion
         notes: "Telnyx pins assistant versions, not branches. Environments have no equivalent."
-        difference: null
+        difference: Use AIAssistantVersion; Telnyx pins assistant versions, not branches, and environments have no equivalent.
       - competitor: agent_phone_number_id
         telnyx: From
         notes: "Telnyx takes the E.164 number itself; it must be on the TeXML app's connection."
-        difference: null
+        difference: Pass the E.164 number itself as From, and it must be on the TeXML app's connection.
       - competitor: to_number
         telnyx: To
         notes: "E.164. SIP URI targets: TeXML ai_calls has SipAuthUsername/SipAuthPassword, but SIP URI To is not confirmed (open question)."
-        difference: null
+        difference: Use E.164 in To; SIP URI targets are unconfirmed (ai_calls has SipAuthUsername/SipAuthPassword).
       - competitor: conversation_initiation_client_data.dynamic_variables
         telnyx: AIAssistantDynamicVariables
         notes: "Key/value map."
@@ -71,15 +71,15 @@ mappings:
       - competitor: "conversation_initiation_client_data.user_id"
         telnyx: AIAssistantDynamicVariables
         notes: "No end-user id field; pass it as a variable."
-        difference: null
+        difference: "No Telnyx end-user id field: pass user_id as an AIAssistantDynamicVariable."
       - competitor: conversation_initiation_client_data.conversation_config_override
         telnyx: null
         notes: "ai_calls takes no overrides. Use variables, a dedicated assistant version, or Call Control dial + ai_assistant_start."
-        difference: null
+        difference: "No Telnyx equivalent: ai_calls takes no overrides; use variables, a dedicated assistant version, or Call Control dial + ai_assistant_start."
       - competitor: conversation_initiation_client_data.custom_llm_extra_body
         telnyx: "AIAssistantDynamicVariables + external_llm forward_metadata"
         notes: "Variables reach the custom LLM server in extra_metadata when forward_metadata is true."
-        difference: null
+        difference: Pass custom_llm_extra_body via AIAssistantDynamicVariables with external_llm forward_metadata=true; variables reach the custom LLM server in extra_metadata.
       - competitor: telephony_call_config.ringing_timeout_secs
         telnyx: Timeout
         notes: "ElevenLabs default 60 s; Telnyx Timeout default 30 s, range 5–120."
@@ -91,7 +91,7 @@ mappings:
       - competitor: "call_recording_enabled / telephony_call_config.twilio_call_recording_enabled"
         telnyx: "Record / RecordingChannels / RecordingStatusCallback"
         notes: "ElevenLabs stored Twilio recordings in the customer's Twilio account; Telnyx stores them in Telnyx."
-        difference: null
+        difference: Use Record, RecordingChannels and RecordingStatusCallback; recordings are stored in Telnyx rather than the customer's Twilio account.
       - competitor: "async (SIP trunk outbound only: return after dispatch with conversation_id and sip_call_id)"
         telnyx: "ai_calls (returns after the call is placed) + StatusCallback"
         notes: "Busy and no-answer arrive as TeXML status callbacks (no-answer, busy, failed)."
@@ -107,15 +107,15 @@ mappings:
       - competitor: batch scheduled_time_unix / timezone
         telnyx: scheduled_events.scheduled_at_fixed_datetime
         notes: "POST /v2/ai/assistants/{assistant_id}/scheduled_events with telnyx_conversation_channel phone_call, telnyx_end_user_target, telnyx_agent_target, dynamic_variables. Telnyx adds retries (max_retries_client_errors, retry_interval_secs)."
-        difference: null
+        difference: Use POST /v2/ai/assistants/{assistant_id}/scheduled_events with scheduled_at_fixed_datetime, telnyx_conversation_channel phone_call, telnyx_end_user_target, telnyx_agent_target and dynamic_variables; Telnyx adds retries.
       - competitor: "outbound-campaigns (/v1/convai/outbound-campaigns/*: leads, pacing, follow-ups)"
         telnyx: null
         notes: "No campaign object on Telnyx assistants. Telnyx Missions was not reviewed."
-        difference: null
+        difference: "No Telnyx equivalent: there is no campaign object on assistants; flag outbound campaigns in the migration notes."
       - competitor: "batch_call / whatsapp_params (WhatsApp batches) and /v1/convai/whatsapp/outbound-call"
         telnyx: null
         notes: "Voice-over-WhatsApp is out of scope; see agents.yaml unmapped (chat channels)."
-        difference: null
+        difference: "No Telnyx equivalent: voice-over-WhatsApp batches are out of scope; flag them."
     gaps:
       - feature: "Batch calling and outbound campaigns"
         severity: workaround
@@ -169,15 +169,15 @@ mappings:
       - competitor: "provider exotel"
         telnyx: "port or SIP-forward to Telnyx"
         notes: "Exotel (India) numbers; Telnyx India coverage must be checked per number."
-        difference: null
+        difference: Port or SIP-forward Exotel numbers to Telnyx and check Telnyx India coverage per number.
       - competitor: agent_id
         telnyx: "telephony_settings.default_texml_app_id + phone number connection_id"
         notes: "agent_id set on the ElevenLabs phone number routes inbound calls to the agent. Assigning a Telnyx number to the assistant's TeXML application routes inbound calls to the assistant."
-        difference: null
+        difference: Route inbound calls by assigning the Telnyx number to the assistant's TeXML application (telephony_settings.default_texml_app_id + number connection_id) instead of agent_id on the phone number.
       - competitor: "Twilio enable_sms (inbound SMS routed to the agent)"
         telnyx: "messaging profile + assistant chat/sms"
         notes: "Out of scope for voice; see agents.yaml unmapped (chat channels)."
-        difference: null
+        difference: "No Telnyx equivalent in voice scope: inbound SMS routing to the agent is out of scope; flag it (chat channels)."
     gaps: []
   - flow: voice.sip_trunking
     constructs:
@@ -196,7 +196,7 @@ mappings:
       - competitor: "inbound_trunk_config.allowed_numbers / remote_domains"
         telnyx: null
         notes: "Not mapped in this research."
-        difference: null
+        difference: "No Telnyx equivalent: allowed_numbers and remote_domains are not mapped; flag in the migration notes."
       - competitor: "outbound_trunk_config.address / transport (auto) / credentials / headers / enabled_codecs"
         telnyx: "outbound voice profile + SIP connection (or Telnyx PSTN directly)"
         notes: "ElevenLabs placed outbound calls through the customer's trunk. On Telnyx, outbound AI calls go out over Telnyx PSTN from a Telnyx number; keep the trunk only if calls must route via the customer's carrier."
@@ -204,7 +204,7 @@ mappings:
       - competitor: "media_encryption (disabled | allowed | required), TLS 1.2+"
         telnyx: "SIP connection SRTP/TLS settings"
         notes: "Exact Telnyx field names not captured here."
-        difference: null
+        difference: Set SRTP/TLS on the SIP connection; exact Telnyx field names were not captured.
       - competitor: "codecs G.711 PCMU/PCMA, G.722"
         telnyx: PreferredCodecs (ai_calls) / connection codecs
         notes: "Telnyx supports G.711 and G.722 on SIP connections (not re-verified here)."
@@ -212,11 +212,11 @@ mappings:
       - competitor: "X-CALL-ID / X-CALLER-ID headers -> system__call_sid / system__caller_id; other X- headers -> {{sip_<name>}} variables"
         telnyx: "X- SIP headers -> dynamic variables"
         notes: "Telnyx maps X- SIP headers into dynamic variables (dynamic-variables guide). Naming convention (prefix, case) differs; rename {{sip_*}} references after checking the Telnyx rule (open question)."
-        difference: null
+        difference: Telnyx maps X- SIP headers to dynamic variables but with a different naming convention (prefix, case), so rename {{sip_*}} references after checking the Telnyx rule.
       - competitor: "attributes_to_headers (dynamic variables -> headers on BYE)"
         telnyx: null
         notes: "No equivalent found."
-        difference: null
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
     gaps:
       - feature: "Headers on BYE carrying conversation results (attributes_to_headers)"
         severity: workaround

@@ -81,11 +81,11 @@ mappings:
       - competitor: "SINCH_SERVICE_PLAN_ID + SINCH_SMS_API_TOKEN / SINCH_API_TOKEN"
         telnyx: "TELNYX_API_KEY + messaging_profile_id"
         notes: "The service plan both authenticates and groups numbers/callback config; maps to API key + messaging profile."
-        difference: null
+        difference: Replace the service plan credentials with TELNYX_API_KEY plus messaging_profile_id, which separately handle auth and number/callback grouping.
       - competitor: x-api-key
         telnyx: "TELNYX_API_KEY"
         notes: "MMS API key header (+ optional IP allowlist)."
-        difference: null
+        difference: Replace the x-api-key header with the Telnyx API key (TELNYX_API_KEY).
       - competitor: "smsRegion / conversationRegion / voiceRegion"
         telnyx: "https://api.telnyx.com/v2 (single host)"
         notes: "Regional hosts: sms {us,eu,au,br,ca}, conversation {us,eu,br}, calling {global,use1,euc1,sae1,apse1,apse2}, voice v2 {global,us1,eu1,br1,sg1,au1}. Sinch data residency follows the region; SDK options smsRegion, conversationRegion, voiceRegion. Telnyx call/conference commands accept some region parameters (e.g. conference region) but the API host is global."
@@ -129,7 +129,7 @@ mappings:
       - competitor: Authorization
         telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
         notes: "Voice v2 callbacks carry Authorization: service {serviceKey}:{signature}."
-        difference: null
+        difference: "Replace Authorization: service callback verification with telnyx-signature-ed25519 and telnyx-timestamp header verification."
       - competitor: "x-sinch-webhook-signature / -nonce / -timestamp / -algorithm (HmacSHA256 of rawBody + '.' + nonce + '.' + timestamp, Base64; webhook secret)"
         telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
         notes: "Conversation secret is set per webhook; SMS HMAC must be enabled by the Sinch account manager."
@@ -188,7 +188,7 @@ mappings:
       - competitor: "callResourceUrl (regional URL to manage the call)"
         telnyx: null
         notes: "Telnyx commands always go to api.telnyx.com with the call_control_id."
-        difference: null
+        difference: "No Telnyx equivalent: drop callResourceUrl; send all Telnyx commands to api.telnyx.com with the call_control_id."
       - competitor: "applicationKey / version / timestamp"
         telnyx: "data.payload.connection_id / meta / data.occurred_at"
         notes: null
@@ -200,7 +200,7 @@ mappings:
       - competitor: "DiCE reason / result / duration / debit / userRate"
         telnyx: "call.hangup payload.hangup_cause / hangup_source; call.cost event for cost"
         notes: "See voice.yaml for value mapping."
-        difference: null
+        difference: Read hangup_cause/hangup_source from call.hangup and cost from the call.cost event rather than DiCE reason/result/duration/debit/userRate.
       - competitor: "ICE callHeaders / rdnis"
         telnyx: "call.initiated payload custom_headers (nearest)"
         notes: "Not re-verified for diversion."
@@ -255,11 +255,11 @@ mappings:
       - competitor: "rent / rentAny"
         telnyx: "POST /v2/number_orders (phone_numbers[].phone_number, connection_id, messaging_profile_id)"
         notes: "Numbers API :rent / :rentAny actions. rentAny picks any matching US local number; Telnyx needs a search then an order."
-        difference: null
+        difference: Replace rent/rentAny with a search then POST /v2/number_orders; Telnyx has no rentAny, so pick a number from search results first.
       - competitor: "smsConfiguration.servicePlanId"
         telnyx: "messaging_profile_id (number order or PATCH /phone_numbers/{id}/messaging)"
         notes: "Sinch provisioning is asynchronous (scheduledProvisioning status WAITING / IN_PROGRESS / FAILED)."
-        difference: null
+        difference: Set messaging_profile_id on the number order or via PATCH /phone_numbers/{id}/messaging; drop Sinch's async provisioning status handling.
       - competitor: "smsConfiguration.campaignId"
         telnyx: "POST /10dlc/phone_number_campaigns (phoneNumber, campaignId)"
         notes: null
@@ -267,19 +267,19 @@ mappings:
       - competitor: "voiceConfiguration.appId / voiceConfiguration.trunkId / voiceConfiguration.serviceId"
         telnyx: "connection_id on the number (Call Control app, TeXML app, or SIP connection)"
         notes: "voiceConfiguration {type: RTC, appId} / {type: EST, trunkId} / {type: FAX, serviceId}. Fax numbers map to a Telnyx fax application (not covered by a flow here)."
-        difference: null
+        difference: Set connection_id on the number (Call Control, TeXML or SIP connection); fax numbers map to a Telnyx fax application not covered here.
       - competitor: callbackUrl
         telnyx: "Telnyx number order webhooks (portal/account notification settings)"
         notes: "Sinch callbackUrl receives provisioning/deprovisioning events."
-        difference: null
+        difference: Replace callbackUrl with Telnyx number order webhooks configured in portal/account notification settings.
       - competitor: release
         telnyx: "DELETE /v2/phone_numbers/{id}"
         notes: "Numbers API :release action."
-        difference: null
+        difference: Use DELETE /v2/phone_numbers/{id} in place of the release action.
       - competitor: applicationkey
         telnyx: "connection_id on the number"
         notes: "Voice v1 configuration/numbers assigns an applicationkey per number."
-        difference: null
+        difference: Replace the per-number applicationkey with connection_id on the number.
     gaps:
       - feature: "Existing Sinch numbers"
         severity: workaround

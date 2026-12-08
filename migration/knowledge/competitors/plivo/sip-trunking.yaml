@@ -45,11 +45,11 @@ mappings:
       - competitor: trunk_status
         telnyx: active
         notes: "Plivo enabled | disabled."
-        difference: null
+        difference: Replace trunk_status enabled | disabled with the Telnyx connection boolean active.
       - competitor: trunk_direction
         telnyx: null
         notes: "Direction is implicit on Telnyx (inbound settings vs outbound settings on the same connection)."
-        difference: null
+        difference: "Drop trunk_direction: direction is implicit on Telnyx (inbound settings vs outbound settings on the same connection)."
       - competitor: "trunk_domain ({id}.zt.plivo.com termination host)"
         telnyx: null
         notes: "Telnyx termination uses shared SIP hosts with credential or IP authentication; no per-trunk domain (host names unconfirmed, see competitors/twilio/sip-trunking.yaml). Signalling/media IP ranges to whitelist differ: Plivo regional /25-/27 blocks, ports 5060/5061, RTP 10000-30000; replace PBX firewall rules with Telnyx SIP signalling and media IP ranges."
@@ -61,7 +61,7 @@ mappings:
       - competitor: ipacl_uuid
         telnyx: "IP connection + POST /v2/ips {connection_id, ip_address, port}"
         notes: "Plivo IP ACLs hold comma-separated IP addresses."
-        difference: null
+        difference: Replace ipacl_uuid with an IP connection plus POST /v2/ips {connection_id, ip_address, port}, one entry per IP rather than a comma-separated list.
       - competitor: credential_uuid
         telnyx: "Credential connection user_name + password"
         notes: "Plivo usernames 5-20 alphanumeric; passwords 5-20 with at least one special character. Telnyx user_name 4-32 alphanumeric, password 8-128. Plivo allows an IP ACL and credentials together on one outbound trunk; Telnyx (outbound.ip_authentication_method) chooses IP or credential authentication per connection; combined IP + credential checks were not confirmed."
@@ -69,15 +69,15 @@ mappings:
       - competitor: "primary_uri_uuid / fallback_uri_uuid (FQDN or IP of the PBX)"
         telnyx: "POST /v2/fqdns or /v2/ips + inbound.default_primary/secondary_fqdn_id (or _ip_id), inbound.default_routing_method=sequential"
         notes: "Plivo forwards to the fallback URI when the primary does not respond. Origination URI authentication (username/password on the URI): Plivo can answer the PBX's digest challenge on inbound calls. A Telnyx equivalent for authenticating to the customer's PBX was not found."
-        difference: null
+        difference: Set FQDN/IP targets with POST /v2/fqdns or /v2/ips and inbound.default_primary/secondary_fqdn_id (or _ip_id) with default_routing_method=sequential; no Telnyx way to authenticate to the customer's PBX was found.
       - competitor: "Number linking (Account Phone Number update app_id = inbound trunk_id)"
         telnyx: "PATCH /v2/phone_numbers/{id} connection_id"
         notes: "Plivo offers CNAM lookup on inbound Zentrunk calls; no Telnyx mapping here, see lookup.yaml."
-        difference: null
+        difference: Link numbers with PATCH /v2/phone_numbers/{id} connection_id; Plivo's inbound CNAM lookup on Zentrunk has no Telnyx mapping here.
       - competitor: "Codecs G.711 PCMU / PCMA"
         telnyx: "inbound.codecs"
         notes: "Telnyx supports more codecs; keep G.711 to match."
-        difference: null
+        difference: Set inbound.codecs on Telnyx; it supports more codecs, so keep G.711 to match.
       - competitor: "Geo permissions (allowed destination countries)"
         telnyx: "Outbound voice profile whitelisted_destinations"
         notes: "Telnyx defaults to US and CA only."

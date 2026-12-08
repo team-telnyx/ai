@@ -38,11 +38,11 @@ mappings:
       - competitor: app_id
         telnyx: "Messaging messaging_profile_id (nearest)"
         notes: "The Conversation app owns channels, senders and webhooks; a Telnyx messaging profile owns numbers and webhook URLs."
-        difference: null
+        difference: Replace app_id with Telnyx messaging_profile_id, which owns numbers and webhook URLs rather than channels and senders.
       - competitor: recipient.identified_by.channel_identities
         telnyx: "Messaging to"
         notes: "Array of {channel=SMS, identity=MSISDN}. One Telnyx request per recipient number."
-        difference: null
+        difference: Send one Telnyx request per recipient number (to) instead of an array of channel_identities.
       - competitor: recipient.contact_id
         telnyx: null
         notes: "Sinch stores contacts in CONVERSATION processing mode; Telnyx has no contact store."
@@ -58,7 +58,7 @@ mappings:
       - competitor: "message.media_message.url (channel MMS or SMS)"
         telnyx: "Messaging media_urls (type=MMS)"
         notes: "Telnyx total media must be under 1 MB."
-        difference: null
+        difference: Pass media via media_urls (type=MMS); Telnyx total media must be under 1 MB.
       - competitor: "message.template_message / card / choice / carousel / list / location / contact_info"
         telnyx: null
         notes: "Rich types are transcoded to plain text on the SMS channel by Sinch."
@@ -94,7 +94,7 @@ mappings:
       - competitor: "processing_strategy (DEFAULT | DISPATCH_ONLY) / conversation_metadata"
         telnyx: null
         notes: "Controls whether Sinch stores conversations and contacts."
-        difference: null
+        difference: "No Telnyx equivalent: drop processing_strategy and conversation_metadata, as there is no stored conversation/contact model."
       - competitor: message_content_type
         telnyx: "Messaging profile opt-out handling (STOP keywords)"
         notes: "CONTENT_MARKETING | CONTENT_NOTIFICATION, used with consent lists. Sinch consent management blocks marketing to opted-out contacts."
@@ -149,7 +149,7 @@ mappings:
       - competitor: "message.contact_id / conversation_id / correlation_id"
         telnyx: null
         notes: "Empty in DISPATCH mode on Sinch too."
-        difference: null
+        difference: "No Telnyx equivalent: drop contact_id/conversation_id/correlation_id handling."
       - competitor: "webhook triggers (MESSAGE_INBOUND, MESSAGE_DELIVERY, MESSAGE_SUBMIT, EVENT_INBOUND, CONTACT_*, CONVERSATION_*, CAPABILITY ...)"
         telnyx: "Messaging profile webhook_url (message.received, message.sent, message.finalized)"
         notes: "Telnyx sends all message events to the profile (or per-message) URL; no trigger subscription list."
