@@ -766,25 +766,6 @@ puts(siprec_connector)
 
 Returns: `app_subdomain` (string), `created_at` (string), `host` (string), `name` (string), `port` (integer), `record_type` (string), `updated_at` (string)
 
-## Update a SIPREC connector
-
-Updates a stored SIPREC connector configuration.
-
-`PUT /siprec_connectors/{connector_name}`
-
-```ruby
-siprec_connector = client.siprec_connectors.update(
-  "connector_name",
-  host: "siprec.client.com",
-  name: "my-siprec-connector",
-  port: 5060
-)
-
-puts(siprec_connector)
-```
-
-Returns: `app_subdomain` (string), `created_at` (string), `host` (string), `name` (string), `port` (integer), `record_type` (string), `updated_at` (string)
-
 ## Delete a SIPREC connector
 
 Deletes the stored SIPREC connector with the specified connector name.
