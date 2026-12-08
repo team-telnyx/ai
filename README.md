@@ -214,11 +214,12 @@ See [Agent CLI](/cli)
 
 ## Migration Planner
 
-Plan a migration from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` scans your codebase locally, your coding agent classifies each communications flow, and the CLI generates a task-by-task prompt for that agent plus a migration guide for your team. Your code never leaves your machine.
+Plan a migration from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` scans your codebase locally (server code in any of the languages Telnyx has SDKs for, plus web and mobile apps), your coding agent classifies each communications flow, and the CLI generates a task-by-task prompt for that agent, a migration guide for your team and a shareable cost report. Your code never leaves your machine.
 
 ```sh
-npx @telnyx/migrate scan     # find provider usage, write the classify prompt
-npx @telnyx/migrate plan     # build AGENT_PROMPT.md and MIGRATION_GUIDE.md/.html
+npx @telnyx/migrate scan                       # find provider usage, write the classify prompt
+npx @telnyx/migrate plan                       # build AGENT_PROMPT.md, MIGRATION_GUIDE.md and MIGRATION_REPORT.html
+npx @telnyx/migrate usage --from twilio <file> # optional: real volumes from a Twilio usage export
 ```
 
 See [Migration Planner](/migration) and the [`telnyx-migration` skill](/skills/telnyx-migration/SKILL.md).
