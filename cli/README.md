@@ -18,6 +18,22 @@ yourself), set `TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1` before installing:
 TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1 npm install -g @telnyx/agent-cli
 ```
 
+**npm 12 and later** block dependency install scripts by default, so the Telnyx
+CLI download does not run unless you allow it:
+
+```bash
+# Global install: allow the script for this install
+npm install -g --allow-scripts=@telnyx/agent-cli @telnyx/agent-cli
+
+# Project install: approve the script, then run it
+npm install @telnyx/agent-cli
+npm install-scripts approve @telnyx/agent-cli
+npm rebuild @telnyx/agent-cli
+```
+
+Or skip the download and put a compatible `telnyx` on `PATH` (or set
+`TELNYX_CLI_PATH`); the CLI falls back to it.
+
 ## Quick Start
 
 ```bash
@@ -34,9 +50,9 @@ telnyx-agent status
 telnyx-agent capabilities
 ```
 
-> **Contributors / from-source:** run the CLI with `node bin/telnyx-agent.mjs <command>`
-> (the published `bin`). The older `npx tsx bin/telnyx-agent.ts` form is dev-only and
-> is **not** what an installed user runs.
+> **Contributors / from-source:** `npm ci` (or `npm run build`) compiles the CLI to `dist/`; then run it
+> with `node bin/telnyx-agent.mjs <command>` (the published `bin`). `npx tsx bin/telnyx-agent.ts`
+> runs the TypeScript sources directly and is dev-only.
 
 ## Commands
 
@@ -863,6 +879,9 @@ for each command.
   wrap the generated Telnyx Go CLI, or combine both transports in one workflow.
   Many command families use the Go wrapper; it is not limited to a small number
   of messaging and number operations.
+- **Compiled JavaScript** — `npm ci`, `npm pack` and `npm publish` bundle `bin/telnyx-agent.ts`
+  and `scripts/postinstall.ts` to `dist/` with esbuild (`scripts/build.mjs`). The
+  published package runs on plain `node` and has no TypeScript runtime dependency.
 - **Go CLI dependency** — `scripts/postinstall.ts` pins Telnyx Go CLI v0.32.0.
   Runtime resolution checks `TELNYX_CLI_PATH`, then the platform-specific binary
   under `vendor/`, then `telnyx` on `PATH`. A PATH fallback is verified with
@@ -886,7 +905,7 @@ npm ci
 
 # Run directly (from source, dev mode)
 npx tsx bin/telnyx-agent.ts status
-# ...or drive the published launcher exactly as an installed user would:
+# ...or drive the published launcher (compiled to dist/ by npm ci; rebuild with npm run build:dist):
 node bin/telnyx-agent.mjs status
 
 # Print the agent CLI package version

@@ -17,7 +17,8 @@ elif [[ ! ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-} ]]; then
   exit 1
 fi
 
-# Build (CLI has a no-op build, TS SDK compiles)
+# Build. Publish depends on it: the CLI typechecks and bundles dist/ (its bin
+# and postinstall run from dist/), the TS SDK compiles.
 npm run build
 
 # Get package info

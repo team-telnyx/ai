@@ -8,17 +8,21 @@
   },
   "scripts": {
     "start": "node bin/telnyx-agent.mjs",
+    "build:dist": "node scripts/build.mjs",
+    "prepare": "npm run build:dist",
+    "pretest": "npm run build:dist",
     "test": "tsx --test tests/ai-assistant-instructions.test.ts tests/ai-assistant-scheduled-events.test.ts tests/ai-assistants.test.ts tests/ai-conversations.test.ts tests/ai-collections.test.ts tests/ai.test.ts tests/bin-launcher.test.ts tests/bugfixes.test.ts tests/call-queues.test.ts tests/client-network-errors.test.ts tests/conferences.test.ts tests/documents.test.ts tests/edge-handoff.test.ts tests/email-actions.test.ts tests/fax.test.ts tests/fund-account.test.ts tests/idempotency.test.ts tests/integration.test.ts tests/integration-ci-readonly.test.ts tests/iot.test.ts tests/meeting-sessions.test.ts tests/messaging-profiles.test.ts tests/numbers.test.ts tests/platform-release.test.ts tests/porting.test.ts tests/portout.test.ts tests/postinstall.test.ts tests/rcs.test.ts tests/recordings.test.ts tests/room-sessions.test.ts tests/schedule-sms-rest.test.ts tests/setup-10dlc.test.ts tests/setup-ai.test.ts tests/setup-assign-flags.test.ts tests/setup-verify.test.ts tests/setup-voice-edge.test.ts tests/setup-voice.test.ts tests/sms.test.ts tests/status-rest.test.ts tests/storage-sql.test.ts tests/stt.test.ts tests/telephony-credentials.test.ts tests/telnyx-cli-flags.test.ts tests/telnyx-cli-resolution.test.ts tests/tts.test.ts tests/unknown-flags.test.ts tests/verify.test.ts tests/version.test.ts tests/voice-connections.test.ts tests/voice.test.ts tests/web-search.test.ts tests/whatsapp.test.ts tests/wireguard-peers.test.ts",
     "typecheck": "tsc --noEmit",
-    "postinstall": "tsx scripts/postinstall.ts",
-    "build": "npm run typecheck"
+    "postinstall": "node scripts/postinstall.mjs",
+    "build": "npm run typecheck && npm run build:dist"
   },
   "dependencies": {
-    "ethers": "^6.16.0",
-    "tsx": "^4.19.0"
+    "ethers": "^6.16.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "esbuild": "^0.28.1",
+    "tsx": "^4.19.0",
     "typescript": "^5.7.0"
   },
   "engines": {
@@ -49,9 +53,9 @@
     "url": "https://github.com/team-telnyx/ai/issues"
   },
   "files": [
-    "bin",
-    "src",
-    "scripts/postinstall.ts",
+    "bin/telnyx-agent.mjs",
+    "dist",
+    "scripts/postinstall.mjs",
     "README.md",
     "CHANGELOG.md"
   ],

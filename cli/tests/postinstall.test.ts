@@ -402,3 +402,45 @@ describe("release archive helpers", () => {
     assert.throws(() => extractFileFromZip(Buffer.from("not a zip at all, definitely not"), "telnyx"), /Not a zip/);
   });
 });
+
+// ---------- package postinstall entry (scripts/postinstall.mjs) ----------
+
+/** Run a copy of scripts/postinstall.mjs in a bare package dir (no node_modules, so tsx does not resolve). */
+function runPostinstallEntry(layout: { dist?: string; source?: boolean }) {
+  const root = mkdtempSync(join(tmpdir(), "telnyx-postinstall-entry-"));
+  tempDirs.push(root);
+  mkdirSync(join(root, "scripts"));
+  cpSync(join(cliDir, "scripts", "postinstall.mjs"), join(root, "scripts", "postinstall.mjs"));
+  if (layout.source) writeFileSync(join(root, "scripts", "postinstall.ts"), "throw new Error('must not run');\n");
+  if (layout.dist !== undefined) {
+    mkdirSync(join(root, "dist"));
+    writeFileSync(join(root, "dist", "postinstall.js"), layout.dist);
+  }
+  return spawnSync(process.execPath, [join(root, "scripts", "postinstall.mjs")], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, NODE_OPTIONS: "" },
+    timeout: 20000,
+  });
+}
+
+describe("postinstall package entry", () => {
+  it("warns and exits 0 when dist is missing and tsx is unavailable", () => {
+    for (const source of [false, true]) {
+      const result = runPostinstallEntry({ source });
+      assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+      assert.match(result.stderr, /Skipped the telnyx CLI download: dist\/postinstall\.js is missing/);
+      assert.doesNotMatch(result.stderr, /ERR_MODULE_NOT_FOUND|must not run/);
+    }
+  });
+
+  it("runs the compiled postinstall and keeps its exit code", () => {
+    const ok = runPostinstallEntry({ dist: "console.log('compiled ran');\n" });
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.match(ok.stdout, /compiled ran/);
+    // An integrity failure sets process.exitCode = 1; the entry must not swallow it.
+    const integrity = runPostinstallEntry({ dist: "console.error('integrity failed'); process.exitCode = 1;\n" });
+    assert.equal(integrity.status, 1);
+    assert.match(integrity.stderr, /integrity failed/);
+  });
+});
