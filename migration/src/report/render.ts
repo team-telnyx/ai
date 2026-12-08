@@ -88,7 +88,7 @@ function costTable(facts: ReportFacts): string {
       total: true,
     } as { cells: string[]; total: boolean });
     const current = [...new Set(c.lines.map((l) => l.provider))].join(' + ');
-    return table([{ text: 'Service' }, { text: 'Monthly volume', num: true }, { text: `${current} cost`, num: true }, { text: 'Telnyx cost', num: true }], rows) + bundleFootnote(facts) + unpriced(facts);
+    return table([{ text: 'Service' }, { text: 'Monthly volume', num: true }, { text: facts.providers.length > 2 ? 'Current cost' : `${current} cost`, num: true }, { text: 'Telnyx cost', num: true }], rows) + bundleFootnote(facts) + unpriced(facts);
   }
   if (c.rates.length === 0) return unpriced(facts);
   return (

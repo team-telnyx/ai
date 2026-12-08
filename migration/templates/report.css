@@ -73,7 +73,8 @@ tr.total td { font-weight: 700; background: #faf9f1; }
 .phase-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: var(--black); color: var(--green); font-weight: 800; font-size: 14px; }
 .phase h3 { margin: 10px 0 6px; }
 .phase ul { margin: 0; padding-left: 18px; color: var(--gray-dark); font-size: 14px; }
-.phase li { margin: 4px 0; }
+.phase li { margin: 4px 0; overflow-wrap: anywhere; }
+.phase { min-width: 0; }
 
 /* Lists */
 ul.risks { list-style: none; padding: 0; margin: 8px 0 0; }
