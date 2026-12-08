@@ -72,7 +72,7 @@ mappings:
       - competitor: "line_type_intelligence.carrier_name"
         telnyx: "carrier.name"
         notes: "Telnyx also has carrier.normalized_carrier and a portability object (lrn, ported_status, spid, ocn...)."
-        difference: Read carrier.name instead of line_type_intelligence.carrier_name; Telnyx also provides carrier.normalized_carrier and a portability object (lrn, ported_status, spid, ocn).
+        difference: Read carrier.name instead of line_type_intelligence.carrier_name, and re-key any config or logic keyed on Twilio's carrier-name strings (the names differ); Telnyx also provides carrier.normalized_carrier and a portability object (lrn, ported_status, spid, ocn).
       - competitor: "line_type_intelligence.mobile_country_code / mobile_network_code"
         telnyx: "carrier.mobile_country_code / carrier.mobile_network_code"
         notes: "MNC format may differ (Telnyx example '0866')."
@@ -89,7 +89,7 @@ mappings:
       - competitor: "carrier.name"
         telnyx: "carrier.name"
         notes: "Lookup v1 carrier name. Telnyx also has carrier.normalized_carrier."
-        difference: null
+        difference: "Telnyx carrier names are different strings from Twilio's, so logic or config keyed on carrier name (per-carrier sender overrides, allow/deny lists) must be re-keyed; carrier.normalized_carrier is the more stable choice."
       - competitor: "carrier.type"
         telnyx: "carrier.type"
         notes: "Lookup v1 values landline, mobile, voip (US only) or null. Telnyx values include mobile, 'fixed line', voip, 'toll free', 'fixed line or mobile'."

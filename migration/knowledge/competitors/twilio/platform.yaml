@@ -144,6 +144,10 @@ mappings:
         telnyx: "CallSid, AccountSid, From, To, CallStatus (TeXML)"
         notes: "TeXML always adds CallSidLegacy, CallerId, CallingPartyType, FromSipUri, ToSipUri, ConnectionId. AccountSid is a Telnyx UUID; CallSid is a v3: call control id."
         difference: "Id formats differ."
+      - competitor: "SequenceNumber"
+        telnyx: "SequenceNumber (TeXML call callbacks)"
+        notes: "Required on the TeXML call initiated, ringing, answered, completed and DTMF callback schemas (integer, starting at 0), so ordering guards that compare SequenceNumber keep working. Source: team-telnyx/openapi spec3.json TexmlCall*WebhookSchema."
+        difference: null
       - competitor: "Direction, CallerName, ForwardedFrom, ParentCallSid, CallToken, FromCity/State/Zip/Country"
         telnyx: null
         notes: "Not documented in TeXML instruction fetches, Gather callbacks or status callbacks (the instruction-fetch parameter table lists AccountSid, CallSid, CallSidLegacy, CallerId, CallingPartyType, From, FromSipUri, To, ToSipUri, ConnectionId). Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching."
