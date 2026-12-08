@@ -76,5 +76,14 @@ test('telnyx-migrate usage writes usage.json, keeps other providers and rejects 
   assert.equal(usage.vapi.ai_agent_per_min, 1000);
   assert.ok(out[0].startsWith('Imported 4 usage categories'));
 
+  // A usage file wrapped in { "usage": { ... } } gets the import inside the envelope, where the report reads it.
+  const wrapped = mkdtempSync(join(tmpdir(), 'telnyx-migrate-usage-'));
+  writeFileSync(join(wrapped, 'usage.json'), JSON.stringify({ usage: { twilio: { sms_outbound_per_segment: 10 }, vapi: { ai_agent_per_min: 5 } } }));
+  assert.equal(await main(['usage', '--from', 'twilio', exportPath, '--out', wrapped, '--knowledge', FIXTURE_KNOWLEDGE], io), 0, err.join('\n'));
+  const rewrapped = JSON.parse(readFileSync(join(wrapped, 'usage.json'), 'utf8'));
+  assert.equal(rewrapped.usage.twilio.sms_outbound_per_segment, 3100);
+  assert.equal(rewrapped.usage.vapi.ai_agent_per_min, 5);
+  assert.equal(rewrapped.twilio, undefined);
+
   assert.equal(await main(['usage', '--from', 'acme', exportPath, '--out', dir], io), 1);
 });

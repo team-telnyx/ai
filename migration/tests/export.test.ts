@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { main } from '../src/cli.js';
@@ -50,9 +50,14 @@ test('telnyx-migrate export writes redacted files and scan lists them in the cla
   const err: string[] = [];
   const io = { out: (t: string) => out.push(t), err: (t: string) => err.push(t) };
   const deps = { env: { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'secret' }, fetch: fakeTwilio([]) };
+  // A flow from an earlier export that has since been deleted in Twilio.
+  const stalePath = join(root, 'telnyx-migration', 'provider-config', 'twilio', 'studio-flows', 'FW_DELETED.json');
+  mkdirSync(join(stalePath, '..'), { recursive: true });
+  writeFileSync(stalePath, '{}');
   assert.equal(await main(['export', '--from', 'twilio', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], io, deps), 0, err.join('\n'));
   const flowPath = join(root, 'telnyx-migration', 'provider-config', 'twilio', 'studio-flows', 'FW1.json');
   assert.ok(existsSync(flowPath));
+  assert.ok(!existsSync(stalePath), 'a refresh drops files for resources that no longer exist');
   const flow = readFileSync(flowPath, 'utf8');
   assert.ok(flow.includes('[redacted]') && !flow.includes('sk_live_123'));
   assert.ok(!readFileSync(join(root, 'telnyx-migration', 'provider-config', 'twilio', 'phone-numbers.json'), 'utf8').includes('secret'));
@@ -87,10 +92,12 @@ test('Vapi and ElevenLabs exports read assistants, tools and agents with the rig
     if (u.pathname === '/v1/convai/agents' && !u.searchParams.get('cursor')) return json({ agents: [{ agent_id: 'ag1' }], has_more: true, next_cursor: 'c2' });
     if (u.pathname === '/v1/convai/agents') return json({ agents: [{ agent_id: 'ag2' }], has_more: false });
     if (u.pathname.startsWith('/v1/convai/agents/')) return json({ agent_id: u.pathname.split('/').pop(), conversation_config: {} });
+    if (u.pathname === '/v1/convai/tools') return json({ tools: [{ id: 'tool1', tool_config: { type: 'webhook', api_schema: { url: 'https://crm.example/lookup', method: 'POST' } } }], has_more: false, next_cursor: null });
     if (u.pathname === '/v1/convai/phone-numbers') return json([{ phone_number: '+15550001111' }]);
     return json({}, 404);
   };
   const e = await exportElevenLabs({ ELEVENLABS_API_KEY: 'x' }, eleven);
-  assert.deepEqual(e.files.map((f) => f.name), ['agents/ag1.json', 'agents/ag2.json', 'phone-numbers.json']);
+  assert.deepEqual(e.files.map((f) => f.name), ['agents/ag1.json', 'agents/ag2.json', 'tools/tool1.json', 'phone-numbers.json']);
+  assert.ok(e.summary.includes('Tools: 1'));
   await assert.rejects(exportElevenLabs({}, eleven), /ELEVENLABS_API_KEY/);
 });
