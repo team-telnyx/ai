@@ -1,6 +1,6 @@
 # Toolkit migration notes (0.4.0 unreleased)
 
-These changes apply to both the Python and TypeScript agent toolkits (AI-4013).
+These changes apply to both the Python and TypeScript agent toolkits.
 Refresh cached/generated tool schemas and update hand-written tool arguments.
 
 ## SIM data usage: rename the required argument
@@ -53,7 +53,7 @@ optional `type`, and optional `timeout_secs`. Only `phone_number` and
 | `"whatsapp"` | `/verifications/whatsapp` |
 
 The deprecated collection POST `/verifications` ignores body `type` and always
-selects SMS in the inspected service source. The toolkit no longer uses it.
+selects SMS. The toolkit no longer uses it.
 `type` is a routing argument and is removed from the JSON body; the remaining
 arguments are passed through without inserting optional body defaults.
 
@@ -73,21 +73,10 @@ empty strings, and non-string values (including explicit null) return a local
 JSON error with no HTTP request. In TypeScript, omit the property rather than
 setting `type: undefined`.
 
-## Verification boundaries and remaining API work
+## Delivery is not guaranteed by routing alone
 
-The Verify channel paths are present as concrete POST operations in public
-OpenAPI revision `dd8c5a8cc5774423b57a64621af3605bd1a329ba`; tests check each
-advertised route, not a permissive generic placeholder. The inspected service
-requires phone/profile fields and E.164 handling, authenticates the caller,
-checks account status, daily limits, destination restrictions, AIT controls and
-rate limits, and uses a usable Verify profile to send. Valid channel dispatch
-alone does not guarantee successful delivery. Optional API features such as
-custom codes and call extensions are not newly exposed by this fix.
-
-These are source-backed toolkit corrections with intercepted-client regression
-tests, not authenticated/deployed API validation or API-owner sign-off. Five
-method/path spec gaps remain tracked under AI-4013: `update_assistant`,
-`list_portout_events`, `get_sim_card_data_usage`, `create_usage_report`, and
-`get_usage_report`. Their request/response and deployment reconciliation remains
-separate from these migrations. No API-contract completion or release approval
-is implied.
+Valid channel dispatch does not guarantee delivery: the Verify API still
+applies its own checks (E.164 format, account status, daily limits, destination
+restrictions and rate limits) and needs a usable Verify profile. Optional API
+features such as custom codes and call extensions are not exposed by the
+toolkit.

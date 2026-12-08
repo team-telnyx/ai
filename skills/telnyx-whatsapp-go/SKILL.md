@@ -14,7 +14,7 @@ metadata:
 ## Installation
 
 ```bash
-go get github.com/team-telnyx/telnyx-go
+go get github.com/team-telnyx/telnyx-go/v4
 ```
 
 ## Setup
@@ -25,11 +25,14 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/team-telnyx/telnyx-go"
-	"github.com/team-telnyx/telnyx-go/option"
+	"github.com/team-telnyx/telnyx-go/v4"
+	"github.com/team-telnyx/telnyx-go/v4/option"
 )
 
-client := telnyx.NewClient(option.WithAPIKey(os.Getenv("TELNYX_API_KEY")))
+client := telnyx.NewClient(
+	option.WithAPIKey(os.Getenv("TELNYX_API_KEY")),
+	option.WithPublicKey(os.Getenv("TELNYX_PUBLIC_KEY")), // Required for client.Webhooks.Unwrap (webhook verification)
+)
 ```
 
 All examples below assume `client` is already initialized as shown above.
@@ -324,19 +327,21 @@ for _, pn := range response.Data {
 
 Telnyx signs webhooks with Ed25519. Always verify signatures in production:
 
-```go
-import "github.com/team-telnyx/telnyx-go/webhook"
+Verification needs your account's **public key** (Mission Control Portal → API Keys → Public Key),
+passed to the client as shown in Setup.
 
-event, err := webhook.ConstructEvent(
-	payload,                                 // []byte — raw request body
-	request.Header.Get("telnyx-signature-ed25519"),
-	request.Header.Get("telnyx-timestamp"),
-	telnyxPublicKey,
-)
-if err != nil {
-	log.Printf("Webhook verification failed: %v", err)
-	http.Error(w, "Invalid signature", http.StatusForbidden)
-	return
+```go
+// In your webhook handler:
+func handleWebhook(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	event, err := client.Webhooks.Unwrap(body, r.Header)
+	if err != nil {
+		http.Error(w, "Invalid signature", http.StatusForbidden)
+		return
+	}
+	// Signature valid — event is the parsed webhook payload
+	fmt.Println("Received event:", event.Data.EventType)
+	w.WriteHeader(http.StatusOK)
 }
 ```
 

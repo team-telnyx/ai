@@ -93,7 +93,7 @@ curl "https://api.telnyx.com/v2/ai/assistants/{assistant_id}" \
 
 Both `POST` and `PATCH` are supported for assistant updates. These examples use
 `POST`, the method documented in the public API reference; `PATCH` is also
-supported by the service and gateway.
+supported.
 
 ```bash
 curl -X POST "https://api.telnyx.com/v2/ai/assistants/{assistant_id}" \

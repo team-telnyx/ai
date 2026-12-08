@@ -21,14 +21,12 @@ The Telnyx CLI provides command-line access to the entire Telnyx API. Every API 
 ## Installation
 
 ```bash
-# Homebrew (macOS/Linux)
-brew install telnyx/tap/telnyx
+# Go install (Go 1.22+)
+go install 'github.com/team-telnyx/telnyx-cli/cmd/telnyx@latest'
+# The binary lands in $(go env GOPATH)/bin; add that to your PATH if needed.
 
-# Go install
-go install github.com/team-telnyx/telnyx-go/cmd/telnyx@latest
-
-# Or download a binary from GitHub releases:
-# https://github.com/team-telnyx/telnyx-go/releases
+# Or download a prebuilt binary from GitHub releases:
+# https://github.com/team-telnyx/telnyx-cli/releases
 ```
 
 ## Authentication

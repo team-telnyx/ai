@@ -175,7 +175,9 @@ describe("Meeting Bot discovery and durable alert contract", () => {
     assert.equal(capability.docs, "https://developers.telnyx.com/docs/meeting");
     assert.match(guide, /https:\/\/api\.telnyx\.com\/v2\/meeting_bot\/mcp/);
     assert.match(guide, /skills\/telnyx-meeting-bot\/SKILL\.md/);
-    assert.match(guide, /meeting-bot-service\/tree\/a9f6326bcaf7428364861290b787d5db1772e9f6/);
+    assert.match(guide, /https:\/\/developers\.telnyx\.com\/docs\/meeting/);
+    assert.doesNotMatch(guide, /meeting-bot-service/);
+    assert.doesNotMatch(skill, /meeting-bot-service/);
     assert.match(guide, /wait_seconds=2/);
     assert.match(guide, /actions\/speak/);
     assert.match(
@@ -294,7 +296,8 @@ describe("Meeting Bot discovery and durable alert contract", () => {
     assert.match(guide, /63 customer entries[\s\S]*1–128[\s\S]*2048[\s\S]*reserved/i);
     assert.match(guide, /`starting`, `connected`, `failed`, `ended`/);
     assert.match(guide, /`joined_at` is attendance evidence/);
-    assert.match(guide, /Gateway Rev2[\s\S]*normal Telnyx bearer key/);
+    assert.match(guide, /normal Telnyx API key as a bearer\s+token/);
+    assert.doesNotMatch(guide, /Gateway Rev2/);
     assert.doesNotMatch(guide, /@assistant-session\.json/);
     const assistantSection = guide.slice(guide.indexOf("### Portal Assistant REST create"));
     const assistantBash = /```bash\n([\s\S]*?)\n```/.exec(assistantSection)?.[1];

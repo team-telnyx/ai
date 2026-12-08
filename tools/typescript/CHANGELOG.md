@@ -2,48 +2,45 @@
 
 ## 0.4.0 (unreleased)
 
-### Fixed — Python/TypeScript definition parity (AI-3977)
+### Fixed — Python/TypeScript definition parity
 
 - Reconciled all 11 divergent definitions, including pagination defaults, plan-step item schemas and nested Conversation Relay descriptions. CI now compares every definition field across languages rather than only tool names.
 - `result_payload`, mission-event `payload`, insight `json_schema` and scheduled-call `dynamic_variables` now consistently expose objects. **TypeScript callers must pass objects, not JSON strings.** The insight API also supports a string form, but both toolkits deliberately expose the object form.
 - Added minimal PATCH dispatch/client support so `update_mission_run` actually reaches HTTP. Offline regressions cover the four object fields through real OpenAI adapters/cores/clients and shared Pydantic/Zod validation. See `../TOOL_DEFINITION_PARITY.md` for contract boundaries and known pre-existing scheduled-event limitations.
 
-### Added — read-only compositions (AI-3974 subset)
+### Added — read-only compositions
 
 - Restore `bulk_lookup_numbers` using bounded single-number GET lookups; ordered
   per-item success/error results, duplicate preservation and preflight limits.
 - Restore `get_voice_clone` as a bounded paginated exact-id search, distinguishing
   exhausted from incomplete scans; no unsupported GET-by-id or id filter.
-- Keep `list_messages`, E911 update and mission step mutation unavailable in this
-  read-only slice. See [contract decisions](../removed-tool-decisions.md), including
-  the newly documented Missions status/metadata PATCH contract. No versions bumped.
+- `list_messages`, `update_e911_address` and `update_mission_step` remain
+  unavailable. See [tool notes](../removed-tool-decisions.md) for why.
 
-### AI-4013 — source-backed contract corrections and migration
+### Changed — contract corrections (some require caller changes)
 
 - **Verify dispatch:** `verify_phone` preserves its existing arguments and omitted-type SMS default, but now selects POST `/verifications/sms`, `/verifications/call`, or `/verifications/whatsapp`. Routing-only `type` is not sent in the body. Invalid/unsupported types return a local JSON error without HTTP; no flashcall option was added. The deprecated collection POST silently selected SMS even when callers requested another channel.
 - **Breaking SIM argument rename:** `get_sim_card_data_usage` now requires `filter_sim_card_id` instead of `sim_card_id` so the request sends `filter[sim_card_id]`. There is no legacy-key alias.
 - **MDR schema migration:** `create_usage_report` declares arrays for `directions` and `record_types`, e.g. `["inbound"]` and `["completed"]`, instead of scalar strings. Existing enum strings are unchanged; deployed enum casing/scalar coercion is not qualified.
 - **MDR adapter validation:** the shared Zod converter preserves string-array `items.enum`, so Vercel AI and LangChain schemas reject invalid direction/record-type entries while retaining optional filters and valid arrays.
-- See [migration notes](../MIGRATION.md) for before/after arguments and Verify behavior. These corrections are backed by inspected service source, pinned public OpenAPI and intercepted-client tests, **not** authenticated API execution or owner sign-off. Five other method/path spec gaps remain tracked under AI-4013; full API-contract reconciliation and release approval are still outstanding.
+- See [migration notes](../MIGRATION.md) for before/after arguments and Verify behavior.
 
 ### Breaking — minimum Node runtime
 
-- Raised `engines.node` from `>=18.0.0` to `>=20.20.2` for the entire TypeScript toolkit, including REST-only use, to satisfy the optional S3 SDK requirement and use a tested patched baseline. Consumers below Node 20.20.2 must upgrade before adopting this unreleased change; no registry release or version bump is included.
+- Raised `engines.node` from `>=18.0.0` to `>=20.20.2` for the entire TypeScript toolkit, including REST-only use, to satisfy the optional S3 SDK requirement and use a tested patched baseline. Consumers below Node 20.20.2 must upgrade.
 - Added minimum-runtime installation, packed-consumer and offline S3 checks. Optional dependency installation and `storage: true` remain separate opt-ins.
 
-### Added — optional S3 storage tools (AI-3950)
+### Added — optional S3 storage tools
 
 - Opt-in `storage: true` adds the five bucket/object tools via optional `@aws-sdk/client-s3` (Node 20.20.2+), not the REST catalog. Regional endpoints and credentials follow the Telnyx S3 contract.
 - Upload accepts explicit UTF-8 or canonical base64; downloads return base64. Inline objects are limited to 1 MiB, streams are closed, and dot-only key segments are refused without normalization.
-- Offline SDK contracts are tested; authenticated bucket lifecycle validation and toolkit-owner sign-off remain separate release gates.
 
-### Removed — retired fine-tuning job management (AI-4102)
+### Removed — retired fine-tuning job management
 
-- Removed `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job`, and their action mappings where present. These target the retired public `/ai/fine_tuning/jobs` API, whose reference was removed in `team-telnyx/developer-docs-mintlify#2146` (AI-3934). The current public OpenAPI spec no longer publishes these operations.
+- Removed `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job`, and their action mappings where present. These target the retired public `/ai/fine_tuning/jobs` API, which has been retired. The current public OpenAPI spec no longer publishes these operations.
 - **Migration / breaking change:** remove these job-management keys from agent action configuration and saved tool-call plans; there is no supported public job-management replacement. Explicit stale action keys no longer enable a tool, and direct calls return the existing `Unknown tool` error without an HTTP request. Default agents no longer advertise these tools.
 - This is not removal of fine-tuned model serving, inference/chat, assistant APIs, or model discovery. Those surfaces are unchanged; discovering a model is not a replacement for creating a training job.
-- Catalog count for this change: **201 → 198**, matching in Python and TypeScript. Removed the corresponding obsolete live-route probes; added offline absence/configuration/zero-dispatch regressions. The public-spec parity guard and its allowlists are unchanged.
-- Package manifests remain `0.3.0`; `0.4.0` is still unreleased. No registry publication is included.
+- Catalog count: **201 → 198**, matching in Python and TypeScript.
 
 ### Fixed — native-ESM optional adapters
 
@@ -82,8 +79,8 @@ Forty-one tool definitions targeted REST routes that do not exist (the API retur
 Prior route fixes reduced the tool count from 211 to 201, and retirement of
 fine-tuning job management reduced it to 198. The two read-only compositions
 above bring the current count to 200; their former phantom REST
-routes remain removed. The other three non-storage names remain unavailable
-in this slice; see the contract decisions above for the newer Missions PATCH evidence.
+routes remain removed. The other three non-storage names remain unavailable;
+see the [tool notes](../removed-tool-decisions.md).
 
 ### Changed
 

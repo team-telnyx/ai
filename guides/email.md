@@ -269,7 +269,7 @@ For Claude Code (the `telnyx-email` plugin bundles all four skills):
 
 ## Not Yet Available
 
-The following operations exist in the API spec but are not yet routed through the gateway:
+The following operations are in the API spec but not yet available:
 
 - **Drafts** (8 operations): Create, list, get, update, patch, delete, send, reply-draft
 - **Labels** (4 operations): Add/remove labels on messages and threads

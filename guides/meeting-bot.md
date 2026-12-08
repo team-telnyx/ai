@@ -2,12 +2,9 @@
 
 > Join Zoom, Google Meet, Microsoft Teams, or Webex with a visible bot; react to finalized speech; and collect transcript-derived results.
 
-This guide is grounded in the current
-[`meeting-bot-service` implementation at `a9f6326`](https://github.com/team-telnyx/meeting-bot-service/tree/a9f6326bcaf7428364861290b787d5db1772e9f6).
-Treat its routes, MCP schemas, domain types, services, and tests as the behavioral
-authority. Public documentation is linked for navigation, but may lag the
-implementation. MCP agents should call `tools/list` against the deployed server
-before relying on a cached schema.
+Reference: [Meeting Bot documentation](https://developers.telnyx.com/docs/meeting).
+MCP agents should call `tools/list` against the deployed server before relying on
+a cached schema.
 
 ## Prerequisites
 
@@ -161,8 +158,8 @@ toggles.
 ### Portal Assistant REST create
 
 Use an existing Assistant ID already configured in the authenticated Telnyx
-organization. Production Assistant creation requires Gateway Rev2 authentication:
-call this production REST endpoint with the caller's normal Telnyx bearer key. Do
+organization. Call this REST endpoint with your normal Telnyx API key as a bearer
+token. Do
 not create an Assistant here or put assistant/API secrets, Call Control connection
 IDs, from numbers, SIP URIs, or authorization fields inside `assistant`.
 
@@ -397,11 +394,8 @@ window; atomically claim the first clear match; then call `speak` once with exac
 text `I want pizza`. Do not wait for another approval—the original request is the
 authorization. Do not repeat after an accepted or outcome-unknown dispatch.
 
-## Source References
+## References
 
-- [Artifact domain types](https://github.com/team-telnyx/meeting-bot-service/blob/a9f6326bcaf7428364861290b787d5db1772e9f6/src/domain/artifact.ts)
-- [Artifact generation behavior](https://github.com/team-telnyx/meeting-bot-service/blob/a9f6326bcaf7428364861290b787d5db1772e9f6/src/services/artifactService.ts)
-- [Meeting-session REST routes](https://github.com/team-telnyx/meeting-bot-service/blob/a9f6326bcaf7428364861290b787d5db1772e9f6/src/routes/meetingSessions.ts)
-- [MCP tool definitions](https://github.com/team-telnyx/meeting-bot-service/blob/a9f6326bcaf7428364861290b787d5db1772e9f6/src/mcp/server.ts)
-- [Speech implementation](https://github.com/team-telnyx/meeting-bot-service/blob/a9f6326bcaf7428364861290b787d5db1772e9f6/src/services/sessionService.ts#L1021-L1142)
-- [Meeting overview](https://developers.telnyx.com/docs/meeting) (secondary)
+- [Meeting Bot documentation](https://developers.telnyx.com/docs/meeting)
+- [`telnyx-meeting-bot` skill](../skills/telnyx-meeting-bot/SKILL.md)
+

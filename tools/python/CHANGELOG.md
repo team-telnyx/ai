@@ -2,42 +2,39 @@
 
 ## 0.4.0 (unreleased)
 
-### Fixed — Python/TypeScript definition parity (AI-3977)
+### Fixed — Python/TypeScript definition parity
 
 - CI now compares all tool-definition fields across languages, including nested schemas, defaults and descriptions. TypeScript's four conflicting JSON-string parameters now match Python's object schemas.
 - Added minimal PATCH client/dispatch support for `update_mission_run` (including a sync `patch()` wrapper matching the existing GET/POST/DELETE convenience methods) and connected offline object-payload regressions through the OpenAI adapter, shared Pydantic validation and real HTTP client.
-- See `../TOOL_DEFINITION_PARITY.md` for the source contract decision, strict-mode limits and pre-existing scheduled-event body limitations. No package version bump or live API mutation is included.
+- See `../TOOL_DEFINITION_PARITY.md` for the source contract decision, strict-mode limits and pre-existing scheduled-event body limitations.
 
-### Added — read-only compositions (AI-3974 subset)
+### Added — read-only compositions
 
 - Restore `bulk_lookup_numbers` using bounded single-number GET lookups; ordered
   per-item success/error results, duplicate preservation and preflight limits.
 - Restore `get_voice_clone` as a bounded paginated exact-id search, distinguishing
   exhausted from incomplete scans; no unsupported GET-by-id or id filter.
-- Keep `list_messages`, E911 update and mission step mutation unavailable in this
-  read-only slice. See [contract decisions](../removed-tool-decisions.md), including
-  the newly documented Missions status/metadata PATCH contract. No versions bumped.
+- `list_messages`, `update_e911_address` and `update_mission_step` remain
+  unavailable. See [tool notes](../removed-tool-decisions.md) for why.
 
-### Added — optional S3 storage tools (AI-3950)
+### Added — optional S3 storage tools
 
 - Opt-in `storage=True` adds the five bucket/object tools via optional `boto3` (`[storage]`), not the REST catalog. Regional endpoints and credentials follow the Telnyx S3 contract.
 - Upload accepts explicit UTF-8 or canonical base64; downloads return base64. Inline objects are limited to 1 MiB, streams are closed, and dot-only key segments are refused without normalization.
-- Offline SDK contracts are tested; authenticated bucket lifecycle validation and toolkit-owner sign-off remain separate release gates.
 
-### AI-4013 — source-backed contract corrections and migration
+### Changed — contract corrections (some require caller changes)
 
 - **Verify dispatch:** `verify_phone` preserves its existing arguments and omitted-type SMS default, but now selects POST `/verifications/sms`, `/verifications/call`, or `/verifications/whatsapp`. Routing-only `type` is not sent in the body. Invalid/unsupported types return a local JSON error without HTTP; no flashcall option was added. The deprecated collection POST silently selected SMS even when callers requested another channel.
 - **Breaking SIM argument rename:** `get_sim_card_data_usage` now requires `filter_sim_card_id` instead of `sim_card_id` so the request sends `filter[sim_card_id]`. There is no legacy-key alias.
 - **MDR schema migration:** `create_usage_report` declares arrays for `directions` and `record_types`, e.g. `["inbound"]` and `["completed"]`, instead of scalar strings. Existing enum strings are unchanged; deployed enum casing/scalar coercion is not qualified.
-- See [migration notes](../MIGRATION.md) for before/after arguments and Verify behavior. These corrections are backed by inspected service source, pinned public OpenAPI and intercepted-client tests, **not** authenticated API execution or owner sign-off. Five other method/path spec gaps remain tracked under AI-4013; full API-contract reconciliation and release approval are still outstanding.
+- See [migration notes](../MIGRATION.md) for before/after arguments and Verify behavior.
 
-### Removed — retired fine-tuning job management (AI-4102)
+### Removed — retired fine-tuning job management
 
-- Removed `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job`, and their action mappings where present. These target the retired public `/ai/fine_tuning/jobs` API, whose reference was removed in `team-telnyx/developer-docs-mintlify#2146` (AI-3934). The current public OpenAPI spec no longer publishes these operations.
+- Removed `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job`, and their action mappings where present. These target the retired public `/ai/fine_tuning/jobs` API, which has been retired. The current public OpenAPI spec no longer publishes these operations.
 - **Migration / breaking change:** remove these job-management keys from agent action configuration and saved tool-call plans; there is no supported public job-management replacement. Explicit stale action keys no longer enable a tool, and direct calls return the existing `Unknown tool` error without an HTTP request. Default agents no longer advertise these tools.
 - This is not removal of fine-tuned model serving, inference/chat, assistant APIs, or model discovery. Those surfaces are unchanged; discovering a model is not a replacement for creating a training job.
-- Catalog count for this change: **201 → 198**, matching in Python and TypeScript. Removed the corresponding obsolete live-route probes; added offline absence/configuration/zero-dispatch regressions. The public-spec parity guard and its allowlists are unchanged.
-- Package manifests remain `0.3.0`; `0.4.0` is still unreleased. No registry publication is included.
+- Catalog count: **201 → 198**, matching in Python and TypeScript.
 
 ### Fixed — tools that could never succeed
 
@@ -65,8 +62,8 @@ Forty-one tool definitions targeted REST routes that do not exist (the API retur
 Prior route fixes reduced the tool count from 211 to 201, and retirement of
 fine-tuning job management reduced it to 198. The two read-only compositions
 above bring the current count to 200; their former phantom REST
-routes remain removed. The other three non-storage names remain unavailable
-in this slice; see the contract decisions above for the newer Missions PATCH evidence.
+routes remain removed. The other three non-storage names remain unavailable;
+see the [tool notes](../removed-tool-decisions.md).
 
 ### Changed
 

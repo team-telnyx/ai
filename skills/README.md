@@ -15,7 +15,7 @@ Telnyx Agent Skills follow the [Agent Skills specification](https://agentskills.
 
 - [Installation Quickstart](#installation-quickstart)
 - [Skills CLI installation](#skills-cli-installation)
-- [Claude Code plugins installation](#install-claude-code-plugins)
+- [Claude Code plugins installation](#install-claude-code-plugin)
 - [Telnyx API and SDKs](#available-skills)
 - [Payments](#payments)
 - [WebRTC client SDKs](#webrtc-client-sdks)
@@ -26,7 +26,7 @@ Telnyx Agent Skills follow the [Agent Skills specification](https://agentskills.
 Choose your setup:
 
 - [Skills CLI (Codex, Cursor, etc.)](#skills-cli-installation)
-- [Claude Code plugins](#install-claude-code-plugins)
+- [Claude Code plugins](#install-claude-code-plugin)
 
 ### Skills CLI installation
 
@@ -257,7 +257,7 @@ Includes parameter-by-parameter mapping tables, multi-language code examples (Py
 
 ## Install Claude Code Plugin
 
-Telnyx ships one plugin per product area, so you install only the skills your project needs (see the token-hygiene note above).
+Telnyx ships one plugin per product area, so you install only the skills your project needs.
 
 **Step 1.** Add the Telnyx marketplace (one-time setup):
 
@@ -293,7 +293,7 @@ The canonical artifact format is:
 - `SKILL.md`
 - `references/api-details.md` when overflow API detail is needed
 
-**Note:** Skill generation and publishing logic live in the separate internal repository. If you discover an error, please open an issue on this repo describing the problem.
+**Note:** Most skills are generated automatically from the Telnyx OpenAPI spec, so direct edits to them are overwritten. If you discover an error, please open an issue on this repo describing the problem.
 
 #### Alternative (manual) skill installation - clone and copy specific skills
 
@@ -320,6 +320,6 @@ For Telnyx API support, visit [support.telnyx.com](https://support.telnyx.com).
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+MIT License - see [LICENSE](../LICENSE) for details.
 
-Maintained by [@aisling404](https://github.com/aisling404) (Telnyx)
+Maintained by Telnyx — see [CODEOWNERS](../.github/CODEOWNERS).
