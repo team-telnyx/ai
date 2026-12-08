@@ -51,16 +51,19 @@ Run the relevant package's test suite before declaring a task done. Don't run al
 | `skills/`               | Canonical agent skills (SKILL.md files). <!-- SKILL_COUNT -->246<!-- /SKILL_COUNT --> skills covering messaging, voice, numbers, AI, IoT, WebRTC, Twilio migration. |
 | `providers/claude/`     | Claude Code plugin packaging — synced from `skills/` via `scripts/sync-skills.sh`. Don't edit by hand. |
 | `providers/cursor/`     | Cursor plugin packaging — synced from `skills/` via `scripts/sync-skills.sh`. Don't edit by hand. |
+| `plugins/telnyx-developer-kit/` | Codex CLI plugin; its four-skill payload is synced from canonical `skills/`. |
+| `.agents/`              | Agent-client marketplace metadata mapping the Telnyx Developer Kit to its local plugin source. |
 | `submission/`           | Reviewer-facing submission handoff material kept outside distributable plugin archives. |
 | `plugins/opencode/`     | OpenCode plugin (auth + TUI for Telnyx-hosted models).                    |
 | `tools/python/`         | Python agent toolkit (PyPI: `telnyx-agent-toolkit`).                      |
 | `tools/typescript/`     | TypeScript agent toolkit (npm).                                           |
 | `tools/mcp/`            | MCP proxy server for the generic Telnyx API MCP endpoint.                |
 | `tools/mcp-apps/`       | Focused app-layer MCP servers with MCP Apps UI resources.                |
+| `tools/ffl-cli/`        | Filling-from-life CLI tooling.                                            |
 | `cli/`                  | Agent CLI for provisioning Telnyx infrastructure.                         |
 | `inference/`            | Documentation for Telnyx-hosted inference.                                |
 | `guides/`               | Step-by-step operational guides.                                          |
-| `scripts/sync-skills.sh`| Routes `skills/` → `providers/claude/plugins/*/skills/` and syncs all skills to `providers/cursor/plugin/skills/`. |
+| `scripts/sync-skills.sh`| Syncs canonical skills to modular Claude, flat Cursor, and scoped Codex plugin trees. |
 | `agent.json`            | Top-level agent manifest (capabilities, auth, endpoints).                 |
 | `plugin.json`, `mcp.json` | Agent Plugins (agent-plugins.org) manifest bundling `skills/` + the hosted MCP server. |
 | `.claude-plugin/`       | Claude Code marketplace metadata.                                         |
@@ -78,7 +81,9 @@ Run the relevant package's test suite before declaring a task done. Don't run al
 ./scripts/sync-skills.sh
 ```
 
-This propagates changes to `providers/claude/` and `providers/cursor/`. Commit the sync output alongside your skill edits — don't leave them out of sync.
+This propagates changes to the modular `providers/claude/plugins/` tree,
+`providers/cursor/plugin/`, and the four-skill Codex Developer Kit where
+applicable. Commit the sync output alongside your skill edits.
 
 One exception inside hand-authored skills: embedded SDK reference files (`telnyx-twilio-migration/sdk-reference/`, `telnyx-twilio-migration/references/sdk-api-details/`, and `telnyx-webrtc-client-*/references/webrtc-server-api.md`) are pipeline-managed and will also be overwritten — treat those like generated content.
 
@@ -102,7 +107,10 @@ The capability list in `agent.json` is the source of truth for what Telnyx surfa
 
 ### Don'ts
 
-- Don't edit files under `providers/claude/plugins/*/skills/` or `providers/cursor/plugin/skills/` directly — they are generated. Edit the source under `skills/` and run `./scripts/sync-skills.sh`.
+- Don't edit files under `providers/claude/plugins/<plugin-name>/skills/`,
+  `providers/cursor/plugin/skills/`, or
+  `plugins/telnyx-developer-kit/skills/` directly — they are generated. Edit
+  the source under `skills/` and run `./scripts/sync-skills.sh`.
 - Don't introduce a root-level test runner — each package has its own.
 - Don't commit credentials, API keys, or `.env` files. Use the patterns in existing `.env.example` files.
 - Don't `npm install` at the root and expect it to install workspace deps — each package has its own `package.json` and `node_modules/`.
