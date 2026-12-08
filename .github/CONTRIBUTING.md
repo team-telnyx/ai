@@ -20,6 +20,16 @@ To make changes yourself, follow these steps:
 | `skills/` | Agent skills (SKILL.md files) | See "Skills" below |
 | `guides/` | Operational guides | `npm run test:guides` |
 
+## Agent toolkit tool catalog
+
+The Python and TypeScript toolkits share one tool catalog: `tools/catalog/tools.json` (name, description, HTTP method, path, JSON-schema parameters and flags for every REST and composed tool). To add or change a tool:
+
+1. Edit `tools/catalog/tools.json`.
+2. Run `python3 tools/catalog/generate.py` (standard library only). It rewrites `tools/python/telnyx_agent_toolkit/shared/tool_definitions.py` and `tools/typescript/src/shared/tool-definitions.ts`; never edit those two files by hand.
+3. Commit the manifest and both generated files together, then run both packages' tests.
+
+The `Toolkit catalog` workflow fails if the generated files are out of sync. Behaviour stays hand-written: composed-tool executors, storage tools (`storage.py` / `storage.ts`) and the permission maps (`configuration.py` / `constants.ts`).
+
 ## Skills
 
 Skills in `skills/` are the canonical source. `scripts/sync-skills.sh` routes them into the product-specific trees under `providers/claude/plugins/*/skills/` and syncs the complete set to `providers/cursor/plugin/skills/`. After modifying skills, run:
