@@ -1,0 +1,82 @@
+competitor: plivo
+product: lookup
+display_name: Plivo Lookup API and CNAM lookup
+docs: https://plivo.com/docs/lookup
+verified_on: 2026-12-07
+sources:
+  - https://plivo.com/docs/lookup
+  - https://plivo.com/docs/numbers/cnam-lookup
+  - https://github.com/plivo/plivo-python/blob/master/plivo/resources/lookup.py
+  - https://developers.telnyx.com/docs/identity/number-lookup
+  - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
+mappings:
+  - flow: lookup.number
+    constructs:
+      - kind: rest
+        name: "GET https://lookup.plivo.com/v1/Number/{PhoneNumber}?type=carrier"
+        docs: https://plivo.com/docs/lookup
+        example:
+          language: python
+          code: |
+            import plivo
+            client = plivo.RestClient()
+            n = client.lookup.get("+14155551234")        # info_type defaults to 'carrier'
+            print(n.carrier["type"], n.carrier["name"], n.format["national"])
+      - kind: config
+        name: "CNAM lookup on inbound calls (cnam_lookup per number; cnam_lookup_result in call callbacks)"
+        docs: https://plivo.com/docs/numbers/cnam-lookup
+    parameters:
+      - competitor: "type=carrier"
+        telnyx: "type=carrier"
+        notes: "Plivo only documents carrier. Telnyx without type returns validation, formatting and NANP portability; type=carrier adds carrier and line type."
+        difference: Pass type=carrier to get carrier and line type; without type Telnyx returns validation, formatting and NANP portability.
+      - competitor: phone_number
+        telnyx: data.phone_number
+        notes: "E.164 on both."
+        difference: null
+      - competitor: "country.iso2"
+        telnyx: data.country_code
+        notes: null
+        difference: null
+      - competitor: "country.name / country.iso3"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "format.e164 / format.national"
+        telnyx: "data.phone_number / data.national_format"
+        notes: null
+        difference: null
+      - competitor: "format.international / format.rfc3966"
+        telnyx: null
+        notes: "Format these locally (for example with libphonenumber)."
+        difference: "No Telnyx equivalent: format international/rfc3966 locally (for example with libphonenumber)."
+      - competitor: "carrier.name"
+        telnyx: "data.carrier.name"
+        notes: "Telnyx also returns normalized_carrier."
+        difference: null
+      - competitor: "carrier.type"
+        telnyx: "data.carrier.type"
+        notes: "Plivo values fixed, mobile, voip, toll-free, unknown. Telnyx uses its own strings (telnyx/lookup.number.yaml cites mobile, fixed line, voip, toll free)."
+        difference: "Map the enum explicitly."
+      - competitor: "carrier.mobile_country_code / carrier.mobile_network_code"
+        telnyx: "data.carrier.mobile_country_code / data.carrier.mobile_network_code"
+        notes: "Telnyx returns MCC/MNC only on accounts enabled for that data."
+        difference: Telnyx returns MCC/MNC only on accounts enabled for that data.
+      - competitor: "carrier.ported (yes / no / unknown, US and Canada)"
+        telnyx: "data.portability"
+        notes: "Telnyx portability object field names (for example ported_status) were not re-checked here."
+        difference: "Value encoding differs; map explicitly."
+      - competitor: "error_code / message (error body)"
+        telnyx: "errors[] (Telnyx error envelope)"
+        notes: null
+        difference: null
+      - competitor: cnam_lookup_result
+        telnyx: "type=caller-name lookup, or caller ID name settings on the number"
+        notes: "CNAM lookup on inbound calls; the result arrives in cnam_lookup_result. Plivo looks up the caller's name per inbound US call when enabled on the number and adds it to the callback. Telnyx caller-name is a separate lookup type; automatic inbound CNAM on Telnyx numbers was not confirmed."
+        difference: "Code that reads cnam_lookup_result must call Number Lookup type=caller-name or use the Telnyx inbound CNAM feature if available."
+    gaps:
+      - feature: "Pre-formatted international and RFC 3966 strings"
+        severity: cosmetic
+        workaround: "Format with libphonenumber."
+unmapped: []
+open_questions: []

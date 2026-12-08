@@ -1,0 +1,111 @@
+competitor: plivo
+product: whatsapp
+display_name: WhatsApp Business messaging (Message API type=whatsapp, templates, interactive, location)
+docs: https://plivo.com/docs/messaging/concepts/whatsapp/prerequisites
+verified_on: 2026-12-08
+# WhatsApp goes through the same Message API as SMS: POST /v1/Account/{auth_id}/Message/ with
+# type=whatsapp, src = the WhatsApp Business number, and text, media_urls (one URL), template,
+# interactive or location. Inbound WhatsApp messages hit the messaging application's Message URL
+# with Type=whatsapp. Status callbacks add 'read' for WhatsApp.
+sources:
+  - https://plivo.com/docs/messaging/api/messages
+  - https://plivo.com/docs/messaging/use-cases/whatsapp/getting-started/templated-message/send-whatsapp-template/send-whatsapp-template
+  - https://plivo.com/docs/messaging/concepts/whatsapp/manage-templates
+  - https://plivo.com/docs/messaging/concepts/whatsapp/waba-onboarding
+  - https://developers.telnyx.com/docs/messaging/whatsapp/send-messages
+  - https://developers.telnyx.com/docs/messaging/whatsapp/quickstart
+  - https://developers.telnyx.com/api-reference/whatsapp-messaging/send-a-whatsapp-message
+mappings:
+  - flow: msg.whatsapp
+    constructs:
+      - kind: sdk
+        name: "client.messages.create(type='whatsapp', template=...)"
+        docs: https://plivo.com/docs/messaging/use-cases/whatsapp/getting-started/templated-message/send-whatsapp-template/send-whatsapp-template
+        example:
+          language: python
+          code: |
+            client.messages.create(
+                src="+14151112221",
+                dst="+14151112222",
+                type="whatsapp",
+                template={"name": "order_shipped", "language": "en_US",
+                          "components": [{"type": "body", "parameters": [{"type": "text", "text": "A-1042"}]}]},
+                url="https://app.example.com/wa-status",
+            )
+      - kind: webhook
+        name: "Message URL inbound request with Type=whatsapp, and delivery callbacks with Status=read"
+        docs: https://plivo.com/docs/messaging/api/messages
+      - kind: config
+        name: "WABA onboarding and template management in the Plivo console"
+        docs: https://plivo.com/docs/messaging/concepts/whatsapp/waba-onboarding
+    parameters:
+      - competitor: "type=whatsapp"
+        telnyx: "POST /v2/messages/whatsapp"
+        notes: "Plivo picks the channel with type; Telnyx uses a separate endpoint."
+        difference: "Route WhatsApp sends to the WhatsApp endpoint."
+      - competitor: src
+        telnyx: from
+        notes: "The WhatsApp Business number, as +E.164, registered on the Telnyx-connected WABA. Plivo powerpack_uuid (sender pool) has no WhatsApp equivalent on Telnyx."
+        difference: Send from as the WhatsApp Business number in +E.164 registered on the Telnyx-connected WABA; Plivo powerpack_uuid (sender pool) has no WhatsApp equivalent.
+      - competitor: dst
+        telnyx: to
+        notes: "Telnyx takes one recipient per request; split Plivo '<'-separated bulk destinations into separate sends."
+        difference: "One request per recipient."
+      - competitor: text
+        telnyx: whatsapp_message.text.body
+        notes: "Free-form text, max 4096 characters on Plivo / 4096 bytes on Telnyx, only inside the 24-hour window."
+        difference: Send text in whatsapp_message.text.body, limited to 4096 bytes on Telnyx (characters on Plivo), only inside the 24-hour window.
+      - competitor: media_urls
+        telnyx: "whatsapp_message.image.link / whatsapp_message.document.link / whatsapp_message.video.link / whatsapp_message.audio.link"
+        notes: "Plivo takes a single media URL for WhatsApp, with text as caption. Telnyx needs the typed media object; caption max 1024 bytes."
+        difference: "Choose the media type from the MIME type."
+      - competitor: template.name
+        telnyx: whatsapp_message.template.name
+        notes: "Re-create and approve the template on the Telnyx-connected WABA."
+        difference: Re-create and approve the template on the Telnyx-connected WABA, then send whatsapp_message.template.name.
+      - competitor: template.language
+        telnyx: whatsapp_message.template.language.code
+        notes: "Plivo takes a string; Telnyx takes {code, policy}."
+        difference: "Wrap in an object."
+      - competitor: template.components
+        telnyx: whatsapp_message.template.components
+        notes: "Same Cloud API layout (type header|body|button, sub_type quick_reply|url, index, parameters). Plivo header media parameters use {type: media, media: url}; Telnyx uses {type: image|video|document, image: {link}}. Plivo quick-reply {type: payload, payload} parameters: confirm the Telnyx SDK parameter type list, which does not include payload."
+        difference: "Header media and quick-reply payload parameters change shape."
+      - competitor: interactive
+        telnyx: whatsapp_message.interactive
+        notes: "Reply buttons, lists and CTA URL buttons map to Telnyx interactive types button, list and cta_url."
+        difference: Map reply buttons, lists and CTA URL buttons to Telnyx interactive types button, list and cta_url.
+      - competitor: "location.latitude / location.longitude / location.name / location.address"
+        telnyx: "whatsapp_message.location.latitude / whatsapp_message.location.longitude / whatsapp_message.location.name / whatsapp_message.location.address"
+        notes: "Telnyx requires latitude and longitude as strings."
+        difference: "Serialise coordinates as strings."
+      - competitor: url
+        telnyx: webhook_url
+        notes: "Plivo method (GET/POST) has no Telnyx field; Telnyx always POSTs JSON."
+        difference: Use webhook_url; Plivo's GET/POST method choice has no Telnyx field, since Telnyx always POSTs JSON.
+      - competitor: message_expiry
+        telnyx: null
+        notes: "No validity setting on the Telnyx WhatsApp endpoint."
+        difference: "No Telnyx equivalent: the WhatsApp endpoint has no validity setting, so drop message_expiry."
+      - competitor: "Status=read"
+        telnyx: "message.read event"
+        notes: "Plivo statuses queued, sent, delivered, undelivered, failed, read (WhatsApp only). Telnyx: message.sent, message.finalized to[].status, message.read."
+        difference: Handle Telnyx message.sent, message.finalized (to[].status) and message.read events instead of Plivo status values.
+      - competitor: "Type / Text / From / To (inbound Message URL)"
+        telnyx: "payload.type / payload.body.text.body / payload.from.phone_number / payload.to"
+        notes: "Inbound arrives as message.received JSON with payload.type WHATSAPP; Plivo's form fields and Message XML replies are replaced by JSON parsing and an API send."
+        difference: "No Message XML reply; reply with POST /v2/messages/whatsapp."
+      - competitor: "conversation_id / conversation_origin"
+        telnyx: null
+        notes: "Plivo message records expose the Meta conversation id and origin (utility, authentication, marketing, service). No Telnyx field documented."
+        difference: null
+    gaps:
+      - feature: "Message XML replies to inbound WhatsApp messages"
+        severity: workaround
+        workaround: "Return 200 from the webhook and send the reply through the Telnyx WhatsApp API."
+      - feature: "Powerpack sender pools and multi-recipient dst"
+        severity: cosmetic
+        workaround: "Loop over recipients with an explicit sender."
+unmapped: []
+open_questions:
+  - "Plivo template quick-reply payload parameters ({type: payload}) and Telnyx support for them: the Telnyx SDK parameter type enum lists text, image, video, document, currency, date_time (and action in Go); confirm before migrating templates with quick-reply payloads."

@@ -1,0 +1,162 @@
+competitor: bandwidth
+product: platform
+display_name: Bandwidth platform (API auth, callback auth, webhook payloads)
+docs: https://dev.bandwidth.com/docs/account/credentials/management/
+verified_on: 2026-12-07
+sources:
+  - https://dev.bandwidth.com/docs/account/credentials/management/
+  - https://dev.bandwidth.com/docs/numbers/webhooks
+  - https://dev.bandwidth.com/docs/account/subscriptions-2
+  - https://dev.bandwidth.com/docs/account/applications/
+  - https://dev.bandwidth.com/docs/voice/programmable-voice/webhooks/
+  - https://dev.bandwidth.com/docs/messaging/webhooks/
+  - https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+  - https://developers.telnyx.com/docs/development/api-fundamentals/authentication
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/api-reference/callbacks/texml-gather
+mappings:
+  # ------------------------------------------------------------------ API auth
+  - flow: platform.auth
+    constructs:
+      - kind: sdk
+        name: "OAuth 2.0 client credentials (clientId / clientSecret) in SDK Configuration"
+        docs: https://dev.bandwidth.com/docs/account/credentials/management/
+        example:
+          language: python
+          code: |
+            cfg = bandwidth.Configuration(client_id=os.environ["BW_CLIENT_ID"],
+                                          client_secret=os.environ["BW_CLIENT_SECRET"])
+      - kind: rest
+        name: "POST https://api.bandwidth.com/api/v1/oauth2/token then Authorization: Bearer"
+        docs: https://dev.bandwidth.com/docs/account/credentials/management/
+      - kind: sdk
+        name: "Legacy API User username/password (HTTP Basic) and Catapult userId/apiToken/apiSecret"
+        docs: https://dev.bandwidth.com/docs/account/credentials/management/
+    parameters:
+      - competitor: "clientId / clientSecret (BW_CLIENT_ID, BW_CLIENT_SECRET)"
+        telnyx: "API key (Authorization: Bearer <TELNYX_API_KEY>)"
+        notes: "Bandwidth tokens last 3600 s and must be refreshed; newer SDKs (Node 7.1.0+, Python 21.1.0+, Java 16.1.0+) refresh automatically. Telnyx API keys are long-lived bearer keys; no token exchange."
+        difference: "Delete token-fetch/refresh code; send the API key directly."
+      - competitor: "username / password (BW_USERNAME, BW_PASSWORD)"
+        telnyx: "API key"
+        notes: "Bandwidth API Users were scheduled for full decommissioning on 2026-12-02, so code still using them may already be failing."
+        difference: Replace username/password (BW_USERNAME, BW_PASSWORD) with a Telnyx API key; Bandwidth API Users were scheduled for decommissioning on 2026-12-02, so code still using them may already be failing.
+      - competitor: "accountId / BW_ACCOUNT_ID"
+        telnyx: null
+        notes: "Bandwidth puts accountId in every path. Telnyx paths are scoped by the API key. TeXML REST paths include an account_sid segment."
+        difference: "Remove accountId from URL building, except TeXML REST account_sid."
+      - competitor: "Catapult userId / apiToken / apiSecret"
+        telnyx: "API key"
+        notes: "Legacy v1 (api.catapult.inetwork.com) credentials."
+        difference: Replace Catapult userId/apiToken/apiSecret (legacy v1 credentials) with a Telnyx API key.
+    gaps: []
+
+  # ------------------------------------------------------------------ callback auth
+  - flow: platform.webhook_security
+    constructs:
+      - kind: config
+        name: "Application CallbackCreds / InboundCallbackCreds / OutboundCallbackCreds (HTTP Basic)"
+        docs: https://dev.bandwidth.com/docs/account/applications/
+      - kind: markup
+        name: "BXML username / password / fallbackUsername / fallbackPassword attributes"
+        docs: https://dev.bandwidth.com/docs/voice/programmable-voice/bxml/gather/
+      - kind: webhook
+        name: "X-Bandwidth-Signature-SHA-256 (Subscriptions v2, toll-free verification webhooks)"
+        docs: https://dev.bandwidth.com/docs/account/subscriptions-2
+    parameters:
+      - competitor: "Authorization"
+        telnyx: "Ed25519 signature: headers telnyx-signature-ed25519 + telnyx-timestamp, verified with the account public key"
+        notes: "HTTP Basic auth on voice and messaging callbacks. Bandwidth sends the request without credentials, expects 401 with WWW-Authenticate, then resends with Authorization. The signature covers '{timestamp}|{body}' and must be checked against the raw body. TeXML callback pages also name these headers."
+        difference: "Replace Basic-auth middleware with signature verification on the raw body (form-encoded for TeXML, JSON for Call Control and Messaging)."
+      - competitor: "X-Bandwidth-Signature-SHA-256 (HMAC-SHA256 of raw body, base64, shared secret)"
+        telnyx: "telnyx-signature-ed25519"
+        notes: "Applies only to Bandwidth Subscriptions v2 and TFV webhooks."
+        difference: "Asymmetric public-key check instead of shared-secret HMAC."
+      - competitor: "StartStream@destinationUsername / StartStream@destinationPassword"
+        telnyx: "telnyx-signature-ed25519 over '{timestamp}|{stream_url}' on the WebSocket handshake; optional stream_auth_token"
+        notes: "Sent as the WebSocket Authorization header."
+        difference: Replace destinationUsername/destinationPassword with Telnyx's telnyx-signature-ed25519 over '{timestamp}|{stream_url}' on the WebSocket handshake, with an optional stream_auth_token.
+    gaps: []
+
+  # ------------------------------------------------------------------ payloads
+  - flow: platform.webhook_payload
+    constructs:
+      - kind: webhook
+        name: "Voice callbacks: JSON body, camelCase fields, eventType discriminator; synchronous events expect BXML"
+        docs: https://dev.bandwidth.com/docs/voice/programmable-voice/webhooks/
+        example:
+          language: javascript
+          code: |
+            app.post('/bw/voice', express.json(), (req, res) => {
+              const { eventType, callId, from, to, digits, tag } = req.body;
+              if (eventType === 'gather') return res.type('application/xml').send(menu(digits));
+              res.sendStatus(204);
+            });
+      - kind: webhook
+        name: "Messaging callbacks: JSON array of {type, time, to, description, message}"
+        docs: https://dev.bandwidth.com/docs/messaging/webhooks/
+    parameters:
+      - competitor: "Content-Type"
+        telnyx: "TeXML: form-encoded (POST) or query string (GET); Call Control: JSON {data: {event_type, payload}}"
+        notes: "Voice body encoding: JSON (POST default; GET puts fields in query). TeXML application method defaults to GET for instruction fetch."
+        difference: "Swap express.json() for urlencoded parsing on TeXML routes, and keep the raw body for signature checks."
+      - competitor: eventType
+        telnyx: "TeXML: implied by the URL (action, statusCallback) and CallStatus; Call Control: data.event_type"
+        notes: "Bandwidth routes all events for a call to answerUrl/disconnectUrl/verb URLs with an eventType. TeXML has one callback per configured URL."
+        difference: "Split a single eventType switch into per-URL handlers."
+      - competitor: callId
+        telnyx: "TeXML CallSid; Call Control data.payload.call_control_id"
+        notes: null
+        difference: null
+      - competitor: parentCallId
+        telnyx: "TeXML ParentCallSid"
+        notes: null
+        difference: null
+      - competitor: from / to
+        telnyx: "TeXML From / To"
+        notes: null
+        difference: null
+      - competitor: direction (inbound | outbound)
+        telnyx: null
+        notes: "TeXML instruction requests include CallingPartyType; a direction field was not found in the common TeXML request parameters."
+        difference: No direction field found among common TeXML request parameters; TeXML requests include CallingPartyType, so derive direction from that and flag it in the migration notes.
+      - competitor: accountId / applicationId
+        telnyx: "TeXML AccountSid / ConnectionId"
+        notes: null
+        difference: null
+      - competitor: tag
+        telnyx: "Call Control data.payload.client_state (Base64)"
+        notes: "No TeXML equivalent."
+        difference: Use Call Control data.payload.client_state (Base64) in place of tag; TeXML has no equivalent.
+      - competitor: digits / text (gather)
+        telnyx: "TeXML Digits / SpeechResult"
+        notes: null
+        difference: null
+      - competitor: "cause (hangup, busy, timeout, cancel, rejected, callback-error, invalid-bxml, application-error, account-limit, node-capacity-exceeded, error, unknown) / errorMessage"
+        telnyx: "TeXML call-completed HangupCause, SipHangupCause, ErrorCode, ErrorMessage, CallStatus"
+        notes: "Cause value sets differ; remap branch logic."
+        difference: "Cause value sets differ: remap branch logic to TeXML call-completed HangupCause, SipHangupCause, ErrorCode, ErrorMessage and CallStatus."
+      - competitor: startTime / answerTime / endTime
+        telnyx: "TeXML StartTime / AnsweredTime / EndTime"
+        notes: null
+        difference: null
+      - competitor: sipCallId / sipHeaders / sipResponseCode
+        telnyx: null
+        notes: "Not in the TeXML call-completed schema checked; SipHangupCause is the nearest."
+        difference: "Not in the TeXML call-completed schema checked: use SipHangupCause as the nearest field and flag the lost SIP detail in the migration notes."
+      - competitor: "callbackTimeout"
+        telnyx: "TeXML response: valid XML with root <Response>, HTTP 200"
+        notes: "Synchronous webhook response is BXML; 15 s default timeout. Bandwidth async webhooks expect 201/200 and ignore the body."
+        difference: Respond to TeXML webhooks with valid XML with root <Response> and HTTP 200 instead of BXML; Bandwidth's synchronous default timeout was 15 s.
+      - competitor: "body"
+        telnyx: "Messaging body: JSON object {data, meta}"
+        notes: "Messaging body is a JSON array. See messaging.yaml for field-level mapping."
+        difference: "Do not iterate over the body."
+    gaps: []
+unmapped: []
+open_questions:
+  - "Do TeXML instruction-fetch requests (not just callbacks) carry telnyx-signature-ed25519, and is the signature over the form-encoded body? Partly answered from public docs (2026-12-07, medium confidence): The TeXML OpenAPI spec declares telnyx-timestamp and telnyx-signature-ed25519 headers on TeXML webhooks, including the Gather action request (which returns TeXML), with the signature over 'timestamp|payload' (the raw form-encoded body). No page documents signing for the initial fetch from the application's voice_url; the instruction-fetching page lists parameters only, so verify with a real call. Source: https://developers.telnyx.com/api-reference/callbacks/texml-gather, https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching."
+  - "Is there a TeXML request parameter for call direction comparable to Bandwidth's 'direction'? Partly answered from public docs (2026-12-07, medium confidence): The documented instruction-fetch parameters and TeXML callback schemas include no Direction field; CallingPartyType (sip/pstn) is sent instead. The parent-call field is ParentCallSid (plus ParentCallSidLegacy), present on outbound legs created by Dial. Only the REST call resource has a lowercase direction field with values inbound/outbound. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching, https://developers.telnyx.com/api-reference/callbacks/texml-call-initiated."
+  - "Did Bandwidth enforce the 2026-12-02 API User decommission date, or extend it?"

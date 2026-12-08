@@ -1,0 +1,6 @@
+vendor: twilio
+currency: USD
+verified_on: 2026-12-01
+rates:
+  voice_inbound_local_per_min: { price: 0.0085, source: https://www.twilio.com/en-us/voice/pricing/us }
+  sms_outbound_per_segment: { price: 0.0083, source: https://www.twilio.com/en-us/sms/pricing/us }

@@ -1,0 +1,142 @@
+flow: msg.outbound.sms
+verified_on: 2026-12-07
+recommended:
+  product: Messaging API (client.messages.send) with a messaging profile
+  why: "One endpoint sends SMS and MMS from a long code, toll-free number, short code or alphanumeric sender. The messaging profile holds webhook URLs, number pooling, sticky sender, geomatch, smart encoding and spend limits, which replaces Twilio Messaging Services and Bandwidth messaging applications."
+alternatives:
+  - product: Number pool send (messaging_profile_id without a fixed from)
+    when: "The competitor used a sender pool / Messaging Service SID; enable Number Pool on the profile and send with messaging_profile_id."
+  - product: Scheduled messages (client.messages.schedule / cancel_scheduled)
+    when: "The competitor scheduled sends (Twilio SendAt)."
+  - product: Alphanumeric sender (client.messages.send_with_alphanumeric_sender)
+    when: "Non-US one-way sends from a text sender ID."
+docs:
+  - https://developers.telnyx.com/docs/messaging/messages/send-message
+  - https://developers.telnyx.com/docs/messaging/messages/send-receive-mms
+  - https://developers.telnyx.com/docs/messaging/messages/messaging-profiles-overview
+  - https://developers.telnyx.com/docs/messaging/messages/number-pool
+  - https://developers.telnyx.com/docs/development/migration/messaging-migration-guide
+skills:
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+  - telnyx-messaging-profiles-python
+  - telnyx-messaging-profiles-javascript
+  - telnyx-10dlc-python
+  - telnyx-10dlc-javascript
+  - telnyx-messaging-go
+  - telnyx-messaging-java
+  - telnyx-messaging-ruby
+  - telnyx-messaging-profiles-go
+  - telnyx-messaging-profiles-java
+  - telnyx-messaging-profiles-ruby
+  - telnyx-10dlc-go
+  - telnyx-10dlc-java
+  - telnyx-10dlc-ruby
+examples:
+  - path: send-sms-python
+    description: "Sends an SMS with client.messages.send and handles delivery webhooks."
+  - path: send-sms-nodejs
+    description: "Express endpoint that sends an SMS with client.messages.send."
+  - path: send-mms-picture-message-python
+    description: "Sends an MMS with media_urls."
+  - path: send-bulk-sms-python
+    description: "Bulk sending."
+  - path: schedule-sms-messages-python
+    description: "Scheduled sends."
+  - path: toll-free-sms-python
+    description: "Sends from a toll-free number and tracks delivery via signed webhooks."
+setup_steps:
+  - "Create a messaging profile (portal or client.messaging_profiles.create) with webhook_url, webhook_failover_url and allowed destinations (whitelisted_destinations)."
+  - "Assign each sending number to the profile (client.phone_numbers.messaging.update)."
+  - "Complete sender registration before production traffic: 10DLC brand + campaign for US long codes, toll-free verification for toll-free (see msg.compliance)."
+snippets:
+  python: |
+    msg = client.messages.send(
+        from_="+13125550100",            # or messaging_profile_id=... with Number Pool
+        to="+13125550199",
+        text="Your order has shipped.",
+        media_urls=["https://example.com/receipt.png"],  # MMS, optional
+        webhook_url="https://example.com/webhooks/messaging",  # optional per-message override
+    )
+    print(msg.data.id)
+  javascript: |
+    const { data: msg } = await client.messages.send({
+      from: '+13125550100', // or messaging_profile_id with Number Pool
+      to: '+13125550199',
+      text: 'Your order has shipped.',
+      media_urls: ['https://example.com/receipt.png'], // MMS, optional
+      webhook_url: 'https://example.com/webhooks/messaging', // optional per-message override
+    });
+    console.log(msg?.id); // data is optional in the TS types
+  go: |
+    msg, err := client.Messages.Send(ctx, telnyx.MessageSendParams{
+    	From:       telnyx.String("+13125550100"), // or MessagingProfileID with Number Pool
+    	To:         "+13125550199",
+    	Text:       telnyx.String("Your order has shipped."),
+    	MediaURLs:  []string{"https://example.com/receipt.png"},             // MMS, optional
+    	WebhookURL: telnyx.String("https://example.com/webhooks/messaging"), // optional per-message override
+    })
+    if err != nil {
+    	return err
+    }
+    fmt.Println(msg.Data.ID)
+  java: |
+    import com.telnyx.sdk.models.messages.*;
+
+    MessageSendResponse msg = client.messages().send(MessageSendParams.builder()
+        .from("+13125550100") // or .messagingProfileId(...) with Number Pool
+        .to("+13125550199")
+        .text("Your order has shipped.")
+        .mediaUrls(List.of("https://example.com/receipt.png")) // MMS, optional
+        .webhookUrl("https://example.com/webhooks/messaging") // optional per-message override
+        .build());
+    System.out.println(msg.data().orElseThrow().id().orElseThrow());
+  ruby: |
+    msg = client.messages.send_( # trailing underscore: avoids Object#send
+      from: "+13125550100", # or messaging_profile_id: with Number Pool
+      to: "+13125550199",
+      text: "Your order has shipped.",
+      media_urls: ["https://example.com/receipt.png"], # MMS, optional
+      webhook_url: "https://example.com/webhooks/messaging" # optional per-message override
+    )
+    puts msg.data.id
+  php: |
+    $msg = $client->messages->send(
+        to: '+13125550199',
+        from: '+13125550100', // or messagingProfileID: with Number Pool
+        text: 'Your order has shipped.',
+        mediaURLs: ['https://example.com/receipt.png'], // MMS, optional
+        webhookURL: 'https://example.com/webhooks/messaging', // optional per-message override
+    );
+    echo $msg->data->id, PHP_EOL;
+  csharp: |
+    using Telnyx;
+
+    // TelnyxConfiguration.SetApiKey(...) once at startup
+    var msg = await new MessageService().CreateAsync(new NewMessage
+    {
+        From = "+13125550100", // or MessagingProfileId with Number Pool
+        To = "+13125550199",
+        Text = "Your order has shipped.",
+        MediaUrls = new List<string> { "https://example.com/receipt.png" }, // MMS, optional
+        WebhookUrl = "https://example.com/webhooks/messaging", // optional per-message override
+    });
+    Console.WriteLine(msg.Id);
+gotchas:
+  - "The number must be assigned to a messaging profile before it can send."
+  - "US A2P long-code traffic must complete 10DLC registration first or carriers block or heavily filter it."
+  - "Twilio 'Body' becomes 'text'; 'MediaUrl' becomes 'media_urls' (up to 10 files per message); 'StatusCallback' becomes 'webhook_url'. Python uses from_."
+  - "The send response means accepted, not delivered. Delivery arrives later as message.sent and message.finalized webhooks (see msg.status)."
+  - "MMS is supported on US/Canada long codes, toll-free and short codes."
+  - "Sends to a recipient who replied STOP are rejected synchronously with error 40300 'Blocked due to STOP message'."
+  - "POST /v2/messages accepts tags (array of strings, echoed on message webhooks; the closest match to client references and custom variables) and validity_period_secs (milliseconds despite the name, default 3600000; messages still queued past valid_until are discarded as sending_failed), per the published API reference. telnyx-node 7.33 and telnyx-python do not type these two fields yet: pass them as extra body parameters (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast). The fields appear in the docs-site spec (7 Dec 2026) but not yet in the public OpenAPI spec (team-telnyx/openapi, 1 Dec 2026) that the SDKs are generated from, so they are newly added: test them in a sandbox before relying on them."
+  - "Send also accepts encoding (auto | gsm7 | ucs2), send_at (scheduled send, minute precision), auto_detect, use_profile_webhooks and an Idempotency-Key header (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "auto_detect: true rejects text longer than 765 characters (GSM-7) or 670 (other encodings) with error 40328 (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "MMS: total media size must be under 1 MB (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec). Resize or link larger media."
+  - "POST /v2/messages accepts tags (an array of strings) and validity_period_secs. The message payload in webhooks includes tags, so tags is the closest match to custom_variables or client_ref. validity_period_secs sets the TTL and shows up as valid_until; despite its name the value is in milliseconds (default 3600000). There is no key/value metadata map. Per-message webhook_url and webhook_failover_url are also available. Source: https://developers.telnyx.com/api-reference/messages/send-a-message."
+  - "Validity period exists: validity_period_secs on POST /v2/messages, in milliseconds despite its name, default 1 hour. A message still queued past valid_until is discarded as sending_failed. No flash SMS (class 0) option exists in the send schema, which has only type SMS/MMS, encoding and the fields listed, and the messaging docs never mention it. Source: https://developers.telnyx.com/api-reference/messages/send-a-message."
+  - "No binary SMS or custom UDH is documented. The send API accepts type SMS or MMS, and encoding only as auto, gsm7 or ucs2; UDH is mentioned only as the automatic concatenation header. Apps that use binary payloads would need to re-encode as text. Source: https://developers.telnyx.com/api-reference/messages/send-a-message, https://developers.telnyx.com/docs/messaging/messages/message-encoding."
+  - "Invalid recipient errors (Twilio 21211, 21614): Telnyx messaging returns 40310 'Invalid to address'; general request validation returns 10002 'Invalid phone number' or 10016 'Phone number must be in +E.164 format'. Treat all three as permanent. 40008 'Undeliverable' is a carrier rejection after handoff, not a bad number, so don't disable a contact on it. Opt-outs return 40300. Source: https://developers.telnyx.com/docs/development/api-fundamentals/api-errors"
+open_questions:
+  - "Exact semantics of sending with messaging_profile_id and no 'from' (number pool selection) should be confirmed on the number-pool page before replacing a Twilio Messaging Service."
+  - "Per-message size/segment limits and smart-encoding behaviour vs Twilio were not compared."

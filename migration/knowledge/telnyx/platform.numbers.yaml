@@ -1,0 +1,161 @@
+flow: platform.numbers
+verified_on: 2026-12-07
+recommended:
+  product: Numbers API (search, order) plus number assignment to a connection/application and messaging profile
+  why: "Telnyx separates inventory from routing: a number is ordered, then assigned to a Voice API / TeXML application or SIP connection (connection_id) for calls and to a messaging profile (messaging_profile_id) for SMS. Webhook URLs live on those objects, not on the number."
+alternatives:
+  - product: Number porting (port-in)
+    when: "The app must keep the numbers it already has with Twilio, Bandwidth or the Vapi-linked carrier. Usually the right choice for production cutover."
+  - product: Hosted SMS (messaging on numbers kept elsewhere)
+    when: "Only messaging moves to Telnyx while voice stays with the current carrier."
+  - product: Mission Control Portal
+    when: "Numbers are managed by hand today; do the same in the portal and keep only the IDs in config."
+docs:
+  - https://developers.telnyx.com/docs/numbers/phone-numbers/getting-started
+  - https://developers.telnyx.com/docs/numbers/phone-numbers/number-search
+  - https://developers.telnyx.com/docs/numbers/phone-numbers/number-orders
+  - https://developers.telnyx.com/docs/numbers/phone-numbers/regulatory-requirements
+  - https://developers.telnyx.com/docs/numbers/porting/getting-started
+  - https://developers.telnyx.com/docs/messaging/messages/phone-number-configuration
+skills:
+  - telnyx-numbers-python
+  - telnyx-numbers-javascript
+  - telnyx-numbers-config-python
+  - telnyx-numbers-config-javascript
+  - telnyx-numbers-compliance-python
+  - telnyx-numbers-compliance-javascript
+  - telnyx-porting-in-python
+  - telnyx-porting-in-javascript
+  - telnyx-messaging-hosted-python
+  - telnyx-messaging-hosted-javascript
+  - telnyx-numbers-go
+  - telnyx-numbers-java
+  - telnyx-numbers-ruby
+  - telnyx-numbers-config-go
+  - telnyx-numbers-config-java
+  - telnyx-numbers-config-ruby
+  - telnyx-numbers-compliance-go
+  - telnyx-numbers-compliance-java
+  - telnyx-numbers-compliance-ruby
+  - telnyx-porting-in-go
+  - telnyx-porting-in-java
+  - telnyx-porting-in-ruby
+  - telnyx-messaging-hosted-go
+  - telnyx-messaging-hosted-java
+  - telnyx-messaging-hosted-ruby
+examples:
+  - path: number-search-and-purchase-api-python
+    description: "Search, filter and buy numbers (calls the REST API with requests, not the SDK)."
+  - path: migrate-from-twilio-python
+    description: "Inventories Twilio numbers and maps them to Telnyx messaging profiles and voice apps."
+setup_steps:
+  - "Decide per number: port in (keep it) or buy a replacement. Porting needs an LOA and carrier info; start it early."
+  - "Some countries require regulatory documents or a requirement group before an order completes."
+  - "Create the destination objects first: a Voice API (Call Control) or TeXML application or SIP connection, and a messaging profile."
+  - "Assign each number: connection_id for voice, messaging_profile_id for messaging. US A2P long codes also need a 10DLC campaign (see msg.compliance)."
+snippets:
+  python: |
+    import os
+    found = client.available_phone_numbers.list(
+        filter={"country_code": "US", "features": ["voice", "sms"], "limit": 1}
+    )
+    number = found.data[0].phone_number
+    client.number_orders.create(
+        phone_numbers=[{"phone_number": number}],
+        connection_id=os.environ["TELNYX_CONNECTION_ID"],          # voice routing
+        messaging_profile_id=os.environ["TELNYX_MESSAGING_PROFILE_ID"],
+    )
+  javascript: |
+    const found = await client.availablePhoneNumbers.list({
+      filter: { country_code: 'US', features: ['voice', 'sms'], limit: 1 },
+    });
+    const number = found.data[0].phone_number;
+    await client.numberOrders.create({
+      phone_numbers: [{ phone_number: number }],
+      connection_id: process.env.TELNYX_CONNECTION_ID, // voice routing
+      messaging_profile_id: process.env.TELNYX_MESSAGING_PROFILE_ID,
+    });
+  go: |
+    found, err := client.AvailablePhoneNumbers.List(ctx, telnyx.AvailablePhoneNumberListParams{
+    	Filter: telnyx.AvailablePhoneNumberListParamsFilter{
+    		CountryCode: telnyx.String("US"),
+    		Features:    []string{"voice", "sms"},
+    		Limit:       telnyx.Int(1),
+    	},
+    })
+    if err != nil {
+    	return err
+    }
+    number := found.Data[0].PhoneNumber
+    _, err = client.NumberOrders.New(ctx, telnyx.NumberOrderNewParams{
+    	PhoneNumbers:       []telnyx.NumberOrderNewParamsPhoneNumber{{PhoneNumber: number}},
+    	ConnectionID:       telnyx.String(os.Getenv("TELNYX_CONNECTION_ID")), // voice routing
+    	MessagingProfileID: telnyx.String(os.Getenv("TELNYX_MESSAGING_PROFILE_ID")),
+    })
+  java: |
+    import com.telnyx.sdk.models.availablephonenumbers.AvailablePhoneNumberListParams;
+    import com.telnyx.sdk.models.numberorders.NumberOrderCreateParams;
+
+    var found = client.availablePhoneNumbers().list(AvailablePhoneNumberListParams.builder()
+        .filter(AvailablePhoneNumberListParams.Filter.builder()
+            .countryCode("US")
+            .addFeature(AvailablePhoneNumberListParams.Filter.Feature.VOICE)
+            .addFeature(AvailablePhoneNumberListParams.Filter.Feature.SMS)
+            .limit(1L)
+            .build())
+        .build());
+    String number = found.data().orElseThrow().get(0).phoneNumber().orElseThrow();
+    client.numberOrders().create(NumberOrderCreateParams.builder()
+        .addPhoneNumber(NumberOrderCreateParams.PhoneNumber.builder().phoneNumber(number).build())
+        .connectionId(System.getenv("TELNYX_CONNECTION_ID")) // voice routing
+        .messagingProfileId(System.getenv("TELNYX_MESSAGING_PROFILE_ID"))
+        .build());
+  ruby: |
+    found = client.available_phone_numbers.list(
+      filter: {country_code: "US", features: [:voice, :sms], limit: 1}
+    )
+    number = found.data.first.phone_number
+    client.number_orders.create(
+      phone_numbers: [{phone_number: number}],
+      connection_id: ENV["TELNYX_CONNECTION_ID"], # voice routing
+      messaging_profile_id: ENV["TELNYX_MESSAGING_PROFILE_ID"]
+    )
+  php: |
+    $found = $client->availablePhoneNumbers->list(
+        filter: ['countryCode' => 'US', 'features' => ['voice', 'sms'], 'limit' => 1],
+    );
+    $number = $found->data[0]->phoneNumber;
+    $client->numberOrders->create(
+        phoneNumbers: [['phoneNumber' => $number]],
+        connectionID: getenv('TELNYX_CONNECTION_ID'), // voice routing
+        messagingProfileID: getenv('TELNYX_MESSAGING_PROFILE_ID'),
+    );
+  csharp: |
+    using Telnyx; // Telnyx.net 3.1.0; reads the key set via TelnyxConfiguration.SetApiKey
+
+    var found = new NumberSearchService().List(new NumberSearchOptions
+    {
+        CountryCode = "US",
+        Features = new List<string> { "voice", "sms" },
+        Limit = 1,
+    });
+    var number = found.Data[0].PhoneNumber;
+    new NumberOrderService().Create(new NumberOrderCreateOptions
+    {
+        PhoneNumbers = new List<PhoneNumber> { new PhoneNumber { Phone_Number = number } },
+        ConnectionId = Environment.GetEnvironmentVariable("TELNYX_CONNECTION_ID"), // voice routing
+        MessagingProfileId = Guid.Parse(Environment.GetEnvironmentVariable("TELNYX_MESSAGING_PROFILE_ID")),
+    });
+gotchas:
+  - "List endpoints paginate with page[number] and page[size] (flat query keys). In telnyx-node pass them as quoted keys, e.g. client.phoneNumbers.list({ 'page[size]': 20 }); a nested page: { size } object is a TypeScript error. telnyx-python takes page_size= and page_number= keyword arguments (client.phone_numbers.list(page_size=20)), and iterating the result auto-paginates. Source: https://developers.telnyx.com/docs/development/api-fundamentals/pagination-filtering-sorting."
+  - "Searching is free; creating a number order purchases numbers and is billed."
+  - "Code that sets a per-number voice URL (Twilio IncomingPhoneNumber.voiceUrl) must instead set the URL on the application and point the number at it with connection_id (client.phone_numbers.update)."
+  - "Messaging settings are a separate sub-resource: client.phone_numbers.messaging.update(id, messaging_profile_id=...)."
+  - "Opt-out block rules apply per messaging profile, so splitting numbers across profiles changes opt-out scope (see msg.inbound.sms)."
+  - "Use filter[phone_number_type]=toll_free. The OpenAPI enum is local, toll_free, mobile, national, shared_cost. The number-search guide writes 'toll-free' in prose, which conflicts with the spec; use the spec value. Source: https://developers.telnyx.com/api-reference/phone-number-search/list-available-phone-numbers, https://developers.telnyx.com/docs/numbers/phone-numbers/number-search."
+  - "The Geomatch docs describe only exact area-code matching: if no pool number shares the recipient's area code, Telnyx picks a number with a different area code. No same-state fallback is documented, and geomatch is NANP-only and requires Number Pool. Source: https://developers.telnyx.com/docs/messaging/messages/geomatch."
+  - "No. Inbound webhooks follow the number's messaging profile. A number's messaging settings hold only messaging_profile_id, messaging_product, tags and test_mode. Per-message webhook_url applies only to outbound sends. For per-number inbound routing, put the number on its own messaging profile. Source: https://developers.telnyx.com/docs/messaging/messages/phone-number-configuration, https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks."
+  - "Use national digits. Never include the country code (+1). Without filter[national_destination_code], include the area code in starts_with (for example 312562). With the NDC filter, leave the area code out. Source: https://developers.telnyx.com/docs/numbers/phone-numbers/number-search."
+open_questions:
+  - "Whether the Node availablePhoneNumbers.list filter object serializes features as filter[features][] exactly like the curl example was not tested."
+  - "Order completion is asynchronous for some number types; the webhook names for order status were not checked."

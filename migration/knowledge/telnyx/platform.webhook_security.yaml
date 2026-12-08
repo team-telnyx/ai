@@ -1,0 +1,248 @@
+flow: platform.webhook_security
+verified_on: 2026-12-07
+recommended:
+  product: Ed25519 webhook signatures verified with client.webhooks.unwrap()
+  why: "Telnyx signs webhook deliveries with the account's Ed25519 key pair and sends the telnyx-signature-ed25519 and telnyx-timestamp headers. The Python and Node SDKs verify the raw body against TELNYX_PUBLIC_KEY and return the parsed event. This replaces Twilio's HMAC-SHA1 X-Twilio-Signature check and Bandwidth/Vapi basic-auth or shared-secret checks."
+alternatives:
+  - product: Manual Ed25519 verification (libsodium / PyNaCl / Node crypto)
+    when: "A language without a Telnyx SDK helper, a TeXML form-encoded callback the SDK cannot parse, or a media-stream WebSocket handshake (signed string is '{telnyx-timestamp}|{stream_url}')."
+docs:
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/development/sdk/python/webhooks
+  - https://developers.telnyx.com/docs/development/sdk/node/webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming
+  - https://developers.telnyx.com/data/webhook-events.json
+skills:
+  - telnyx-kit-guardrails
+  - telnyx-twilio-migration
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+  - telnyx-messaging-go
+  - telnyx-messaging-java
+  - telnyx-messaging-ruby
+examples:
+  - path: receive-sms-webhook-python
+    description: "Flask route that verifies with client.webhooks.unwrap(request.get_data(as_text=True), headers=...)."
+  - path: sms-delivery-receipts-nodejs
+    description: "Express route that verifies the raw body with client.webhooks.unwrap before handling message.finalized."
+  - path: receive-sms-webhook-nodejs
+    description: "Express handler that checks telnyx-signature-ed25519 by hand (manual verification pattern)."
+setup_steps:
+  - "Copy the account public key from Mission Control Portal (https://portal.telnyx.com/#/api-keys/public-key) and set TELNYX_PUBLIC_KEY wherever webhooks are handled."
+  - "Python only: install the webhooks extra, pip install \"telnyx[webhooks]\"."
+  - "Make sure the web framework hands the handler the unparsed body (Express: express.text or express.raw for that route; Flask: request.get_data())."
+snippets:
+  python: |
+    from flask import Flask, request
+    from telnyx import Telnyx
+
+    client = Telnyx()  # reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
+    app = Flask(__name__)
+
+    @app.post("/webhooks/telnyx")
+    def telnyx_webhook():
+        try:
+            event = client.webhooks.unwrap(request.get_data(as_text=True), headers=dict(request.headers))
+        except Exception:
+            return "invalid signature", 400
+        return "", 200  # queue event.data for async processing
+  javascript: |
+    import express from 'express';
+    import Telnyx from 'telnyx';
+
+    const client = new Telnyx(); // reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
+    const app = express();
+
+    app.post('/webhooks/telnyx', express.text({ type: 'application/json' }), async (req, res) => {
+      try {
+        // headers must be Record<string, string>: Express's req.headers is not assignable under strict TS.
+        const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)]));
+        const event = await client.webhooks.unwrap(req.body, { headers }); // async in telnyx-node 7.x
+        res.sendStatus(200); // queue event.data for async processing
+      } catch {
+        res.sendStatus(400);
+      }
+    });
+
+    // TeXML callbacks are form-encoded: unwrap() verifies, then JSON.parse()s the body and throws.
+    // Verify with the lower-level class, then parse the form yourself.
+    import { TelnyxWebhook } from 'telnyx/lib/webhooks';
+    const verifier = new TelnyxWebhook(String(process.env.TELNYX_PUBLIC_KEY)); // string | undefined is not accepted under strict TS
+    app.post('/texml/status', express.text({ type: 'application/x-www-form-urlencoded' }), async (req, res) => {
+      try {
+        await verifier.verify(req.body, Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)])));
+      } catch {
+        return res.sendStatus(400);
+      }
+      const params = new URLSearchParams(req.body); // CallSid, CallStatus, From, To ...
+      res.sendStatus(200);
+    });
+  go: |
+    package main
+
+    import (
+    	"io"
+    	"net/http"
+    	"net/url"
+
+    	"github.com/team-telnyx/telnyx-go/v4"
+    )
+
+    func main() {
+    	client := telnyx.NewClient() // reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
+
+    	http.HandleFunc("POST /webhooks/telnyx", func(w http.ResponseWriter, r *http.Request) {
+    		body, _ := io.ReadAll(r.Body)
+    		event, err := client.Webhooks.Unwrap(body, r.Header) // synchronous; Ed25519 + 300 s window
+    		if err != nil {
+    			http.Error(w, "invalid signature", http.StatusBadRequest)
+    			return
+    		}
+    		_ = event // queue event.Data for async processing
+    		w.WriteHeader(http.StatusOK)
+    	})
+
+    	// TeXML callbacks are form-encoded: Unwrap() would fail to JSON-parse them, so Verify() then parse the form.
+    	http.HandleFunc("POST /texml/status", func(w http.ResponseWriter, r *http.Request) {
+    		body, _ := io.ReadAll(r.Body)
+    		if err := client.Webhooks.Verify(body, r.Header); err != nil {
+    			http.Error(w, "invalid signature", http.StatusBadRequest)
+    			return
+    		}
+    		form, _ := url.ParseQuery(string(body)) // CallSid, CallStatus, From, To ...
+    		_ = form.Get("CallStatus")
+    		w.WriteHeader(http.StatusOK)
+    	})
+
+    	http.ListenAndServe(":8080", nil)
+    }
+  java: |
+    // Spring Boot controller
+    import com.telnyx.sdk.client.TelnyxClient;
+    import com.telnyx.sdk.client.okhttp.TelnyxOkHttpClient;
+    import com.telnyx.sdk.core.UnwrapWebhookParams;
+    import com.telnyx.sdk.core.http.Headers;
+    import com.telnyx.sdk.errors.TelnyxException;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.*;
+
+    @RestController
+    class TelnyxWebhookController {
+        private final TelnyxClient client = TelnyxOkHttpClient.fromEnv(); // reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
+
+        @PostMapping("/webhooks/telnyx")
+        ResponseEntity<String> webhook(@RequestBody String body,
+                                       @RequestHeader("telnyx-signature-ed25519") String signature,
+                                       @RequestHeader("telnyx-timestamp") String timestamp) {
+            try {
+                var event = client.webhooks().unwrap(UnwrapWebhookParams.builder() // synchronous
+                    .body(body)
+                    .headers(Headers.builder()
+                        .put("telnyx-signature-ed25519", signature)
+                        .put("telnyx-timestamp", timestamp)
+                        .build())
+                    .build());
+                return ResponseEntity.ok().build(); // queue event for async processing
+            } catch (TelnyxException e) {
+                return ResponseEntity.badRequest().body("invalid signature");
+            }
+        }
+    }
+    // TeXML callbacks are form-encoded and unwrap() JSON-parses the body; verify those yourself
+    // (Ed25519 over "{telnyx-timestamp}|{raw body}", 300 s window) with java.security "Ed25519" (JDK 15+).
+  ruby: |
+    require "sinatra"
+    require "telnyx"
+
+    client = Telnyx::Client.new # reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
+
+    def telnyx_headers(request)
+      {"telnyx-signature-ed25519" => request.env["HTTP_TELNYX_SIGNATURE_ED25519"],
+       "telnyx-timestamp" => request.env["HTTP_TELNYX_TIMESTAMP"]}
+    end
+
+    post "/webhooks/telnyx" do
+      event = client.webhooks.unwrap(request.body.read, headers: telnyx_headers(request)) # synchronous
+      status 200 # queue event.data for async processing
+    rescue StandardError
+      halt 400, "invalid signature"
+    end
+
+    # TeXML callbacks are form-encoded: unwrap() would fail to JSON-parse them, so verify only.
+    post "/texml/status" do
+      request.body.rewind
+      Telnyx::Lib::WebhookVerification.verify_signature!(request.body.read, telnyx_headers(request), client.public_key)
+      call_status = params["CallStatus"] # CallSid, CallStatus, From, To ... (Sinatra parsed the form)
+      status 200
+    rescue Telnyx::Errors::WebhookVerificationError
+      halt 400, "invalid signature"
+    end
+  php: |
+    <?php
+    // webhooks/telnyx.php
+    require 'vendor/autoload.php';
+
+    use Telnyx\Client;
+    use Telnyx\Core\Exceptions\WebhookException;
+
+    $client = new Client(); // reads TELNYX_API_KEY and TELNYX_PUBLIC_KEY
+    $body = file_get_contents('php://input');
+    try {
+        $event = $client->webhooks->unwrap($body, getallheaders()); // synchronous
+    } catch (WebhookException $e) {
+        http_response_code(400);
+        exit('invalid signature');
+    }
+    http_response_code(200); // queue $event->data for async processing
+
+    // TeXML callbacks are form-encoded: unwrap() would fail to JSON-parse them, so verify only:
+    // $client->webhooks->verify($body, getallheaders()); // throws Telnyx\Core\Exceptions\WebhookVerificationException
+    // parse_str($body, $params);                         // CallSid, CallStatus, From, To ...
+  csharp: |
+    // ASP.NET Core minimal API; dotnet add package Telnyx.net (3.1.0)
+    using Telnyx.net.Infrastructure.Public;
+
+    var app = WebApplication.Create(args);
+    var publicKey = Environment.GetEnvironmentVariable("TELNYX_PUBLIC_KEY");
+
+    app.MapPost("/webhooks/telnyx", async (HttpRequest req) =>
+    {
+        var body = await new StreamReader(req.Body).ReadToEndAsync();
+        try
+        {
+            // synchronous; Ed25519 over "{timestamp}|{body}" with a 300 s tolerance, then JSON-parses the body
+            var evt = Webhook.ConstructEvent(body,
+                req.Headers["telnyx-signature-ed25519"], req.Headers["telnyx-timestamp"], publicKey);
+            return Results.Ok(); // queue evt.Data for async processing
+        }
+        catch (Exception) // TelnyxException, or FormatException for a missing/garbled signature header
+        {
+            return Results.BadRequest("invalid signature");
+        }
+    });
+    app.Run();
+    // TeXML callbacks are form-encoded, which ConstructEvent cannot parse; verify those yourself
+    // (Ed25519 over "{telnyx-timestamp}|{raw body}", 300 s window), e.g. with NSec or BouncyCastle.
+gotchas:
+  - "Verification needs the exact bytes received. Parsing JSON and re-serializing it before verifying breaks the signature."
+  - "Without TELNYX_PUBLIC_KEY every valid webhook fails verification. The key is the account public key, not the API key."
+  - "webhooks.unsafe_unwrap() (Python) / webhooks.unsafeUnwrap() (Node) parse without checking the signature; use them only in tests."
+  - "The signed message is '{telnyx-timestamp}|{raw body}' (Ed25519; the signature header is base64 of 64 bytes; the timestamp is Unix seconds). unwrap() rejects timestamps more than 300 seconds from the server clock in either direction (telnyx-node 7.33 src/lib/webhooks.ts). Hand-rolled verifiers should apply the same window."
+  - "Deliveries can be duplicated, delayed or out of order. Deduplicate on data.id and reconcile with occurred_at."
+  - "Media-stream WebSocket connections are also signed: the signature covers '{telnyx-timestamp}|{stream_url}', including any query string."
+  - "In telnyx-node 7.x, client.webhooks.unwrap() is async and returns a Promise. Always await it inside try/catch. Without await, a bad signature becomes an unhandled rejection and the handler still returns 200, so verification silently does nothing."
+  - "unwrap() only handles JSON bodies: it verifies the signature and then JSON.parse()s the body. For form-encoded TeXML callbacks, verify with TelnyxWebhook from 'telnyx/lib/webhooks' (Node) or a manual Ed25519 check, then parse the form."
+  - "Voice and SIP connections and Call Control apps have webhook_timeout_secs (0-30 s, default null, so the platform default applies). Messaging webhooks must be acknowledged with a 2xx within 10 seconds. Sinch's seconds were not documented. Source: https://developers.telnyx.com/api-reference/ip-connections/create-an-ip-connection, https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-webhooks."
+  - "Retry rules differ by product. Messaging tries the primary URL, then the failover URL, then repeats that sequence once immediately. That is up to 2 attempts per URL. meta.attempt is 1 for the primary and 2 for the failover and does not increase on retries. Voice (Call Control) retries on timeouts, 408/429 and 5xx, and its meta.attempt increments with each retry, but the docs give no retry count. The fundamentals page warns not to assume one schedule across products. Source: https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks, https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-webhooks."
+  - "Telnyx publishes source CIDRs. Webhooks come from 192.76.120.128/29, .136/29, .144/29 (US), 185.246.41.0/29, .8/29, .16/29 (EU) and 103.115.244.0/29, .8/29 (APAC). AI services, including AI Assistant webhook tool calls and HTTP callbacks, come from 64.16.239.0/24. Also verify Telnyx webhook signatures. Source: https://developers.telnyx.com/docs/voice/sip-trunking/network-configuration/ip-whitelisting."
+  - "Docs conflict on webhook source IPs: the network page lists 192.76.120.128/29, .136/29, .144/29 (US), 185.246.41.0/29, .8/29, .16/29 (EU), 103.115.244.0/29, .8/29 (APAC) plus 64.16.239.0/24 for AI services, while the Verify security guide says 192.76.120.192/27. Prefer signature verification over IP allowlists; if the competitor code allowlisted IPs, use the network page ranges and confirm with Telnyx support. Source: https://developers.telnyx.com/docs/voice/sip-trunking/network-configuration/ip-whitelisting, https://developers.telnyx.com/docs/identity/verify/security-best-practices."
+  - "Secure default for TeXML routes. TeXML callbacks (status: initiated, ringing, answered, completed; Gather, AMD, DTMF, AI Gather) are documented in the TeXML OpenAPI as carrying telnyx-signature-ed25519 and telnyx-timestamp (openapi legacy-published/texml/calls.json webhooks), so verify them over the raw form body. The first fetch of the voice_url is not documented as signed. Never turn request checks off: accept a request with a valid signature, or else one whose configured URL carries a secret token (compared in constant time), and reject everything else. That fails closed for every TeXML request whether or not a given one is signed. Record the token setting in the migration notes. Every place the URL is configured, including the TeXML application's voice URL set by hand in the Mission Control Portal and any setup instructions or UI text in the app, must include the token, or the route will reject Telnyx's requests."
+  - "Python: telnyx.lib.webhook_verification.verify_webhook_signature(payload, headers, public_key) verifies without parsing the body and without a client or API key, so it suits form-encoded TeXML callbacks (it raises WebhookVerificationError). telnyx.lib.webhooks_ed25519.verify_ed25519(client, payload, headers, key=...) does the same but needs a Telnyx client, which raises if no API key is configured. client.webhooks.unwrap() parses JSON. Source: telnyx-python src/telnyx/lib/webhook_verification.py, webhooks_ed25519.py."
+open_questions:
+  - "Whether TeXML instruction fetches (the request to the TeXML application's voice_url, not only status callbacks) carry telnyx-signature-ed25519 was not confirmed; no Telnyx example verifies them. Test with a real call before relying on it. Partly answered from public docs (2026-12-07, medium confidence): The TeXML OpenAPI spec declares telnyx-timestamp and telnyx-signature-ed25519 headers on TeXML webhooks, including the Gather action request (which returns TeXML), with the signature over 'timestamp|payload' (the raw form-encoded body). No page documents signing for the initial fetch from the application's voice_url; the instruction-fetching page lists parameters only, so verify with a real call. Source: https://developers.telnyx.com/api-reference/callbacks/texml-gather, https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching."

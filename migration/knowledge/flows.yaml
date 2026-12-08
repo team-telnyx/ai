@@ -1,0 +1,423 @@
+# Provider-neutral flow types.
+#
+# Every competitor construct maps to one of these ids, and every id maps once to
+# a Telnyx target in telnyx/<id>.yaml. Add a flow type here before referencing
+# it from a competitor adapter. Ids are stable: rename only with a migration of
+# every file that references them.
+
+version: 1
+
+flows:
+  # ---------------------------------------------------------------- platform
+  - id: platform.auth
+    name: API authentication
+    category: platform
+    description: How the application authenticates to the provider's REST API and SDK clients.
+    signals:
+      - SDK client construction with account credentials
+      - Basic auth headers or account SID / token pairs in HTTP calls
+      - Credential environment variables
+    parameters:
+      - name: credential_source
+        description: Where credentials come from (env vars, secret manager, config file).
+    acceptance_criteria:
+      - All provider API calls authenticate with a Telnyx API key read from the environment or a secret store.
+      - No competitor credentials remain in code or config.
+    verification:
+      - A read-only API call (for example listing phone numbers) succeeds with the new key.
+
+  - id: platform.webhook_security
+    name: Webhook signature validation
+    category: platform
+    description: Verifying that inbound webhooks really came from the provider.
+    signals:
+      - Signature header checks (for example X-Twilio-Signature)
+      - SDK request-validator helpers or middleware
+      - Basic auth on webhook endpoints
+    parameters:
+      - name: framework
+        description: Web framework hosting the webhook routes.
+    acceptance_criteria:
+      - "Every webhook route rejects unauthenticated requests: a valid Telnyx signature, or for TeXML routes where Telnyx signing is not documented, a secret token in the configured URL."
+    verification:
+      - A replayed webhook with a tampered body is rejected; a valid one is accepted.
+
+  - id: platform.webhook_payload
+    name: Webhook payload handling
+    category: platform
+    description: Parsing provider webhook bodies (form-encoded or JSON) into application events.
+    signals:
+      - Route handlers reading provider-specific field names (CallSid, MessageSid, From, To, Body)
+      - Event-type switches over provider event names
+    parameters:
+      - name: encoding
+        description: form-encoded, JSON, or both.
+    acceptance_criteria:
+      - Handlers read the Telnyx payload shape for each event they consume.
+    verification:
+      - Recorded sample Telnyx webhooks for each consumed event parse without errors.
+
+  - id: platform.numbers
+    name: Phone number inventory
+    category: platform
+    description: Searching, buying, configuring or releasing phone numbers from code, and the numbers the app depends on.
+    signals:
+      - Available-number search or purchase calls
+      - Number configuration (voice URL, messaging URL) set from code
+      - Hard-coded or configured sender numbers
+    parameters:
+      - name: number_management
+        description: Whether numbers are managed in code, in the console, or both.
+    acceptance_criteria:
+      - Every number the app sends from or receives on exists in Telnyx and is assigned to the right application or messaging profile.
+    verification:
+      - A test call or message to each in-use number reaches the migrated handler.
+
+  # ------------------------------------------------------------------- voice
+  - id: voice.outbound.call
+    name: Outbound calls
+    category: voice
+    description: Placing calls from code, with instructions supplied inline or via a URL.
+    signals:
+      - Call-create API calls with to/from numbers
+      - Answering-machine detection options on outbound calls
+    parameters:
+      - name: instructions_source
+        description: Inline markup, a URL returning markup, or event-driven commands.
+      - name: machine_detection
+        description: Whether answering-machine detection is used.
+    acceptance_criteria:
+      - Calls are created through Telnyx with equivalent caller ID, timeout and detection settings.
+    verification:
+      - A test call connects and runs the expected first instruction.
+
+  - id: voice.inbound.ivr
+    name: Inbound IVR
+    category: voice
+    description: Answering calls, playing prompts, collecting DTMF or speech input and routing on it.
+    signals:
+      - Gather-style markup verbs or commands
+      - Menus keyed on digits or speech results
+    parameters:
+      - name: input_type
+        description: dtmf, speech, or both.
+      - name: prompt_type
+        description: Text-to-speech, audio files, or both.
+      - name: timeouts
+        description: Digit, speech and overall timeouts in use.
+    acceptance_criteria:
+      - Each menu plays the same prompts and routes each input to the same destination.
+    verification:
+      - A test call navigates every menu branch.
+
+  - id: voice.inbound.forward
+    name: Call forwarding and transfer
+    category: voice
+    description: Connecting a caller to another number, SIP endpoint or client, including simultaneous and sequential dialing.
+    signals:
+      - Dial or transfer markup verbs and commands
+      - Lists of numbers dialed in parallel or in sequence
+    parameters:
+      - name: targets
+        description: Numbers, SIP URIs or clients being dialed.
+      - name: strategy
+        description: single, simultaneous, or sequential.
+    acceptance_criteria:
+      - Calls reach the same targets with the same caller ID, timeout and fallback behaviour.
+    verification:
+      - A test call is forwarded and the fallback runs when the target does not answer.
+
+  - id: voice.queue
+    name: Call queues
+    category: voice
+    description: Holding callers in a queue with hold audio until an agent or worker takes the call.
+    signals:
+      - Enqueue / queue markup verbs or queue APIs
+      - Task routing or workflow engines that assign calls to agents
+    parameters:
+      - name: routing
+        description: Simple FIFO queue or skills-based routing.
+    acceptance_criteria:
+      - Callers wait with the same hold experience and are bridged to an available agent.
+    verification:
+      - Two test calls queue, and one is bridged when an agent dequeues it.
+
+  - id: voice.conference
+    name: Conferencing
+    category: voice
+    description: Multi-party calls, including moderated rooms, muting, hold and coaching.
+    signals:
+      - Conference markup verbs or conference APIs
+      - Participant mute, hold or kick operations
+    parameters:
+      - name: features
+        description: Moderation, recording, coaching, hold music, and similar features used.
+    acceptance_criteria:
+      - Participants join the same rooms with the same controls.
+    verification:
+      - Three test legs join a conference, and mute and remove work.
+
+  - id: voice.recording
+    name: Call recording
+    category: voice
+    description: Recording calls or messages and retrieving, storing or deleting the recordings.
+    signals:
+      - Record verbs or record flags on calls and dials
+      - Recording status callbacks
+      - Recording download or delete API calls
+    parameters:
+      - name: channels
+        description: mono or dual.
+      - name: trigger
+        description: Whole call, from answer, or on demand.
+    acceptance_criteria:
+      - Recordings capture the same legs and channels and are stored where the app expects them.
+    verification:
+      - A test call produces a recording that the app downloads.
+
+  - id: voice.transcription
+    name: Call transcription
+    category: voice
+    description: Transcribing recordings or live calls.
+    signals:
+      - Transcribe flags on record verbs
+      - Real-time transcription start and stop commands
+      - Transcription callbacks
+    parameters:
+      - name: mode
+        description: post-call or real-time.
+    acceptance_criteria:
+      - Transcripts are produced at the same point in the flow and delivered to the same handler.
+    verification:
+      - A test call produces a transcript delivered to the app.
+
+  - id: voice.media_stream
+    name: Media streaming
+    category: voice
+    description: Forking call audio over a WebSocket to the application, often for an in-house AI or analytics pipeline.
+    signals:
+      - Stream / Connect-Stream markup verbs or stream-start commands
+      - WebSocket servers handling provider media frames
+    parameters:
+      - name: direction
+        description: inbound audio only, or bidirectional.
+      - name: codec
+        description: Audio codec and sample rate the WebSocket handler expects.
+    acceptance_criteria:
+      - The WebSocket handler receives Telnyx media frames and, when bidirectional, plays audio back.
+    verification:
+      - A test call streams audio to the handler and any reply audio is heard.
+
+  - id: voice.ai_agent
+    name: Voice AI agent
+    category: voice
+    description: An LLM-driven voice assistant with a prompt, voice, tools and call analysis, hosted by the provider.
+    signals:
+      - Assistant definitions (prompt, model, voice, tools) in code or exported config
+      - Tool or function-call webhooks
+      - Assistant SDK clients
+    parameters:
+      - name: tools
+        description: Tools or functions the assistant can call.
+      - name: models
+        description: LLM, speech-to-text and text-to-speech providers in use.
+    acceptance_criteria:
+      - The Telnyx assistant uses an equivalent prompt, voice, tools and post-call analysis.
+    verification:
+      - A test conversation exercises each tool.
+
+  - id: voice.sip_trunking
+    name: SIP trunking
+    category: voice
+    description: Connecting a PBX, contact centre or SIP infrastructure to the PSTN through the provider.
+    signals:
+      - Trunk, credential list or IP access control configuration
+      - SIP domains and origination URIs
+    parameters:
+      - name: auth
+        description: IP-based, credential-based, or both.
+    acceptance_criteria:
+      - Inbound and outbound calls traverse the Telnyx trunk with the same authentication.
+    verification:
+      - Test calls in both directions succeed through the trunk.
+
+  - id: voice.webrtc_client
+    name: Client-side calling SDK (browser and mobile WebRTC)
+    category: voice
+    description: Browser, mobile or desktop apps that place and receive calls (or talk to a voice AI agent) through the provider's client SDK, including the server endpoint that issues access tokens or credentials, push notifications that wake the app for incoming calls (CallKit/PushKit, FCM), and embeddable voice-AI widgets.
+    signals:
+      - Client SDK dependencies (browser npm packages, CocoaPods/SwiftPM, Maven, React Native or Flutter packages)
+      - A Device, Client or Session object that registers, connects, and exposes call methods such as mute, sendDigits and hold
+      - Server routes that mint client access tokens or JWTs (grants, identities, application ids)
+      - VoIP push registration (PushKit, CallKit, FCM) and push credentials configured with the provider
+      - Embeddable voice-agent widget tags or web/mobile agent session SDKs
+    parameters:
+      - name: platforms
+        description: Which client platforms are in use (browser, iOS, Android, React Native, Flutter, desktop).
+      - name: auth_model
+        description: How clients authenticate (server-minted access token or JWT, static SIP-style credentials, public key or anonymous agent access).
+      - name: incoming_calls
+        description: Whether clients receive inbound calls, and whether that relies on push notifications while the app is backgrounded.
+      - name: routing
+        description: How calls from the client reach application logic (application webhook, direct dial, client identity routing).
+    acceptance_criteria:
+      - Every client platform in use places and receives calls through the matching Telnyx SDK with equivalent mute, hold and DTMF behaviour.
+      - The server issues short-lived Telnyx login tokens from a per-user telephony credential, and no competitor token minting remains.
+      - Incoming calls ring backgrounded mobile apps through Telnyx push credentials attached to the connection.
+      - Calls that used to reach users by client identity reach the same users through their Telnyx SIP credential.
+    verification:
+      - On each platform, an outbound test call connects and an inbound test call rings and is answered, including with the mobile app backgrounded or killed.
+      - A token that expires mid-session is refreshed without dropping an active call.
+
+  # --------------------------------------------------------------- messaging
+  - id: msg.outbound.sms
+    name: Outbound SMS and MMS
+    category: messaging
+    description: Sending SMS or MMS from code, including bulk and scheduled sends.
+    signals:
+      - Message-create API calls
+      - Media URLs on messages
+      - Sender pools or messaging services
+    parameters:
+      - name: sender_type
+        description: Long code, toll-free, short code, alphanumeric sender, or a sender pool.
+      - name: mms
+        description: Whether media is sent.
+    acceptance_criteria:
+      - Messages send from the equivalent sender with the same body and media.
+    verification:
+      - A test message is delivered to a handset.
+
+  - id: msg.inbound.sms
+    name: Inbound SMS and MMS
+    category: messaging
+    description: Receiving messages on a webhook and replying, including keyword handling.
+    signals:
+      - Inbound message webhook routes
+      - Reply markup (for example a Message verb) or reply API calls
+      - Opt-out keyword handling (STOP, HELP)
+    parameters:
+      - name: reply_style
+        description: Markup response or API call.
+    acceptance_criteria:
+      - Inbound messages reach the same handler and replies are sent through the Telnyx API.
+    verification:
+      - A message sent from a handset gets the expected reply.
+
+  - id: msg.status
+    name: Message delivery status
+    category: messaging
+    description: Tracking message delivery through status callbacks or polling.
+    signals:
+      - Status callback URLs on send
+      - Handlers switching on delivery states
+    parameters:
+      - name: states_used
+        description: Delivery states the app reacts to.
+    acceptance_criteria:
+      - The app records the same delivery outcomes from Telnyx status webhooks.
+    verification:
+      - A delivered and a failed test message each produce the expected status update.
+
+  - id: msg.compliance
+    name: Messaging compliance registration
+    category: messaging
+    description: Brand and campaign registration (10DLC), toll-free verification, and opt-out handling required to send.
+    signals:
+      - Brand or campaign registration API calls
+      - Messaging service or campaign identifiers in config
+    parameters:
+      - name: registrations
+        description: 10DLC, toll-free verification, short code, or none.
+    acceptance_criteria:
+      - Every sending number is registered for its use case on Telnyx before cutover.
+    verification:
+      - The campaign or verification shows as approved in the Telnyx portal.
+
+  - id: msg.whatsapp
+    name: WhatsApp Business messaging
+    category: messaging
+    description: Sending and receiving WhatsApp messages through a CPaaS (WhatsApp Business Platform / Cloud API), including approved templates, free-form session messages inside the 24-hour customer service window, media and interactive messages, inbound WhatsApp webhooks and delivery/read statuses, and the template and sender (WABA) setup behind them.
+    signals:
+      - Message sends with whatsapp:-prefixed addresses, channel whatsapp / WHATSAPP, or type whatsapp
+      - Template identifiers in send calls (content or template SIDs, template names with language and parameters)
+      - Template creation or approval-request API calls (categories MARKETING, UTILITY, AUTHENTICATION)
+      - Inbound webhook handlers reading WhatsApp-only fields (profile name, WhatsApp id, button payloads, read statuses)
+      - Sandbox endpoints or sandbox join instructions
+    parameters:
+      - name: message_kinds
+        description: Which WhatsApp message kinds are sent (template, text, media, interactive buttons or lists, location, contacts, reactions).
+      - name: templates
+        description: The approved templates in use, with category, language and parameter layout, and whether they are created from code or in a console.
+      - name: session_window
+        description: How the app handles the 24-hour customer service window (template fallback, window checks).
+      - name: inbound
+        description: Whether inbound WhatsApp messages, button replies and read receipts are handled, and by which webhook.
+      - name: sender_setup
+        description: How the WhatsApp Business Account and sender numbers are provisioned (embedded signup, BYO number, sandbox).
+    acceptance_criteria:
+      - Every WhatsApp send goes through the Telnyx WhatsApp endpoint from a number registered to a WhatsApp Business Account connected to Telnyx.
+      - Every template the app sends exists and is approved on the connected WABA with the same name, language, category and parameter order.
+      - Inbound WhatsApp messages, button replies and status updates reach the same application handlers from Telnyx webhooks.
+      - The app still sends templates, not free-form messages, outside the 24-hour window.
+    verification:
+      - A template message reaches a test handset, the handset replies, and a free-form reply inside the window is delivered.
+      - Delivery and read statuses for a test message arrive at the status handler.
+
+  # ------------------------------------------------------------- identity etc
+  - id: verify.otp
+    name: One-time-code verification
+    category: identity
+    description: Sending and checking one-time codes over SMS, voice or other channels.
+    signals:
+      - Verification service clients and verification / check calls
+    parameters:
+      - name: channels
+        description: sms, call, email, whatsapp, and so on.
+    acceptance_criteria:
+      - Codes are sent and checked through Telnyx Verify with the same channels and expiry.
+    verification:
+      - A code sent to a test handset verifies successfully; a wrong code fails.
+
+  - id: lookup.number
+    name: Number lookup
+    category: identity
+    description: Looking up carrier, line type or caller name for a phone number.
+    signals:
+      - Lookup API calls with carrier, line type or caller-name options
+    parameters:
+      - name: data_used
+        description: Carrier, line type, caller name, and so on.
+    acceptance_criteria:
+      - The app receives the same lookup fields from Telnyx Number Lookup.
+    verification:
+      - A lookup of a known number returns the expected fields.
+
+  # ---------------------------------------------------------------------- ai
+  - id: ai.speech
+    name: Speech APIs (text-to-speech and speech-to-text)
+    category: ai
+    description: Calling text-to-speech or speech-to-text APIs directly as components of the application (not through a provider-hosted voice agent and not as a call-control verb), over HTTP or WebSocket, for example to synthesise prompts or agent replies, to stream speech for a custom telephony or browser pipeline, or to transcribe audio files and live audio.
+    signals:
+      - HTTP calls or SDK methods that convert text to audio (text-to-speech, convert, stream, with-timestamps) with a voice id and model id
+      - WebSocket clients that stream text in and receive base64 audio chunks
+      - Multipart uploads of audio files to a transcription endpoint, or WebSocket clients streaming audio and receiving partial and final transcripts
+      - Voice listing, voice settings (stability, similarity, speed) or output-format parameters
+    parameters:
+      - name: direction
+        description: text-to-speech, speech-to-text, or both.
+      - name: transport
+        description: Single HTTP request (batch or chunked streaming) or a persistent WebSocket.
+      - name: voices_models
+        description: Voice ids, model ids and any cloned or custom voices the app depends on.
+      - name: audio_format
+        description: Output format and sample rate for TTS, input encoding and sample rate for STT (for example mp3, PCM 16 kHz, mu-law 8 kHz).
+      - name: stt_features
+        description: Transcription features used (language, diarization, word timestamps, key terms, interim results, end-of-turn detection).
+    acceptance_criteria:
+      - Every TTS call produces audio from a Telnyx TTS endpoint in the format and sample rate the consumer expects, with a voice approved by the product owner.
+      - Every STT call transcribes through a Telnyx STT endpoint and the app reads transcripts, interim results and timestamps from the Telnyx response shape.
+      - No competitor speech API key or host remains, unless the app deliberately keeps a BYO-key provider voice through Telnyx.
+    verification:
+      - A sample sentence synthesised before and after migration plays correctly in the consuming pipeline (same encoding and sample rate).
+      - A recorded sample file and a live stream each produce a transcript with the expected text and finality flags.

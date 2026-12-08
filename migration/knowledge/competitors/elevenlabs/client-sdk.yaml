@@ -1,0 +1,235 @@
+competitor: elevenlabs
+product: client-sdk
+display_name: ElevenLabs Agents Client SDKs (JS, React, React Native, widget, Swift, Kotlin, Flutter)
+docs: https://elevenlabs.io/docs/agents-platform/libraries/java-script
+verified_on: 2026-12-07
+sources:
+  - https://elevenlabs.io/docs/agents-platform/libraries/java-script
+  - https://elevenlabs.io/docs/agents-platform/libraries/react
+  - https://elevenlabs.io/docs/agents-platform/libraries/react-native
+  - https://elevenlabs.io/docs/agents-platform/libraries/swift
+  - https://elevenlabs.io/docs/agents-platform/libraries/kotlin
+  - https://elevenlabs.io/docs/agents-platform/customization/widget
+  - https://elevenlabs.io/docs/agents-platform/customization/personalization/overrides
+  - https://elevenlabs.io/docs/agents-platform/customization/personalization/dynamic-variables
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/client-tools
+  - https://elevenlabs.io/docs/agents-platform/customization/authentication
+  - https://pub.dev/packages/elevenlabs_agents
+  - https://github.com/elevenlabs/elevenlabs-flutter
+  - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
+  - https://github.com/team-telnyx/webrtc
+  - https://www.npmjs.com/package/@telnyx/ai-agent-widget
+  - https://github.com/team-telnyx/telnyx-ai-agent-lib-example
+  - https://github.com/team-telnyx/telnyx-webrtc-ios
+  - https://github.com/team-telnyx/telnyx-webrtc-android
+  - https://github.com/team-telnyx/flutter-voice-sdk
+  - https://github.com/team-telnyx/ios-telnyx-voice-ai-widget
+  - https://github.com/team-telnyx/android-telnyx-voice-ai-widget
+  - https://github.com/team-telnyx/flutter-telnyx-voice-ai-widget
+mappings:
+  - flow: voice.webrtc_client
+    constructs:
+      - kind: sdk
+        name: "@elevenlabs/client Conversation.startSession({ agentId | signedUrl | conversationToken, ... })"
+        docs: https://elevenlabs.io/docs/agents-platform/libraries/java-script
+        example:
+          language: javascript
+          code: |
+            import { Conversation } from "@elevenlabs/client";
+            const conversation = await Conversation.startSession({
+              agentId: "agent_123",
+              connectionType: "webrtc",
+              dynamicVariables: { user_name: "Ada" },
+              overrides: { agent: { firstMessage: "Hi Ada!" } },
+              clientTools: { showProduct: async ({ sku }) => { render(sku); return "shown"; } },
+              onMessage: ({ source, message }) => append(source, message),
+              onModeChange: ({ mode }) => setSpeaking(mode === "speaking"),
+            });
+            conversation.sendContextualUpdate("User opened the pricing page");
+            await conversation.endSession();
+      - kind: sdk
+        name: "@elevenlabs/react useConversation / ConversationProvider"
+        docs: https://elevenlabs.io/docs/agents-platform/libraries/react
+      - kind: sdk
+        name: "@elevenlabs/react-native useConversation (LiveKit: @livekit/react-native, @livekit/react-native-webrtc, livekit-client)"
+        docs: https://elevenlabs.io/docs/agents-platform/libraries/react-native
+      - kind: sdk
+        name: "<elevenlabs-convai> widget (script https://unpkg.com/@elevenlabs/convai-widget-embed)"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/widget
+        example:
+          language: html
+          code: |
+            <elevenlabs-convai agent-id="agent_123"
+              dynamic-variables='{"user_name": "Ada"}'></elevenlabs-convai>
+            <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
+      - kind: sdk
+        name: "Swift SDK (SwiftPM https://github.com/elevenlabs/elevenlabs-swift-sdk.git, import ElevenLabs): ElevenLabs.startConversation(agentId:config:)"
+        docs: https://elevenlabs.io/docs/agents-platform/libraries/swift
+      - kind: sdk
+        name: "Kotlin/Android io.elevenlabs:elevenlabs-android: ConversationClient.startSession(config, context)"
+        docs: https://elevenlabs.io/docs/agents-platform/libraries/kotlin
+      - kind: sdk
+        name: "Flutter elevenlabs_agents (pub.dev)"
+        docs: https://pub.dev/packages/elevenlabs_agents
+      - kind: rest
+        name: "Server-side GET /v1/convai/conversation/get-signed-url (WebSocket) and GET /v1/convai/conversation/token (WebRTC) with xi-api-key"
+        docs: https://elevenlabs.io/docs/agents-platform/libraries/java-script
+        example:
+          language: javascript
+          code: |
+            app.get("/conversation-token", async (req, res) => {
+              const r = await fetch(
+                `https://api.elevenlabs.io/v1/convai/conversation/token?agent_id=${AGENT_ID}`,
+                { headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY } });
+              res.json(await r.json());
+            });
+      - kind: config
+        name: "platform_settings.auth (enable_auth, allowlist) and platform_settings.overrides"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/authentication
+    parameters:
+      - competitor: "agentId / agent_id / elevenlabs-convai@agent-id"
+        telnyx: "anonymous_login.target_id / telnyx-ai-agent@agent-id / TelnyxAIAgentProvider.agentId"
+        notes: "Use the Telnyx assistant id from the import. JS: new TelnyxRTC({ anonymous_login: { target_type: 'ai_assistant', target_id } }) then newCall; React: <TelnyxAIAgentProvider agentId> + useClient().startConversation(); widget: <telnyx-ai-agent agent-id> from @telnyx/ai-agent-widget. The assistant needs telephony_settings.supports_unauthenticated_web_calls = true."
+        difference: Use the Telnyx assistant id with anonymous_login (target_type 'ai_assistant'), TelnyxAIAgentProvider agentId or <telnyx-ai-agent agent-id>, and set telephony_settings.supports_unauthenticated_web_calls = true on the assistant.
+      - competitor: "signedUrl / conversationToken / elevenlabs-convai@signed-url"
+        telnyx: null
+        notes: "No per-session token for AI-assistant web calls: anonymous login uses the assistant id only. Remove the server get-signed-url / token endpoint unless the app moves to server-minted Telnyx WebRTC login tokens (POST /v2/telephony_credentials/{id}/token) and dials the assistant."
+        difference: "Private (enable_auth) agents lose their gate; see gaps."
+      - competitor: "get-signed-url / conversation/token"
+        telnyx: "POST /v2/telephony_credentials/{id}/token"
+        notes: "Only needed when the client logs in with a credential instead of anonymously. Signed URLs last 15 minutes and conversation tokens 10 minutes (Kotlin docs); Telnyx login tokens last 24 hours."
+        difference: "Only needed for credential login: use POST /v2/telephony_credentials/{id}/token; Telnyx login tokens last 24 hours versus 15 minutes (signed URLs) and 10 minutes (conversation tokens)."
+      - competitor: "platform_settings.auth.allowlist / platform_settings.auth.enable_auth"
+        telnyx: "telephony_settings.supports_unauthenticated_web_calls"
+        notes: "ElevenLabs allows up to 10 exact hostnames. No Telnyx origin allowlist was found (open question)."
+        difference: "Anonymous Telnyx web calls are allowed for any origin that knows the assistant id, as far as verified."
+      - competitor: connectionType
+        telnyx: "telnyx-ai-agent@text-only / telnyx-ai-agent@chat-mode"
+        notes: "Telnyx voice sessions are always WebRTC. For text-only sessions (ElevenLabs websocket text mode, textOnly) use the widget's text-only attribute; chat-mode hides audio but still places a call."
+        difference: Telnyx voice sessions are always WebRTC; use the widget text-only attribute for text sessions, as chat-mode hides audio but still places a call.
+      - competitor: "textOnly / overrides.conversation.textOnly"
+        telnyx: telnyx-ai-agent@text-only
+        notes: "Text-only is a widget attribute; no equivalent flag was confirmed in @telnyx/ai-agent-lib startConversation."
+        difference: Use the widget text-only attribute; no equivalent flag was confirmed in @telnyx/ai-agent-lib startConversation.
+      - competitor: "dynamicVariables / dynamic_variables / elevenlabs-convai@dynamic-variables"
+        telnyx: "customHeaders / telnyx-ai-agent@call-custom-headers / CallParams.customHeaders"
+        notes: "X- custom SIP headers become dynamic variables (X-User-Name becomes {{user_name}}). JS: newCall({ customHeaders: [{ name: 'X-User-Name', value: 'Ada' }] }) or startConversation({ customHeaders }); widget: call-custom-headers JSON array; iOS, Android and Flutter widgets: CallParams.customHeaders; SDKs: newCall/newInvite customHeaders."
+        difference: "Values are strings; header names lose X-, lower-case and '-' becomes '_'. secret__ variables have no client-side equivalent; keep secrets server-side (dynamic-variables webhook)."
+      - competitor: "overrides.agent.prompt.prompt / overrides.agent.firstMessage / overrides.agent.language / overrides.tts.voiceId / elevenlabs-convai@override-prompt / elevenlabs-convai@override-first-message / elevenlabs-convai@override-language / elevenlabs-convai@override-voice-id"
+        telnyx: "anonymous_login.target_version_id / telnyx-ai-agent@version-id"
+        notes: "No per-session overrides. Pre-create assistant versions (or separate assistants) for each variant and select with target_version_id / version-id, or template instructions and greeting with dynamic variables."
+        difference: "Arbitrary per-session prompts or voices cannot be set from the client."
+      - competitor: "overrides.tts.stability / overrides.tts.speed / overrides.tts.similarityBoost / overrides.asr.keywords / overrides.agent.prompt.llm"
+        telnyx: null
+        notes: "Set on the assistant (voice_settings, transcription) or a version, not per session."
+        difference: "No per-session overrides on Telnyx: set tts, asr and llm settings on the assistant (voice_settings, transcription) or a version."
+      - competitor: "userId / user_id"
+        telnyx: "customHeaders"
+        notes: "Send as an X- header (for example X-User-Id becomes {{user_id}})."
+        difference: Send userId as an X- customHeader (e.g. X-User-Id becomes {{user_id}}).
+      - competitor: clientTools
+        telnyx: "client_side_tool / registerClientTool / sendAIConversationMessage"
+        notes: "Recreate each ElevenLabs client tool as a Telnyx client_side_tool on the assistant. Widget: element.registerClientTool(name, async (args) => result). JS SDK: listen to telnyx.ai.conversation for conversation.item.created with item.type function_call and reply with call.sendAIConversationMessage({ type: 'function_call_output', call_id, output })."
+        difference: "Web only; iOS, Android and Flutter Telnyx SDKs expose no tool-output call. expects_response has no documented equivalent: Telnyx always returns a function_call_output."
+      - competitor: "elevenlabs-convai:call / config.clientTools"
+        telnyx: registerClientTool
+        notes: "Register handlers once on the <telnyx-ai-agent> element instead of on each call event."
+        difference: Register client tool handlers once on the <telnyx-ai-agent> element via registerClientTool instead of on each call event.
+      - competitor: "endSession / endConversation"
+        telnyx: "call.hangup / endConversation"
+        notes: "JS call.hangup(); React useClient().endConversation()."
+        difference: Use call.hangup() in JS or useClient().endConversation() in React.
+      - competitor: "setMicMuted / toggleMute / setMuted / micMuted"
+        telnyx: "call.muteAudio / call.unmuteAudio"
+        notes: "No isMuted in the JS SDK; track state in the app."
+        difference: Use call.muteAudio/unmuteAudio and read the call.isAudioMuted getter instead of isMuted().
+      - competitor: "setVolume / getInputVolume / getOutputVolume / getInputByteFrequencyData / getOutputByteFrequencyData"
+        telnyx: null
+        notes: "Set volume on the remote audio element; compute levels with Web Audio."
+        difference: "No Telnyx equivalent: set volume on the remote audio element and compute levels with Web Audio."
+      - competitor: "sendUserMessage / sendMessage"
+        telnyx: "sendConversationMessage / sendAIAssistantMessage"
+        notes: "JS call.sendConversationMessage(text); React useClient().sendConversationMessage(text); iOS TxClient.sendAIAssistantMessage(_:); Android TelnyxClient.sendAIAssistantMessage(message)."
+        difference: Use sendConversationMessage (JS/React) or sendAIAssistantMessage (iOS/Android) for user text messages.
+      - competitor: sendContextualUpdate
+        telnyx: null
+        notes: "No silent context injection. See gaps."
+        difference: "No Telnyx equivalent: silent context injection (sendContextualUpdate) is unavailable; flag it."
+      - competitor: "sendFeedback / canSendFeedback / onCanSendFeedbackChange"
+        telnyx: null
+        notes: "No end-user feedback API. See gaps."
+        difference: "No Telnyx equivalent: no end-user feedback API; drop feedback calls."
+      - competitor: sendUserActivity
+        telnyx: null
+        notes: "No equivalent."
+        difference: "No Telnyx equivalent: drop sendUserActivity."
+      - competitor: "getId / onConnect"
+        telnyx: "useConversation / telnyx.ready"
+        notes: "React useConversation() exposes the current conversation; JS anonymous sessions fire telnyx.ready on login. The Telnyx conversation id format differs from ElevenLabs conversation ids."
+        difference: Use useConversation() (React) or telnyx.ready (JS); the Telnyx conversation id format differs from ElevenLabs conversation ids.
+      - competitor: "onStatusChange / status / onDisconnect"
+        telnyx: "useConnectionState / telnyx.notification callUpdate / conversation.update"
+        notes: "Switch on call.state in JS (active, hangup, destroy) or the widget's conversation.update detail.callState."
+        difference: Switch on call.state in JS (active, hangup, destroy) or the widget's conversation.update detail.callState.
+      - competitor: "onModeChange / mode / isSpeaking / isListening"
+        telnyx: "useAgentState / conversation.agent.state"
+        notes: "States listening, speaking and thinking."
+        difference: Use useAgentState / conversation.agent.state, which report listening, speaking and thinking.
+      - competitor: onMessage
+        telnyx: "telnyx.ai.conversation / transcript.item / useTranscript"
+        notes: "iOS aiAssistantManager.transcriptUpdatePublisher; Android transcriptUpdateFlow; Flutter onTranscriptUpdate."
+        difference: "Payloads differ (ElevenLabs { source: ai | user, message }); rewrite handlers."
+      - competitor: onError
+        telnyx: "telnyx.error / agent.error"
+        notes: null
+        difference: null
+      - competitor: "onVadScore / onAudioAlignment / onAudio / onAgentChatResponsePart"
+        telnyx: null
+        notes: "No equivalents confirmed in the Telnyx client SDKs."
+        difference: "No Telnyx equivalent confirmed: drop onVadScore, onAudioAlignment, onAudio and onAgentChatResponsePart."
+      - competitor: "serverLocation / elevenlabs-convai@server-location"
+        telnyx: telnyx-ai-agent@region
+        notes: "Telnyx region pins signalling (us-east, us-central, us-west, ca-central, eu, apac, south-asia). It is not a data-residency setting."
+        difference: Use telnyx-ai-agent@region (us-east, us-central, us-west, ca-central, eu, apac, south-asia); it pins signalling and is not a data-residency setting.
+      - competitor: "elevenlabs-convai@variant / elevenlabs-convai@avatar-image-url / elevenlabs-convai@action-text / elevenlabs-convai@start-call-text / elevenlabs-convai@end-call-text"
+        telnyx: telnyx-ai-agent@position
+        notes: "Telnyx widget appearance comes from the assistant's widget_settings sent at login; only position (static | fixed) is an attribute."
+        difference: "Per-page text and avatar attributes are lost."
+      - competitor: "ElevenLabs.startConversation / ConversationClient.startSession"
+        telnyx: "TxClient.anonymousLogin / TelnyxClient.anonymousLogin / AIAssistantWidget"
+        notes: "iOS: TxClient.anonymousLogin(targetId:targetType:targetVersionId:userVariables:) then newCall(customHeaders:), or SwiftUI AIAssistantWidget(assistantId:callParams:) from TelnyxVoiceAIWidget. Android: TelnyxClient.anonymousLogin(targetId, ...) or AIAssistantWidget(assistantId = ...). Flutter: TelnyxClient.anonymousLogin(targetId:) or TelnyxVoiceAiWidget(assistantId:)."
+        difference: Replace startConversation/startSession with TxClient.anonymousLogin then newCall(customHeaders:) on iOS, TelnyxClient.anonymousLogin on Android/Flutter, or the AIAssistantWidget/TelnyxVoiceAiWidget.
+    gaps:
+      - feature: "Private agents (enable_auth) gated by signed URL or conversation token"
+        severity: workaround
+        workaround: "Telnyx anonymous web calls need only the assistant id. Gate the page that renders the widget, or use server-minted Telnyx WebRTC login tokens and route the call to the assistant."
+      - feature: "Origin allowlist (platform_settings.auth.allowlist)"
+        severity: workaround
+        workaround: "Not found on Telnyx; restrict access at the application layer (open question)."
+      - feature: "Per-session overrides (prompt, first message, language, voice, TTS settings)"
+        severity: workaround
+        workaround: "Pre-create assistant versions and select with target_version_id / version-id; use dynamic variables (X- headers) for per-user text."
+      - feature: "sendContextualUpdate (context without a response)"
+        severity: workaround
+        workaround: "Pass context at start as X- headers, or expose it via a client-side tool the agent calls."
+      - feature: "Client tools on iOS, Android, Flutter and React Native"
+        severity: workaround
+        workaround: "Use webhook tools on the assistant, or embed the web widget in a WebView."
+      - feature: "sendFeedback (thumbs up/down per conversation)"
+        severity: cosmetic
+        workaround: "Collect feedback in the app and store it against the Telnyx conversation id."
+      - feature: "Volume, frequency data, VAD score and audio alignment callbacks"
+        severity: cosmetic
+        workaround: "Use Web Audio on the remote and local media streams; use conversation.agent.state for speaking indicators."
+      - feature: "secret__ dynamic variables passed from the client"
+        severity: workaround
+        workaround: "Resolve secrets server-side through the assistant's dynamic-variables webhook or integration secrets."
+unmapped: []
+open_questions:
+  - "Does Telnyx offer an origin allowlist or per-session token for unauthenticated AI-assistant web calls? Not found in the widget or SDK repos."
+  - "Are anonymous_login userVariables exposed to the assistant as dynamic variables? Only X- custom headers are documented."
+  - "Does @telnyx/ai-agent-lib accept a text-only flag outside the widget? The widget has text-only; the lib flag was not confirmed."
+  - "Does the React Native Telnyx SDK support anonymous AI-assistant login, and is there a Telnyx React Native AI widget? The react-voice-commons source (Dec 2026) has no anonymous login; the underlying @telnyx/react-native-voice-sdk and any widget were not checked."
+  - "ElevenLabs React Native startSession options (conversationToken, dynamicVariables, overrides, clientTools) are documented only by reference to the React SDK; Kotlin docs do not show dynamicVariables or overrides."
+  - "The Flutter package elevenlabs_agents (pub.dev, repo github.com/elevenlabs/elevenlabs-flutter) API surface was not reviewed in detail."
+  - "Whether ElevenLabs publishes a CocoaPods pod for the Swift SDK: docs show SwiftPM only."

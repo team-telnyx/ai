@@ -1,0 +1,175 @@
+flow: msg.compliance
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx 10DLC (brand + campaign + number assignment) and Toll-Free Verification
+  why: "US A2P traffic on long codes needs a registered brand and campaign with numbers assigned; toll-free numbers need toll-free verification. Telnyx exposes both through the API and portal, so registrations done at Twilio or Bandwidth must be recreated (or the campaign shared/imported) on Telnyx before cutover."
+alternatives:
+  - product: Short codes
+    when: "The competitor sent from a short code; short codes are provisioned separately and attached to a messaging profile."
+  - product: Sole proprietor 10DLC
+    when: "The sender is an individual without an EIN."
+  - product: ISV / reseller onboarding
+    when: "The app registers brands and campaigns on behalf of its own customers."
+docs:
+  - https://developers.telnyx.com/docs/messaging/10dlc/quickstart
+  - https://developers.telnyx.com/docs/messaging/10dlc/brand-registration
+  - https://developers.telnyx.com/docs/messaging/10dlc/campaign-registration
+  - https://developers.telnyx.com/docs/messaging/10dlc/phone-number-assignment
+  - https://developers.telnyx.com/docs/messaging/10dlc/sole-proprietor
+  - https://developers.telnyx.com/docs/messaging/10dlc/isv-reseller-onboarding
+  - https://developers.telnyx.com/docs/messaging/10dlc/event-notifications
+  - https://developers.telnyx.com/docs/messaging/toll-free-verification
+  - https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out
+skills:
+  - telnyx-10dlc-python
+  - telnyx-10dlc-javascript
+  - telnyx-messaging-hosted-python
+  - telnyx-messaging-hosted-javascript
+  - telnyx-messaging-profiles-python
+  - telnyx-messaging-profiles-javascript
+  - telnyx-10dlc-go
+  - telnyx-10dlc-java
+  - telnyx-10dlc-ruby
+  - telnyx-messaging-hosted-go
+  - telnyx-messaging-hosted-java
+  - telnyx-messaging-hosted-ruby
+  - telnyx-messaging-profiles-go
+  - telnyx-messaging-profiles-java
+  - telnyx-messaging-profiles-ruby
+  - telnyx-kit-guardrails
+examples:
+  - path: toll-free-sms-campaign-manager-python
+    description: "Toll-free messaging campaign management."
+  - path: hosted-messaging-campaign-manager-python
+    description: "Hosted messaging campaigns with opt-in/out tracking (REST via requests)."
+  - path: sms-opt-out-management-python
+    description: "Opt-out handling that complements registration requirements."
+setup_steps:
+  - "Inventory every sending number and its registration at the competitor (10DLC campaign, toll-free verification, short code)."
+  - "10DLC: create the brand, vet it if the use case needs it, create the campaign, then assign numbers (per number or via the messaging profile)."
+  - "Toll-free: submit toll-free verification. From February 17th, 2026 new requests need businessRegistrationNumber, businessRegistrationType and businessRegistrationCountry unless entityType is SOLE_PROPRIETOR; entityType is always required."
+  - "Subscribe to 10DLC event notifications to learn when brand and campaign status change."
+  - "Plan for review time: do not cut over until the campaign or verification is approved."
+snippets:
+  python: |
+    brand = client.messaging_10dlc.brand.create(
+        country="US", display_name="Acme", email="support@acme.example",
+        entity_type="PRIVATE_PROFIT", vertical="TECHNOLOGY",
+    )
+    campaign = client.messaging_10dlc.campaign_builder.submit(
+        brand_id=brand.brand_id, usecase="2FA",
+        description="Login verification codes", sample1="Your Acme code is 123456",
+    )
+    client.messaging_10dlc.phone_number_campaigns.create(
+        campaign_id=campaign.campaign_id, phone_number="+13125550100",
+    )
+  javascript: |
+    const brand = await client.messaging10dlc.brand.create({
+      country: 'US', displayName: 'Acme', email: 'support@acme.example',
+      entityType: 'PRIVATE_PROFIT', vertical: 'TECHNOLOGY',
+    });
+    const campaign = await client.messaging10dlc.campaignBuilder.submit({
+      brandId: String(brand.brandId), usecase: '2FA', // brandId is optional in the TS types
+      description: 'Login verification codes', sample1: 'Your Acme code is 123456',
+    });
+    await client.messaging10dlc.phoneNumberCampaigns.create({
+      campaignId: campaign.campaignId, phoneNumber: '+13125550100',
+    });
+  go: |
+    brand, err := client.Messaging10dlc.Brand.New(ctx, telnyx.Messaging10dlcBrandNewParams{
+    	Country: "US", DisplayName: "Acme", Email: "support@acme.example",
+    	EntityType: telnyx.EntityTypePrivateProfit, Vertical: telnyx.VerticalTechnology,
+    })
+    if err != nil {
+    	return err
+    }
+    campaign, err := client.Messaging10dlc.CampaignBuilder.Submit(ctx, telnyx.Messaging10dlcCampaignBuilderSubmitParams{
+    	BrandID: brand.BrandID, Usecase: "2FA",
+    	Description: "Login verification codes", Sample1: telnyx.String("Your Acme code is 123456"),
+    })
+    if err != nil {
+    	return err
+    }
+    _, err = client.Messaging10dlc.PhoneNumberCampaigns.New(ctx, telnyx.Messaging10dlcPhoneNumberCampaignNewParams{
+    	PhoneNumberCampaignCreate: telnyx.PhoneNumberCampaignCreateParam{
+    		CampaignID: campaign.CampaignID, PhoneNumber: "+13125550100",
+    	},
+    })
+  java: |
+    import com.telnyx.sdk.models.messaging10dlc.brand.*;
+    import com.telnyx.sdk.models.messaging10dlc.campaign.TelnyxCampaignCsp;
+    import com.telnyx.sdk.models.messaging10dlc.campaignbuilder.*;
+    import com.telnyx.sdk.models.messaging10dlc.phonenumbercampaigns.*;
+
+    TelnyxBrand brand = client.messaging10dlc().brand().create(BrandCreateParams.builder()
+        .country("US").displayName("Acme").email("support@acme.example")
+        .entityType(EntityType.PRIVATE_PROFIT).vertical(Vertical.TECHNOLOGY)
+        .build());
+    TelnyxCampaignCsp campaign = client.messaging10dlc().campaignBuilder().submit(CampaignBuilderSubmitParams.builder()
+        .brandId(brand.brandId().orElseThrow()).usecase("2FA")
+        .description("Login verification codes").sample1("Your Acme code is 123456")
+        .build());
+    client.messaging10dlc().phoneNumberCampaigns().create(PhoneNumberCampaignCreate.builder()
+        .campaignId(campaign.campaignId()).phoneNumber("+13125550100")
+        .build());
+  ruby: |
+    brand = client.messaging_10dlc.brand.create(
+      country: "US", display_name: "Acme", email: "support@acme.example",
+      entity_type: :PRIVATE_PROFIT, vertical: :TECHNOLOGY
+    )
+    campaign = client.messaging_10dlc.campaign_builder.submit(
+      brand_id: brand.brand_id, usecase: "2FA",
+      description: "Login verification codes", sample1: "Your Acme code is 123456"
+    )
+    client.messaging_10dlc.phone_number_campaigns.create(
+      campaign_id: campaign.campaign_id, phone_number: "+13125550100"
+    )
+  php: |
+    $brand = $client->messaging10dlc->brand->create(
+        country: 'US', displayName: 'Acme', email: 'support@acme.example',
+        entityType: 'PRIVATE_PROFIT', vertical: 'TECHNOLOGY',
+    );
+    $campaign = $client->messaging10dlc->campaignBuilder->submit(
+        brandID: $brand->brandID, usecase: '2FA',
+        description: 'Login verification codes', sample1: 'Your Acme code is 123456',
+    );
+    $client->messaging10dlc->phoneNumberCampaigns->create(
+        campaignID: $campaign->campaignID, phoneNumber: '+13125550100',
+    );
+  csharp: |
+    // Telnyx.net has no 10DLC brand or campaign-builder service, so call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    var brand = await PostJson("10dlc/brand", new
+    {
+        country = "US", displayName = "Acme", email = "support@acme.example",
+        entityType = "PRIVATE_PROFIT", vertical = "TECHNOLOGY",
+    });
+    var campaign = await PostJson("10dlc/campaignBuilder", new
+    {
+        brandId = brand.GetProperty("brandId").GetString(), usecase = "2FA",
+        description = "Login verification codes", sample1 = "Your Acme code is 123456",
+    });
+    await PostJson("10dlc/phone_number_campaigns", new
+    {
+        campaignId = campaign.GetProperty("campaignId").GetString(), phoneNumber = "+13125550100",
+    });
+
+    async Task<JsonElement> PostJson(string path, object body)
+    {
+        var res = await http.PostAsJsonAsync(path, body);
+        res.EnsureSuccessStatusCode();
+        return await res.Content.ReadFromJsonAsync<JsonElement>();
+    }
+gotchas:
+  - "Registrations do not transfer automatically between providers; budget time for brand vetting and campaign review."
+  - "Unregistered US A2P long-code traffic is blocked or heavily filtered by carriers."
+  - "10DLC API field casing differs by SDK: the Node 10DLC resources use camelCase body fields (campaignId, phoneNumber) while Python uses snake_case keywords. Copy from the skill for the language in use."
+  - "Opt-out handling is part of compliance: Telnyx applies default STOP/START keywords per messaging profile; campaign HELP/STOP responses must match what the campaign declares."
+  - "POST /v2/10dlc/campaign/acceptSharing/{campaignId} ('Accept Shared Campaign'). It manually accepts a campaign shared with Telnyx, takes the TCR campaign ID (pattern ^C[A-Z0-9]{5,8}$) and returns 202. SDKs: client.messaging10dlc.campaign.acceptSharing(id) in Node, client.messaging_10dlc.campaign.accept_sharing(id) in Python. Shared campaigns are then listed at GET /v2/10dlc/partner_campaigns. Source: https://developers.telnyx.com/api-reference/campaign/accept-shared-campaign, https://developers.telnyx.com/api-reference/shared-campaigns/list-shared-campaigns."
+  - "Not per message. India DLT entity ID, headers and template IDs are registered with Telnyx (through support) ahead of time, and the send request has no DLT fields. You send from the registered 6-character header through a messaging profile set up for India. Source: https://developers.telnyx.com/docs/messaging/messages/international-sms-compliance."
+  - "businessContactEmail on the 10DLC brand. The spec marks it required when entityType is PUBLIC_PROFIT, which matches Vonage verification_email. The general 'email' field is separate. Source: https://developers.telnyx.com/api-reference/brands/create-brand."
+  - "Confirmed in the Node SDK source (telnyx 7.33.0). The 10DLC response types use camelCase: TelnyxBrand.brandId and tcrBrandId, and TelnyxCampaignCsp.brandId and campaignId plus tcrCampaignId. This mirrors the API's JSON. Source: https://github.com/team-telnyx/telnyx-node/blob/master/src/resources/messaging-10dlc/brand/brand.ts, https://github.com/team-telnyx/telnyx-node/blob/master/src/resources/messaging-10dlc/campaign/campaign.ts."
+  - "If the customer registered the 10DLC campaign under its own CSP ID, it can be shared to Telnyx without re-registering: give Telnyx the CSP ID and select Telnyx as the connectivity partner in the TCR CSP portal. Shared campaigns can't be edited in the Telnyx portal, numbers are attached through the bulk phone-number campaign API, and a pending share can't be rescinded. Campaigns registered by another provider as CSP (Twilio, Bandwidth, Sinch, Vonage) are not covered by this flow: plan to re-register them (Telnyx has run a 10DLC migration credit: https://telnyx.com/landing/10dlc-migration-credit). Source: https://support.telnyx.com/en/articles/5617538-10dlc-shared-campaigns"
+open_questions:
+  - "Whether an existing TCR campaign registered via Twilio or Bandwidth can be moved to Telnyx (campaign sharing / CSP change) instead of re-registered was not confirmed. Partly answered from public docs (2026-12-07, low confidence): Telnyx only documents campaign sharing from an upstream CSP you control: you give Telnyx your own TCR CSP ID, then pick Telnyx as connectivity partner in the TCR CSP portal, and Telnyx accepts it (shared campaigns are then managed at the upstream CSP). Where Bandwidth, Sinch, Vonage or Twilio is the CSP, no Telnyx page says the campaign can be shared directly. Bandwidth's own guide describes a TCR 'CSP migration' to your own CSP ID as the step before any CNP move, so otherwise plan to re-register on Telnyx. Source: https://developers.telnyx.com/docs/messaging/10dlc/isv-reseller-onboarding, https://support.telnyx.com/en/articles/6339158-bring-campaigns-registered-with-the-campaign-registry-to-your-telnyx-account."
+  - "Typical review times and vetting fees were not checked."

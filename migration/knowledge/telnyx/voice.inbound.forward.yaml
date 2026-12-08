@@ -1,0 +1,149 @@
+flow: voice.inbound.forward
+verified_on: 2026-12-07
+recommended:
+  product: TeXML <Dial>
+  why: "<Dial> takes <Number>, <Sip> and <Queue> nouns with Twilio-style callerId, timeout, action and record attributes. Multiple nouns ring simultaneously by default; sequential='true' rings them one at a time. The action URL gives the no-answer fallback."
+alternatives:
+  - product: Voice API / Call Control transfer
+    when: "Event-driven apps: client.calls.actions.transfer forwards an inbound call to a number or SIP URI with timeout_secs; use dial + bridge for custom simultaneous or sequential logic."
+  - product: Number-level call forwarding
+    when: "Pure static forwarding with no app logic; the number's voice settings include a call_forwarding object (client.phone_numbers.voice.update)."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+  - https://developers.telnyx.com/api-reference/call-commands/transfer-call
+  - https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-fundamentals
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-numbers-config-python
+  - telnyx-numbers-config-javascript
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+  - telnyx-numbers-config-go
+  - telnyx-numbers-config-java
+  - telnyx-numbers-config-ruby
+examples:
+  - path: call-forwarding-python
+    description: "Answers and forwards inbound calls with client.calls.actions.transfer (Call Control)."
+  - path: call-forwarding-nodejs
+    description: "Express call forwarding with dial and transfer."
+  - path: transfer-live-phone-calls-python
+    description: "Transfers active calls to another number or agent."
+  - path: warm-transfer-nodejs
+    description: "Warm transfer: dial the agent, speak a whisper, then connect."
+setup_steps:
+  - "Create a TeXML application (or Voice API application) with an Outbound Voice Profile so forwarded legs can reach the destinations."
+  - "Assign the inbound numbers to the application."
+  - "For SIP targets, make sure the destination accepts Telnyx signaling IPs (see sip.telnyx.com) or supply SIP credentials on <Sip>."
+snippets:
+  python: |
+    FORWARD = """<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+        <Number>+13125550111</Number>
+        <Number>+13125550122</Number>
+      </Dial>
+    </Response>"""  # add sequential="true" to ring one after another
+
+    # Call Control alternative, inside the call.initiated handler:
+    # client.calls.actions.answer(call_control_id=cid)
+    # client.calls.actions.transfer(call_control_id=cid, to="+13125550111", timeout_secs=20)
+  javascript: |
+    const FORWARD = `<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+        <Number>+13125550111</Number>
+        <Number>+13125550122</Number>
+      </Dial>
+    </Response>`; // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler:
+    // await client.calls.actions.answer(callControlId, {}); // body is required in the TS types
+    // await client.calls.actions.transfer(callControlId, { to: '+13125550111', timeout_secs: 20 });
+  go: |
+    const forwardTeXML = `<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+        <Number>+13125550111</Number>
+        <Number>+13125550122</Number>
+      </Dial>
+    </Response>` // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler:
+    // client.Calls.Actions.Answer(ctx, callControlID, telnyx.CallActionAnswerParams{})
+    // client.Calls.Actions.Transfer(ctx, callControlID, telnyx.CallActionTransferParams{To: "+13125550111", TimeoutSecs: telnyx.Int(20)})
+  java: |
+    static final String FORWARD = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Response>
+          <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+            <Number>+13125550111</Number>
+            <Number>+13125550122</Number>
+          </Dial>
+        </Response>"""; // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler:
+    // client.calls().actions().answer(callControlId);
+    // client.calls().actions().transfer(callControlId, ActionTransferParams.builder().to("+13125550111").timeoutSecs(20).build());
+  ruby: |
+    FORWARD = <<~XML # add sequential="true" to ring one after another
+      <?xml version="1.0" encoding="UTF-8"?>
+      <Response>
+        <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+          <Number>+13125550111</Number>
+          <Number>+13125550122</Number>
+        </Dial>
+      </Response>
+    XML
+
+    # Call Control alternative, inside the call.initiated handler:
+    # client.calls.actions.answer(call_control_id)
+    # client.calls.actions.transfer(call_control_id, to: "+13125550111", timeout_secs: 20)
+  php: |
+    const FORWARD = <<<XML
+    <?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+        <Number>+13125550111</Number>
+        <Number>+13125550122</Number>
+      </Dial>
+    </Response>
+    XML; // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler:
+    // $client->calls->actions->answer($callControlId);
+    // $client->calls->actions->transfer($callControlId, to: '+13125550111', timeoutSecs: 20);
+  csharp: |
+    const string Forward = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Response>
+          <Dial callerId="+13125550100" timeout="20" action="/texml/dial-status">
+            <Number>+13125550111</Number>
+            <Number>+13125550122</Number>
+          </Dial>
+        </Response>
+        """; // add sequential="true" to ring one after another
+
+    // Call Control alternative, inside the call.initiated handler (Telnyx.net 3.1.0):
+    // var cc = new CallControlService { CallControlId = callControlId };
+    // cc.Answer(new CallControlAnswerOptions());
+    // cc.Transfer(new CallControlTransferOptions { To = "+13125550111", TimeoutSecs = 20 });
+gotchas:
+  - "<Dial> timeout defaults to 30 s (range 5-120) and timeLimit to 14400 s (range 60-14400)."
+  - "<Dial> recording defaults: record='do-not-record', recordingChannels='single', recordMaxLength='0' (unlimited). Use record-from-answer-dual for two-channel recordings."
+  - "Simultaneous ringing is the default with several nouns; sequential='true' is a Telnyx attribute. Twilio apps that emulate sequential dialing with chained action URLs can keep doing so or switch to sequential."
+  - "answerOnBridge defaults to false; set it to true to keep ringback until the target answers; copy the competitor's setting explicitly."
+  - "TeXML does not support the <Client> noun. Browser/mobile targets need <Sip> to a Telnyx WebRTC credential (credential connection) instead."
+  - "The Dial action callback reports the outcome; use it for voicemail or next-target fallback exactly as with Twilio DialCallStatus."
+  - "Dial the telephony credential's SIP username: <Sip>sip:gencredXXXX@sip.telnyx.com</Sip>. For JWT logins, use the parent telephony credential's sip_username. For a credential connection, use the connection's SIP user name. Source: https://developers.telnyx.com/docs/voice/webrtc/sdk-commonalities, https://developers.telnyx.com/docs/voice/webrtc/js-sdk/demo-app."
+  - "No. If from is omitted on transfer, the new leg's caller ID defaults to the original call's 'to' number (the Telnyx number that was called), not the original caller. Pass from (and from_display_name) explicitly to present the original caller. Source: https://developers.telnyx.com/api-reference/call-commands/transfer-call."
+open_questions:
+  - "The exact field name and values of the Dial outcome in the action callback (Twilio DialCallStatus) were not confirmed on the docs pages read."
+  - "Shape of the phone_numbers.voice call_forwarding object (fields, conditions) was not checked."

@@ -1,0 +1,126 @@
+competitor: twilio
+product: whatsapp
+display_name: "WhatsApp Business messaging (Messages API with whatsapp: addresses, Content templates, Sandbox)"
+docs: https://www.twilio.com/docs/whatsapp/api
+verified_on: 2026-12-08
+# Twilio sends WhatsApp through the same Message resource as SMS; the channel is selected by
+# whatsapp:+E.164 addresses in From/To. Templates are Content API resources (ContentSid HX...) that
+# are submitted to Meta with an ApprovalRequests call. Inbound and status webhooks use the SMS
+# form-encoded shape plus WhatsApp-only fields.
+sources:
+  - https://www.twilio.com/docs/whatsapp/api
+  - https://www.twilio.com/docs/messaging/guides/webhook-request
+  - https://www.twilio.com/docs/content/send-templates-created-with-the-content-template-builder
+  - https://www.twilio.com/docs/content/content-api-resources
+  - https://www.twilio.com/docs/messaging/guides/track-outbound-message-status
+  - https://developers.telnyx.com/docs/messaging/whatsapp/send-messages
+  - https://developers.telnyx.com/docs/messaging/whatsapp/manage-templates
+  - https://developers.telnyx.com/docs/messaging/whatsapp/quickstart
+  - https://developers.telnyx.com/api-reference/whatsapp-messaging/send-a-whatsapp-message
+mappings:
+  - flow: msg.whatsapp
+    constructs:
+      - kind: sdk
+        name: "client.messages.create with whatsapp:+E.164 From/To"
+        docs: https://www.twilio.com/docs/whatsapp/api
+        example:
+          language: python
+          code: |
+            client.messages.create(
+                from_="whatsapp:+14155238886",
+                to="whatsapp:+15005550006",
+                content_sid="HXb5b62575e6e4ff6129ad7c8efe1f983e",
+                content_variables='{"1": "A-1042"}',
+                status_callback="https://app.example.com/wa-status",
+            )
+      - kind: rest
+        name: "POST https://content.twilio.com/v1/Content and /v1/Content/{ContentSid}/ApprovalRequests/whatsapp"
+        docs: https://www.twilio.com/docs/content/content-api-resources
+      - kind: webhook
+        name: "Incoming message webhook with WhatsApp fields (ProfileName, WaId, ButtonPayload)"
+        docs: https://www.twilio.com/docs/messaging/guides/webhook-request
+      - kind: config
+        name: "WhatsApp Sandbox (shared sender, join keyword, sandbox webhook URLs in the Console)"
+        docs: https://www.twilio.com/docs/whatsapp/api
+    parameters:
+      - competitor: From
+        telnyx: from
+        notes: "Twilio whatsapp:+E.164 (or a Messaging Service SID MG...). Telnyx plain +E.164 of a number registered to the WABA connected to Telnyx; strip the whatsapp: prefix."
+        difference: "Prefix removed; the endpoint (/v2/messages/whatsapp) selects the channel."
+      - competitor: To
+        telnyx: to
+        notes: "Strip the whatsapp: prefix. Telnyx also accepts a BSUID for users who hide their number."
+        difference: "Strip the whatsapp: prefix from to; Telnyx also accepts a BSUID for users who hide their number."
+      - competitor: MessagingServiceSid
+        telnyx: messaging_profile_id
+        notes: "Twilio can send WhatsApp from a Messaging Service sender pool. Telnyx resolves the profile from from for Telnyx numbers; messaging_profile_id is needed only for numbers not on Telnyx. There is no WhatsApp sender pool."
+        difference: "No sender-pool selection for WhatsApp; pick the sender explicitly."
+      - competitor: ContentSid
+        telnyx: whatsapp_message.template.template_id
+        notes: "Use the Telnyx template id (from GET /v2/whatsapp/message_templates) or name + language. Templates must be re-created and approved on the Telnyx-connected WABA; Twilio HX sids do not carry over."
+        difference: "Template ids change; keep a name/language -> Telnyx id map."
+      - competitor: ContentVariables
+        telnyx: whatsapp_message.template.components
+        notes: "Twilio JSON string {\"1\": \"A-1042\"} (up to 100 pairs). Telnyx components [{type: body, parameters: [{type: text, text: ...}]}] in placeholder order; header and button variables go in their own components."
+        difference: "Keyed map becomes ordered component parameter arrays."
+      - competitor: Body
+        telnyx: whatsapp_message.text.body
+        notes: "Free-form text, only inside the 24-hour window. Telnyx body 1-4096 bytes. Twilio ignores Body when ContentSid is set."
+        difference: Send text in whatsapp_message.text.body (1-4096 bytes), free-form only inside the 24-hour window.
+      - competitor: MediaUrl
+        telnyx: "whatsapp_message.image.link / whatsapp_message.document.link / whatsapp_message.video.link / whatsapp_message.audio.link"
+        notes: "One media item per message on Telnyx, typed by kind, with caption (max 1024 bytes) instead of Body. Twilio inbound/outbound WhatsApp media limit 16 MB per message."
+        difference: "Pick the media type from the MIME type; Body becomes caption."
+      - competitor: StatusCallback
+        telnyx: webhook_url
+        notes: "Per-message override; the messaging profile webhook is the default."
+        difference: Use webhook_url as a per-message override; the messaging profile webhook is the default.
+      - competitor: "Status=read"
+        telnyx: "message.read event"
+        notes: "Twilio status callbacks carry MessageStatus queued, sent, delivered, read, failed, undelivered. Telnyx sends message.sent, message.finalized (to[].status delivered / delivery_failed ...) and message.read (documented in the WhatsApp quickstart)."
+        difference: "Statuses split across event types instead of one status field."
+      - competitor: ProfileName
+        telnyx: null
+        notes: "WhatsApp display name of the sender on inbound webhooks. No Telnyx field documented in the inbound WhatsApp examples; check a recorded message.received payload."
+        difference: null
+      - competitor: WaId
+        telnyx: payload.from.phone_number
+        notes: "Twilio WaId is the user's WhatsApp id (usually the number). Telnyx inbound has from.phone_number, or body.from_user_id (BSUID) for users who hide their number."
+        difference: Read payload.from.phone_number instead of WaId; for users who hide their number Telnyx gives body.from_user_id (BSUID).
+      - competitor: "ButtonPayload / ButtonText"
+        telnyx: payload.body.interactive
+        notes: "Quick-reply and list selections arrive on message.received with the button or row id; flow submissions under body.interactive.nfm_reply.response_json."
+        difference: "Read the id from the interactive object instead of form fields."
+      - competitor: "OriginalRepliedMessageSid / OriginalRepliedMessageSender"
+        telnyx: null
+        notes: "Telnyx documents outbound reply context (whatsapp_message.context.message_id) but no inbound replied-message field in the reviewed pages."
+        difference: null
+      - competitor: "Latitude / Longitude / Address / Label"
+        telnyx: whatsapp_message.location
+        notes: "Outbound location messages take latitude and longitude as strings on Telnyx. Inbound location field names were not confirmed."
+        difference: Use whatsapp_message.location with latitude and longitude as strings; inbound location field names are unconfirmed.
+      - competitor: "Content types (twilio/text, twilio/quick-reply, twilio/card, twilio/list-picker, twilio/call-to-action)"
+        telnyx: whatsapp_message.interactive
+        notes: "Inside the window, Twilio rich content becomes Telnyx interactive messages (button up to 3, list, cta_url, carousel, flow, location_request_message)."
+        difference: "Rebuild each Content template as a Telnyx interactive payload or an approved Telnyx template."
+      - competitor: "ApprovalRequests name / category"
+        telnyx: "POST /v2/whatsapp/message_templates name / category"
+        notes: "Categories match (MARKETING, UTILITY, AUTHENTICATION). Telnyx creates the template and submits it to Meta in one call with waba_id, language and Meta-style components including example values."
+        difference: "Content definition and approval are one call; Twilio direct_send / send_ttl_seconds / bid_amount have no Telnyx field."
+    gaps:
+      - feature: "WhatsApp Sandbox (shared Twilio number with join keyword)"
+        severity: workaround
+        workaround: "Test with the customer's own number connected to Telnyx; no shared sandbox sender is documented."
+      - feature: "Content templates usable across channels (one ContentSid for SMS, WhatsApp, Messenger)"
+        severity: workaround
+        workaround: "Keep SMS text in code for /v2/messages and WhatsApp templates in the WABA."
+      - feature: "Messaging Service features for WhatsApp (sender pool, fallback to SMS)"
+        severity: workaround
+        workaround: "Implement fallback in the app: send WhatsApp, and on message.finalized with a failure send SMS via /v2/messages."
+unmapped:
+  - name: "<Dial><WhatsApp> / WhatsApp Business Calling in Programmable Voice"
+    description: "Voice calls over WhatsApp. Telnyx documents WhatsApp business calling separately (docs/messaging/whatsapp/business-calling)."
+    suggested_flow: voice.whatsapp_calling
+open_questions:
+  - "Twilio-specific statuses for WhatsApp (for example 'read' arriving after 'delivered') were taken from the status-tracking guide; confirm event ordering against Telnyx message.finalized / message.read with a test message."
+  - "Whether Telnyx inbound WhatsApp webhooks include the sender's profile (display) name was not confirmed."

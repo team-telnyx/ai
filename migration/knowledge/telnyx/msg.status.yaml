@@ -1,0 +1,142 @@
+flow: msg.status
+verified_on: 2026-12-07
+recommended:
+  product: Messaging delivery webhooks (message.sent, message.finalized)
+  why: "Telnyx posts message.sent when the message leaves for the carrier and message.finalized with the final per-recipient status in data.payload.to[].status. Webhook URLs come from the per-message webhook_url or the messaging profile."
+alternatives:
+  - product: Polling (client.messages.retrieve)
+    when: "The app polls message status by ID instead of consuming callbacks."
+docs:
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/send-message
+  - https://developers.telnyx.com/docs/messaging/messages/messaging-profiles-overview
+skills:
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+  - telnyx-messaging-go
+  - telnyx-messaging-java
+  - telnyx-messaging-ruby
+examples:
+  - path: sms-delivery-receipts-python
+    description: "Stores message.finalized delivery receipts in SQLite and serves status over HTTP."
+  - path: sms-delivery-receipts-nodejs
+    description: "Express version: send, receive finalized receipts, look up per-message status."
+  - path: long-sms-chunking-and-tracking-nodejs
+    description: "Tracks delivery of long, multi-part messages."
+setup_steps:
+  - "Set webhook_url on the messaging profile, or pass webhook_url / webhook_failover_url per message where the competitor used a per-message StatusCallback."
+  - "Map the competitor's status names to Telnyx statuses in one place before cutover."
+snippets:
+  python: |
+    STATUS_MAP = {"delivered": "delivered", "sent": "sent", "sending_failed": "failed",
+                  "delivery_failed": "undelivered", "delivery_unconfirmed": "sent"}
+
+    event = client.webhooks.unwrap(raw_body, headers=headers)
+    if event.data.event_type == "message.finalized":
+        p = event.data.payload
+        for rcpt in p.to:
+            save_status(p.id, rcpt.phone_number, STATUS_MAP.get(rcpt.status, rcpt.status), p.errors)
+  javascript: |
+    const STATUS_MAP = { delivered: 'delivered', sent: 'sent', sending_failed: 'failed',
+      delivery_failed: 'undelivered', delivery_unconfirmed: 'sent' };
+
+    const event = await client.webhooks.unwrap(rawBody, { headers }); // async: rejects on a bad signature
+    if (event.data.event_type === 'message.finalized') {
+      const p = event.data.payload;
+      for (const rcpt of p.to) {
+        await saveStatus(p.id, rcpt.phone_number, STATUS_MAP[rcpt.status] ?? rcpt.status, p.errors);
+      }
+    }
+  go: |
+    statusMap := map[string]string{"delivered": "delivered", "sent": "sent", "sending_failed": "failed",
+    	"delivery_failed": "undelivered", "delivery_unconfirmed": "sent"}
+
+    event, err := client.Webhooks.Unwrap(rawBody, headers) // rawBody []byte, headers http.Header
+    if err != nil {
+    	return err // bad or missing signature
+    }
+    if event.Data.EventType == "message.finalized" {
+    	p := event.AsDeliveryUpdateWebhookEvent().Data.Payload
+    	for _, rcpt := range p.To {
+    		status, ok := statusMap[string(rcpt.Status)]
+    		if !ok {
+    			status = string(rcpt.Status)
+    		}
+    		saveStatus(p.ID, rcpt.PhoneNumber, status, p.Errors)
+    	}
+    }
+  java: |
+    import com.telnyx.sdk.core.UnwrapWebhookParams;
+    import com.telnyx.sdk.models.messages.*;
+    import com.telnyx.sdk.models.webhooks.*;
+
+    static final Map<String, String> STATUS_MAP = Map.of("delivered", "delivered", "sent", "sent",
+        "sending_failed", "failed", "delivery_failed", "undelivered", "delivery_unconfirmed", "sent");
+
+    // rawBody: String; headers: com.telnyx.sdk.core.http.Headers with telnyx-signature-ed25519 and telnyx-timestamp
+    UnwrapWebhookEvent event = client.webhooks().unwrap(UnwrapWebhookParams.builder()
+        .body(rawBody).headers(headers).build()); // throws TelnyxWebhookException on a bad signature
+    if (event.isDeliveryUpdate()) {
+        OutboundMessage data = event.asDeliveryUpdate().data().orElseThrow();
+        if (data.eventType().orElseThrow().equals(OutboundMessage.EventType.MESSAGE_FINALIZED)) {
+            OutboundMessagePayload p = data.payload().orElseThrow();
+            for (OutboundMessagePayload.To rcpt : p.to().orElse(List.of())) {
+                String s = rcpt.status().map(st -> st.asString()).orElse("");
+                saveStatus(p.id().orElseThrow(), rcpt.phoneNumber().orElseThrow(), STATUS_MAP.getOrDefault(s, s), p.errors());
+            }
+        }
+    }
+  ruby: |
+    STATUS_MAP = {"delivered" => "delivered", "sent" => "sent", "sending_failed" => "failed",
+                  "delivery_failed" => "undelivered", "delivery_unconfirmed" => "sent"}.freeze
+
+    # headers: hash with telnyx-signature-ed25519 and telnyx-timestamp (keys matched case-insensitively)
+    event = client.webhooks.unwrap(raw_body, headers: headers) # raises Telnyx::Errors::WebhookVerificationError
+    if event.data.event_type == :"message.finalized"
+      msg = event.data.payload
+      msg.to.each do |rcpt|
+        save_status(msg.id, rcpt.phone_number, STATUS_MAP.fetch(rcpt.status.to_s, rcpt.status.to_s), msg.errors)
+      end
+    end
+  php: |
+    const STATUS_MAP = ['delivered' => 'delivered', 'sent' => 'sent', 'sending_failed' => 'failed',
+        'delivery_failed' => 'undelivered', 'delivery_unconfirmed' => 'sent'];
+
+    // throws \Telnyx\Core\Exceptions\WebhookException on a bad signature
+    $event = $client->webhooks->unwrap($rawBody, $headers);
+    if ($event->data->eventType === 'message.finalized') {
+        $p = $event->data->payload;
+        foreach ($p->to as $rcpt) {
+            saveStatus($p->id, $rcpt->phoneNumber, STATUS_MAP[$rcpt->status] ?? $rcpt->status, $p->errors);
+        }
+    }
+  csharp: |
+    using Newtonsoft.Json.Linq;
+    using Telnyx.net.Entities.Enum.Webhooks;
+    using Telnyx.net.Infrastructure.Public;
+
+    var statusMap = new Dictionary<string, string> { ["delivered"] = "delivered", ["sent"] = "sent",
+        ["sending_failed"] = "failed", ["delivery_failed"] = "undelivered", ["delivery_unconfirmed"] = "sent" };
+
+    // SDK helper (synchronous): Ed25519 over "{telnyx-timestamp}|{body}", 300 s window; throws on a bad signature
+    var evt = Webhook.ConstructEvent(rawBody, signatureHeader, timestampHeader,
+        Environment.GetEnvironmentVariable("TELNYX_PUBLIC_KEY"));
+    if (evt.Data.EventType == EventType.MessageFinalized)
+    {
+        var p = (JObject)evt.Data.Payload;
+        foreach (var rcpt in p["to"])
+        {
+            var s = (string)rcpt["status"] ?? "";
+            await SaveStatus((string)p["id"], (string)rcpt["phone_number"], statusMap.TryGetValue(s, out var m) ? m : s, p["errors"]);
+        }
+    }
+gotchas:
+  - "Telnyx statuses: queued, sending, sent, delivered, sending_failed, delivery_failed, delivery_unconfirmed. The STATUS_MAP in the snippet is a migration choice, not a Telnyx mapping; adjust it to what the app's downstream logic expects."
+  - "Status is per recipient (to[] array), not one field on the message."
+  - "Per-message webhook_url overrides the profile URL; meta.attempt is 1 for the primary URL and 2 for the failover URL."
+  - "Webhooks can repeat or arrive out of order; store the latest status by occurred_at and dedupe on data.id."
+  - "Failed sends carry error codes in payload errors; the receiving-webhooks page lists common delivery failure codes."
+  - "Each errors[] item has code (a string of digits), title and detail, plus optional source.pointer, source.parameter and meta. The equivalent of Twilio 21610 is 40300, 'Blocked due to STOP message', returned when sending to a recipient who opted out; it is permanent, so do not retry. Source: https://developers.telnyx.com/api-reference/messages/send-a-message, https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out."
+open_questions:
+  - "Whether message.finalized is sent for every message (including delivery_unconfirmed) and how long Telnyx waits for a carrier receipt before finalizing was not confirmed. Partly answered from public docs (2026-12-07, medium confidence): message.finalized is described as the event for an outbound message reaching a terminal state, and delivery_unconfirmed is one of its documented final statuses. That implies it fires for unconfirmed messages too. How long Telnyx waits for a carrier receipt before finalizing is not documented; MDRs show a dlr_timeout state. Source: https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks."
+  - "The mapping of Twilio ErrorCode values to Telnyx error codes was not compiled (the telnyx-twilio-migration skill has an error-code-mapping reference to check). Partly answered from public docs (2026-12-07, medium confidence): No official Twilio-to-Telnyx error-code table is published in the docs; the migration skill's error-code-mapping reference was not opened. The Telnyx messaging error-code page lists its own codes, for example 40300 for STOP (Twilio 21610) and the permanent group 40001/40003/40010/40300/40314/40322. A full mapping still needs to be compiled. Source: https://developers.telnyx.com/docs/messaging/messages/error-codes."

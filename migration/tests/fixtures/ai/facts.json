@@ -1,0 +1,137 @@
+{
+  "providers": [
+    "Twilio"
+  ],
+  "flowCount": 3,
+  "flowTypes": [
+    {
+      "id": "voice.inbound.ivr",
+      "name": "Inbound IVR",
+      "providers": [
+        "Twilio"
+      ],
+      "telnyxProduct": "TeXML",
+      "count": 1
+    },
+    {
+      "id": "voice.inbound.forward",
+      "name": "Call forwarding and transfer",
+      "providers": [
+        "Twilio"
+      ],
+      "telnyxProduct": "TeXML <Dial>",
+      "count": 1
+    },
+    {
+      "id": "voice.recording",
+      "name": "Call recording",
+      "providers": [
+        "Twilio"
+      ],
+      "telnyxProduct": "TeXML recording",
+      "count": 1
+    }
+  ],
+  "taskCount": 7,
+  "openItemCount": 0,
+  "blockerCount": 0,
+  "complexity": "Low",
+  "complexityScore": 10,
+  "setupSteps": [
+    "Create a TeXML application; set its voice URL (XML request URL) to the route that returns the menu.",
+    "Assign the IVR numbers to the application (connection_id).",
+    "Host prompt audio at public URLs for <Play>, or use <Say> voices.",
+    "Assign the inbound numbers to the application.",
+    "Check recording consent and retention rules for the jurisdictions involved; nothing in Telnyx changes them."
+  ],
+  "risks": [],
+  "costs": {
+    "currency": "USD",
+    "hasUsage": true,
+    "monthlyCurrent": 677.5,
+    "monthlyTelnyx": 402.4,
+    "monthlySavings": 275.1,
+    "annualSavings": 3301.2,
+    "savingsPercent": 41,
+    "lines": [
+      {
+        "label": "Outbound calls",
+        "provider": "Twilio",
+        "quantity": 18000,
+        "unit": "minute",
+        "current": 252,
+        "telnyx": 126,
+        "bundled": false
+      },
+      {
+        "label": "Inbound calls (local)",
+        "provider": "Twilio",
+        "quantity": 42000,
+        "unit": "minute",
+        "current": 357,
+        "telnyx": 218.4,
+        "bundled": false
+      },
+      {
+        "label": "Local numbers",
+        "provider": "Twilio",
+        "quantity": 40,
+        "unit": "number per month",
+        "current": 46,
+        "telnyx": 40,
+        "bundled": false
+      },
+      {
+        "label": "Call recording",
+        "provider": "Twilio",
+        "quantity": 9000,
+        "unit": "minute",
+        "current": 22.5,
+        "telnyx": 18,
+        "bundled": false
+      }
+    ],
+    "rates": [
+      {
+        "label": "Outbound calls",
+        "provider": "Twilio",
+        "unit": "minute",
+        "current": 0.014,
+        "telnyx": 0.007,
+        "savingPercent": 50,
+        "bundled": false
+      },
+      {
+        "label": "Inbound calls (local)",
+        "provider": "Twilio",
+        "unit": "minute",
+        "current": 0.0085,
+        "telnyx": 0.0052,
+        "savingPercent": 39,
+        "bundled": false
+      },
+      {
+        "label": "Call recording",
+        "provider": "Twilio",
+        "unit": "minute",
+        "current": 0.0025,
+        "telnyx": 0.002,
+        "savingPercent": 20,
+        "bundled": false
+      }
+    ],
+    "unpriced": [],
+    "pricedOn": [
+      {
+        "vendor": "telnyx",
+        "verified_on": "2026-12-07"
+      },
+      {
+        "vendor": "twilio",
+        "verified_on": "2026-12-07"
+      }
+    ],
+    "totalsIncludeBundled": false,
+    "bundleNotes": []
+  }
+}

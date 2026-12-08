@@ -1,0 +1,26 @@
+vendor: elevenlabs
+currency: USD
+region: US
+verified_on: 2026-12-08
+sources:
+  - https://elevenlabs.io/pricing/agents
+  - https://elevenlabs.io/pricing/api
+notes:
+  - "ElevenAgents is subscription-based (Free $0 with 15 min; Starter $6/month with 75 min; Creator $22/month with 275 min; up to Business $990/month with 12,375 min). Minutes beyond the quota, and Free / pay-as-you-go usage, cost $0.08/min funded by credits. The plan fees are excluded here."
+  - "No telephony keys: 'ElevenLabs doesn't add a telephony fee. Telephony is billed at cost'; with your own provider (Twilio or a SIP trunk), that provider bills you directly."
+  - "Burst calls above the concurrency limit cost $0.16/min. Text messages cost $0.010 each."
+  - "Billing increment not stated on the page."
+rates:
+  ai_agent_per_min:
+    includes: [orchestration, speech_to_text, text_to_speech]
+    price: 0.08
+    source: https://elevenlabs.io/pricing/agents
+    notes: "Call minute $0.08 (pay-as-you-go and additional minutes on every plan). Includes ElevenLabs hosting, TTS, STT, knowledge base/RAG and realtime configs. Excludes LLM usage ('Based on usage and varies by model') and telephony ('At cost')."
+  tts_per_1k_chars:
+    price: 0.04
+    source: https://elevenlabs.io/pricing/api
+    notes: "ElevenAPI Text to Speech, Flash / Turbo (also v4 Turbo and v3 Conversational): '$0.04' price per 1K characters. The page prices in dollars per 1K characters directly; 'Dollar prices are the same on every plan' and self-serve plans deduct credits at a plan-specific rate, so no credit conversion is needed. Pay-as-you-go credits are available on self-serve plans (Free / Pay as you go, Starter $6/month up); plan fees and included characters are excluded. Premium models cost more: v4, v3 and Multilingual v2 are $0.08 per 1K characters."
+  transcription_per_min:
+    price: 0.00333
+    source: https://elevenlabs.io/pricing/api
+    notes: "Scribe v3 / v2 batch speech-to-text, $0.20 per hour of audio = $0.00333/min. 'Billing is per second with no minimum.' Realtime (Scribe v3 Live / v2 Realtime) is $0.22/hour ($0.00367/min). Add-ons extra: keyterm prompting $0.050/hour, transcript editing $0.066/hour."

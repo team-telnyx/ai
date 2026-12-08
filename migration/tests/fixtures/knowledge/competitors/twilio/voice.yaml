@@ -1,0 +1,21 @@
+competitor: twilio
+product: voice
+display_name: Programmable Voice
+verified_on: 2026-12-01
+mappings:
+  - flow: voice.inbound.ivr
+    constructs:
+      - kind: markup
+        name: "<Gather>"
+    parameters:
+      - competitor: speechTimeout
+        telnyx: speechTimeout
+        notes: Check accepted values.
+        difference: null
+      - competitor: finishOnKey
+        telnyx: finishOnKey
+        difference: "Default differs between providers."
+    gaps:
+      - feature: Enhanced speech model
+        severity: blocker
+        workaround: Use the default model.

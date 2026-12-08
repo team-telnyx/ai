@@ -1,0 +1,535 @@
+competitor: twilio
+product: client-sdk
+display_name: Voice client SDKs (JavaScript, iOS, Android, React Native) with Access Tokens, TwiML Apps and push credentials
+docs: https://www.twilio.com/docs/voice/sdks
+verified_on: 2026-12-07
+sources:
+  - https://www.twilio.com/docs/voice/sdks/javascript
+  - https://www.twilio.com/docs/voice/sdks/javascript/twiliodevice
+  - https://www.twilio.com/docs/voice/sdks/javascript/twiliocall
+  - https://www.twilio.com/docs/voice/sdks/javascript/twiliopreflighttest
+  - https://www.twilio.com/docs/voice/sdks/javascript/migrating-to-js-voice-sdk-20
+  - https://www.twilio.com/en-us/changelog/final-end-of-life-date-announcement-for-twilio-voice-js-sdk-1-x
+  - https://www.twilio.com/docs/api/errors/31007
+  - https://www.twilio.com/docs/voice/sdks/ios
+  - https://www.twilio.com/docs/voice/sdks/ios/get-started
+  - https://twilio.github.io/twilio-voice-ios/docs/latest/Classes/TwilioVoiceSDK.html
+  - https://twilio.github.io/twilio-voice-ios/docs/latest/Classes/TVOCall.html
+  - https://github.com/twilio/twilio-voice-ios
+  - https://github.com/twilio/voice-quickstart-ios/blob/master/Docs/managing-push-credentials.md
+  - https://www.twilio.com/docs/voice/sdks/android
+  - https://www.twilio.com/docs/voice/sdks/android/get-started
+  - https://github.com/twilio/voice-quickstart-android
+  - https://www.twilio.com/docs/voice/sdks/react-native
+  - https://github.com/twilio/twilio-voice-react-native/blob/latest/docs/api/voice-react-native-sdk.md
+  - https://github.com/twilio/twilio-voice-react-native/blob/latest/docs/api/voice-react-native-sdk.voice_class.md
+  - https://github.com/twilio/twilio-voice-react-native/blob/latest/docs/api/voice-react-native-sdk.call_class.md
+  - https://github.com/twilio/twilio-voice-react-native/blob/latest/docs/api/voice-react-native-sdk.callinvite_class.md
+  - https://pub.dev/packages/twilio_voice
+  - https://www.twilio.com/docs/iam/access-tokens
+  - https://www.twilio.com/docs/usage/api/applications
+  - https://www.twilio.com/docs/voice/twiml/client
+  - https://www.twilio.com/docs/conversations/api/credential-resource
+  - https://www.twilio.com/docs/global-infrastructure/edge-locations
+  - https://www.twilio.com/docs/voice/voice-insights
+  - https://developers.telnyx.com/docs/voice/webrtc/auth/telephony-credentials
+  - https://developers.telnyx.com/docs/voice/webrtc/auth/jwt
+  - https://developers.telnyx.com/docs/development/webrtc/js-sdk
+  - https://developers.telnyx.com/docs/voice/webrtc/push-notifications
+  - https://www.twilio.com/docs/voice/sdks/client-call-notification-webhook
+  - https://developers.telnyx.com/docs/development/webrtc/ios-sdk/push-notification/troubleshooting
+  - https://developers.telnyx.com/docs/development/webrtc/flutter-sdk/method-objects/push-metadata
+  - https://github.com/team-telnyx/telnyx-webrtc-ios/blob/main/docs-markdown/classes/TxClient.md
+  - https://github.com/team-telnyx/webrtc
+  - https://github.com/team-telnyx/telnyx-webrtc-ios
+  - https://github.com/team-telnyx/telnyx-webrtc-android
+  - https://github.com/team-telnyx/react-native-voice-commons
+  - https://github.com/team-telnyx/flutter-voice-sdk
+  - https://github.com/team-telnyx/telnyx-voice-demo-ios
+  - https://github.com/team-telnyx/telnyx-voice-demo-android
+mappings:
+  - flow: voice.webrtc_client
+    constructs:
+      # ------------------------------------------------------------ JavaScript (@twilio/voice-sdk 2.x)
+      - kind: sdk
+        name: "new Device(token, options) (@twilio/voice-sdk)"
+        docs: https://www.twilio.com/docs/voice/sdks/javascript/twiliodevice
+        example:
+          language: javascript
+          code: |
+            import { Device } from '@twilio/voice-sdk';
+            const device = new Device(token, { codecPreferences: ['opus', 'pcmu'], edge: 'ashburn', closeProtection: true });
+            device.on('registered', () => console.log('ready for incoming calls'));
+            device.on('error', (err) => console.error(err));
+            device.on('incoming', (call) => call.accept());
+            device.on('tokenWillExpire', async () => device.updateToken(await fetchToken()));
+            await device.register();
+      - kind: sdk
+        name: "device.connect({ params, rtcConstraints })"
+        docs: https://www.twilio.com/docs/voice/sdks/javascript/twiliodevice
+        example:
+          language: javascript
+          code: |
+            const call = await device.connect({ params: { To: '+15551234567', agentId: '42' } });
+            call.on('ringing', () => {});
+            call.on('accept', () => {});
+            call.on('disconnect', () => {});
+            call.mute(true); call.sendDigits('1'); call.disconnect();
+      - kind: sdk
+        name: "Call (accept, reject, ignore, disconnect, mute, isMuted, sendDigits, status)"
+        docs: https://www.twilio.com/docs/voice/sdks/javascript/twiliocall
+      - kind: sdk
+        name: "Device events (registered, registering, unregistered, incoming, error, tokenWillExpire, destroyed)"
+        docs: https://www.twilio.com/docs/voice/sdks/javascript/twiliodevice
+      - kind: sdk
+        name: "Call events (accept, cancel, disconnect, reject, ringing, reconnecting, reconnected, mute, warning, warning-cleared, error)"
+        docs: https://www.twilio.com/docs/voice/sdks/javascript/twiliocall
+      - kind: sdk
+        name: "device.audio (AudioHelper: input and speaker device selection)"
+        docs: https://www.twilio.com/docs/voice/sdks/javascript/twiliodevice
+      - kind: sdk
+        name: "Device.runPreflight(token, options) / PreflightTest"
+        docs: https://www.twilio.com/docs/voice/sdks/javascript/twiliopreflighttest
+      - kind: sdk
+        name: "Legacy twilio-client 1.x (Twilio.Device.setup, Connection object)"
+        docs: https://www.twilio.com/docs/voice/sdks/javascript/migrating-to-js-voice-sdk-20
+        example:
+          language: javascript
+          code: |
+            // twilio-client 1.x: end of life, shut down (error 31007). Migrate straight to @telnyx/webrtc.
+            Twilio.Device.setup(token);
+            Twilio.Device.on('ready', () => {});
+            Twilio.Device.on('incoming', (conn) => conn.accept());
+            const conn = Twilio.Device.connect({ To: '+15551234567' });
+            conn.mute(true); conn.sendDigits('1'); conn.disconnect();
+      # ------------------------------------------------------------ iOS (TwilioVoice)
+      - kind: sdk
+        name: "TwilioVoiceSDK.connect(options:delegate:) with ConnectOptions"
+        docs: https://twilio.github.io/twilio-voice-ios/docs/latest/Classes/TwilioVoiceSDK.html
+        example:
+          language: swift
+          code: |
+            import TwilioVoice
+            let options = ConnectOptions(accessToken: token) { builder in
+              builder.params = ["To": "+15551234567"]
+            }
+            let call = TwilioVoiceSDK.connect(options: options, delegate: self)
+            call.isMuted = true; call.isOnHold = true; call.sendDigits("1"); call.disconnect()
+      - kind: sdk
+        name: "TwilioVoiceSDK.register(accessToken:deviceToken:) and handleNotification(_:delegate:delegateQueue:) with CallInvite"
+        docs: https://twilio.github.io/twilio-voice-ios/docs/latest/Classes/TwilioVoiceSDK.html
+        example:
+          language: swift
+          code: |
+            // PKPushRegistryDelegate
+            TwilioVoiceSDK.register(accessToken: token, deviceToken: pushCredentials.token) { error in }
+            TwilioVoiceSDK.handleNotification(payload.dictionaryPayload, delegate: self, delegateQueue: nil)
+            // NotificationDelegate
+            func callInviteReceived(callInvite: CallInvite) { reportToCallKit(callInvite) }
+            func cancelledCallInviteReceived(cancelledCallInvite: CancelledCallInvite, error: Error) {}
+            // CXProviderDelegate answer: callInvite.accept(options: acceptOptions, delegate: self)
+      - kind: config
+        name: "CallKit (CXProvider) integration with TwilioVoice"
+        docs: https://www.twilio.com/docs/voice/sdks/ios/get-started
+      # ------------------------------------------------------------ Android (com.twilio:voice-android)
+      - kind: sdk
+        name: "Voice.connect(context, ConnectOptions, Call.Listener)"
+        docs: https://www.twilio.com/docs/voice/sdks/android/get-started
+        example:
+          language: kotlin
+          code: |
+            val options = ConnectOptions.Builder(accessToken)
+                .params(mapOf("To" to "+15551234567"))
+                .build()
+            val call = Voice.connect(context, options, callListener)
+            call.mute(true); call.hold(true); call.sendDigits("1"); call.disconnect()
+      - kind: sdk
+        name: "Voice.register(accessToken, Voice.RegistrationChannel.FCM, fcmToken, listener) and Voice.handleMessage with CallInvite"
+        docs: https://www.twilio.com/docs/voice/sdks/android/get-started
+        example:
+          language: kotlin
+          code: |
+            Voice.register(accessToken, Voice.RegistrationChannel.FCM, fcmToken, registrationListener)
+            // FirebaseMessagingService.onMessageReceived
+            Voice.handleMessage(this, remoteMessage.data, object : MessageListener {
+                override fun onCallInvite(callInvite: CallInvite) { showIncoming(callInvite) }
+                override fun onCancelledCallInvite(cancelled: CancelledCallInvite, e: CallException?) {}
+            })
+            callInvite.accept(context, AcceptOptions.Builder().build(), callListener) // or callInvite.reject(context)
+      # ------------------------------------------------------------ React Native, Flutter
+      - kind: sdk
+        name: "Voice (@twilio/voice-react-native-sdk): voice.connect, voice.register, CallInvite"
+        docs: https://github.com/twilio/twilio-voice-react-native/blob/latest/docs/api/voice-react-native-sdk.voice_class.md
+        example:
+          language: typescript
+          code: |
+            import { Voice } from '@twilio/voice-react-native-sdk';
+            const voice = new Voice();
+            await voice.register(token);
+            voice.on(Voice.Event.CallInvite, (invite) => invite.accept());
+            const call = await voice.connect(token, { params: { To: '+15551234567' } });
+            await call.mute(true); await call.hold(true); await call.sendDigits('1'); await call.disconnect();
+      - kind: sdk
+        name: "twilio_voice Flutter plugin (community, not published by Twilio)"
+        docs: https://pub.dev/packages/twilio_voice
+        example:
+          language: dart
+          code: |
+            // Community plugin wrapping the native Twilio Voice SDKs
+            TwilioVoicePlatform.instance.setTokens(accessToken: token, deviceToken: pushToken);
+            TwilioVoicePlatform.instance.call.place(from: 'alice', to: '+15551234567');
+            TwilioVoicePlatform.instance.callEventsListener.listen((event) {});
+            TwilioVoicePlatform.instance.call.toggleMute(true);
+            TwilioVoicePlatform.instance.call.sendDigits('1');
+            TwilioVoicePlatform.instance.call.hangUp();
+      # ------------------------------------------------------------ Server side
+      - kind: rest
+        name: "AccessToken + VoiceGrant (token endpoint)"
+        docs: https://www.twilio.com/docs/iam/access-tokens
+        example:
+          language: javascript
+          code: |
+            const { AccessToken } = require('twilio').jwt;
+            const token = new AccessToken(accountSid, apiKeySid, apiKeySecret, { identity: 'alice', ttl: 3600 });
+            token.addGrant(new AccessToken.VoiceGrant({
+              outgoingApplicationSid: process.env.TWILIO_TWIML_APP_SID,
+              incomingAllow: true,
+              pushCredentialSid: process.env.TWILIO_PUSH_CREDENTIAL_SID,
+            }));
+            res.json({ token: token.toJwt() });
+      - kind: config
+        name: "TwiML App (Applications resource: VoiceUrl, StatusCallback)"
+        docs: https://www.twilio.com/docs/usage/api/applications
+      - kind: webhook
+        name: "TwiML App voice request for client-originated calls (To and custom params from connect)"
+        docs: https://www.twilio.com/docs/usage/api/applications
+        example:
+          language: javascript
+          code: |
+            app.post('/voice', (req, res) => {
+              const twiml = new VoiceResponse();
+              const dial = twiml.dial({ callerId: process.env.TWILIO_CALLER_ID });
+              if (req.body.To.startsWith('+')) dial.number(req.body.To);
+              else dial.client(req.body.To);
+              res.type('text/xml').send(twiml.toString());
+            });
+      - kind: markup
+        name: "<Dial><Client> with <Identity> and <Parameter>"
+        docs: https://www.twilio.com/docs/voice/twiml/client
+        example:
+          language: xml
+          code: |
+            <Response>
+              <Dial callerId="+15557654321">
+                <Client>
+                  <Identity>alice</Identity>
+                  <Parameter name="ticketId" value="123"/>
+                </Client>
+              </Dial>
+            </Response>
+      - kind: config
+        name: "Push credentials (Credentials API, type apn or fcm) referenced by VoiceGrant pushCredentialSid"
+        docs: https://www.twilio.com/docs/conversations/api/credential-resource
+    parameters:
+      # ---------------------------------------------------- Device options (JS)
+      - competitor: codecPreferences
+        telnyx: "preferred_codecs / preferredCodecs"
+        notes: "Twilio Device option, an ordered list of codec names (default ['pcmu', 'opus']). Telnyx JS takes preferred_codecs per newCall as RTCRtpCodecCapability objects from RTCRtpReceiver.getCapabilities('audio'); iOS and Android newInvite take preferredCodecs; Flutter newInvite preferredCodecs."
+        difference: "Set per call, not per device, and pass codec capability objects instead of names."
+      - competitor: edge
+        telnyx: region
+        notes: "Twilio edge accepts an edge name (ashburn, dublin, frankfurt, sao-paulo, singapore, sydney, tokyo, umatilla) or an ordered array for fallback; default 'roaming'. Telnyx JS region takes Region values (eu, us-central, us-east, us-west, sv, ca-central, apac, asia); omit for automatic routing. Android TokenConfig/CredentialConfig region defaults to Region.AUTO with fallbackOnRegionFailure."
+        difference: "Edge names do not translate one to one and Telnyx JS takes a single region, not a fallback list."
+      - competitor: closeProtection
+        telnyx: null
+        notes: "Twilio shows a browser confirmation before closing the page during a call (default false). Telnyx JS has hangupOnBeforeUnload (default true), which sends BYE on unload rather than prompting."
+        difference: "Add a beforeunload handler in the app if the confirmation prompt is needed."
+      - competitor: allowIncomingWhileBusy
+        telnyx: null
+        notes: "Twilio default false ignores new incoming calls while on a call. Telnyx clients receive every INVITE; the app decides whether to ring."
+        difference: "To keep busy-ignore behaviour, hang up (reject) inbound ringing calls in the telnyx.notification handler while another call is active."
+      - competitor: logLevel
+        telnyx: "debug / logLevel"
+        notes: "Telnyx JS client option debug (boolean) with debugOutput 'socket' | 'file'; iOS TxConfig logLevel, Android TokenConfig logLevel (LogLevel.NONE default), Flutter TokenConfig logLevel."
+        difference: Replace logLevel with the Telnyx JS client option debug (boolean) plus debugOutput 'socket' or 'file'; iOS TxConfig and Android/Flutter TokenConfig use logLevel (Android default LogLevel.NONE).
+      - competitor: tokenRefreshMs
+        telnyx: null
+        notes: "Twilio fires tokenWillExpire tokenRefreshMs before expiry (default 10000 ms). Telnyx JS, Android and Flutter emit TOKEN_EXPIRING_SOON a fixed 120 seconds before the JWT exp; the lead time is not configurable."
+        difference: "Lead time is fixed at 120 seconds."
+      - competitor: "appName / appVersion"
+        telnyx: null
+        notes: "Twilio tags Voice Insights data with these. No Telnyx client option."
+        difference: "No Telnyx equivalent: drop appName/appVersion, since Telnyx has no client option for tagging Voice Insights data."
+      - competitor: sounds
+        telnyx: "ringtoneFile / ringbackFile"
+        notes: "Telnyx JS client options ringtoneFile and ringbackFile (URLs to wav/mp3); ringbackFile applies only when the connection's Generate Ringback Tone is disabled. iOS TxConfig ringtone/ringBackTone, Android TokenConfig ringtone/ringBackTone."
+        difference: "Telnyx has no per-event sound map (dtmf, outgoing, disconnect sounds)."
+      - competitor: maxCallSignalingTimeoutMs
+        telnyx: null
+        notes: "Twilio keeps signaling reconnection attempts alive for this long. Telnyx JS has keepConnectionAliveOnSocketClose; Android TokenConfig has reconnectionTimeout (default 60000 ms) and autoReconnect."
+        difference: "Different reconnection model; review per platform."
+      - competitor: "rtcConfiguration / iceServers"
+        telnyx: iceServers
+        notes: "Telnyx newCall accepts iceServers; forceRelayCandidate forces TURN."
+        difference: Pass iceServers to Telnyx newCall instead of rtcConfiguration; use forceRelayCandidate to force TURN.
+      # ---------------------------------------------------- connect / call options
+      - competitor: "params / ConnectOptions.params"
+        telnyx: "destinationNumber / customHeaders"
+        notes: "Twilio params go to the TwiML App voiceUrl as request parameters. Telnyx dials destinationNumber directly; any other data travels as customHeaders (X- prefixed SIP headers, [{name, value}] in JS, a map on iOS/Android/Flutter), which appear in Call Control webhook sip_headers."
+        difference: "There is no TwiML App round trip; logic that read params in the voiceUrl handler must move to the client or to a TeXML/Call Control app."
+      - competitor: "params.To / To"
+        telnyx: destinationNumber
+        notes: "E.164 number or SIP URI. Dialing another client uses sip:<sip_username>@sip.telnyx.com."
+        difference: Use destinationNumber with an E.164 number or SIP URI; dial another client as sip:<sip_username>@sip.telnyx.com.
+      - competitor: "params.From / callerId"
+        telnyx: "callerNumber / callerName"
+        notes: "Telnyx JS newCall callerNumber and callerName; iOS newCall(callerName:callerNumber:...), Android newInvite(callerName, callerNumber, ...)."
+        difference: "Caller ID is set by the client and must be permitted by the Outbound Voice Profile; Twilio set it in the TwiML <Dial callerId>."
+      - competitor: rtcConstraints
+        telnyx: audio
+        notes: "Telnyx JS newCall audio accepts boolean or MediaTrackConstraints; micId selects the input device. Android newInvite audioConstraints, Flutter newInvite audioConstraints."
+        difference: Use the audio option on Telnyx JS newCall (boolean or MediaTrackConstraints) and micId to pick the input device; Android and Flutter newInvite take audioConstraints.
+      - competitor: "Call.parameters / parameters"
+        telnyx: "call.options.remoteCallerNumber / call.options.remoteCallerName"
+        notes: "Twilio exposes CallSid, From, To on call.parameters. Telnyx JS exposes caller info on call.options and call.id; iOS callInfo; Android InviteResponse callerIdNumber/callerIdName."
+        difference: "There is no Twilio CallSid; use the Telnyx call id (telnyxCallControlId on the JS call options for Call Control)."
+      - competitor: "customParameters / Call.customParameters / CallInvite.customParameters"
+        telnyx: "call.options.customHeaders"
+        notes: "Inbound JS calls carry dialogParams.custom_headers as call.options.customHeaders. Send them from the server leg as X- SIP headers."
+        difference: "Twilio <Parameter> name/value pairs become SIP headers, which need an X- prefix."
+      # ---------------------------------------------------- Call methods
+      - competitor: "accept / CallInvite.accept"
+        telnyx: "answer / acceptCall / answerFromCallkit"
+        notes: "JS call.answer(); iOS call.answer() or txClient.answerFromCallkit(answerAction:); Android telnyxClient.acceptCall(callId, destinationNumber); Flutter client.acceptCall(...); React Native commons call.answer()."
+        difference: "Replace accept with Telnyx answer: JS/iOS call.answer(), iOS CallKit answerFromCallkit(answerAction:), Android acceptCall(callId, destinationNumber), Flutter acceptCall(...)."
+      - competitor: "reject / CallInvite.reject"
+        telnyx: "hangup / endCall"
+        notes: "No dedicated reject method; hanging up a ringing inbound call rejects it."
+        difference: "There is no reject method on Telnyx: call hangup (endCall on Android/Flutter) on the ringing inbound call to reject it."
+      - competitor: ignore
+        telnyx: null
+        notes: "Twilio stops ringing locally without rejecting, so other clients keep ringing."
+        difference: "Stop the local ringtone and ignore the call object; do not call hangup, which ends the call for the caller."
+      - competitor: disconnect
+        telnyx: "hangup / endCall"
+        notes: "JS and iOS call.hangup(); Android call.endCall(callId); Flutter call.endCall(); React Native commons call.hangup(). Twilio JS also has device.disconnectAll()."
+        difference: Replace disconnect with Telnyx hangup (JS/iOS call.hangup(), Android call.endCall(callId), Flutter call.endCall()); there is no disconnectAll equivalent noted.
+      - competitor: "mute / isMuted"
+        telnyx: "muteAudio / unmuteAudio / isAudioMuted"
+        notes: "Twilio mute(bool) and isMuted(). Telnyx JS muteAudio()/unmuteAudio()/toggleAudioMute() and the isAudioMuted getter; iOS muteAudio()/unmuteAudio() and isMuted; Android onMuteUnmutePressed() toggle with getIsMuteStatus() LiveData; Flutter onMuteUnmutePressed(); React Native commons mute()/unmute() and isMuted$."
+        difference: "Android and Flutter: use setMuteState(bool) (onMuteUnmutePressed() only toggles); Android reads state with getIsMuteStatus() (LiveData)."
+      - competitor: "hold / isOnHold"
+        telnyx: "hold / unhold / toggleHold / onHoldUnholdPressed"
+        notes: "Twilio JS has no hold; iOS isOnHold property, Android and React Native hold(bool)/isOnHold(). Telnyx JS hold()/unhold()/toggleHold(); iOS hold()/unhold() (state via callState HELD); Android onHoldUnholdPressed(callId) with getIsOnHoldStatus(); Flutter onHoldUnholdPressed() with onHold; React Native commons hold()/resume() and isHeld$."
+        difference: Use Telnyx hold()/unhold()/toggleHold() in JS, hold()/unhold() on iOS (state via callState HELD), onHoldUnholdPressed on Android/Flutter, hold()/resume() on React Native; Twilio JS had no hold.
+      - competitor: sendDigits
+        telnyx: dtmf
+        notes: "JS call.dtmf('1'); iOS call.dtmf(dtmf:); Android call.dtmf(callId, tone); Flutter call.dtmf(tone); React Native commons call.dtmf(digits)."
+        difference: "Replace sendDigits with Telnyx dtmf: JS call.dtmf('1'), iOS call.dtmf(dtmf:), Android call.dtmf(callId, tone), Flutter call.dtmf(tone), React Native call.dtmf(digits)."
+      - competitor: status
+        telnyx: state
+        notes: "Twilio states closed, connecting, open, pending, reconnecting, ringing. Telnyx JS call.state: new, requesting, trying, recovering, ringing, answering, early, active, held, hangup, destroy, purge. iOS CallState NEW, CONNECTING, RINGING, ACTIVE, HELD, DONE, RECONNECTING, DROPPED."
+        difference: "Map call status to Telnyx state values (JS: new, requesting, trying, recovering, ringing, answering, early, active, held, hangup, destroy, purge; iOS CallState NEW...DROPPED) instead of Twilio's closed/open/pending names."
+      # ---------------------------------------------------- Device methods and events
+      - competitor: "register / Voice.register / TwilioVoiceSDK.register"
+        telnyx: "connect / connectWithToken / loginWithToken"
+        notes: "Telnyx JS client.connect() logs in and registers; iOS txClient.connect(txConfig:) with pushDeviceToken in TxConfig; Android telnyxClient.connect(tokenConfig = TokenConfig(..., fcmToken = ...)); Flutter connectWithToken(TokenConfig(notificationToken: ...)); React Native commons voipClient.loginWithToken(createTokenConfig(jwt, { pushNotificationDeviceToken }))."
+        difference: "Push token registration happens at login, not through a separate register call."
+      - competitor: "unregister / Voice.unregister / TwilioVoiceSDK.unregister"
+        telnyx: "disconnect / disablePushNotification"
+        notes: "JS client.disconnect(); iOS txClient.disconnect(); Android disconnect() and disablePushNotification(); React Native commons logout()."
+        difference: Replace unregister with Telnyx disconnect (JS/iOS client.disconnect()), Android disconnect() plus disablePushNotification(), or React Native logout().
+      - competitor: connect
+        telnyx: "newCall / newInvite"
+        notes: "JS client.newCall({ destinationNumber, callerNumber, callerName, customHeaders }); iOS txClient.newCall(callerName:callerNumber:destinationNumber:callId:); Android and Flutter newInvite(callerName, callerNumber, destinationNumber, clientState); React Native commons voipClient.newCall(destination, callerName, callerNumber)."
+        difference: Replace connect with Telnyx newCall (JS/iOS/React Native) or newInvite (Android/Flutter), passing destinationNumber, callerNumber, callerName and optional customHeaders/clientState.
+      - competitor: updateToken
+        telnyx: login
+        notes: "JS client.login({ creds: { login_token } }) refreshes the session without dropping calls."
+        difference: "Replace updateToken with Telnyx client.login({ creds: { login_token } }), which refreshes the session without dropping calls."
+      - competitor: tokenWillExpire
+        telnyx: TOKEN_EXPIRING_SOON
+        notes: "JS emits telnyx.warning with warning.code === TELNYX_WARNING_CODES.TOKEN_EXPIRING_SOON (34001); Android and Flutter emit the same warning code. The Telnyx iOS SDK source has no equivalent."
+        difference: "Telnyx login tokens last 24 hours, so refresh is rare; on iOS schedule the refresh from the JWT exp claim."
+      - competitor: "registered / ready"
+        telnyx: telnyx.ready
+        notes: "iOS TxClientDelegate onClientReady(); Android SocketStatus/SocketMethod messages on socketResponseFlow."
+        difference: Replace the registered/ready event with Telnyx telnyx.ready (iOS onClientReady(); Android SocketStatus/SocketMethod messages on socketResponseFlow).
+      - competitor: "unregistered / offline"
+        telnyx: telnyx.socket.close
+        notes: "iOS onSocketDisconnected()."
+        difference: Replace the unregistered/offline event with Telnyx telnyx.socket.close (iOS onSocketDisconnected()).
+      - competitor: error
+        telnyx: telnyx.error
+        notes: "iOS onClientError(error:); Android error responses on socketResponseFlow."
+        difference: "Twilio TwilioError codes (31xxx, 53xxx) have no one-to-one Telnyx mapping."
+      - competitor: incoming
+        telnyx: telnyx.notification
+        notes: "JS: notification.type === 'callUpdate' and call.state === 'ringing' and call.direction === 'inbound'. iOS onIncomingCall(call:) or onPushCall(call:); Android SocketMethod.INVITE with InviteResponse; Flutter SocketMethod.invite."
+        difference: "One event stream with call.state instead of separate Device and Call events."
+      - competitor: "accept / ringing / disconnect / cancel / reconnecting / reconnected"
+        telnyx: telnyx.notification
+        notes: "Map Call events to call.state on callUpdate notifications: accept -> active, ringing -> ringing, disconnect and cancel -> hangup (then destroy), reconnecting -> recovering, reconnected -> active. iOS onCallStateUpdated(callState:callId:) with RECONNECTING and DROPPED; onRemoteCallEnded(callId:reason:)."
+        difference: "cancel and disconnect are not distinguished by event name; read the hangup cause on the call."
+      - competitor: warning
+        telnyx: telnyx.warning
+        notes: "Twilio call quality warnings (high-rtt, high-jitter, high-packet-loss, low-mos and others). Telnyx JS warning names include HIGH_RTT, HIGH_JITTER, HIGH_PACKET_LOSS, LOW_MOS, LOW_LOCAL_AUDIO, ICE_CONNECTIVITY_LOST."
+        difference: "Telnyx has no warning-cleared event."
+      - competitor: "audio.availableInputDevices / audio.setInputDevice / audio.speakerDevices"
+        telnyx: "getAudioInDevices / getAudioOutDevices / setAudioInDevice / setAudioOutDevice"
+        notes: "Telnyx JS client.getAudioInDevices()/getAudioOutDevices() and per-call call.setAudioInDevice(deviceId)/call.setAudioOutDevice(deviceId). Mobile: iOS txClient.setSpeaker()/setEarpiece(), Android call.onLoudSpeakerPressed(), Flutter call.enableSpeakerPhone(bool)."
+        difference: "Device selection is per call on Telnyx, not on a device-wide AudioHelper."
+      - competitor: runPreflight
+        telnyx: PreCallDiagnosis.run
+        notes: "Telnyx JS PreCallDiagnosis.run({ texMLApplicationNumber, credentials: { loginToken } }) places a test call to a number attached to a TeXML application and returns a report. Not found in the mobile SDK sources."
+        difference: "Needs a Telnyx number routed to a TeXML app as the test target."
+      # ---------------------------------------------------- Mobile push handling
+      - competitor: "handleNotification / Voice.handleMessage / handleFirebaseMessage"
+        telnyx: "processVoIPNotification / txPushMetaData / handlePushNotification"
+        notes: "iOS txClient.processVoIPNotification(txConfig:serverConfiguration:pushMetaData:) with payload.dictionaryPayload['metadata']; Android pass the FCM data 'metadata' string as txPushMetaData to connect(); Flutter client.handlePushNotification(pushMetaData, credentialConfig, tokenConfig); React Native commons handles push inside TelnyxVoiceApp."
+        difference: "The SDK logs in from the push and then receives the INVITE over the socket; there is no CallInvite object built from the push payload alone."
+      # Push payload keys. Twilio sends twi_* keys in the APNs/FCM push and, with a Client
+      # Notification URL, as JSON to the app's own webhook
+      # (https://www.twilio.com/docs/voice/sdks/client-call-notification-webhook). Telnyx sends
+      # a 'metadata' object in the APNs VoIP / FCM data push
+      # (https://developers.telnyx.com/docs/development/webrtc/ios-sdk/push-notification/troubleshooting,
+      # https://developers.telnyx.com/docs/development/webrtc/flutter-sdk/method-objects/push-metadata).
+      - competitor: twi_call_sid
+        telnyx: metadata.call_id
+        notes: "Twilio Call SID. Telnyx call_id is a UUID identifying the incoming call."
+        difference: "Id format differs (CA... vs UUID)."
+      - competitor: twi_from
+        telnyx: "metadata.caller_number / metadata.caller_name"
+        notes: "Twilio caller ID (client:alice or a phone number). Telnyx sends the caller number and caller name separately."
+        difference: "No client: prefix; app users appear as their SIP user name or caller ID."
+      - competitor: twi_to
+        telnyx: null
+        notes: "Twilio callee (client:bob). Telnyx delivers the push to the devices registered for the dialled credential, so the payload has no callee field."
+        difference: "Route by the device's own credential, not by a field in the payload."
+      - competitor: twi_account_sid
+        telnyx: null
+        notes: "Twilio account SID. The Telnyx push metadata has no account field."
+        difference: "No Telnyx equivalent: drop twi_account_sid, as the Telnyx push metadata has no account field."
+      - competitor: twi_bridge_token
+        telnyx: "metadata (whole object, passed to processVoIPNotification / txPushMetaData / handlePushNotification)"
+        notes: "Twilio's encrypted token lets the SDK connect back to the caller. On Telnyx the SDK uses the metadata (voice_sdk_id, call_id) to log in and receive the INVITE; metadata.voice_sdk_id routes the login to the right server."
+        difference: "Pass the whole metadata object to the SDK; there is no token to forward."
+      - competitor: twi_message_id
+        telnyx: null
+        notes: "Unique id per Twilio notification webhook request. Use metadata.call_id to deduplicate on Telnyx (inference)."
+        difference: "No Telnyx equivalent field: deduplicate pushes using metadata.call_id on Telnyx (inference, flag in migration notes)."
+      - competitor: twi_message_type
+        telnyx: null
+        notes: "Always twilio.voice.call (incoming-call notification). The Telnyx push metadata has no message-type field."
+        difference: "No Telnyx equivalent: drop twi_message_type checks, as the Telnyx push metadata has no message-type field."
+      - competitor: twi_params
+        telnyx: null
+        notes: "URL-encoded <Client><Parameter> values. No equivalent in the Telnyx push metadata; custom data reaches the client as SIP X- headers on the INVITE (call.options.customHeaders in JS)."
+        difference: "Read custom data from the call after the SDK connects, not from the push."
+      # ---------------------------------------------------- iOS audio device
+      - competitor: "TwilioVoiceSDK.audioDevice / DefaultAudioDevice / AudioDevice"
+        telnyx: null
+        notes: "Twilio iOS lets the app replace the audio device (TVOAudioDevice protocol, for example a custom device that taps call audio for on-device transcription) and toggle DefaultAudioDevice.isEnabled from CallKit. Telnyx iOS has no pluggable audio device: it uses the WebRTC audio session. Use txClient.isAudioDeviceEnabled or enableAudioSession(audioSession:) / disableAudioSession(audioSession:) from the CXProviderDelegate didActivate/didDeactivate callbacks. Source: https://github.com/team-telnyx/telnyx-webrtc-ios/blob/main/docs-markdown/classes/TxClient.md."
+        difference: "A custom audio device (capture, render or audio tap) cannot be ported; take call audio server-side with media streaming or transcription instead."
+      # ---------------------------------------------------- Access token / VoiceGrant
+      - competitor: "AccessToken.identity / identity"
+        telnyx: sip_username
+        notes: "Twilio identity is chosen by the app. Telnyx telephony credential sip_username is server-assigned at POST /v2/telephony_credentials; the credential name is a label only."
+        difference: "Keep a table from app identity to credential id and sip_username."
+      - competitor: "AccessToken.ttl / ttl"
+        telnyx: null
+        notes: "Twilio ttl is set per token (maximum 24 hours). Telnyx tokens from POST /v2/telephony_credentials/{id}/token last 24 hours or until the credential expires; there is no ttl argument."
+        difference: "Token lifetime is not configurable per token."
+      - competitor: VoiceGrant.outgoingApplicationSid
+        telnyx: null
+        notes: "The credential's connection_id fixes which Credential Connection (and Outbound Voice Profile) the client uses. No per-token application."
+        difference: "Outbound calls are routed directly, not through an application webhook."
+      - competitor: VoiceGrant.outgoingApplicationParams
+        telnyx: null
+        notes: "Pass equivalent data as customHeaders on newCall."
+        difference: "No Telnyx equivalent: pass the same data as customHeaders on newCall."
+      - competitor: VoiceGrant.incomingAllow
+        telnyx: null
+        notes: "Any logged-in Telnyx client can receive calls addressed to its sip_username."
+        difference: "To block inbound for a user, do not route calls to that credential."
+      - competitor: VoiceGrant.pushCredentialSid
+        telnyx: "ios_push_credential_id / android_push_credential_id"
+        notes: "Telnyx attaches mobile push credentials (POST /v2/mobile_push_credentials) to the Credential Connection, not to the token."
+        difference: "One push credential per platform per connection instead of per token."
+      # ---------------------------------------------------- TwiML App
+      - competitor: "VoiceUrl / voiceUrl"
+        telnyx: null
+        notes: "Twilio calls the TwiML App voiceUrl for every client-originated call. Telnyx credential connections dial directly; webhook_event_url and call parking are open questions in the Telnyx target."
+        difference: "Server-side call logic for client calls needs a redesign (client-side logic, dial a number on a TeXML app, or Call Control)."
+      - competitor: "StatusCallback / statusCallback"
+        telnyx: null
+        notes: "No direct equivalent confirmed for credential-connection call status webhooks; see open_questions."
+        difference: null
+      # ---------------------------------------------------- <Dial><Client>
+      - competitor: "Client / Identity"
+        telnyx: "Sip"
+        notes: "Replace <Client>alice</Client> or <Client><Identity>alice</Identity></Client> with <Sip>sip:<sip_username>@sip.telnyx.com</Sip> in TeXML. Multiple <Client> nouns become multiple <Sip> nouns."
+        difference: "The SIP user is the server-assigned sip_username, not the app identity."
+      - competitor: "Client@url / Client@statusCallback / Client@statusCallbackEvent"
+        telnyx: "Sip@url / Sip@statusCallback / Sip@statusCallbackEvent"
+        notes: "Attribute names as mapped for <Sip> in programmable-voice.yaml."
+        difference: "Rename the attributes to the <Sip> mapping: Sip@url, Sip@statusCallback, Sip@statusCallbackEvent."
+      - competitor: "Parameter@name / Parameter@value"
+        telnyx: null
+        notes: "Twilio delivers <Client><Parameter> pairs to the SDK as customParameters. On Telnyx, data for the client must arrive as SIP headers on the INVITE; how to set them from TeXML <Sip> is not confirmed."
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
+      - competitor: Client@clientNotificationUrl
+        telnyx: null
+        notes: "Twilio notifies the app of a call routed to an SDK user. Telnyx sends push notifications from the credential connection's push credentials."
+        difference: "No Telnyx equivalent: drop clientNotificationUrl, since Telnyx sends push notifications from the credential connection's push credentials."
+    gaps:
+      - feature: "App-chosen client identity (<Client>alice</Client>, AccessToken identity)"
+        severity: workaround
+        workaround: "Provision one telephony credential per user, store the server-assigned sip_username, and dial sip:<sip_username>@sip.telnyx.com."
+      - feature: "TwiML App voiceUrl round trip for every client-originated call (params, server-side <Dial> decisions)"
+        severity: workaround
+        workaround: "Move routing into the client (newCall to PSTN or SIP URI), or have the client dial a number attached to a TeXML or Call Control app that runs the old logic; pass data as customHeaders."
+      - feature: "tokenWillExpire on iOS and configurable tokenRefreshMs"
+        severity: workaround
+        workaround: "JS, Android and Flutter emit TOKEN_EXPIRING_SOON 120 s before expiry. On iOS, read the JWT exp claim and schedule a refresh; tokens last 24 hours."
+      - feature: "Call.ignore() (stop ringing locally while other devices keep ringing)"
+        severity: cosmetic
+        workaround: "Silence the local ringtone and leave the call unanswered; never call hangup."
+      - feature: "Separate hold setter on Android and Flutter (isOnHold = true)"
+        severity: cosmetic
+        workaround: "Hold is a toggle (onHoldUnholdPressed); read the state first (Android getIsOnHoldStatus() LiveData, Flutter call.onHold). Mute has an explicit setMuteState(bool) on both."
+      - feature: "Device edge selection with ordered fallback list"
+        severity: cosmetic
+        workaround: "Use region (single value) or automatic routing; Android has fallbackOnRegionFailure."
+      - feature: "Twilio Voice Insights (SDK call quality dashboards, appName/appVersion tagging, postFeedback)"
+        severity: workaround
+        workaround: "Use telnyx.warning quality warnings, call getStats / telnyx.stats.report in JS, debug reports, and Android enableCallQualityReports; collect user feedback in the app."
+      - feature: "Device.runPreflight / PreflightTest on mobile"
+        severity: cosmetic
+        workaround: "Telnyx JS has PreCallDiagnosis.run against a TeXML application number; mobile SDKs have no confirmed equivalent."
+      - feature: "allowIncomingWhileBusy and closeProtection Device options"
+        severity: cosmetic
+        workaround: "Implement busy handling in the notification handler and a beforeunload prompt in the page."
+      - feature: "Call.sendMessage / messageReceived (user-defined call messages)"
+        severity: workaround
+        workaround: "Use customHeaders at call setup, or an app-side data channel; there is no Telnyx client message API outside AI assistant sessions."
+      - feature: "<Client><Parameter> custom parameters delivered to the callee SDK"
+        severity: workaround
+        workaround: "Send X- SIP headers on the INVITE (read as call.options.customHeaders in JS); confirm how to set them from TeXML."
+      - feature: "Client Notification URL (incoming-call notifications delivered to the app's own webhook instead of APNs/FCM)"
+        severity: workaround
+        workaround: "Telnyx sends incoming-call pushes only through the APNs/FCM push credentials attached to the credential connection. Register the device's push token at login and handle the push in the app; an app-side WebSocket relay like the Twilio quickstart's /callNotificationWebhook has no Telnyx equivalent in the docs reviewed."
+      - feature: "Per-event sound customisation (sounds option: dtmf, disconnect, outgoing)"
+        severity: cosmetic
+        workaround: "Use ringtoneFile and ringbackFile; play other sounds from the app."
+unmapped:
+  - name: "Twilio Voice SDK Conversation Relay reference component (React Native)"
+    description: "Client UI for Twilio ConversationRelay voice AI; the AI agent side belongs to voice.ai_agent and the Telnyx client is the AI agent widget or anonymous_login."
+    suggested_flow: "voice.ai_agent"
+open_questions:
+  - "Android Twilio Voice SDK API reference (twilio.github.io javadoc) returned 404 for latest and several versioned paths; Voice.connect, Voice.register(..., Voice.RegistrationChannel.FCM, ...), Voice.handleMessage and CallInvite.accept/reject are confirmed from the Telnyx coexistence demo source (twilio_logic) and Twilio's get-started page, not from the javadoc."
+  - "Whether Twilio's ConnectOptions on iOS exposes builder.params in current 6.x Swift naming (confirmed only in the Telnyx coexistence demo)."
+  - "How to attach X- SIP headers to a TeXML <Sip> dial so they reach the WebRTC client as customHeaders (replacement for <Client><Parameter>)."
+  - "Whether a Credential Connection can send call status webhooks equivalent to the TwiML App StatusCallback (webhook_event_url behaviour for WebRTC-originated calls)."
+  - "Twilio push credentials: the iOS get-started uses twilio api:chat:v2:credentials:create (Conversations Credential resource); the older Notify Credential resource is no longer supported. Confirm which endpoint current customers use."
+  - "Twilio React Native SDK 2.0.0 preview changes incoming-call handling; mappings follow the 1.x API reference on the latest branch."

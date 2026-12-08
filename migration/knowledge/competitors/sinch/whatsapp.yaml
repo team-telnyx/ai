@@ -1,0 +1,111 @@
+competitor: sinch
+product: whatsapp
+display_name: Conversation API WhatsApp channel (channel WHATSAPP, templates, 24 h window)
+docs: https://developers.sinch.com/docs/conversation/channel-support/whatsapp/message-support
+verified_on: 2026-12-08
+# POST https://{region}.conversation.api.sinch.com/v1/projects/{project_id}/messages:send with an app
+# that has a WHATSAPP channel credential, recipient.identified_by.channel_identities [{channel:
+# WHATSAPP, identity}], and generic message types (text_message, media_message, choice_message,
+# list_message, card/carousel, template_message) that Sinch transcodes to WhatsApp, or
+# explicit_channel_message for a raw WhatsApp payload. Callbacks MESSAGE_INBOUND and MESSAGE_DELIVERY.
+sources:
+  - https://developers.sinch.com/_bundle/docs/conversation/api-reference/conversation.yaml
+  - https://developers.sinch.com/docs/conversation/channel-support/whatsapp/message-support
+  - https://developers.sinch.com/docs/conversation/callbacks
+  - https://developers.sinch.com/docs/conversation/channel-support/whatsapp/template-support
+  - https://developers.telnyx.com/docs/messaging/whatsapp/send-messages
+  - https://developers.telnyx.com/docs/messaging/whatsapp/quickstart
+  - https://developers.telnyx.com/api-reference/whatsapp-messaging/send-a-whatsapp-message
+mappings:
+  - flow: msg.whatsapp
+    constructs:
+      - kind: sdk
+        name: "conversation.messages.send with channel WHATSAPP"
+        docs: https://developers.sinch.com/docs/conversation/channel-support/whatsapp/message-support
+        example:
+          language: javascript
+          code: |
+            await sinch.conversation.messages.send({ sendMessageRequestBody: {
+              app_id: process.env.SINCH_APP_ID,
+              recipient: { identified_by: { channel_identities: [{ channel: 'WHATSAPP', identity: '+15551230001' }] } },
+              message: { template_message: { channel_template: { WHATSAPP: {
+                template_id: 'order_shipped', language_code: 'en_US', parameters: { 'body[1]text': 'A-1042' } } } } },
+              channel_priority_order: ['WHATSAPP'],
+              correlation_id: 'order-1042' } });
+      - kind: webhook
+        name: "MESSAGE_INBOUND and MESSAGE_DELIVERY callbacks for the WHATSAPP channel"
+        docs: https://developers.sinch.com/docs/conversation/callbacks
+      - kind: config
+        name: "Conversation app with a WHATSAPP channel credential (sender id + token) and Sinch template management"
+        docs: https://developers.sinch.com/_bundle/docs/conversation/api-reference/conversation.yaml
+    parameters:
+      - competitor: app_id
+        telnyx: "messaging_profile_id (nearest)"
+        notes: "The Sinch app owns the WhatsApp sender credential and callbacks. On Telnyx the sender number carries its messaging profile; pass messaging_profile_id only for numbers not on Telnyx."
+        difference: Use messaging_profile_id only for numbers not on Telnyx; otherwise the sender number already carries its messaging profile.
+      - competitor: "recipient.identified_by.channel_identities"
+        telnyx: to
+        notes: "Use the WHATSAPP identity (phone number) as +E.164 in to. Sinch contact_id recipients must be resolved to a number in the app first."
+        difference: "No contact store on Telnyx."
+      - competitor: "channel_properties / WhatsApp sender identity"
+        telnyx: from
+        notes: "The Sinch WhatsApp sender is configured on the app channel; Telnyx takes the sender number on each request."
+        difference: "Sender moves from config into the request."
+      - competitor: message.text_message.text
+        telnyx: whatsapp_message.text.body
+        notes: "Inside the 24-hour window only."
+        difference: null
+      - competitor: message.media_message.url
+        telnyx: "whatsapp_message.image.link / whatsapp_message.document.link / whatsapp_message.video.link / whatsapp_message.audio.link"
+        notes: "Sinch infers the WhatsApp media type; Telnyx needs the explicit type object. filename_override maps to document.filename."
+        difference: "Choose the media type in code."
+      - competitor: "message.choice_message / message.list_message / message.card_message / message.carousel_message"
+        telnyx: whatsapp_message.interactive
+        notes: "Sinch transcodes generic rich messages to WhatsApp interactive buttons, lists, CTA URLs and carousels. Telnyx takes the WhatsApp interactive object directly (button up to 3, list, cta_url, carousel, flow). message_properties.whatsapp_header becomes interactive.header."
+        difference: "Rewrite generic messages as WhatsApp-native interactive payloads."
+      - competitor: message.template_message.channel_template
+        telnyx: whatsapp_message.template
+        notes: "For WhatsApp, Sinch template_id is the WhatsApp template name; it becomes template.name with language.code from language_code. Sinch omni_template (Sinch-managed, versioned) has no Telnyx equivalent; resolve it to the underlying WhatsApp template."
+        difference: Use the WhatsApp template name as template.name with language.code from language_code; Sinch omni_template has no Telnyx equivalent, so resolve it to the underlying WhatsApp template.
+      - competitor: "message.template_message.channel_template.WHATSAPP.parameters / message.template_message.omni_template.parameters"
+        telnyx: whatsapp_message.template.components
+        notes: "Sinch WhatsApp keys encode component, index and field: body[1]text, header[1]image.link, button[0]url[1]text, button[0]quick_reply[1]payload. Telnyx: [{type: header|body, parameters: [...]}, {type: button, sub_type: url|quick_reply, index: 0, parameters: [...]}] with parameters in 1-based order."
+        difference: "Parse the bracketed keys into ordered component arrays."
+      - competitor: message.explicit_channel_message
+        telnyx: whatsapp_message
+        notes: "A raw WhatsApp payload keyed by channel; its Cloud API object usually moves into whatsapp_message unchanged apart from field validation."
+        difference: Move the raw Cloud API object into whatsapp_message, expecting field validation to reject invalid fields.
+      - competitor: channel_priority_order
+        telnyx: null
+        notes: "Sinch can fall back across channels (for example WHATSAPP then SMS) using delivery reports. Telnyx sends one channel per request."
+        difference: "Implement fallback in the app."
+      - competitor: "correlation_id / message_metadata"
+        telnyx: whatsapp_message.biz_opaque_callback_data
+        notes: "Returned on delivery webhooks."
+        difference: null
+      - competitor: callback_url
+        telnyx: webhook_url
+        notes: "Per-message override of the status webhook."
+        difference: null
+      - competitor: ttl
+        telnyx: null
+        notes: "No validity setting on the Telnyx WhatsApp endpoint."
+        difference: "No Telnyx equivalent: drop ttl, as the Telnyx WhatsApp endpoint has no validity setting."
+      - competitor: "message_delivery_report.status (QUEUED_ON_CHANNEL / DELIVERED / READ / FAILED / SWITCHING_CHANNEL)"
+        telnyx: "message.sent / message.finalized to[].status / message.read"
+        notes: "QUEUED_ON_CHANNEL -> message.sent; DELIVERED -> to[].status delivered; FAILED -> delivery_failed with errors; READ -> message.read. SWITCHING_CHANNEL has no equivalent."
+        difference: Map QUEUED_ON_CHANNEL->message.sent, DELIVERED->to[].status delivered, FAILED->delivery_failed with errors, READ->message.read; SWITCHING_CHANNEL has no equivalent.
+      - competitor: "message.contact_message (MESSAGE_INBOUND)"
+        telnyx: payload.body
+        notes: "Inbound message.received with payload.type WHATSAPP: text under body.text.body, media under body.<type> with a Telnyx-hosted url, selections under body.interactive."
+        difference: "Generic Sinch contact_message shapes become WhatsApp-native shapes."
+    gaps:
+      - feature: "Omnichannel templates and channel fallback (channel_priority_order, SWITCHING_CHANNEL)"
+        severity: workaround
+        workaround: "Keep a per-channel template map and send SMS fallback via /v2/messages on WhatsApp failure."
+      - feature: "Contact and conversation store (contact_id recipients, conversation history)"
+        severity: workaround
+        workaround: "Store contacts and conversation state in the app database keyed by phone number or BSUID."
+unmapped: []
+open_questions:
+  - "Sinch notes READ receipts are not guaranteed and multi-device contacts can produce contradictory receipts; whether Telnyx message.read behaves the same was not documented."

@@ -1,0 +1,15 @@
+{
+  "description": "Flask SMS: order updates via a Messaging Service with MMS and status callbacks, inbound keyword replies, opt-out.",
+  "providers": ["twilio"],
+  "files": ["app/messaging.py", "app/web.py"],
+  "flows": {
+    "schema_version": 1,
+    "flows": [
+      { "id": "g1", "flow": "platform.auth", "competitor": "twilio", "summary": "Client built from account SID and auth token.", "locations": [{ "path": "app/messaging.py" }], "confidence": "high" },
+      { "id": "g2", "flow": "msg.outbound.sms", "competitor": "twilio", "summary": "Order shipped notifications, optionally with an image.", "locations": [{ "path": "app/messaging.py" }], "parameters": { "messaging_service_sid": null, "media_url": null, "status_callback": null }, "confidence": "high" },
+      { "id": "g3", "flow": "msg.inbound.sms", "competitor": "twilio", "summary": "Keyword replies (STATUS) and opt-out (STOP) on inbound SMS.", "locations": [{ "path": "app/web.py" }], "confidence": "high" },
+      { "id": "g4", "flow": "msg.status", "competitor": "twilio", "summary": "Marks messages delivered or failed from status callbacks.", "locations": [{ "path": "app/web.py" }], "confidence": "high" },
+      { "id": "g5", "flow": "platform.webhook_payload", "competitor": "twilio", "summary": "Handlers read From, Body, MessageSid, MessageStatus and ErrorCode form fields.", "locations": [{ "path": "app/web.py" }], "confidence": "high" }
+    ]
+  }
+}

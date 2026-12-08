@@ -1,0 +1,93 @@
+competitor: bandwidth
+product: mfa
+display_name: Bandwidth Multi-Factor Authentication (MFA / 2FA) API
+docs: https://dev.bandwidth.com/docs/mfa/
+verified_on: 2026-12-07
+sources:
+  - https://dev.bandwidth.com/docs/mfa/
+  - https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+  - https://developers.telnyx.com/api-reference/verify/create-a-verify-profile
+  - https://developers.telnyx.com/api-reference/verify/trigger-sms-verification
+  - https://developers.telnyx.com/api-reference/verify/trigger-call-verification
+  - https://developers.telnyx.com/api-reference/verify/verify-verification-code-by-phone-number
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  - flow: verify.otp
+    constructs:
+      - kind: rest
+        name: "POST https://mfa.bandwidth.com/api/v1/accounts/{accountId}/code/messaging and /code/voice"
+        docs: https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+        example:
+          language: python
+          code: |
+            api = bandwidth.MFAApi(client)
+            api.generate_messaging_code(account_id, bandwidth.CodeRequest(
+                to="+19195551234", var_from="+19195554321",
+                application_id=messaging_app_id, scope="2FA",
+                message="Your {NAME} code is {CODE}", digits=6))
+            ok = api.verify_code(account_id, bandwidth.VerifyCodeRequest(
+                to="+19195551234", scope="2FA", expiration_time_in_minutes=3, code="123456")).valid
+      - kind: rest
+        name: "POST https://mfa.bandwidth.com/api/v1/accounts/{accountId}/code/verify"
+        docs: https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+    parameters:
+      - competitor: "generateMessagingCode"
+        telnyx: "POST /v2/verifications/sms"
+        notes: "Bandwidth endpoint POST /accounts/{accountId}/code/messaging. Requires a Telnyx Verify profile (POST /v2/verify_profiles). Caller-supplied code (Telnyx-only): Telnyx: custom_code. Bandwidth always generates the code."
+        difference: Use POST /v2/verifications/sms with a Telnyx Verify profile (POST /v2/verify_profiles); Telnyx also allows a caller-supplied custom_code, while Bandwidth always generated the code.
+      - competitor: "generateVoiceCode"
+        telnyx: "POST /v2/verifications/call"
+        notes: "Bandwidth endpoint POST /accounts/{accountId}/code/voice."
+        difference: Replace generateVoiceCode with POST /v2/verifications/call.
+      - competitor: to
+        telnyx: "phone_number"
+        notes: null
+        difference: null
+      - competitor: from
+        telnyx: null
+        notes: "Bandwidth sends from a number the app specifies. Telnyx Verify picks the sender; the profile's sms.alpha_sender (default 'Telnyx') is used where an alphanumeric sender is required."
+        difference: "The end user may see a different sender."
+      - competitor: applicationId
+        telnyx: "verify_profile_id"
+        notes: "Bandwidth uses a messaging or voice application id; Telnyx uses one Verify profile for all channels."
+        difference: Replace the Bandwidth messaging/voice applicationId with a single Telnyx verify_profile_id used for all channels.
+      - competitor: message (template with {CODE}, {NAME}, {SCOPE}; max 2048)
+        telnyx: "verify profile sms.messaging_template_id + sms.app_name"
+        notes: "Telnyx selects a template from /v2/verify_profiles/templates (templates can be created). app_name replaces {NAME}."
+        difference: "Free-text per-request message becomes a profile-level template."
+      - competitor: digits (spec range 4-8)
+        telnyx: "verify profile sms.code_length / call.code_length (default 5)"
+        notes: "Bandwidth sets length per request; Telnyx sets it on the profile."
+        difference: "Set code_length on the profile to the digits value used in code; Telnyx default is 5."
+      - competitor: scope (default "2FA", max 25)
+        telnyx: null
+        notes: "Bandwidth partitions codes by scope; a code issued for one scope does not verify another."
+        difference: "No Telnyx equivalent: scope is dropped, so a code issued for one scope can no longer be kept from verifying another; flag it in the migration notes."
+      - competitor: expirationTimeInMinutes (1-15, sent at verify time)
+        telnyx: "timeout_secs on the trigger request, or profile default_verification_timeout_secs (default 300)"
+        notes: "Bandwidth decides validity when checking (codes generated in the last N minutes are valid). Telnyx fixes expiry when the code is sent."
+        difference: "Move the expiry from the check call to the send call and convert minutes to seconds."
+      - competitor: "verifyCode / code"
+        telnyx: "POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id}"
+        notes: "Bandwidth endpoint POST /accounts/{accountId}/code/verify with the user-entered code."
+        difference: Verify with POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id}.
+      - competitor: "valid"
+        telnyx: "data.response_code (accepted | rejected)"
+        notes: "Verify response field valid (boolean)."
+        difference: "Compare response_code == 'accepted'."
+      - competitor: "send response messageId / callId"
+        telnyx: "data.id (verification id)"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Scope-partitioned codes"
+        severity: workaround
+        workaround: "Use one Verify profile per scope, or track scope in the application alongside the verification id."
+      - feature: "Choosing the sender number per request"
+        severity: workaround
+        workaround: "Accept Telnyx Verify's sender, or send codes yourself with the Messaging API and check them in the app."
+unmapped: []
+open_questions:
+  - "Bandwidth spec text says digits range 2-8 but the schema minimum is 4; which applies?"
+  - "Telnyx Verify sender selection for US SMS (which number or short code sends the code) and whether a customer number can be used. Partly answered from public docs (2026-12-07, medium confidence): The SMS verification request and the SMS Verify-profile settings have no from/sender-number field. The only sender setting is alpha_sender (default 'Telnyx'), used for destinations that require an alphanumeric sender ID, so Telnyx chooses the US sender. Choosing your own number is documented only for WhatsApp (sender_phone_number). Which US number or short code Telnyx uses is not documented. Source: https://developers.telnyx.com/api-reference/verify/create-a-verify-profile."
+  - "Rate limits on Bandwidth MFA (linked from the MFA page, not reviewed) vs Telnyx Verify. Partly answered from public docs (2026-12-07, medium confidence): Telnyx does not publish Verify-specific API rate limits. Its Verify docs tell you to enforce your own limits, suggesting 3 requests per phone number per 10 minutes and 10 per IP per hour, plus whitelisted_destinations country controls. Bandwidth MFA limits were not checked. Source: https://developers.telnyx.com/docs/identity/verify/security-best-practices, https://developers.telnyx.com/docs/identity/verify/rate-limiting-fraud-prevention."

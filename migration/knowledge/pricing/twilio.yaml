@@ -1,0 +1,98 @@
+vendor: twilio
+currency: USD
+region: US
+verified_on: 2026-12-08
+sources:
+  - https://www.twilio.com/en-us/voice/pricing/us
+  - https://www.twilio.com/en-us/sms/pricing/us
+  - https://www.twilio.com/en-us/sip-trunking/pricing/us
+  - https://assets.cdn.prod.twilio.com/pricing-csv/OutboundSipTrunkPricing.csv
+  - https://www.twilio.com/en-us/voice/conference/pricing
+  - https://www.twilio.com/en-us/verify/pricing
+  - https://www.twilio.com/en-us/user-authentication-identity/pricing/lookup
+  - https://www.twilio.com/en-us/whatsapp/pricing
+notes:
+  - "None of the fetched Twilio pricing pages states the voice billing increment (per second vs per minute)."
+  - "Twilio offers volume discounts and committed-use pricing. All figures here are the base pay-as-you-go tier."
+  - "ai_agent_per_min omitted: Twilio has no single per-minute voice AI agent price. ConversationRelay is $0.07/min, but that excludes the LLM and the call minutes."
+rates:
+  voice_outbound_local_per_min:
+    price: 0.014
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "'Make calls' to United States & Canada, $0.0140/min. Alaska is $0.0945/min. Billing increment not stated on the page."
+  voice_inbound_local_per_min:
+    price: 0.0085
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "Receive calls on local numbers, $0.0085/min (plus the $1.15/month number fee)."
+  voice_inbound_tollfree_per_min:
+    price: 0.022
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "Receive calls on toll-free numbers, $0.0220/min (plus the $2.15/month number fee)."
+  sip_trunk_outbound_per_min:
+    price: 0.010
+    source: https://assets.cdn.prod.twilio.com/pricing-csv/OutboundSipTrunkPricing.csv
+    notes: "Elastic SIP Trunking termination, 'United States - 48 States (zone 1)' $0.0100/min, from the termination CSV linked on https://www.twilio.com/en-us/sip-trunking/pricing/us. Many US prefixes are 'High Cost (zone 4)' at $0.062/min, and Alaska is $0.0862/min. Billing increment not stated."
+  sip_trunk_inbound_per_min:
+    price: 0.0034
+    source: https://www.twilio.com/en-us/sip-trunking/pricing/us
+    notes: "Elastic SIP Trunking origination on local numbers, $0.0034/min. Toll-free origination is $0.0130/min."
+  sms_outbound_per_segment:
+    price: 0.0083
+    source: https://www.twilio.com/en-us/sms/pricing/us
+    notes: "Long code outbound SMS, $0.0083. Carrier fees are excluded and listed separately (for example AT&T $0.0035, T-Mobile $0.0045, Verizon $0.005 on 10DLC SMS). Failed messages incur a $0.001 processing fee. 10DLC registration fees are extra."
+  sms_inbound_per_segment:
+    price: 0.0083
+    source: https://www.twilio.com/en-us/sms/pricing/us
+    notes: "Long code inbound SMS, $0.0083. Carrier fees excluded."
+  mms_outbound_per_message:
+    price: 0.022
+    source: https://www.twilio.com/en-us/sms/pricing/us
+    notes: "Long code outbound MMS, $0.022. Carrier fees excluded."
+  mms_inbound_per_message:
+    price: 0.0165
+    source: https://www.twilio.com/en-us/sms/pricing/us
+    notes: "Long code inbound MMS, $0.0165. Carrier fees excluded."
+  number_local_per_month:
+    price: 1.15
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "Local number, $1.15/month. Emergency calling is $0.75/number/month extra."
+  number_tollfree_per_month:
+    price: 2.15
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "Toll-free number, $2.15/month."
+  recording_per_min:
+    price: 0.0025
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "Call recording, $0.0025/min. Storage is extra at $0.0005/min per month (first 5M minutes)."
+  transcription_per_min:
+    price: 0.024
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "Lowest listed per-minute transcription: Conversation Intelligence batch transcription, $0.024/min. The same page lists real-time transcription at $0.027/min and the call-recording 'Transcription' add-on at $0.0500/min."
+  media_stream_per_min:
+    price: 0.0044
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "Media Streams, $0.0044/min, on top of call minutes."
+  conference_per_participant_min:
+    price: 0.0018
+    source: https://www.twilio.com/en-us/voice/conference/pricing
+    notes: "US conference, $0.0018 per participant per minute (the voice page says 'Starting at'), plus each participant's per-minute voice charges. Conference recording is $0.0025/min."
+  amd_per_call:
+    price: 0.0075
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "Answering machine detection, $0.0075 per call."
+  verify_sms_per_verification:
+    price: 0.0583
+    source: https://www.twilio.com/en-us/verify/pricing
+    notes: "'$0.05 per successful verification + $0.0083 per SMS (US)'. Total assumes one SMS per verification; resends add $0.0083 each. Carrier fees on the SMS are excluded."
+  lookup_line_type_per_request:
+    price: 0.008
+    source: https://www.twilio.com/en-us/user-authentication-identity/pricing/lookup
+    notes: "Line Type Intelligence, $0.008 per request."
+  webrtc_client_per_min:
+    price: 0.004
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "'Browser/app' row, $0.0040/min to make calls and $0.0040/min to receive calls (Voice JavaScript, iOS, Android and React Native SDK legs). The client leg only: a call from an app user to a phone number also pays the PSTN leg. Billing increment not stated."
+  whatsapp_per_message:
+    price: 0.005
+    source: https://www.twilio.com/en-us/whatsapp/pricing
+    notes: "'Twilio's per-message fee for WhatsApp is $0.005, inbound or outbound' (same for template and session messages). Meta's per-template fees are passed through and excluded (US utility/authentication from $0.0034). Failed messages incur a $0.001 processing fee."

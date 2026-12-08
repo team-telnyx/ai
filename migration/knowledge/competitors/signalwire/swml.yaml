@@ -1,0 +1,569 @@
+competitor: signalwire
+product: swml
+display_name: SWML (SignalWire Markup Language) calling scripts and the Calling REST API
+docs: https://signalwire.com/docs/swml
+verified_on: 2026-12-07
+# SWML is a JSON/YAML document (version 1.0.0, sections.main = ordered list of methods) that
+# SignalWire executes. It is served from a hosted SWML Script, an external URL (SWML webhook
+# Resource), returned by an Agents SDK service, or passed inline to the Calling API.
+# It has no Telnyx equivalent format. Two migration targets:
+#   - TeXML when the script is a linear IVR (play/prompt/connect/record) with server-side branching.
+#   - Call Control when the script relies on in-document logic (cond, switch, goto, set, request,
+#     variables, execute/return), parallel/serial dialing, taps, or live transcription.
+# SWML `ai` is covered in ai-agents.yaml; Messaging SWML (reply) in messaging.yaml.
+#
+# Gotchas the agent must preserve:
+#   - SWML `transfer` and `execute` move control to another SWML section or URL. They are NOT call
+#     transfers. Use `connect` (or `sip_refer`) for a real transfer.
+#   - `play` URLs use scheme prefixes: say:<text>, silence:<seconds>, ring:<seconds>[:<country>], and
+#     plain http(s) audio URLs.
+#   - Variables: ${call.from}, ${call.to}, ${call.call_id}, %{...} and method outputs such as
+#     prompt_value, prompt_result, connect_result, record_url, detect_result.
+sources:
+  - https://signalwire.com/docs/swml
+  - https://signalwire.com/docs/swml/reference/calling
+  - https://signalwire.com/docs/swml/reference/calling/answer
+  - https://signalwire.com/docs/swml/reference/calling/play
+  - https://signalwire.com/docs/swml/reference/calling/prompt
+  - https://signalwire.com/docs/swml/reference/calling/connect
+  - https://signalwire.com/docs/swml/reference/calling/sip-refer
+  - https://signalwire.com/docs/swml/reference/calling/transfer
+  - https://signalwire.com/docs/swml/reference/calling/execute
+  - https://signalwire.com/docs/swml/reference/calling/request
+  - https://signalwire.com/docs/swml/reference/calling/hangup
+  - https://signalwire.com/docs/swml/reference/calling/send-digits
+  - https://signalwire.com/docs/swml/reference/calling/detect-machine
+  - https://signalwire.com/docs/swml/reference/calling/enter-queue
+  - https://signalwire.com/docs/swml/reference/calling/join-conference
+  - https://signalwire.com/docs/swml/reference/calling/record
+  - https://signalwire.com/docs/swml/reference/calling/record-call
+  - https://signalwire.com/docs/swml/reference/calling/stop-record-call
+  - https://signalwire.com/docs/swml/reference/calling/transcribe
+  - https://signalwire.com/docs/swml/reference/calling/live-transcribe
+  - https://signalwire.com/docs/swml/reference/calling/stream
+  - https://signalwire.com/docs/swml/reference/calling/tap
+  - https://signalwire.com/docs/swml/reference/calling/denoise
+  - https://signalwire.com/docs/swml/guides/remote-server
+  - https://signalwire.com/docs/swml/guides/webhook-security
+  - https://signalwire.com/docs/apis/rest/calls/call-commands
+  - https://signalwire.com/docs/apis/rest/webhooks/call-state-status-callback
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/gather
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/record
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream
+  - https://developers.telnyx.com/api-reference/call-commands/answer-call
+  - https://developers.telnyx.com/api-reference/call-commands/speak-text
+  - https://developers.telnyx.com/api-reference/call-commands/play-audio-url
+  - https://developers.telnyx.com/api-reference/call-commands/gather-using-speak
+  - https://developers.telnyx.com/api-reference/call-commands/gather
+  - https://developers.telnyx.com/api-reference/call-commands/dial
+  - https://developers.telnyx.com/api-reference/call-commands/transfer-call
+  - https://developers.telnyx.com/api-reference/call-commands/sip-refer-a-call
+  - https://developers.telnyx.com/api-reference/call-commands/hangup-call
+  - https://developers.telnyx.com/api-reference/call-commands/send-dtmf
+  - https://developers.telnyx.com/api-reference/call-commands/enqueue-call
+  - https://developers.telnyx.com/api-reference/call-commands/bridge-calls
+  - https://developers.telnyx.com/api-reference/call-commands/recording-start
+  - https://developers.telnyx.com/api-reference/call-commands/transcription-start
+  - https://developers.telnyx.com/api-reference/call-commands/streaming-start
+  - https://developers.telnyx.com/api-reference/call-commands/forking-start
+  - https://developers.telnyx.com/api-reference/call-commands/noise-suppression-start
+  - https://developers.telnyx.com/api-reference/conference-commands/join-a-conference
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call
+mappings:
+  # ------------------------------------------------------------ IVR
+  - flow: voice.inbound.ivr
+    constructs:
+      - kind: markup
+        name: "SWML answer / play / prompt / switch / hangup"
+        docs: https://signalwire.com/docs/swml/reference/calling/prompt
+        example:
+          language: yaml
+          code: |
+            version: 1.0.0
+            sections:
+              main:
+                - answer: {}
+                - prompt:
+                    play: "say:Press 1 for sales or 2 for support"
+                    max_digits: 1
+                    speech_hints: [sales, support]
+                - switch:
+                    variable: prompt_value
+                    case:
+                      "1": [{ connect: { to: "+15551001000" } }]
+                      sales: [{ connect: { to: "+15551001000" } }]
+      - kind: markup
+        name: "SWML cond / switch / goto / label / set / unset / execute / return / transfer / request"
+        docs: https://signalwire.com/docs/swml/reference/calling/execute
+      - kind: webhook
+        name: "SWML document fetch (POST JSON {call, vars, envs, params}) from an external URL"
+        docs: https://signalwire.com/docs/swml/guides/remote-server
+    parameters:
+      - competitor: "answer.max_duration"
+        telnyx: "TeXML application / Call Control dial time_limit_secs"
+        notes: "SWML default 14400 s. Call Control answer has no max duration field."
+        difference: "Enforce the limit with a timer and hangup if it matters."
+      - competitor: "answer.codecs"
+        telnyx: "answer.preferred_codecs (Call Control)"
+        notes: null
+        difference: null
+      - competitor: "play.url / play.urls (say:, silence:, ring:, http(s) audio)"
+        telnyx: "TeXML <Say> / <Play> / <Pause>; Call Control speak.payload / playback_start.audio_url"
+        notes: "Split a mixed playlist into separate verbs or commands."
+        difference: "No scheme-prefixed playlist on Telnyx."
+      - competitor: "play.say_voice / play.say_language / play.say_gender"
+        telnyx: "Say@voice / Say@language; speak.voice / speak.language"
+        notes: "SWML default language en-US, gender female. Telnyx speak requires voice."
+        difference: "Gender-only selection must become a concrete voice id."
+      - competitor: "play.volume / play.loop"
+        telnyx: "Play@loop; playback_start.loop"
+        notes: "Volume in dB has no TeXML attribute."
+        difference: "Telnyx has no volume (dB) attribute in TeXML: drop play.volume and use Play@loop / playback_start.loop."
+      - competitor: "play.status_url (calling.call.play events)"
+        telnyx: "call.playback.started / call.playback.ended webhooks (Call Control)"
+        notes: null
+        difference: null
+      - competitor: "prompt.play"
+        telnyx: "<Gather> nested <Say>/<Play>; gather_using_speak.payload / gather_using_audio.audio_url"
+        notes: null
+        difference: null
+      - competitor: "prompt.max_digits"
+        telnyx: "Gather@numDigits / maxDigits; gather_using_speak.maximum_digits"
+        notes: "SWML default 1, capped at 100. Telnyx Call Control default 128."
+        difference: "Set explicitly (SWML default is 1)."
+      - competitor: "prompt.terminators"
+        telnyx: "Gather@finishOnKey; gather_using_speak.terminating_digit"
+        notes: "SWML has no default terminator; Telnyx defaults to '#'."
+        difference: "Telnyx ends on '#' unless overridden."
+      - competitor: "prompt.digit_timeout"
+        telnyx: "Gather@timeout; gather_using_speak.inter_digit_timeout_millis"
+        notes: "SWML seconds (default 5). Call Control milliseconds (default 5000)."
+        difference: "Convert seconds to ms on Call Control."
+      - competitor: "prompt.initial_timeout"
+        telnyx: "gather.initial_timeout_millis / gather_using_speak.timeout_millis"
+        notes: "SWML default 5 s. gather_using_speak timeout_millis default 60000 is the overall timeout."
+        difference: "Convert units; semantics are not identical."
+      - competitor: "prompt.speech_timeout / speech_end_timeout"
+        telnyx: "Gather@speechTimeout"
+        notes: "Call Control gather_using_speak collects DTMF only; speech input needs TeXML <Gather input='speech'> or gather_using_ai."
+        difference: "Speech prompts map to TeXML Gather, not Call Control gather_using_speak."
+      - competitor: "prompt.speech_language / speech_hints / speech_engine"
+        telnyx: "Gather@language / hints or keyterms / transcriptionEngine"
+        notes: "SWML speech_engine values include Google and Deepgram (per page)."
+        difference: Use Gather@language / hints or keyterms / transcriptionEngine in place of prompt speech_language / speech_hints / speech_engine.
+      - competitor: "prompt outputs prompt_result, prompt_value, prompt_value_raw, prompt_digit_terminator, prompt_speech_confidence"
+        telnyx: "Gather action Digits, SpeechResult, Confidence; Call Control call.gather.ended payload.digits"
+        notes: "SWML prompt_value for speech is normalized (lower case, punctuation collapsed)."
+        difference: "Normalise SpeechResult in the app before matching menu keys."
+      - competitor: "switch / cond / goto / label / set / unset / return"
+        telnyx: null
+        notes: "In-document control flow has no TeXML counterpart."
+        difference: "Move branching into the webhook handler (TeXML) or the Call Control event handler."
+      - competitor: "execute.dest / transfer.dest (section name or URL) + params"
+        telnyx: "TeXML <Redirect>"
+        notes: "transfer replaces the current document; execute runs a section/URL and returns (on_return, result)."
+        difference: "execute-and-return must be re-implemented as handler logic; never map SWML transfer to a call transfer."
+      - competitor: "request (url, method, headers, body, save_variables)"
+        telnyx: null
+        notes: "Server-side HTTP call from the script; unsigned during calls."
+        difference: "Do the HTTP call in the app before returning TeXML or issuing Call Control commands."
+      - competitor: "hangup.reason (hangup, cancel, busy, noAnswer, decline, error)"
+        telnyx: "TeXML <Hangup> / <Reject reason>; Call Control hangup / reject cause"
+        notes: "Call Control reject causes CALL_REJECTED, NOT_FOUND, TEMPORARILY_UNAVAILABLE, USER_BUSY."
+        difference: Replace hangup.reason with TeXML <Hangup> / <Reject reason> or Call Control hangup / reject cause (CALL_REJECTED, NOT_FOUND, TEMPORARILY_UNAVAILABLE, USER_BUSY).
+      - competitor: "send_digits.digits (0-9 * # A-D W w)"
+        telnyx: "send_dtmf.digits / Play@digits"
+        notes: "Telnyx Play digits accept 0-9 * # w."
+        difference: "Replace W with 'ww'; A-D not documented on TeXML."
+    gaps:
+      - feature: "In-document logic (cond/switch/goto/set/request/execute-return)"
+        severity: workaround
+        workaround: "Re-implement as application code driving TeXML responses or Call Control commands."
+
+  # ------------------------------------------------------------ forwarding
+  - flow: voice.inbound.forward
+    constructs:
+      - kind: markup
+        name: "SWML connect (single to, parallel, serial, serial_parallel; queue:, call:, stream: prefixes)"
+        docs: https://signalwire.com/docs/swml/reference/calling/connect
+        example:
+          language: yaml
+          code: |
+            - connect:
+                parallel:
+                  - to: "+15551001000"
+                  - to: "sip:agent@pbx.example.com"
+                timeout: 20
+                from: "+15550001111"
+                call_state_url: "https://app.example.com/state"
+                result:
+                  case: { failed: [{ play: { url: "say:Nobody is available" } }] }
+      - kind: markup
+        name: "SWML sip_refer"
+        docs: https://signalwire.com/docs/swml/reference/calling/sip-refer
+    parameters:
+      - competitor: "connect.to"
+        telnyx: "<Dial><Number>/<Sip>; Call Control transfer.to"
+        notes: "SWML to accepts E.164 (leading + required), sip:/sips:, Resource Address paths (/public/...), queue:<name>, call:<id>, stream:wss://."
+        difference: "Resource Addresses and call: targets have no Telnyx form; queue: maps to bridge with 'queue', stream: to streaming_start."
+      - competitor: "connect.parallel"
+        telnyx: "<Dial> with several nouns (simultaneous)"
+        notes: "First to answer wins on both."
+        difference: null
+      - competitor: "connect.serial / serial_parallel"
+        telnyx: "<Dial sequential='true'> / app-driven retries"
+        notes: "serial_parallel (groups tried in order, each group in parallel) has no single Telnyx form."
+        difference: "Chain Dial action callbacks to emulate serial_parallel."
+      - competitor: "connect.from / from_name"
+        telnyx: "Dial@callerId / fromDisplayName; transfer.from / from_display_name"
+        notes: "SWML from defaults to the caller's number."
+        difference: Use Dial@callerId / fromDisplayName or transfer.from / from_display_name; set the caller number explicitly, since SWML from defaulted to the caller's number.
+      - competitor: "connect.timeout"
+        telnyx: "Dial@timeout; transfer.timeout_secs"
+        notes: "SWML default 60. Telnyx default 30 (TeXML max 120)."
+        difference: "Set explicitly."
+      - competitor: "connect.max_duration"
+        telnyx: "Dial@timeLimit; transfer.time_limit_secs"
+        notes: "Default 14400 on both."
+        difference: null
+      - competitor: "connect.answer_on_bridge"
+        telnyx: "Dial@answerOnBridge"
+        notes: null
+        difference: null
+      - competitor: "connect.ringback"
+        telnyx: "Dial@ringTone / audioUrl; transfer.audio_url"
+        notes: "SWML accepts a playlist (ring:, http audio) or false."
+        difference: Use Dial@ringTone / audioUrl or transfer.audio_url; SWML's playlist or false options do not carry over.
+      - competitor: "connect.confirm / confirm_timeout"
+        telnyx: "Number@url / Sip@url (whisper document)"
+        notes: "SWML confirm runs SWML on the answering leg."
+        difference: Replace confirm/confirm_timeout with a Number@url / Sip@url whisper document; SWML confirm ran SWML on the answering leg.
+      - competitor: "connect.headers (name, value)"
+        telnyx: "transfer.custom_headers / sip_headers"
+        notes: "SIP only."
+        difference: Use transfer.custom_headers / sip_headers; these are SIP only.
+      - competitor: "connect.username / password"
+        telnyx: "Sip@username / password; transfer.sip_auth_username / sip_auth_password"
+        notes: null
+        difference: null
+      - competitor: "connect.codecs / encryption / session_timeout / webrtc_media"
+        telnyx: "transfer.media_encryption (disabled|SRTP|DTLS); codecs on the connection"
+        notes: null
+        difference: null
+      - competitor: "connect.call_state_url / call_state_events (created, ringing, answered, ended; default ended)"
+        telnyx: "Number@statusCallback + statusCallbackEvent; Call Control webhook_url (call.initiated, call.answered, call.hangup)"
+        notes: "SWML posts JSON calling.call.state events."
+        difference: "Payload shape differs."
+      - competitor: "connect.status_url / status_url_method"
+        telnyx: "Number@statusCallback / statusCallbackMethod"
+        notes: null
+        difference: null
+      - competitor: "connect.result (switch on connect_result connected|failed)"
+        telnyx: "Dial@action (DialCallStatus)"
+        notes: null
+        difference: "Branch in the action handler."
+      - competitor: "connect.stop_all_on_reject"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "sip_refer.to_uri / to / username / password / status_url"
+        telnyx: "TeXML <Refer><Sip>; Call Control refer sip_address / sip_auth_username / sip_auth_password"
+        notes: "SWML status events calling.call.refer with sip_refer_response_code, sip_notify_response_code."
+        difference: Use TeXML <Refer><Sip> or Call Control refer with sip_address / sip_auth_username / sip_auth_password; SWML's calling.call.refer status events have no equivalent noted.
+    gaps:
+      - feature: "Resource Address destinations (/public/..., /private/...) and call:<id> bridging"
+        severity: workaround
+        workaround: "Dial the underlying number or SIP URI; bridge existing calls with Call Control bridge."
+
+  # ------------------------------------------------------------ outbound calls
+  - flow: voice.outbound.call
+    constructs:
+      - kind: rest
+        name: "POST https://{space}.signalwire.com/api/calling/calls {command: dial, params}"
+        docs: https://signalwire.com/docs/apis/rest/calls/call-commands
+        example:
+          language: bash
+          code: |
+            curl -u "$SIGNALWIRE_PROJECT_ID:$SIGNALWIRE_API_TOKEN" \
+              -H 'Content-Type: application/json' \
+              https://$SPACE.signalwire.com/api/calling/calls \
+              -d '{"command":"dial","params":{"from":"+15550001111","to":"+15552223333",
+                   "url":"https://app.example.com/swml","status_url":"https://app.example.com/state"}}'
+      - kind: markup
+        name: "SWML detect_machine"
+        docs: https://signalwire.com/docs/swml/reference/calling/detect-machine
+    parameters:
+      - competitor: "params.to / params.from"
+        telnyx: "To / From (TeXML); to / from (Call Control dial)"
+        notes: "SignalWire to also accepts verto:, client: and Resource Addresses."
+        difference: "Use To/From (TeXML) or to/from (Call Control dial); SignalWire's verto:, client: and Resource Address destinations do not carry over."
+      - competitor: "params.url / params.swml (inline SWML) / url_method / fallback_url"
+        telnyx: "Url / Texml / UrlMethod / FallbackUrl (TeXML)"
+        notes: "Inline SWML must be rewritten as TeXML or Call Control logic."
+        difference: "Format change."
+      - competitor: "params.caller_id"
+        telnyx: "CallerId (TeXML); from_display_name (Call Control)"
+        notes: null
+        difference: null
+      - competitor: "params.status_url / status_events (default ended)"
+        telnyx: "StatusCallback / StatusCallbackEvent; dial.webhook_url"
+        notes: null
+        difference: null
+      - competitor: "params.timeout"
+        telnyx: "Timeout (TeXML 5-120); dial.timeout_secs (default 30)"
+        notes: "SignalWire range 1-600."
+        difference: "Clamp to 120 on TeXML."
+      - competitor: "params.send_digits"
+        telnyx: "SendDigits; dial.send_digits_on_answer"
+        notes: "SignalWire max 98 chars incl. A-D, w, W, ','."
+        difference: Use SendDigits or dial.send_digits_on_answer in place of params.send_digits (SignalWire max 98 chars incl. A-D, w, W, ',').
+      - competitor: "params.username / password / headers / codecs / transport"
+        telnyx: "dial.sip_auth_username / sip_auth_password / custom_headers / preferred_codecs / sip_transport_protocol"
+        notes: null
+        difference: null
+      - competitor: "params.custom_variables (become ${envs.<key>})"
+        telnyx: "dial.client_state (base64) or query parameters on Url"
+        notes: null
+        difference: "Telnyx client_state is a single base64 string."
+      - competitor: "params.to_script (SWML run on the callee leg)"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "params.max_price_per_minute / region"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "detect_machine.detectors (amd, fax) / wait / timeout / initial_timeout / end_silence_timeout / machine_voice_threshold / machine_words_threshold / detect_message_end / status_url"
+        telnyx: "dial.answering_machine_detection + answering_machine_detection_config; TeXML MachineDetection*"
+        notes: "SWML timings are seconds (initial 4.5, end silence 1.0, voice threshold 1.25, timeout 30, words 6). Telnyx config values are milliseconds. Results: SWML detect_result machine|human|fax|unknown; Telnyx call.machine.detection.ended (human, machine, not_sure)."
+        difference: "Convert seconds to ms and map result values."
+    gaps: []
+
+  # ------------------------------------------------------------ queues
+  - flow: voice.queue
+    constructs:
+      - kind: markup
+        name: "SWML enter_queue + connect to 'queue:<name>'"
+        docs: https://signalwire.com/docs/swml/reference/calling/enter-queue
+    parameters:
+      - competitor: "enter_queue.queue_name"
+        telnyx: "enqueue.queue_name (Call Control) / <Enqueue>"
+        notes: "Both auto-create the queue."
+        difference: null
+      - competitor: "enter_queue.wait_url"
+        telnyx: "<Enqueue waitUrl> (TeXML document) / playback_start loop (Call Control)"
+        notes: "SWML wait_url is an audio file fetched with GET."
+        difference: "Telnyx waitUrl expects a TeXML document; wrap the audio in <Play>."
+      - competitor: "enter_queue.wait_time"
+        telnyx: "enqueue.max_wait_time_secs / Enqueue@maxWaitTimeSecs"
+        notes: "SWML default 180, range 1-65535. Telnyx TeXML default 14400."
+        difference: "Set explicitly."
+      - competitor: "enter_queue.status_url (enqueue, leave, dequeue events)"
+        telnyx: "Call Control queue webhooks"
+        notes: "Telnyx queue webhook event names were not confirmed."
+        difference: null
+      - competitor: "enter_queue.whisper_url / execute_after_queue"
+        telnyx: null
+        notes: null
+        difference: "Play the whisper to the agent leg before bridge in app code."
+      - competitor: "connect.to (queue:<name> prefix; the agent dequeues the oldest caller)"
+        telnyx: "bridge with queue=<name> (Call Control)"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ conferences
+  - flow: voice.conference
+    constructs:
+      - kind: markup
+        name: "SWML join_conference"
+        docs: https://signalwire.com/docs/swml/reference/calling/join-conference
+    parameters:
+      - competitor: "join_conference.name"
+        telnyx: "<Dial><Conference> name; conference create name"
+        notes: null
+        difference: null
+      - competitor: "join_conference.muted / beep / start_on_enter / end_on_exit"
+        telnyx: "Conference@muted / beep / startConferenceOnEnter / endConferenceOnExit; join mute / beep_enabled / start_conference_on_enter / end_conference_on_exit"
+        notes: null
+        difference: null
+      - competitor: "join_conference.wait_url"
+        telnyx: "Conference@waitUrl; join hold_audio_url"
+        notes: null
+        difference: null
+      - competitor: "join_conference.max_participants (<=250) / min_participants (default 2)"
+        telnyx: "Conference@maxParticipants"
+        notes: "min_participants has no equivalent."
+        difference: Use Conference@maxParticipants; min_participants has no equivalent, so drop it.
+      - competitor: "join_conference.record / trim / recording_status_callback*"
+        telnyx: "Conference@record / trim / recordingStatusCallback*"
+        notes: "SWML trim default trim-silence."
+        difference: "Set trim explicitly."
+      - competitor: "join_conference.coach"
+        telnyx: "join supervisor_role=whisper + whisper_call_control_ids"
+        notes: null
+        difference: null
+      - competitor: "join_conference.region (default global)"
+        telnyx: "join region (Australia, Europe, Middle East, US)"
+        notes: null
+        difference: null
+      - competitor: "join_conference.status_callback / status_callback_event / status_callback_method / emit_call_quality"
+        telnyx: "Conference@statusCallback / statusCallbackEvent / statusCallbackMethod"
+        notes: null
+        difference: null
+      - competitor: "join_conference.stream (url, codec, custom_parameters, authorization_bearer_token)"
+        telnyx: null
+        notes: null
+        difference: "Stream individual legs."
+    gaps: []
+
+  # ------------------------------------------------------------ recording
+  - flow: voice.recording
+    constructs:
+      - kind: markup
+        name: "SWML record (foreground, voicemail) / record_call + stop_record_call (background)"
+        docs: https://signalwire.com/docs/swml/reference/calling/record-call
+    parameters:
+      - competitor: "record_call.format (wav default, mp3, mp4) / record.format"
+        telnyx: "record_start.format (wav|mp3); Record@format"
+        notes: "mp4 has no Telnyx equivalent."
+        difference: "SWML default is wav; Telnyx TeXML default mp3."
+      - competitor: "record_call.stereo"
+        telnyx: "record_start.channels (single|dual); Record@channels"
+        notes: "SWML default mono."
+        difference: "Set channels='single' to match."
+      - competitor: "record_call.direction (speak, listen, both; default both) / record.direction (default speak)"
+        telnyx: "record_start.recording_track (inbound, outbound, both)"
+        notes: "speak = what the party says (inbound), listen = what the party hears (outbound)."
+        difference: "Use record_start.recording_track (inbound, outbound, both): speak = what the party says (inbound), listen = what the party hears (outbound)."
+      - competitor: "record_call.beep / record.beep"
+        telnyx: "record_start.play_beep; Record@playBeep"
+        notes: "SWML default false; TeXML playBeep default true."
+        difference: "Set explicitly."
+      - competitor: "record.terminators (default #) / record_call.terminators"
+        telnyx: "Record@finishOnKey"
+        notes: null
+        difference: null
+      - competitor: "record.initial_timeout / end_silence_timeout (default 4.0 / 5.0 s)"
+        telnyx: "Record@timeout; record_start.timeout_secs"
+        notes: "No initial-timeout equivalent."
+        difference: Use Record@timeout or record_start.timeout_secs; there is no initial-timeout equivalent.
+      - competitor: "record.max_length / record_call.max_length (0 = no limit)"
+        telnyx: "Record@maxLength; record_start.max_length (0 = infinite)"
+        notes: null
+        difference: null
+      - competitor: "record_call.status_url (states recording, paused, finished, no_input; params.url on files.signalwire.com)"
+        telnyx: "RecordingStatusCallback; call.recording.saved webhook (recording_urls)"
+        notes: null
+        difference: null
+      - competitor: "record_call.control_id + stop_record_call.control_id"
+        telnyx: "record_stop (Call Control)"
+        notes: null
+        difference: null
+      - competitor: "record_call.input_sensitivity"
+        telnyx: null
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ transcription
+  - flow: voice.transcription
+    constructs:
+      - kind: markup
+        name: "SWML live_transcribe (start, stop, summarize) / transcribe (post-call)"
+        docs: https://signalwire.com/docs/swml/reference/calling/live-transcribe
+    parameters:
+      - competitor: "live_transcribe.action.start.webhook / live_events"
+        telnyx: "transcription_start + call.transcription webhooks on the Call Control webhook_url"
+        notes: null
+        difference: "Telnyx delivers transcripts to the call's webhook URL, not a per-command URL."
+      - competitor: "start.lang"
+        telnyx: "transcription_engine_config language"
+        notes: null
+        difference: null
+      - competitor: "start.direction (remote-caller, local-caller)"
+        telnyx: "transcription_tracks (inbound, outbound, both; default inbound)"
+        notes: null
+        difference: null
+      - competitor: "start.speech_engine (deepgram default, google)"
+        telnyx: "transcription_engine (default Google)"
+        notes: null
+        difference: "Defaults differ; set explicitly."
+      - competitor: "start.hints / speech_timeout / vad_silence_ms / vad_thresh"
+        telnyx: null
+        notes: "Engine-specific tuning; check transcription_engine_config."
+        difference: "No Telnyx equivalent: drop engine-specific tuning and check transcription_engine_config."
+      - competitor: "start.ai_summary / ai_summary_prompt / ai_model; action.summarize"
+        telnyx: null
+        notes: "No built-in summary on Call Control transcription."
+        difference: "Summarise transcripts in the app (or use AI Assistant insights)."
+      - competitor: "transcribe.status_url (post-call transcription)"
+        telnyx: "record_start.transcription=true (+ transcription_engine, transcription_language)"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Built-in AI summary of live transcription"
+        severity: workaround
+        workaround: "Post-process transcripts with an LLM in the app."
+
+  # ------------------------------------------------------------ media
+  - flow: voice.media_stream
+    constructs:
+      - kind: markup
+        name: "SWML stream / stop_stream, tap / stop_tap, connect to 'stream:wss://...'"
+        docs: https://signalwire.com/docs/swml/reference/calling/stream
+    parameters:
+      - competitor: "stream.url"
+        telnyx: "<Stream url>; streaming_start.stream_url"
+        notes: "wss only on SignalWire."
+        difference: null
+      - competitor: "stream.track (inbound_track default, outbound_track, both_tracks)"
+        telnyx: "Stream@track; streaming_start.stream_track"
+        notes: "Same values and default."
+        difference: null
+      - competitor: "stream.codec (PCMU default, L16@16000h, ...)"
+        telnyx: "streaming_start.stream_codec (PCMU, PCMA, G722, OPUS, AMR-WB, L16, default)"
+        notes: null
+        difference: null
+      - competitor: "stream.authorization_bearer_token"
+        telnyx: "streaming_start.stream_auth_token"
+        notes: null
+        difference: null
+      - competitor: "stream.custom_parameters"
+        telnyx: "streaming_start.custom_parameters"
+        notes: null
+        difference: null
+      - competitor: "stream.status_url"
+        telnyx: "call.streaming.started / stopped / failed webhooks"
+        notes: null
+        difference: null
+      - competitor: "connect to 'stream:wss://' + codec / realtime (bidirectional)"
+        telnyx: "streaming_start.stream_bidirectional_mode=rtp + stream_bidirectional_codec"
+        notes: null
+        difference: null
+      - competitor: "tap.uri (rtp://IP:port, ws://, wss://) / direction / codec (PCMU|PCMA) / rtp_ptime"
+        telnyx: "forking_start (Call Control)"
+        notes: "Telnyx forking parameters were not checked field by field."
+        difference: "Raw RTP tap targets need verification."
+    gaps: []
+unmapped:
+  - name: "SWML denoise / stop_denoise"
+    description: "Noise reduction. Telnyx Call Control noise_suppression_start (direction, noise_suppression_engine)."
+    suggested_flow: voice.noise_suppression
+  - name: "SWML pay"
+    description: "Payment capture inside a call. Telnyx has a Call Control process-a-payment command and TeXML <Pay>; parameters not compared."
+    suggested_flow: voice.payments
+  - name: "SWML send_fax / receive_fax"
+    description: "Fax inside a call. No flow type."
+    suggested_flow: fax.send_receive
+  - name: "SWML join_room / live_translate / user_event / execute_rpc"
+    description: "Video rooms, live translation, client events and cross-call RPC. No Telnyx equivalents identified."
+    suggested_flow: voice.other
+  - name: "SWML send_sms (from a call)"
+    description: "Maps to POST /v2/messages from the handler; parameters to_number, from_number, body, media, status_callback, region, tags."
+    suggested_flow: msg.outbound.sms
+open_questions:
+  - "Whether TeXML <Gather> plus server-side branching can reproduce every SWML switch/cond pattern found in real scripts, or whether Call Control should be the default target for SWML."
+  - "Exact Telnyx forking_start parameters for RTP targets equivalent to SWML tap rtp://. Partly answered from public docs (2026-12-07, high confidence): fork_start takes rx and tx as udp:<ip>:<port> targets for the incoming and outgoing RTP legs. stream_type 'decrypted' requires rx and tx. The description also mentions a 'target' attribute that the current schema does not list. Only one streaming or fork operation is allowed per call, and a fork replaces an active WebSocket stream. Source: https://developers.telnyx.com/api-reference/call-commands/forking-start, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."

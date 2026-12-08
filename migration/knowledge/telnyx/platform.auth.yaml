@@ -1,0 +1,133 @@
+flow: platform.auth
+verified_on: 2026-12-07
+recommended:
+  product: API v2 key (Bearer auth) through the official Telnyx SDK
+  why: "Telnyx REST operations use Bearer authentication with an API key, and the current server-side SDKs read TELNYX_API_KEY from the environment. One key replaces Twilio's account SID + auth token pair, Bandwidth's API credentials and Vapi's private key."
+alternatives:
+  - product: OAuth 2.0
+    when: "The app acts on behalf of other Telnyx accounts (delegated access) instead of its own account."
+  - product: Short-lived WebRTC client tokens
+    when: "Browser or mobile clients connect directly; mint tokens on a trusted server and never ship the API key to the client."
+docs:
+  - https://developers.telnyx.com/docs/development/api-fundamentals/authentication
+  - https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys
+  - https://developers.telnyx.com/docs/development/sdk/python
+  - https://developers.telnyx.com/docs/development/sdk/node
+skills:
+  - telnyx-kit-quickstart
+  - telnyx-kit-guardrails
+  - telnyx-kit-twilio-switch
+  - telnyx-account-access-python
+  - telnyx-account-access-javascript
+  - telnyx-oauth-python
+  - telnyx-oauth-javascript
+  - telnyx-account-access-go
+  - telnyx-account-access-java
+  - telnyx-account-access-ruby
+  - telnyx-oauth-go
+  - telnyx-oauth-java
+  - telnyx-oauth-ruby
+examples:
+  - path: send-sms-python
+    description: "Builds the v4 Python client from TELNYX_API_KEY in a Flask app."
+  - path: send-sms-nodejs
+    description: "Builds the Node client with new Telnyx({ apiKey }) in an Express app."
+setup_steps:
+  - "Create an API key in Mission Control Portal > API Keys (https://portal.telnyx.com/#/app/api-keys). The docs recommend separate keys for development, staging and production."
+  - "Store the key as TELNYX_API_KEY in the environment or secret manager the app already uses for the competitor credentials."
+  - "Also copy the account public key into TELNYX_PUBLIC_KEY; webhook verification needs it (see platform.webhook_security)."
+  - "Remove competitor credentials (for example TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN, Bandwidth API credentials, VAPI_API_KEY) after cutover."
+snippets:
+  python: |
+    # pip install 'telnyx>=4.193,<5'   (v4 client style; checked against 4.193.0)
+    import os
+    from telnyx import Telnyx
+
+    client = Telnyx(api_key=os.environ["TELNYX_API_KEY"])  # env var is also the default
+
+    # read-only smoke test (GET /v2/balance)
+    print(client.balance.retrieve().data)
+  javascript: |
+    // npm install telnyx@^7.33   (checked against 7.33.0)
+    import Telnyx from 'telnyx';
+
+    const client = new Telnyx({ apiKey: process.env.TELNYX_API_KEY }); // env var is also the default
+
+    // read-only smoke test (GET /v2/balance)
+    const { data } = await client.balance.retrieve();
+    console.log(data);
+  go: |
+    // go get github.com/team-telnyx/telnyx-go/v4@v4.109.0
+    package main
+
+    import (
+    	"context"
+    	"fmt"
+    	"os"
+
+    	"github.com/team-telnyx/telnyx-go/v4"
+    	"github.com/team-telnyx/telnyx-go/v4/option"
+    )
+
+    func main() {
+    	client := telnyx.NewClient(option.WithAPIKey(os.Getenv("TELNYX_API_KEY"))) // env var is also the default
+
+    	// read-only smoke test (GET /v2/balance)
+    	balance, err := client.Balance.Get(context.TODO())
+    	if err != nil {
+    		panic(err)
+    	}
+    	fmt.Printf("%+v\n", balance.Data)
+    }
+  java: |
+    // implementation("com.telnyx.sdk:telnyx:6.100.0")
+    import com.telnyx.sdk.client.TelnyxClient;
+    import com.telnyx.sdk.client.okhttp.TelnyxOkHttpClient;
+
+    TelnyxClient client = TelnyxOkHttpClient.builder()
+        .apiKey(System.getenv("TELNYX_API_KEY")) // TelnyxOkHttpClient.fromEnv() reads the same env var
+        .build();
+
+    // read-only smoke test (GET /v2/balance)
+    System.out.println(client.balance().retrieve().data());
+  ruby: |
+    # gem 'telnyx', '~> 5.177'   (v5 client style; checked against 5.177.0)
+    require "telnyx"
+
+    client = Telnyx::Client.new(api_key: ENV["TELNYX_API_KEY"]) # env var is also the default
+
+    # read-only smoke test (GET /v2/balance)
+    puts client.balance.retrieve.data
+  php: |
+    <?php
+    // composer require telnyx/telnyx-php:^7.111   (checked against 7.111.0)
+    require 'vendor/autoload.php';
+
+    use Telnyx\Client;
+
+    $client = new Client(apiKey: getenv('TELNYX_API_KEY') ?: null); // env var is also the default
+
+    // read-only smoke test (GET /v2/balance)
+    var_dump($client->balance->retrieve()->data);
+  csharp: |
+    // dotnet add package Telnyx.net   (3.1.0, the legacy hand-written SDK)
+    using System.Net.Http.Headers;
+    using Telnyx;
+
+    var apiKey = Environment.GetEnvironmentVariable("TELNYX_API_KEY");
+    TelnyxConfiguration.SetApiKey(apiKey); // Telnyx.net falls back to a "TelnyxApiKey" env var, not TELNYX_API_KEY
+
+    // read-only smoke test (GET /v2/balance). Telnyx.net has no balance service, so call REST directly.
+    using var http = new HttpClient();
+    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+    Console.WriteLine(await http.GetStringAsync("https://api.telnyx.com/v2/balance"));
+gotchas:
+  - "Testing with the PHP SDK (telnyx-php 7.x): service properties such as $client->messages are typed and set in the constructor, and the service classes are final, so Mockery mocks of Client or MessagesService fail. Build a real Client(apiKey: 'test', requestOptions: ['transporter' => $psr18Mock]) and assert on the HTTP request instead. Source: telnyx-php src/Client.php, src/RequestOptions.php, src/Services/MessagesService.php."
+  - "There is no account SID / auth token pair and no HTTP Basic auth: send 'Authorization: Bearer <key>'. Code that builds Basic auth headers by hand must be rewritten, not just re-keyed."
+  - "The docs say not to place API keys in browser JavaScript, mobile apps, URLs or logs. Client-side voice uses WebRTC tokens minted server-side."
+  - "The current SDKs are client-instance style (Python 'from telnyx import Telnyx; client = Telnyx()', Node 'new Telnyx({ apiKey })'). Older snippets that set a module-level telnyx.api_key or call telnyx.Call.create(...) are the legacy style; do not copy them."
+  - "Python method arguments that collide with keywords are suffixed, for example from_= in calls.dial and messages.send."
+  - "In TeXML Twilio-compatible paths, account_sid is the Telnyx account UUID (not a Twilio AC... SID). It must match the account that owns the API key, otherwise the API returns 404. The same value arrives as AccountSid in TeXML webhooks (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Managed Accounts are Telnyx's subaccount equivalent. A manager account (Telnyx must approve it) creates customer accounts with POST /v2/managed_accounts. Each has its own api_key, balance and optional rollup_billing, and can be disabled or enabled per customer, which fits a subaccount-per-customer design. The manager org owner acts as superuser in each managed org. Source: https://developers.telnyx.com/api-reference/managed-accounts/create-a-new-managed-account, https://developers.telnyx.com/docs/iam/scenarios/customer-organizations."
+open_questions:
+  - "Whether API keys can be scoped to a subset of products or permissions was not checked."

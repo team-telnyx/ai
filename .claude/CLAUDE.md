@@ -31,6 +31,7 @@ Per-package, not root:
 
 ```bash
 cd cli && npm ci
+cd migration && npm ci
 cd tools/typescript && npm ci
 cd tools/mcp && npm ci
 cd tools/python && pip install -e ".[dev]"
@@ -45,6 +46,7 @@ Run only the package you touched.
 | Package | Command |
 | --- | --- |
 | `cli/` | `cd cli && npm test` |
+| `migration/` | `cd migration && npm run check` |
 | `tools/python/` | `cd tools/python && pytest` |
 | `tools/typescript/` | `cd tools/typescript && npm test` |
 | `tools/mcp/` | `cd tools/mcp && npm run build` |
@@ -80,6 +82,7 @@ out of sync. CI will catch drift.
 - `tools/typescript/` — TypeScript agent toolkit (npm)
 - `tools/mcp/` — MCP proxy server
 - `cli/` — agent CLI for provisioning Telnyx infrastructure
+- `migration/` — migration planner (`@telnyx/migrate`): local scan, classify prompt, plan and report generator, competitor knowledge base and evals
 - `guides/` — operational guides
 - `agent.json` — top-level agent manifest
 - `plugin.json` / `mcp.json` — Agent Plugins (agent-plugins.org) manifest: bundles `skills/` + hosted MCP

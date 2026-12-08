@@ -1,0 +1,3571 @@
+[
+  {
+    "id": "Bandwidth-Samples__voice-gather-csharp",
+    "url": "https://github.com/Bandwidth-Samples/voice-gather-csharp",
+    "commit": "6775ca684e844939373a44f3999549bbfad6e83f",
+    "license": "MIT",
+    "languages": [
+      "C#"
+    ],
+    "why": "Official Bandwidth ASP.NET minimal-API sample: outbound call that collects DTMF with BXML Gather.",
+    "expected": {
+      "providers": [
+        "bandwidth"
+      ],
+      "flows": [
+        {
+          "competitor": "bandwidth",
+          "flow": "platform.auth",
+          "paths": [
+            "VoiceGather/Program.cs"
+          ],
+          "parameters": [
+            "BW_ACCOUNT_ID",
+            "BW_CLIENT_ID",
+            "BW_CLIENT_SECRET",
+            "OAuthClientId",
+            "OAuthClientSecret"
+          ],
+          "notes": "OAuth client credentials via Bandwidth.Standard SDK Configuration; env vars."
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "VoiceGather/Program.cs"
+          ],
+          "parameters": [
+            "eventType",
+            "answer",
+            "initiate",
+            "disconnect",
+            "gather",
+            "digits",
+            "callId"
+          ],
+          "notes": "JSON callbacks parsed into a dictionary."
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "VoiceGather/Program.cs"
+          ],
+          "parameters": [
+            "CreateCall",
+            "CallsApi.CreateCallAsync",
+            "applicationId",
+            "answerUrl",
+            "BW_VOICE_APPLICATION_ID",
+            "BW_NUMBER"
+          ],
+          "notes": "Instructions supplied via answerUrl returning BXML."
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "voice.inbound.ivr",
+          "paths": [
+            "VoiceGather/Program.cs"
+          ],
+          "parameters": [
+            "Gather@gatherUrl",
+            "Gather@terminatingDigits",
+            "SpeakSentence",
+            "Hangup"
+          ],
+          "notes": "DTMF menu runs on the answered OUTBOUND call, not an inbound call; labelled ivr because it is the gather/menu flow. No webhook auth."
+        }
+      ]
+    }
+  },
+  {
+    "id": "Barty-Bart__elevenlabs-twilio-ai-caller",
+    "url": "https://github.com/Barty-Bart/elevenlabs-twilio-ai-caller",
+    "commit": "45502065e91379a6db63da96a13c5e9be91ac96f",
+    "license": "none",
+    "languages": [
+      "JavaScript"
+    ],
+    "why": "Popular Fastify bridge from Twilio media streams to an ElevenLabs Conversational AI agent, inbound and outbound with per-call prompt override.",
+    "expected": {
+      "providers": [
+        "twilio",
+        "elevenlabs"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "outbound-calls.js"
+          ],
+          "parameters": [
+            "TWILIO_ACCOUNT_SID",
+            "TWILIO_AUTH_TOKEN"
+          ],
+          "notes": "new Twilio(sid, token); inbound path has no Twilio client."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "outbound-calls.js",
+            "forTheLegends/outbound/outbound-custom-make.js",
+            "forTheLegends/outbound/outbound-normal.js",
+            "forTheLegends/outbound/outbound-authenticated.js",
+            "forTheLegends/outbound/outbound.custom-prompt.js"
+          ],
+          "parameters": [
+            "calls.create",
+            "from",
+            "to",
+            "url",
+            "TWILIO_PHONE_NUMBER"
+          ],
+          "notes": "POST /outbound-call with {number, prompt} (e.g. from Make.com); TwiML URL carries prompt as query string."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.media_stream",
+          "paths": [
+            "inbound-calls.js",
+            "outbound-calls.js",
+            "forTheLegends/inbound/inbound-normal.js",
+            "forTheLegends/inbound/inbound-authenticated.js",
+            "forTheLegends/inbound/inbound-custom-prompt.js"
+          ],
+          "parameters": [
+            "Connect",
+            "Stream@url",
+            "Stream/Parameter@name=prompt",
+            "start.customParameters",
+            "event:start",
+            "event:media",
+            "event:clear",
+            "event:stop",
+            "streamSid"
+          ],
+          "notes": "Bidirectional stream relayed to ElevenLabs WS (mu-law 8k passthrough assumed by agent config). Inbound route /incoming-call-eleven must be set as the number's voice URL. No webhook signature validation. The stream exists only to feed the ElevenLabs agent; a migration would likely replace both with a Telnyx AI assistant."
+        },
+        {
+          "competitor": "elevenlabs",
+          "flow": "voice.ai_agent",
+          "paths": [
+            "inbound-calls.js",
+            "outbound-calls.js",
+            "forTheLegends/outbound/outbound-custom-make.js",
+            "forTheLegends/inbound/inbound-custom-prompt.js"
+          ],
+          "parameters": [
+            "ELEVENLABS_AGENT_ID",
+            "ELEVENLABS_API_KEY",
+            "xi-api-key",
+            "convai/conversation/get_signed_url",
+            "conversation_initiation_client_data",
+            "conversation_config_override.agent.prompt.prompt",
+            "conversation_config_override.agent.first_message",
+            "user_audio_chunk",
+            "audio_event.audio_base_64",
+            "interruption",
+            "ping/pong"
+          ],
+          "notes": "ElevenLabs Conversational AI agent (hosted, configured in the ElevenLabs dashboard by agent id); code only overrides prompt and first_message. No tools defined in code. Uses ConvAI WebSocket directly, not the ElevenLabs native Twilio integration."
+        },
+        {
+          "competitor": "elevenlabs",
+          "flow": "platform.auth",
+          "paths": [
+            "outbound-calls.js",
+            "inbound-calls.js"
+          ],
+          "parameters": [
+            "ELEVENLABS_API_KEY",
+            "xi-api-key"
+          ],
+          "notes": "API key only used to fetch a signed WS URL."
+        }
+      ]
+    }
+  },
+  {
+    "id": "RecurPixel__Notify",
+    "url": "https://github.com/RecurPixel/Notify",
+    "commit": "4004772783772b60796f32bf7d9843ad55945739",
+    "license": "MIT",
+    "languages": [
+      "C#"
+    ],
+    "why": "C#/.NET multi-channel notification library with per-provider adapter packages for Twilio, Vonage, Plivo and Sinch (SMS and WhatsApp).",
+    "expected": {
+      "providers": [
+        "twilio",
+        "vonage",
+        "plivo",
+        "sinch"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "src/RecurPixel.Notify.Sms.Twilio/TwilioSmsChannel.cs",
+            "src/RecurPixel.Notify.WhatsApp.Twilio/TwilioWhatsAppChannel.cs",
+            "src/RecurPixel.Notify.Core/Options/Providers/SmsProviderOptions.cs"
+          ],
+          "parameters": [
+            "AccountSid",
+            "AuthToken",
+            "TwilioClient.Init"
+          ],
+          "notes": "Options bound from appsettings (IOptions). Twilio NuGet SDK 7.x. Repo note: Also contains out-of-scope adapters (AWS SNS, Azure Communication Services, MessageBird, Msg91, SendGrid email, etc.); only the in-scope ones are labelled. No inbound/webhook handling for any provider."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "src/RecurPixel.Notify.Sms.Twilio/TwilioSmsChannel.cs"
+          ],
+          "parameters": [
+            "MessageResource.CreateAsync",
+            "to",
+            "from",
+            "body",
+            "FromNumber",
+            "whatsapp:"
+          ],
+          "notes": "SMS plus WhatsApp via the same Messages resource with whatsapp: prefixed addresses. WhatsApp is not a separate flow id in flows.yaml, so it is folded here. No bulk, no status callbacks."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.auth",
+          "paths": [
+            "src/RecurPixel.Notify.Sms.Vonage/VonageSmsChannel.cs",
+            "src/RecurPixel.Notify.WhatsApp.Vonage/VonageWhatsAppChannel.cs"
+          ],
+          "parameters": [
+            "api_key",
+            "api_secret",
+            "Authorization: Basic"
+          ],
+          "notes": "Raw HttpClient, no Vonage SDK. SMS puts key/secret in JSON body; WhatsApp uses Basic auth."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "src/RecurPixel.Notify.Sms.Vonage/VonageSmsChannel.cs"
+          ],
+          "parameters": [
+            "https://rest.nexmo.com/sms/json",
+            "from",
+            "to",
+            "text",
+            "status",
+            "message-id",
+            "error-text",
+            "https://messages-sandbox.nexmo.com/v1/messages",
+            "channel: whatsapp"
+          ],
+          "notes": "SMS via legacy SMS API with SendBulkAsync override; WhatsApp via Messages API sandbox endpoint (hard-coded sandbox URL, notable)."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "platform.auth",
+          "paths": [
+            "src/RecurPixel.Notify.Sms.Plivo/PlivoChannel.cs"
+          ],
+          "parameters": [
+            "AuthId",
+            "AuthToken",
+            "Authorization: Basic"
+          ],
+          "notes": "Raw HttpClient, no Plivo SDK."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "src/RecurPixel.Notify.Sms.Plivo/PlivoChannel.cs"
+          ],
+          "parameters": [
+            "https://api.plivo.com/v1/Account/{AuthId}/Message/",
+            "src",
+            "dst",
+            "text",
+            "message_uuid"
+          ],
+          "notes": ""
+        },
+        {
+          "competitor": "sinch",
+          "flow": "platform.auth",
+          "paths": [
+            "src/RecurPixel.Notify.Sms.Sinch/SinchChannel.cs"
+          ],
+          "parameters": [
+            "ServicePlanId",
+            "ApiToken",
+            "Authorization: Bearer"
+          ],
+          "notes": "Raw HttpClient, no Sinch SDK."
+        },
+        {
+          "competitor": "sinch",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "src/RecurPixel.Notify.Sms.Sinch/SinchChannel.cs"
+          ],
+          "parameters": [
+            "https://us.sms.api.sinch.com/xms/v1/{service_plan_id}/batches",
+            "from",
+            "to[]",
+            "body"
+          ],
+          "notes": "Sinch XMS batches API, US region hard-coded; SendBulkAsync uses native multi-recipient batch."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.whatsapp",
+          "paths": [
+            "src/RecurPixel.Notify.WhatsApp.Twilio/TwilioWhatsAppChannel.cs"
+          ],
+          "parameters": [],
+          "notes": "WhatsApp text send through the provider messaging API (relabelled from msg.outbound.sms when the msg.whatsapp flow was added)."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "msg.whatsapp",
+          "paths": [
+            "src/RecurPixel.Notify.WhatsApp.Vonage/VonageWhatsAppChannel.cs"
+          ],
+          "parameters": [],
+          "notes": "WhatsApp text send through the provider messaging API (relabelled from msg.outbound.sms when the msg.whatsapp flow was added)."
+        }
+      ]
+    }
+  },
+  {
+    "id": "TwiN__gatus",
+    "url": "https://github.com/TwiN/gatus",
+    "commit": "b701b88ba6736584d78221e7e851daf1a1db78b0",
+    "license": "Apache-2.0",
+    "languages": [
+      "Go"
+    ],
+    "why": "Popular Go uptime monitor whose alerting has raw-HTTP SMS providers for Twilio, Vonage and Plivo (mixed providers, no SDKs).",
+    "expected": {
+      "providers": [
+        "twilio",
+        "vonage",
+        "plivo"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "alerting/provider/twilio/twilio.go"
+          ],
+          "parameters": [
+            "sid",
+            "token",
+            "Authorization: Basic"
+          ],
+          "notes": "SID/token from YAML config, sent as HTTP Basic auth header built by hand."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "alerting/provider/twilio/twilio.go"
+          ],
+          "parameters": [
+            "https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+            "To",
+            "From",
+            "Body",
+            "text-twilio-triggered",
+            "text-twilio-resolved"
+          ],
+          "notes": "Form-encoded POST via net/http, single recipient. Alert-on-trigger and on-resolve texts."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.auth",
+          "paths": [
+            "alerting/provider/vonage/vonage.go"
+          ],
+          "parameters": [
+            "api-key",
+            "api-secret",
+            "api_key",
+            "api_secret"
+          ],
+          "notes": "Key/secret sent as form fields in the request body (legacy Nexmo SMS API style)."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "alerting/provider/vonage/vonage.go"
+          ],
+          "parameters": [
+            "https://rest.nexmo.com/sms/json",
+            "from",
+            "to",
+            "text",
+            "message-count",
+            "messages[].status",
+            "error-text"
+          ],
+          "notes": "Legacy Nexmo SMS API; loops over multiple recipients; parses per-message status in the synchronous response (not delivery receipts)."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "platform.auth",
+          "paths": [
+            "alerting/provider/plivo/plivo.go"
+          ],
+          "parameters": [
+            "auth-id",
+            "auth-token",
+            "Authorization: Basic"
+          ],
+          "notes": "Auth ID/token from YAML config as Basic auth."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "alerting/provider/plivo/plivo.go"
+          ],
+          "parameters": [
+            "https://api.plivo.com/v1/Account/{auth_id}/Message/",
+            "src",
+            "dst",
+            "text"
+          ],
+          "notes": "JSON POST via net/http, loops over recipients."
+        }
+      ]
+    }
+  },
+  {
+    "id": "adrianhajdin__ai_mock_interviews",
+    "url": "https://github.com/adrianhajdin/ai_mock_interviews",
+    "commit": "96d01db148b0c80e44ffddf138ce5d04a8eb2455",
+    "license": "none",
+    "languages": [
+      "TypeScript"
+    ],
+    "why": "Popular Next.js mock-interview app: Vapi web SDK in the browser, inline assistant definition plus a dashboard workflow that calls a Next.js API route.",
+    "expected": {
+      "providers": [
+        "vapi"
+      ],
+      "flows": [
+        {
+          "competitor": "vapi",
+          "flow": "voice.ai_agent",
+          "paths": [
+            "constants/index.ts",
+            "components/Agent.tsx",
+            "app/api/vapi/generate/route.ts"
+          ],
+          "parameters": [
+            "CreateAssistantDTO",
+            "firstMessage",
+            "transcriber.provider=deepgram",
+            "transcriber.model=nova-2",
+            "voice.provider=11labs",
+            "voice.voiceId=sarah",
+            "model.provider=openai",
+            "model.model=gpt-4",
+            "variableValues",
+            "NEXT_PUBLIC_VAPI_WORKFLOW_ID"
+          ],
+          "notes": "Inline transient assistant for interviews; question generation uses a Vapi Workflow configured in the dashboard (not in repo) that presumably POSTs to /api/vapi/generate. That route has no Vapi-specific parsing or auth, so linkage is inferred. Transcript events consumed client-side for feedback."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "lib/vapi.sdk.ts",
+            "components/Agent.tsx"
+          ],
+          "parameters": [
+            "@vapi-ai/web",
+            "vapi.start",
+            "vapi.stop",
+            "call-start",
+            "call-end",
+            "speech-start",
+            "speech-end",
+            "message",
+            "transcript",
+            "transcriptType"
+          ],
+          "notes": "Browser call to the assistant; no telephony numbers."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "platform.auth",
+          "paths": [
+            "lib/vapi.sdk.ts"
+          ],
+          "parameters": [
+            "NEXT_PUBLIC_VAPI_WEB_TOKEN"
+          ],
+          "notes": "Public web token only; no server-side private key usage."
+        }
+      ]
+    }
+  },
+  {
+    "id": "bolna-ai__bolna",
+    "url": "https://github.com/bolna-ai/bolna",
+    "commit": "d78c01d72025e48a9941be30c78d156f01d3556a",
+    "license": "MIT",
+    "languages": [
+      "Python"
+    ],
+    "why": "Production voice-AI agent framework with parallel Twilio and Plivo telephony adapters (bidirectional media streams) plus local call-launcher servers.",
+    "expected": {
+      "providers": [
+        "twilio",
+        "plivo",
+        "elevenlabs"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "local_setup/telephony_server/twilio_api_server.py"
+          ],
+          "parameters": [
+            "TWILIO_ACCOUNT_SID",
+            "TWILIO_AUTH_TOKEN",
+            "Client"
+          ],
+          "notes": "twilio.rest.Client built from env vars."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "local_setup/telephony_server/twilio_api_server.py"
+          ],
+          "parameters": [
+            "calls.create",
+            "to",
+            "from_",
+            "url",
+            "method",
+            "record",
+            "TWILIO_PHONE_NUMBER"
+          ],
+          "notes": "POST /call launches an outbound call whose url returns Connect/Stream TwiML."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.media_stream",
+          "paths": [
+            "local_setup/telephony_server/twilio_api_server.py",
+            "bolna/input_handlers/telephony_providers/twilio.py",
+            "bolna/output_handlers/telephony_providers/twilio.py",
+            "bolna/input_handlers/telephony.py",
+            "bolna/output_handlers/telephony.py"
+          ],
+          "parameters": [
+            "Connect",
+            "Stream@url",
+            "event:start",
+            "start.callSid",
+            "start.streamSid",
+            "event:media",
+            "event:mark",
+            "event:clear"
+          ],
+          "notes": "Bidirectional mu-law 8 kHz stream into the in-house ASR/LLM/TTS pipeline; LLM is not provider-hosted, so no voice.ai_agent."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.recording",
+          "paths": [
+            "local_setup/telephony_server/twilio_api_server.py"
+          ],
+          "parameters": [
+            "record=True"
+          ],
+          "notes": "Only the record flag on calls.create; no recording callback or download code. Low confidence that this matters for migration beyond the flag."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "platform.auth",
+          "paths": [
+            "local_setup/telephony_server/plivo_api_server.py",
+            "bolna/input_handlers/telephony_providers/plivo.py"
+          ],
+          "parameters": [
+            "PLIVO_AUTH_ID",
+            "PLIVO_AUTH_TOKEN",
+            "RestClient"
+          ],
+          "notes": "plivo.RestClient from env or per-call auth_credentials."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "local_setup/telephony_server/plivo_api_server.py"
+          ],
+          "parameters": [
+            "calls.create",
+            "from_",
+            "to_",
+            "answer_url",
+            "answer_method",
+            "hangup_url",
+            "PLIVO_PHONE_NUMBER"
+          ],
+          "notes": "hangup_url callback is a no-op handler."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "voice.media_stream",
+          "paths": [
+            "local_setup/telephony_server/plivo_api_server.py",
+            "bolna/input_handlers/telephony_providers/plivo.py",
+            "bolna/output_handlers/telephony_providers/plivo.py"
+          ],
+          "parameters": [
+            "Stream@bidirectional",
+            "Stream@keepCallAlive",
+            "start.callId",
+            "start.streamId",
+            "event:playAudio",
+            "event:checkpoint",
+            "event:clearAudio",
+            "calls.delete_all_streams"
+          ],
+          "notes": "Plivo XML <Stream bidirectional=\"true\" keepCallAlive=\"true\"> built as a raw string; stream torn down via REST delete_all_streams."
+        },
+        {
+          "competitor": "elevenlabs",
+          "flow": "ai.speech",
+          "paths": [
+            "bolna/synthesizer/elevenlabs_synthesizer.py",
+            "bolna/transcriber/elevenlabs_transcriber.py"
+          ],
+          "parameters": [],
+          "notes": "ElevenLabs TTS (stream-input WebSocket and HTTP) and realtime STT used as pipeline components (added with the ai.speech flow)."
+        }
+      ]
+    }
+  },
+  {
+    "id": "gwenoleR__react-native-sinch-voip",
+    "url": "https://github.com/gwenoleR/react-native-sinch-voip",
+    "commit": "0990a17fbe9635e244cc17a16964d1d0b570de2e",
+    "license": "MIT",
+    "languages": [
+      "Java",
+      "Swift",
+      "JavaScript",
+      "Objective-C"
+    ],
+    "why": "React Native native-module wrapper around the Sinch Voice & Video (RTC) client SDK for Android and iOS, with CallKit and managed push.",
+    "expected": {
+      "providers": [
+        "sinch"
+      ],
+      "flows": [
+        {
+          "competitor": "sinch",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "android/src/main/java/io/reactnative/sinchvoip/SinchVoipService.java",
+            "android/src/main/java/io/reactnative/sinchvoip/SinchVoipModule.java",
+            "ios/SinchVoip.swift",
+            "ios/CallProviderDelegate.swift",
+            "src/call-manager.js",
+            "index.js"
+          ],
+          "parameters": [
+            "Sinch.getSinchClientBuilder",
+            "SinchClient.setSupportCalling",
+            "setSupportManagedPush",
+            "startListeningOnActiveConnection",
+            "CallClient.callUser",
+            "callUserVideo",
+            "onIncomingCall",
+            "SINClient",
+            "callUserWithId"
+          ],
+          "notes": "App-to-app voice and video calls only (no PSTN callPhoneNumber). Bundles sinch-android-rtc-3.17.5.aar binary. Video may be out of scope for voice migration."
+        },
+        {
+          "competitor": "sinch",
+          "flow": "platform.auth",
+          "paths": [
+            "android/src/main/java/io/reactnative/sinchvoip/SinchVoipService.java",
+            "ios/SinchVoip.swift",
+            "example/App.js"
+          ],
+          "parameters": [
+            "applicationKey",
+            "applicationSecret",
+            "environmentHost",
+            "userId"
+          ],
+          "notes": "App key AND secret passed from JS into the client builder (insecure legacy pattern); onRegistrationCredentialsRequired is empty, no server-signed tokens."
+        }
+      ]
+    }
+  },
+  {
+    "id": "healthchecks__healthchecks",
+    "url": "https://github.com/healthchecks/healthchecks",
+    "commit": "08c33eb8e40248652dfb0e12ceab63fe17ad304e",
+    "license": "BSD-3-Clause",
+    "languages": [
+      "Python"
+    ],
+    "why": "Real product (cron monitoring SaaS, Django) that alerts via Twilio SMS, WhatsApp and voice calls using raw REST calls, not the SDK.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "hc/settings.py",
+            "hc/integrations/sms/transport.py",
+            "hc/integrations/call/transport.py",
+            "hc/integrations/whatsapp/transport.py"
+          ],
+          "parameters": [
+            "TWILIO_ACCOUNT",
+            "TWILIO_AUTH",
+            "HTTP Basic (AccountSid, AuthToken)"
+          ],
+          "notes": "No twilio SDK; hand-built POSTs to api.twilio.com/2010-04-01 with basic auth from env vars (TWILIO_AUTH via envsecret)."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "hc/integrations/sms/transport.py",
+            "hc/integrations/whatsapp/transport.py"
+          ],
+          "parameters": [
+            "To",
+            "From",
+            "Body",
+            "MessagingServiceSid",
+            "StatusCallback",
+            "RiskCheck=disable",
+            "ContentSid",
+            "ContentVariables",
+            "whatsapp: address prefix"
+          ],
+          "notes": "SMS uses Messaging Service when TWILIO_MESSAGING_SERVICE_SID set, else TWILIO_FROM. WhatsApp sends approved Content templates (WHATSAPP_DOWN/UP_CONTENT_SID) via the same Messages endpoint; WhatsApp is a channel the flow list has no separate id for. Error code 21211 treated as permanent invalid number."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "hc/integrations/call/transport.py"
+          ],
+          "parameters": [
+            "From",
+            "To",
+            "Twiml",
+            "Say",
+            "StatusCallback"
+          ],
+          "notes": "Inline TwiML <Response><Say>...</Say></Response> passed as Twiml param on Calls.json; no AMD, no Gather."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.status",
+          "paths": [
+            "hc/api/views.py",
+            "hc/integrations/sms/transport.py"
+          ],
+          "parameters": [
+            "StatusCallback",
+            "MessageStatus",
+            "failed",
+            "undelivered",
+            "CallStatus"
+          ],
+          "notes": "notification_status view handles both message and call status callbacks; reacts only to MessageStatus failed/undelivered and CallStatus failed. Call status is voice, but the shared handler is labelled here."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "hc/api/views.py"
+          ],
+          "parameters": [
+            "MessageStatus",
+            "CallStatus",
+            "form-encoded"
+          ],
+          "notes": "Only the status callback reads Twilio form fields. No inbound SMS/voice webhooks and no X-Twilio-Signature validation (callback URL contains an unguessable notification UUID instead)."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.numbers",
+          "paths": [
+            "hc/settings.py",
+            "hc/front/views.py"
+          ],
+          "parameters": [
+            "TWILIO_FROM"
+          ],
+          "notes": "Single configured sender number (shown on the integrations page); no number purchase/config from code. Weak signal."
+        }
+      ]
+    }
+  },
+  {
+    "id": "hoxfon__react-native-twilio-programmable-voice",
+    "url": "https://github.com/hoxfon/react-native-twilio-programmable-voice",
+    "commit": "ff6b897676ce7ed99c75b177ec4e3bca19d88875",
+    "license": "MIT",
+    "languages": [
+      "JavaScript",
+      "Java",
+      "Objective-C"
+    ],
+    "why": "React Native wrapper library around the Twilio Voice iOS/Android SDKs (CallKit, FCM); pure client SDK, no server code.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "index.js",
+            "android/src/main/java/com/hoxfon/react/RNTwilioVoice/TwilioVoiceModule.java",
+            "android/src/main/java/com/hoxfon/react/RNTwilioVoice/fcm/VoiceFirebaseMessagingService.java",
+            "android/src/main/java/com/hoxfon/react/RNTwilioVoice/CallNotificationManager.java",
+            "ios/RNTwilioVoice/RNTwilioVoice.m",
+            "android/build.gradle",
+            "RNTwilioVoice.podspec"
+          ],
+          "parameters": [
+            "initWithAccessToken",
+            "connect(params)",
+            "accept",
+            "reject",
+            "ignore",
+            "disconnect",
+            "setMuted",
+            "sendDigits",
+            "hold",
+            "configureCallKit",
+            "unregister",
+            "Voice.register",
+            "Voice.RegistrationChannel.FCM",
+            "com.twilio:voice-android:4.5.0",
+            "TwilioVoice pod",
+            "connectionDidConnect",
+            "deviceDidReceiveIncoming"
+          ],
+          "notes": "Library repo: exposes a JS API mirroring the native SDK; access token supplied by the host app, no token server here. Pinned to old SDK majors (voice-android 4.5.0); upgrade path matters for migration."
+        }
+      ]
+    }
+  },
+  {
+    "id": "jazzband__django-two-factor-auth",
+    "url": "https://github.com/jazzband/django-two-factor-auth",
+    "commit": "a9c0b2e5d12f2848e646a8af4a251b2afc358e08",
+    "license": "MIT",
+    "languages": [
+      "Python"
+    ],
+    "why": "Widely used Django 2FA library (SDK wrapper) whose Twilio gateway delivers app-generated tokens by SMS and by a TwiML voice call.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "two_factor/gateways/twilio/gateway.py",
+            "example/settings_private.py.dist"
+          ],
+          "parameters": [
+            "TWILIO_ACCOUNT_SID",
+            "TWILIO_AUTH_TOKEN",
+            "twilio.rest.Client"
+          ],
+          "notes": "Credentials read from Django settings."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "verify.otp",
+          "paths": [
+            "two_factor/gateways/twilio/gateway.py"
+          ],
+          "parameters": [
+            "send_sms",
+            "make_call"
+          ],
+          "notes": "UNCERTAIN fit: codes are generated and checked locally by django-otp (TOTP/PhoneDevice); Twilio is only the delivery channel, not Twilio Verify. Labelled because the purpose is one-time-code delivery over sms and call; a classifier could reasonably emit only msg.outbound.sms + voice.outbound.call."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "two_factor/gateways/twilio/gateway.py",
+            "two_factor/templates/two_factor/twilio/sms_message.html"
+          ],
+          "parameters": [
+            "messages.create",
+            "to",
+            "from_",
+            "body",
+            "messaging_service_sid",
+            "TWILIO_CALLER_ID",
+            "TWILIO_MESSAGING_SERVICE_SID"
+          ],
+          "notes": "Messaging Service optional; otherwise TWILIO_CALLER_ID as sender."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "two_factor/gateways/twilio/gateway.py"
+          ],
+          "parameters": [
+            "calls.create",
+            "to",
+            "from_",
+            "url",
+            "method=GET",
+            "timeout=15"
+          ],
+          "notes": "Instructions via URL to TwilioCallApp view; locale passed as query param."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.inbound.ivr",
+          "paths": [
+            "two_factor/gateways/twilio/views.py",
+            "two_factor/gateways/twilio/urls.py",
+            "two_factor/templates/two_factor/twilio/press_a_key.xml",
+            "two_factor/templates/two_factor/twilio/token.xml"
+          ],
+          "parameters": [
+            "Gather@timeout=15",
+            "Gather@numDigits=1",
+            "Gather@finishOnKey=\"\"",
+            "Say@language",
+            "Pause"
+          ],
+          "notes": "TwiML served for the outbound call: press-any-key Gather, then token digits read twice. Arguably part of voice.outbound.call rather than an inbound IVR; Twilio voice language list (VOICE_LANGUAGES) constrains locales."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "two_factor/gateways/twilio/views.py"
+          ],
+          "parameters": [
+            "GET vs POST (Gather action)"
+          ],
+          "notes": "Weak: the view does not read Twilio fields (Digits ignored), it just switches template on HTTP method. Webhook is csrf_exempt with no X-Twilio-Signature validation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "laravel__vonage-notification-channel",
+    "url": "https://github.com/laravel/vonage-notification-channel",
+    "commit": "edd97dc5625c9e2f96c731825489a54421517ff9",
+    "license": "MIT",
+    "languages": [
+      "PHP"
+    ],
+    "why": "Official Laravel notification channel wrapping the Vonage PHP SDK for SMS; tiny, widely-installed wrapper.",
+    "expected": {
+      "providers": [
+        "vonage"
+      ],
+      "flows": [
+        {
+          "competitor": "vonage",
+          "flow": "platform.auth",
+          "paths": [
+            "src/Vonage.php",
+            "config/vonage.php",
+            "src/VonageChannelServiceProvider.php"
+          ],
+          "parameters": [
+            "VONAGE_KEY",
+            "VONAGE_SECRET",
+            "VONAGE_APPLICATION_ID",
+            "VONAGE_PRIVATE_KEY",
+            "VONAGE_SIGNATURE_SECRET"
+          ],
+          "notes": "Builds Vonage\\Client from env-backed config; supports API key auth, request signing with a separate signing value (outbound only), and application id plus private key (JWT)."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.numbers",
+          "paths": [
+            "config/vonage.php",
+            "src/VonageChannelServiceProvider.php"
+          ],
+          "parameters": [
+            "VONAGE_SMS_FROM",
+            "sms_from"
+          ],
+          "notes": "Default sender number from env; overridable per message via from(). No number management API calls."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "src/Channels/VonageSmsChannel.php",
+            "src/Messages/VonageMessage.php"
+          ],
+          "parameters": [
+            "Vonage\\SMS\\Message\\SMS",
+            "sms()->send",
+            "type",
+            "unicode",
+            "clientRef",
+            "from"
+          ],
+          "notes": "Legacy SMS API via SDK; unicode type toggle; client reference."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "msg.status",
+          "paths": [
+            "src/Channels/VonageSmsChannel.php",
+            "src/Messages/VonageMessage.php"
+          ],
+          "parameters": [
+            "statusCallback",
+            "setDeliveryReceiptCallback"
+          ],
+          "notes": "Only sets a per-message delivery-receipt callback URL; there is no handler for the receipts in this package (the consuming app would own it). Moderate confidence this should count as the flow."
+        }
+      ]
+    }
+  },
+  {
+    "id": "mplacona__BurnerPhones",
+    "url": "https://github.com/mplacona/BurnerPhones",
+    "commit": "6010ba1937740529e5e5727c09006b06b3a165e3",
+    "license": "Apache-2.0",
+    "languages": [
+      "Kotlin"
+    ],
+    "why": "Tiny Kotlin Spring Boot burner-number app: forwards calls and SMS to a personal number via TwiML builders.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "voice.inbound.forward",
+          "paths": [
+            "src/main/kotlin/CallController.kt"
+          ],
+          "parameters": [
+            "Dial",
+            "Number",
+            "Say@voice=alice",
+            "From"
+          ],
+          "notes": "Single-target forward to MY_NUMBER; Say after Dial (only plays when Dial ends). No callerId/timeout set."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.inbound.sms",
+          "paths": [
+            "src/main/kotlin/SMSController.kt"
+          ],
+          "parameters": [
+            "MessagingResponse",
+            "Message@to",
+            "Body",
+            "From"
+          ],
+          "notes": "Inbound SMS forwarded to MY_NUMBER via TwiML <Message to>."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "src/main/kotlin/CallController.kt",
+            "src/main/kotlin/SMSController.kt"
+          ],
+          "parameters": [
+            "From",
+            "Body"
+          ],
+          "notes": "Form params via @RequestParam."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.numbers",
+          "paths": [
+            "app.json",
+            "src/main/kotlin/App.kt"
+          ],
+          "parameters": [
+            "MY_NUMBER"
+          ],
+          "notes": "Destination number from env; Twilio number itself configured in console. No REST client or credentials in code at all (TwiML only), so no platform.auth; no signature validation."
+        }
+      ]
+    }
+  },
+  {
+    "id": "mths0x5f__keycloak-sms-provider",
+    "url": "https://github.com/mths0x5f/keycloak-sms-provider",
+    "commit": "e9d79a91f0bfae6d924bac06d89a54fdfa1f2249",
+    "license": "MIT",
+    "languages": [
+      "Java"
+    ],
+    "why": "Java Keycloak extension adding SMS OTP 2FA and phone verification, with a pluggable sender SPI whose Twilio module uses the Twilio Java SDK.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "keycloak-sms-provider-twilio/src/main/java/io/github/mths0x5f/keycloak/providers/sms/sender/TwilioMessageSenderService.java"
+          ],
+          "parameters": [
+            "Twilio.init",
+            "accountSid",
+            "authToken"
+          ],
+          "notes": "Credentials come from Keycloak SPI config scope (standalone.xml / CLI spi options), not env vars directly."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.numbers",
+          "paths": [
+            "keycloak-sms-provider-twilio/src/main/java/io/github/mths0x5f/keycloak/providers/sms/sender/TwilioMessageSenderService.java"
+          ],
+          "parameters": [
+            "twilioPhoneNumber"
+          ],
+          "notes": "Single configured sender number; no number APIs."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "keycloak-sms-provider-twilio/src/main/java/io/github/mths0x5f/keycloak/providers/sms/sender/TwilioMessageSenderService.java",
+            "keycloak-sms-provider/src/main/java/io/github/mths0x5f/keycloak/providers/sms/spi/impl/TokenCodeServiceImpl.java"
+          ],
+          "parameters": [
+            "Message.creator",
+            "PhoneNumber",
+            "Message.Status.FAILED",
+            "getErrorCode"
+          ],
+          "notes": "Sends OTP codes generated and checked by the extension itself (TokenCodeService, JPA-persisted). It does not use Twilio Verify, so verify.otp from Twilio is not labelled; a reviewer could argue for verify.otp since the business purpose is OTP and Telnyx Verify would be the natural target. Also ships an out-of-scope TotalVoice sender module."
+        }
+      ]
+    }
+  },
+  {
+    "id": "ninjahuttjr__hal-answering-service",
+    "url": "https://github.com/ninjahuttjr/hal-answering-service",
+    "commit": "78ccee79840c7c9ab97356042641e7ead961af8a",
+    "license": "MIT",
+    "languages": [
+      "Python"
+    ],
+    "why": "Self-hosted AI call screener: SignalWire cXML webhook + bidirectional media stream into a local Whisper/LLM/Chatterbox pipeline, with signature validation.",
+    "expected": {
+      "providers": [
+        "signalwire"
+      ],
+      "flows": [
+        {
+          "competitor": "signalwire",
+          "flow": "platform.webhook_security",
+          "paths": [
+            "server.py"
+          ],
+          "parameters": [
+            "signalwire.request_validator.RequestValidator",
+            "X-SignalWire-Signature",
+            "SIGNALWIRE_SIGNING_KEY",
+            "SIGNALWIRE_TOKEN"
+          ],
+          "notes": "Validates against PUBLIC_HOST URL then raw URL; rejects all webhooks if the signalwire package is missing. Also gates the WebSocket on a CallSid seen in a signed webhook."
+        },
+        {
+          "competitor": "signalwire",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "server.py"
+          ],
+          "parameters": [
+            "CallSid",
+            "From"
+          ],
+          "notes": "Form-encoded Twilio-compatible (cXML) webhook."
+        },
+        {
+          "competitor": "signalwire",
+          "flow": "voice.media_stream",
+          "paths": [
+            "server.py",
+            "call_handler.py",
+            "audio.py"
+          ],
+          "parameters": [
+            "Connect",
+            "Stream@url",
+            "Stream/Parameter@name=CallSid",
+            "Stream/Parameter@name=CallerNumber",
+            "event:connected",
+            "event:start",
+            "start.customParameters",
+            "event:media",
+            "event:clear",
+            "event:stop",
+            "streamSid"
+          ],
+          "notes": "Bidirectional mu-law 8 kHz; in-house LLM, so not voice.ai_agent. Busy path returns <Say>+<Hangup/>. Calls end by closing the WS (no REST hangup)."
+        },
+        {
+          "competitor": "signalwire",
+          "flow": "platform.auth",
+          "paths": [
+            "config.py",
+            ".env.example"
+          ],
+          "parameters": [
+            "SIGNALWIRE_PROJECT_ID",
+            "SIGNALWIRE_TOKEN",
+            "SIGNALWIRE_SPACE"
+          ],
+          "notes": "Credentials are configured but no REST API calls are made; token only serves as the signing-key fallback. Low confidence this should count as a flow."
+        },
+        {
+          "competitor": "signalwire",
+          "flow": "platform.numbers",
+          "paths": [
+            "config.py",
+            ".env.example"
+          ],
+          "parameters": [
+            "SIGNALWIRE_PHONE_NUMBER"
+          ],
+          "notes": "Single configured number; its voice URL (/incoming-call) is set in the SignalWire console, not in code."
+        }
+      ]
+    }
+  },
+  {
+    "id": "openai__openai-realtime-twilio-demo",
+    "url": "https://github.com/openai/openai-realtime-twilio-demo",
+    "commit": "4e9f754f6349fd6ecb82c2f35e66691268cdf11d",
+    "license": "MIT",
+    "languages": [
+      "TypeScript"
+    ],
+    "why": "Canonical in-house voice AI pipeline: Twilio <Connect><Stream> bidirectional media to an OpenAI Realtime bridge, plus number webhook config from a Next.js UI.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "webapp/lib/twilio.ts",
+            "webapp/.env.example",
+            "webapp/app/api/twilio/route.ts"
+          ],
+          "parameters": [
+            "TWILIO_ACCOUNT_SID",
+            "TWILIO_AUTH_TOKEN"
+          ],
+          "notes": "Node SDK client in the webapp only; websocket-server has no Twilio credentials."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.numbers",
+          "paths": [
+            "webapp/app/api/twilio/numbers/route.ts",
+            "webapp/components/phone-number-checklist.tsx",
+            "webapp/components/checklist-and-config.tsx"
+          ],
+          "parameters": [
+            "incomingPhoneNumbers.list",
+            "incomingPhoneNumbers(sid).update",
+            "voiceUrl"
+          ],
+          "notes": "Lists owned numbers and sets voiceUrl to the /twiml endpoint from the UI."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.media_stream",
+          "paths": [
+            "websocket-server/src/twiml.xml",
+            "websocket-server/src/server.ts",
+            "websocket-server/src/sessionManager.ts"
+          ],
+          "parameters": [
+            "Connect",
+            "Stream@url",
+            "Say",
+            "start.streamSid",
+            "media.payload",
+            "media.timestamp",
+            "mark",
+            "clear",
+            "g711_ulaw"
+          ],
+          "notes": "Bidirectional stream, mu-law 8k passed straight to OpenAI Realtime; barge-in via clear + mark. The AI agent is in-house (OpenAI Realtime + function calls in functionHandlers.ts), not provider-hosted, so no twilio voice.ai_agent label."
+        }
+      ]
+    }
+  },
+  {
+    "id": "plivo__voicechat",
+    "url": "https://github.com/plivo/voicechat",
+    "commit": "dba07c305b06d09de046c1d837197b559428da08",
+    "license": "MIT",
+    "languages": [
+      "Python",
+      "JavaScript"
+    ],
+    "why": "Ad-hoc browser conference rooms: Flask creates a Plivo application, SIP endpoint and rented DID per room; browsers join via the Plivo WebRTC SDK.",
+    "expected": {
+      "providers": [
+        "plivo"
+      ],
+      "flows": [
+        {
+          "competitor": "plivo",
+          "flow": "platform.auth",
+          "paths": [
+            "utils.py",
+            "config.py"
+          ],
+          "parameters": [
+            "PLIVO_AUTH_ID",
+            "PLIVO_AUTH_TOKEN",
+            "plivo.RestAPI"
+          ],
+          "notes": "Legacy Python 2 plivo SDK (RestAPI, v1-style dict params)."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "voice.conference",
+          "paths": [
+            "app.py"
+          ],
+          "parameters": [
+            "Conference",
+            "enterSound=beep:1",
+            "exitSound=beep:2",
+            "waitSound",
+            "Speak",
+            "Play@loop",
+            "Wait@length",
+            "Hangup@reason"
+          ],
+          "notes": "Answer URL returns Plivo XML putting every leg (browser or PSTN) into a named conference; waitSound URL serves Speak+Play hold music."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "app.py"
+          ],
+          "parameters": [
+            "make_call",
+            "to",
+            "from",
+            "answer_url",
+            "answer_method",
+            "PLIVO_CALLER_ID"
+          ],
+          "notes": "Dials a PSTN number into the room; gated by ALLOW_OUTBOUND_PSTN."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "platform.numbers",
+          "paths": [
+            "app.py"
+          ],
+          "parameters": [
+            "get_number_group",
+            "country_iso=US",
+            "rent_from_number_group",
+            "app_id"
+          ],
+          "notes": "Rents a US DID per room and attaches it to the per-room application (gated by ALLOW_INBOUND_DID). Also create_application with answer_url per room."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "templates/conference.html",
+            "templates/conference_share.html",
+            "templates/base.html",
+            "app.py"
+          ],
+          "parameters": [
+            "plivo.min.js",
+            "Plivo.init",
+            "Plivo.conn.login",
+            "Plivo.conn.call",
+            "Plivo.conn.hangup",
+            "Plivo.conn.mute",
+            "Plivo.conn.unmute",
+            "Plivo.onReady",
+            "Plivo.onMediaPermission",
+            "create_endpoint"
+          ],
+          "notes": "Server creates a SIP endpoint (username=password=room name, exposed to the page) and the browser logs in with it; legacy Plivo Web SDK v1 loaded from CDN. Endpoints are SIP credential endpoints but used only for the browser client, so voice.sip_trunking is deliberately not labelled."
+        }
+      ]
+    }
+  },
+  {
+    "id": "roomies-com__vonage-voice-channel",
+    "url": "https://github.com/roomies-com/vonage-voice-channel",
+    "commit": "18cdfd1422da92ea000e29fde719d13961acd0eb",
+    "license": "MIT",
+    "languages": [
+      "PHP"
+    ],
+    "why": "Laravel notification-channel wrapper that delivers notifications as Vonage outbound TTS calls (NCCO talk with SSML builder).",
+    "expected": {
+      "providers": [
+        "vonage"
+      ],
+      "flows": [
+        {
+          "competitor": "vonage",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "src/VonageVoiceChannel.php"
+          ],
+          "parameters": [
+            "OutboundCall",
+            "Endpoint\\Phone",
+            "NCCO",
+            "Talk::factory",
+            "level",
+            "language",
+            "style",
+            "voice()->createOutboundCall",
+            "services.vonage.call_from",
+            "services.vonage.call_language",
+            "services.vonage.call_style"
+          ],
+          "notes": "One-shot notification call: inline NCCO with a single talk action; text is SSML built by src/Markup (speak, s, p, break, prosody, say-as, sub). No event_url/answer webhook handling."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.auth",
+          "paths": [
+            "src/VonageVoiceChannelServiceProvider.php"
+          ],
+          "parameters": [
+            "Vonage\\Client"
+          ],
+          "notes": "Resolves Vonage\\Client from the container (configured by laravel/vonage-notification-channel / vonage-laravel); outbound voice needs application id + private key JWT auth, which is configured outside this package. Low-medium confidence as a flow in this repo."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rubyforgood__casa",
+    "url": "https://github.com/rubyforgood/casa",
+    "commit": "0b8dff4f4cbd94877265c2e3e4e14169c30555d6",
+    "license": "MIT",
+    "languages": [
+      "Ruby",
+      "JavaScript"
+    ],
+    "why": "Real Rails product (court-appointed advocate case management) with per-tenant Twilio SMS reminders and password-reset texts.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "app/services/twilio_service.rb",
+            "app/models/casa_org.rb",
+            "app/controllers/casa_org_controller.rb"
+          ],
+          "parameters": [
+            "twilio_account_sid",
+            "twilio_api_key_sid",
+            "twilio_api_key_secret",
+            "Twilio::REST::Client.new(api_key, api_secret, account_sid)"
+          ],
+          "notes": "Per-organisation credentials stored in the DB (casa_orgs table) and entered by admins in a settings form, not env vars. Uses API key SID/secret + account SID. casa_org.rb validates credentials by calling client.messages.list(limit: 1)."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.numbers",
+          "paths": [
+            "app/models/casa_org.rb",
+            "app/validators/casa_org_validator.rb"
+          ],
+          "parameters": [
+            "twilio_phone_number"
+          ],
+          "notes": "Sender number is configured per organisation in the DB and normalised to +1 E.164; no number search/purchase in code."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "app/services/twilio_service.rb",
+            "app/services/sms_reminder_service.rb",
+            "app/notifications/delivery_methods/sms.rb",
+            "app/controllers/application_controller.rb",
+            "app/controllers/volunteers_controller.rb",
+            "app/controllers/users/passwords_controller.rb",
+            "app/services/case_contact_types_reminder.rb"
+          ],
+          "parameters": [
+            "messages.create",
+            "from",
+            "to",
+            "body"
+          ],
+          "notes": "Plain long-code SMS with short.io-shortened links appended. Callers check error_code on the response and rescue Twilio::REST::RestError (error 21608 unverified number). No statusCallback, no messaging service, no inbound handling. Password reset sends an app-generated token by SMS (not Twilio Verify), so verify.otp is deliberately not labelled."
+        }
+      ]
+    }
+  },
+  {
+    "id": "target__goalert",
+    "url": "https://github.com/target/goalert",
+    "commit": "1337df7a8fa412c1f6c3fc260929a39beb3f9463",
+    "license": "Apache-2.0",
+    "languages": [
+      "Go",
+      "TypeScript"
+    ],
+    "why": "Production on-call paging product (Target) with a hand-rolled Twilio REST client: SMS and voice alerts, DTMF ack menus, status callbacks, signature checks, carrier lookup.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "notification/twilio/client.go",
+            "notification/twilio/carrier.go",
+            "config/config.go"
+          ],
+          "parameters": [
+            "AccountSID",
+            "AuthToken",
+            "SetBasicAuth"
+          ],
+          "notes": "No Twilio SDK; raw net/http with basic auth. Credentials come from GoAlert's admin config (DB-stored), not env vars."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_security",
+          "paths": [
+            "notification/twilio/validation.go",
+            "notification/twilio/signature.go",
+            "app/inithttp.go"
+          ],
+          "parameters": [
+            "X-Twilio-Signature"
+          ],
+          "notes": "Custom HMAC-SHA1 signature implementation; WrapValidation middleware on /api/v2/twilio/* routes."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "notification/twilio/sms.go",
+            "notification/twilio/voice.go"
+          ],
+          "parameters": [
+            "MessageSid",
+            "MessageStatus",
+            "CallSid",
+            "CallStatus",
+            "Digits",
+            "From",
+            "To",
+            "Body",
+            "Direction",
+            "SequenceNumber",
+            "SipResponseCode"
+          ],
+          "notes": "Form-encoded; also handles RCS sender 'rcs:' prefix on From."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.numbers",
+          "paths": [
+            "config/config.go",
+            "notification/twilio/config.go"
+          ],
+          "parameters": [
+            "FromNumber",
+            "SMSFromNumberOverride",
+            "MessagingServiceSID"
+          ],
+          "notes": "Numbers configured in admin config only; no search/purchase from code. Per-carrier SMS From overrides."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "notification/twilio/client.go",
+            "notification/twilio/voice.go"
+          ],
+          "parameters": [
+            "Calls.json",
+            "To",
+            "From",
+            "Url",
+            "FallbackUrl",
+            "StatusCallback",
+            "StatusCallbackEvent",
+            "ValidityPeriod"
+          ],
+          "notes": "Outbound alert calls; StatusCallbackEvent initiated/ringing/answered/completed. No machine detection."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.inbound.ivr",
+          "paths": [
+            "notification/twilio/voice.go",
+            "notification/twilio/twiml.go"
+          ],
+          "parameters": [
+            "Gather@numDigits",
+            "Gather@timeout",
+            "Say@voice",
+            "Say@language",
+            "Pause",
+            "Redirect",
+            "Hangup"
+          ],
+          "notes": "DTMF-only menus on outbound alert calls (ack/close/escalate/repeat/stop) and inbound callbacks; hand-built TwiML via encoding/xml."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "notification/twilio/client.go",
+            "notification/twilio/sms.go",
+            "notification/twilio/alertsms.go"
+          ],
+          "parameters": [
+            "Messages.json",
+            "To",
+            "From",
+            "Body",
+            "StatusCallback",
+            "MessagingServiceSid",
+            "ValidityPeriod"
+          ],
+          "notes": "Alert/verification SMS; MessagingServiceSID replaces From when set; optional RCS via messaging service."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.inbound.sms",
+          "paths": [
+            "notification/twilio/sms.go",
+            "notification/twilio/replylimit.go"
+          ],
+          "parameters": [
+            "Body",
+            "From",
+            "To"
+          ],
+          "notes": "Reply codes like '1a'/'1c' ack/close alerts; replies sent via REST (not TwiML); STOP/START keyword handling."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.status",
+          "paths": [
+            "notification/twilio/sms.go",
+            "notification/twilio/message.go",
+            "notification/twilio/voice.go",
+            "notification/twilio/call.go"
+          ],
+          "parameters": [
+            "MessageStatus",
+            "ErrorCode",
+            "StatusCallback"
+          ],
+          "notes": "Tracks accepted/queued/sending/sent/delivered/undelivered/failed/read; also polls message/call status by SID."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.compliance",
+          "paths": [
+            "notification/twilio/sms.go",
+            "config/config.go"
+          ],
+          "parameters": [
+            "STOP",
+            "START",
+            "UNSTOP",
+            "MessagingServiceSID"
+          ],
+          "notes": "Opt-out keyword handling only; no 10DLC registration from code. Low confidence this should count as a flow."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "lookup.number",
+          "paths": [
+            "notification/twilio/carrier.go",
+            "notification/twilio/client.go"
+          ],
+          "parameters": [
+            "lookups.twilio.com/v1/PhoneNumbers",
+            "Type=carrier"
+          ],
+          "notes": "Lookup v1 carrier info, cached in DB; used to pick per-carrier SMS sender and shown in admin UI."
+        }
+      ]
+    }
+  },
+  {
+    "id": "twilio-labs__twilio-aspnet",
+    "url": "https://github.com/twilio-labs/twilio-aspnet",
+    "commit": "f45e8f109e4b2abcb43e4a4032e3cc89a7e205c7",
+    "license": "Apache-2.0",
+    "languages": [
+      "C#"
+    ],
+    "why": "Official Twilio Labs ASP.NET (Core + MVC) helper library: TwiML results, typed webhook request models, signature-validation middleware, DI'd REST client.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "src/Twilio.AspNet.Core/TwilioClientDependencyInjectionExtensions.cs",
+            "src/Twilio.AspNet.Core/TwilioOptions.cs"
+          ],
+          "parameters": [
+            "AccountSid",
+            "AuthToken",
+            "ApiKeySid",
+            "ApiKeySecret",
+            "CredentialType",
+            "Region",
+            "Edge"
+          ],
+          "notes": "Registers ITwilioRestClient from IConfiguration section 'Twilio:Client' with fallback to 'Twilio:AuthToken'. Repo note: Wrapper library: a classifier may reasonably emit fewer flows. Voice support exists only as generic TwiML/VoiceRequest plumbing."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_security",
+          "paths": [
+            "src/Twilio.AspNet.Core/ValidateTwilioRequestMiddleware.cs",
+            "src/Twilio.AspNet.Core/ValidateTwilioRequestFilter.cs",
+            "src/Twilio.AspNet.Core/ValidateRequestAttribute.cs",
+            "src/Twilio.AspNet.Core/RequestValidationHelper.cs",
+            "src/Twilio.AspNet.Mvc/ValidateRequestAttribute.cs",
+            "src/Twilio.AspNet.Mvc/RequestValidationHelper.cs"
+          ],
+          "parameters": [
+            "X-Twilio-Signature",
+            "RequestValidator",
+            "AllowLocal",
+            "BaseUrlOverride",
+            "Twilio:RequestValidation:AuthToken"
+          ],
+          "notes": "Attribute, endpoint filter (minimal APIs) and middleware variants for both ASP.NET Core and classic MVC."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "src/Twilio.AspNet.Common/TwilioRequest.cs",
+            "src/Twilio.AspNet.Common/VoiceRequest.cs",
+            "src/Twilio.AspNet.Common/SmsRequest.cs",
+            "src/Twilio.AspNet.Common/StatusCallbackRequest.cs",
+            "src/Twilio.AspNet.Common/SmsStatusCallbackRequest.cs"
+          ],
+          "parameters": [
+            "CallSid",
+            "CallStatus",
+            "Digits",
+            "SpeechResult",
+            "RecordingUrl",
+            "TranscriptionText",
+            "DialCallStatus",
+            "MessageSid",
+            "Body",
+            "MessageStatus",
+            "OptOutType",
+            "MessagingServiceSid",
+            "ErrorCode"
+          ],
+          "notes": "Form-encoded model-binding classes covering voice, SMS and status callbacks; the library itself does not implement any call/message flow."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.inbound.sms",
+          "paths": [
+            "src/testapps/AspNetCore/Program.cs",
+            "src/testapps/AspNetCore/Controllers/SmsController.cs",
+            "src/testapps/AspNetFramework/Controllers/SmsController.cs",
+            "src/Twilio.AspNet.Core/TwiMLResult.cs",
+            "src/Twilio.AspNet.Core/MinimalApiTwiMLResult.cs"
+          ],
+          "parameters": [
+            "MessagingResponse",
+            "Message",
+            "TwiMLResult"
+          ],
+          "notes": "Only the bundled test apps reply to inbound SMS with <Message> TwiML; the library provides TwiMLResult for both VoiceResponse and MessagingResponse. Low confidence on whether a wrapper library 'implements' this flow; voice TwiML is supported but no voice flow is used anywhere, so no voice flow is labelled."
+        }
+      ]
+    }
+  },
+  {
+    "id": "twilio__OpenVBX",
+    "url": "https://github.com/twilio/OpenVBX",
+    "commit": "7ed912adfc80aa7c5294cc47ebefb11b91ca6c6f",
+    "license": "MPL-1.1",
+    "languages": [
+      "PHP",
+      "JavaScript"
+    ],
+    "why": "Twilio's archived CodeIgniter virtual phone system product: drag-and-drop call flows (menus, dial, queue-less conference, voicemail), SMS inbox, browser softphone, number purchase.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "OpenVBX/libraries/MY_Controller.php",
+            "OpenVBX/helpers/twilio_helper.php"
+          ],
+          "parameters": [
+            "twilio_sid",
+            "twilio_token",
+            "Services_Twilio"
+          ],
+          "notes": "Account SID/token stored in DB settings per tenant; supports subaccounts and Twilio Connect. Vendors legacy twilio-php in libraries/Services (do not count as app code)."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_security",
+          "paths": [
+            "OpenVBX/libraries/OpenVBX.php",
+            "OpenVBX/helpers/twilio_helper.php",
+            "OpenVBX/controllers/twiml.php"
+          ],
+          "parameters": [
+            "X-Twilio-Signature",
+            "Services_Twilio_RequestValidator",
+            "validate_rest_request"
+          ],
+          "notes": "Skipped for Twilio Connect tenants; auth/connect.php bypasses validation (|| 1 == 1)."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "OpenVBX/controllers/twiml.php",
+            "plugins/standard/applets/voicemail/twiml.php",
+            "plugins/sms/applets/sms-inbox/twiml.php"
+          ],
+          "parameters": [
+            "CallSid",
+            "From",
+            "To",
+            "Digits",
+            "RecordingUrl",
+            "RecordingDuration",
+            "TranscriptionText",
+            "Body",
+            "SmsSid",
+            "DialCallStatus"
+          ],
+          "notes": "Form-encoded; fallback/ dir has static fallback handlers."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.numbers",
+          "paths": [
+            "OpenVBX/models/vbx_incoming_numbers.php",
+            "OpenVBX/controllers/numbers.php",
+            "OpenVBX/controllers/welcome.php",
+            "OpenVBX/controllers/settings/site.php"
+          ],
+          "parameters": [
+            "AvailablePhoneNumbers",
+            "IncomingPhoneNumbers",
+            "VoiceApplicationSid",
+            "SmsApplicationSid",
+            "Applications"
+          ],
+          "notes": "Searches, buys, configures and releases numbers; creates a TwiML Application for client."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "OpenVBX/models/vbx_call.php",
+            "OpenVBX/controllers/audiofiles.php"
+          ],
+          "parameters": [
+            "Calls.create",
+            "callerId",
+            "Url"
+          ],
+          "notes": "Click-to-call from web UI (rings user's device then connects) and call-to-record-greeting."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.inbound.ivr",
+          "paths": [
+            "plugins/menu/applets/menu/twiml.php",
+            "plugins/menu/applets/query/twiml.php",
+            "plugins/standard/applets/greeting/twiml.php",
+            "plugins/timing/applets"
+          ],
+          "parameters": [
+            "Gather@numDigits",
+            "Say@voice",
+            "Say@language",
+            "Play",
+            "Pause"
+          ],
+          "notes": "Menu applet builds Gather with numDigits from key lengths; prompts are TTS or uploaded audio. Timing applet routes by business hours."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.inbound.forward",
+          "paths": [
+            "plugins/standard/applets/dial/TwimlDial.php",
+            "plugins/standard/applets/dial/twiml.php",
+            "OpenVBX/controllers/twiml.php"
+          ],
+          "parameters": [
+            "Dial@action",
+            "Dial@callerId",
+            "Dial@timeout",
+            "Dial@sequential",
+            "Number",
+            "Client",
+            "DialCallStatus"
+          ],
+          "notes": "Dials users/groups: simultaneous to a user's devices, sequential across group; Client and Number nouns; no-answer falls back to voicemail. Also whisper/screening."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.conference",
+          "paths": [
+            "plugins/standard/applets/conference/twiml.php"
+          ],
+          "parameters": [
+            "Conference@muted",
+            "Conference@startConferenceOnEnter",
+            "Conference@endConferenceOnExit",
+            "Conference@waitUrl",
+            "Conference@record",
+            "Dial@timeLimit"
+          ],
+          "notes": "Moderated rooms via moderator user/group; twimlets hold music."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.recording",
+          "paths": [
+            "plugins/standard/applets/voicemail/twiml.php",
+            "plugins/standard/applets/dial/twiml.php",
+            "OpenVBX/controllers/messages/inbox.php"
+          ],
+          "parameters": [
+            "Record",
+            "RecordingUrl",
+            "RecordingDuration",
+            "Dial@record"
+          ],
+          "notes": "Voicemail Record and optional call recording on Dial; recordings listed in inbox."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.transcription",
+          "paths": [
+            "plugins/standard/applets/voicemail/twiml.php",
+            "OpenVBX/controllers/twiml.php"
+          ],
+          "parameters": [
+            "Record@transcribe",
+            "Record@transcribeCallback",
+            "TranscriptionText"
+          ],
+          "notes": "Post-call voicemail transcription, toggled by 'transcriptions' setting."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "OpenVBX/models/vbx_sms_message.php",
+            "OpenVBX/controllers/messages"
+          ],
+          "parameters": [
+            "Messages.sendMessage",
+            "From",
+            "To",
+            "Body"
+          ],
+          "notes": "Reply-from-inbox SMS via legacy SDK."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.inbound.sms",
+          "paths": [
+            "plugins/sms/applets/sms/twiml.php",
+            "plugins/sms/applets/sms-inbox/twiml.php",
+            "OpenVBX/controllers/twiml.php"
+          ],
+          "parameters": [
+            "Sms",
+            "Message",
+            "Body"
+          ],
+          "notes": "SMS flows reply with TwiML <Sms> (legacy) or <Message>; messages stored to inbox."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "assets/j/client.js",
+            "OpenVBX/helpers/twilio_helper.php",
+            "OpenVBX/controllers/iframe.php"
+          ],
+          "parameters": [
+            "Twilio.Device.setup",
+            "Twilio.Device.connect",
+            "Twilio.Device.incoming",
+            "Services_Twilio_Capability",
+            "allowClientOutgoing",
+            "allowClientIncoming"
+          ],
+          "notes": "Legacy twilio.js 1.x capability-token browser softphone; very old API."
+        }
+      ]
+    }
+  },
+  {
+    "id": "twilio__voice-quickstart-android",
+    "url": "https://github.com/twilio/voice-quickstart-android",
+    "commit": "56379fd577d9781e092c8d9262bcbdf60962a687",
+    "license": "MIT",
+    "languages": [
+      "Java",
+      "JavaScript"
+    ],
+    "why": "Official Twilio Voice Android SDK quickstart (FCM push, ConnectionService) plus serverless token/TwiML functions and a ConversationRelay LLM server.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "app/src/main/java/com/twilio/voice/quickstart/VoiceService.java",
+            "app/src/main/java/com/twilio/voice/quickstart/IncomingCallService.java",
+            "app/src/standard/java/com/twilio/voice/quickstart/VoiceActivity.java",
+            "app/src/connection_service/java/com/twilio/voice/quickstart/VoiceConnectionService.java",
+            "exampleconversationrelay/src/main/java/com/twilio/exampleconversationrelay/ConversationRelayActivity.java",
+            "servers/twilio-serverless/functions/access-token.js"
+          ],
+          "parameters": [
+            "Voice.connect",
+            "ConnectOptions.Builder.params",
+            "Voice.register",
+            "Voice.RegistrationChannel.FCM",
+            "Voice.handleMessage",
+            "CallInvite",
+            "CancelledCallInvite",
+            "sendDigits",
+            "mute",
+            "hold",
+            "AccessToken.VoiceGrant",
+            "outgoingApplicationSid",
+            "pushCredentialSid"
+          ],
+          "notes": "Java only (no Kotlin sources). Also exampleCustomAudioDevice and exampleCustomLogger modules use the same SDK."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "servers/twilio-serverless/functions/access-token.js",
+            "servers/twilio-serverless/functions/place-call.js"
+          ],
+          "parameters": [
+            "ACCOUNT_SID",
+            "API_KEY_SID",
+            "API_SECRET",
+            "context.getTwilioClient"
+          ],
+          "notes": ""
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.inbound.forward",
+          "paths": [
+            "servers/twilio-serverless/functions/make-call.js"
+          ],
+          "parameters": [
+            "Dial@callerId",
+            "Number",
+            "Client"
+          ],
+          "notes": "TwiML App voice URL dialing PSTN or client identity."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "servers/twilio-serverless/functions/place-call.js",
+            "servers/twilio-serverless/functions/incoming.js"
+          ],
+          "parameters": [
+            "calls.create",
+            "url",
+            "to",
+            "from",
+            "client:"
+          ],
+          "notes": "Test helper that rings a client identity or number."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.ai_agent",
+          "paths": [
+            "servers/twilio-serverless/functions/ai-conversation.js",
+            "servers/conversation-relay/src/conversation-relay.js"
+          ],
+          "parameters": [
+            "Connect",
+            "ConversationRelay@url",
+            "ConversationRelay@welcomeGreeting",
+            "setup",
+            "prompt",
+            "voicePrompt",
+            "text token/last"
+          ],
+          "notes": "UNCERTAIN mapping: ConversationRelay with an in-repo Fastify WebSocket server streaming OpenAI gpt-4o-mini tokens back; Twilio hosts STT/TTS. Knowledge puts ConversationRelay under voice.ai_agent."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_security",
+          "paths": [
+            "servers/conversation-relay/src/conversation-relay.js"
+          ],
+          "parameters": [
+            "x-twilio-signature",
+            "Twilio.validateRequest",
+            "TWILIO_AUTH_TOKEN",
+            "SERVER_PUBLIC_URL"
+          ],
+          "notes": "Validates the signature on the ConversationRelay WebSocket upgrade only."
+        }
+      ]
+    }
+  },
+  {
+    "id": "twilio__voice-quickstart-ios",
+    "url": "https://github.com/twilio/voice-quickstart-ios",
+    "commit": "075e3b83d1e66833afbdc8a2f6d7c5f0a897c798",
+    "license": "MIT",
+    "languages": [
+      "Swift",
+      "Objective-C",
+      "JavaScript"
+    ],
+    "why": "Official Twilio Voice iOS SDK quickstart (Swift/SwiftUI/ObjC, CallKit/PushKit) with bundled serverless TwiML/token functions and a ConversationRelay example.",
+    "expected": {
+      "providers": [
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "SwiftVoiceQuickstart/ViewController.swift",
+            "SwiftUIVoiceQuickstart/CallManager.swift",
+            "SwiftUIVoiceQuickstart/PushKitManager.swift",
+            "ObjCVoiceQuickstart/ViewController.m",
+            "LiveCommunicationKitExample/CallManager.swift",
+            "servers/twilio-serverless/functions/access-token.js",
+            "ClientNotificationWebhookExample/ViewController.swift"
+          ],
+          "parameters": [
+            "TwilioVoiceSDK.connect",
+            "ConnectOptions.params",
+            "TwilioVoiceSDK.register(accessToken:deviceToken:)",
+            "TwilioVoiceSDK.handleNotification",
+            "CallInvite",
+            "CancelledCallInvite",
+            "isMuted",
+            "isOnHold",
+            "sendDigits",
+            "AccessToken.VoiceGrant",
+            "outgoingApplicationSid",
+            "pushCredentialSid",
+            "identity",
+            "API_KEY_SID",
+            "APP_SID"
+          ],
+          "notes": "Several sibling example apps (Swift, SwiftUI, ObjC, LiveCommunicationKit, AudioDevice, SpeechTranscriber, ClientNotificationWebhook) all use the same SDK; access token is pasted or fetched from access-token.js. SpeechTranscriberExample uses Apple on-device speech, not Twilio transcription."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "servers/twilio-serverless/functions/access-token.js",
+            "servers/twilio-serverless/functions/place-call.js",
+            "servers/websocket-server/server.js",
+            "servers/.env.example"
+          ],
+          "parameters": [
+            "ACCOUNT_SID",
+            "AUTH_TOKEN",
+            "API_KEY_SID",
+            "API_SECRET",
+            "context.getTwilioClient",
+            "Basic auth TWILIO_ACCOUNT_SID:TWILIO_AUTH_TOKEN"
+          ],
+          "notes": "Serverless context client plus a raw REST call with basic auth in websocket-server."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.inbound.forward",
+          "paths": [
+            "servers/twilio-serverless/functions/make-call.js"
+          ],
+          "parameters": [
+            "Dial@callerId",
+            "Number",
+            "Client",
+            "To/to"
+          ],
+          "notes": "TwiML App voice URL for SDK-originated calls: dials a PSTN number or another client identity."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "servers/twilio-serverless/functions/place-call.js",
+            "servers/twilio-serverless/functions/incoming.js",
+            "servers/websocket-server/server.js"
+          ],
+          "parameters": [
+            "calls.create",
+            "url",
+            "to",
+            "from",
+            "client:",
+            "ClientNotificationUrl",
+            "Url"
+          ],
+          "notes": "REST-created calls to client:identity or PSTN to test incoming invites; websocket-server uses ClientNotificationUrl (push-less invite delivery)."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "servers/websocket-server/server.js"
+          ],
+          "parameters": [
+            "twi_account_sid",
+            "twi_bridge_token",
+            "twi_call_sid",
+            "twi_from",
+            "twi_to",
+            "twi_message_id",
+            "twi_message_type"
+          ],
+          "notes": "JSON client-notification webhook relayed to the app over a WebSocket. No signature validation anywhere in this repo."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.ai_agent",
+          "paths": [
+            "servers/twilio-serverless/functions/ai-conversation.js",
+            "ConversationRelayExample/ViewController.swift"
+          ],
+          "parameters": [
+            "Connect",
+            "ConversationRelay@url",
+            "ConversationRelay@welcomeGreeting",
+            "ConversationRelayUrl"
+          ],
+          "notes": "UNCERTAIN: ConversationRelay (Twilio-hosted STT/TTS to your own LLM WebSocket); the LLM server is not in this repo. Knowledge maps ConversationRelay under voice.ai_agent; could also be read as voice.media_stream."
+        }
+      ]
+    }
+  },
+  {
+    "id": "vocodedev__vocode-core",
+    "url": "https://github.com/vocodedev/vocode-core",
+    "commit": "e054c33a72787b6a4920f91eb8598ad0bafb4240",
+    "license": "MIT",
+    "languages": [
+      "Python"
+    ],
+    "why": "Open-source voice-AI framework with interchangeable Twilio and Vonage telephony layers (in-house LLM pipeline over media streams).",
+    "expected": {
+      "providers": [
+        "twilio",
+        "vonage",
+        "elevenlabs"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "vocode/streaming/telephony/client/twilio_client.py",
+            "vocode/streaming/models/telephony.py"
+          ],
+          "parameters": [
+            "TWILIO_ACCOUNT_SID",
+            "TWILIO_AUTH_TOKEN"
+          ],
+          "notes": "Raw aiohttp BasicAuth against api.twilio.com; no twilio SDK client."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "vocode/streaming/telephony/client/twilio_client.py",
+            "vocode/streaming/telephony/conversation/outbound_call.py",
+            "apps/telephony_app/outbound_call.py"
+          ],
+          "parameters": [
+            "Calls.json",
+            "Twiml",
+            "To",
+            "From",
+            "SendDigits",
+            "Status=completed"
+          ],
+          "notes": "POST /Calls.json with inline TwiML; end_call updates Status=completed. record param is a documented no-op."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.media_stream",
+          "paths": [
+            "vocode/streaming/telephony/templates/twilio_connect_call.xml",
+            "vocode/streaming/telephony/conversation/twilio_phone_conversation.py",
+            "vocode/streaming/output_device/twilio_output_device.py",
+            "vocode/streaming/telephony/server/router/calls.py"
+          ],
+          "parameters": [
+            "Connect",
+            "Stream@url",
+            "event:start",
+            "event:media",
+            "event:mark",
+            "event:stop",
+            "event:clear",
+            "media.payload"
+          ],
+          "notes": "Bidirectional Connect/Stream, mu-law 8k; sends mark and clear for barge-in; DTMF tones injected as media frames. The LLM agent is in-house so this is media_stream, not voice.ai_agent."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "vocode/streaming/telephony/server/base.py"
+          ],
+          "parameters": [
+            "CallSid",
+            "From",
+            "To"
+          ],
+          "notes": "Inbound route reads form fields then returns Connect/Stream TwiML. No X-Twilio-Signature validation anywhere."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.inbound.forward",
+          "paths": [
+            "vocode/streaming/action/transfer_call.py"
+          ],
+          "parameters": [
+            "Calls/{sid}.json",
+            "Twiml",
+            "Dial"
+          ],
+          "notes": "LLM tool 'transfer_call' updates the live call with <Dial>number</Dial> TwiML (cold transfer)."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.auth",
+          "paths": [
+            "vocode/streaming/telephony/client/vonage_client.py",
+            "vocode/streaming/models/telephony.py"
+          ],
+          "parameters": [
+            "VONAGE_API_KEY",
+            "VONAGE_API_SECRET",
+            "VONAGE_APPLICATION_ID",
+            "VONAGE_PRIVATE_KEY",
+            "_generate_application_jwt"
+          ],
+          "notes": "vonage.Client used only to mint application JWTs; HTTP calls go to api.nexmo.com directly."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "vocode/streaming/telephony/client/vonage_client.py"
+          ],
+          "parameters": [
+            "POST /v1/calls",
+            "ncco",
+            "dtmfAnswer",
+            "event_url",
+            "action:hangup"
+          ],
+          "notes": "Calls API with inline NCCO; end_call PUT action=hangup."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "voice.media_stream",
+          "paths": [
+            "vocode/streaming/telephony/client/vonage_client.py",
+            "vocode/streaming/telephony/conversation/vonage_phone_conversation.py",
+            "vocode/streaming/output_device/vonage_output_device.py",
+            "vocode/streaming/telephony/constants.py"
+          ],
+          "parameters": [
+            "connect",
+            "endpoint.type=websocket",
+            "content-type=audio/l16;rate=16000"
+          ],
+          "notes": "Bidirectional WebSocket, linear16 16 kHz, 640-byte chunks."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "vocode/streaming/telephony/server/base.py",
+            "vocode/streaming/models/telephony.py"
+          ],
+          "parameters": [
+            "uuid",
+            "from",
+            "to",
+            "recording_url"
+          ],
+          "notes": "Answer webhook JSON parsed into VonageAnswerRequest. A /recordings endpoint reads recording_url, but record is a no-op so voice.recording is not labelled. No signed-webhook (JWT) verification."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "voice.inbound.forward",
+          "paths": [
+            "vocode/streaming/action/transfer_call.py"
+          ],
+          "parameters": [
+            "PUT /v1/calls/{uuid}",
+            "action:transfer",
+            "connect",
+            "timeout",
+            "endpoint.type=phone"
+          ],
+          "notes": "Transfer tool replaces the NCCO with a connect-to-phone action."
+        },
+        {
+          "competitor": "elevenlabs",
+          "flow": "ai.speech",
+          "paths": [
+            "vocode/streaming/synthesizer/eleven_labs_synthesizer.py",
+            "vocode/streaming/synthesizer/eleven_labs_websocket_synthesizer.py"
+          ],
+          "parameters": [],
+          "notes": "ElevenLabs TTS (HTTP and WebSocket) as a synthesizer component (added with the ai.speech flow)."
+        }
+      ]
+    }
+  },
+  {
+    "id": "extrawest__Vapi-personal-voice-assistant",
+    "url": "https://github.com/extrawest/Vapi-personal-voice-assistant",
+    "commit": "3b660dbaf872a128dcafcb476a5b647089b6d49b",
+    "license": "Apache-2.0",
+    "languages": [
+      "Dart",
+      "JavaScript"
+    ],
+    "why": "Flutter voice assistant on Vapi (vendored Flutter client over Daily, plus a raw WebSocket transport) with an Express backend answering Vapi server-tool calls for todos, reminders and events.",
+    "expected": {
+      "providers": [
+        "vapi"
+      ],
+      "flows": [
+        {
+          "competitor": "vapi",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "mobile/lib/vapi/Vapi.dart",
+            "mobile/lib/vapi_screen.dart"
+          ],
+          "parameters": [
+            "/call/web",
+            "assistantId",
+            "assistantOverrides",
+            "webCallUrl",
+            "daily_flutter",
+            "Vapi Speaker",
+            "call-start",
+            "call-end",
+            "vapi.start",
+            "vapi.stop"
+          ],
+          "notes": "Copy of the Vapi Flutter client SDK (package renamed to `vapi` in pubspec) living in lib/vapi; joins the Daily room returned by POST /call/web. Mobile only, no telephony numbers."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "voice.media_stream",
+          "paths": [
+            "mobile/lib/vapi/raw_vapi_websocket.dart",
+            "mobile/lib/vapi_custom_screen.dart"
+          ],
+          "parameters": [
+            "/call",
+            "transport.provider=vapi.websocket",
+            "audioFormat.format=pcm_s16le",
+            "audioFormat.container=raw",
+            "audioFormat.sampleRate=16000",
+            "transport.websocketCallUrl",
+            "type=hangup"
+          ],
+          "notes": "Judgement call: client-side raw PCM over Vapi's WebSocket transport (not a telephony media stream); labelled media_stream because the app moves audio frames itself."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "voice.ai_agent",
+          "paths": [
+            "backend/routes/routes.js",
+            "backend/utils/utils.js",
+            "mobile/lib/vapi_screen.dart"
+          ],
+          "parameters": [
+            "message.toolCalls",
+            "function.name",
+            "function.arguments",
+            "toolCallId",
+            "results",
+            "createTodo",
+            "deleteTodo",
+            "getTodo",
+            "addReminder",
+            "getReminders",
+            "deleteReminders",
+            "createEvent",
+            "getEvents",
+            "deleteEvent",
+            "firstMessage",
+            "model.provider=openai",
+            "model.model=gpt-4.1",
+            "voice"
+          ],
+          "notes": "Assistant and its tool definitions live in the Vapi dashboard (VAPI_ASSISTANT_ID); repo holds one inline transient assistant and the server-tool endpoints (one Express route per tool, Vapi results envelope)."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "backend/utils/utils.js",
+            "backend/routes/routes.js"
+          ],
+          "parameters": [
+            "message.toolCalls",
+            "toolCallId",
+            "results"
+          ],
+          "notes": "JSON tool-call envelope checked for shape only; no x-vapi-secret or other webhook authentication."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "platform.auth",
+          "paths": [
+            "mobile/lib/credentials.dart"
+          ],
+          "parameters": [
+            "VAPI_PUBLIC_KEY",
+            "VAPI_API_KEY",
+            "VAPI_ASSISTANT_ID",
+            "Authorization: Bearer"
+          ],
+          "notes": "Placeholder constants. The raw WebSocket screen sends the PRIVATE API key from the mobile app (insecure); the Daily path uses the public key."
+        }
+      ]
+    }
+  },
+  {
+    "id": "abracadabra50__claude-code-voice-skill",
+    "url": "https://github.com/abracadabra50/claude-code-voice-skill",
+    "commit": "bfc0ea285d49b98729af151e8843969639970633",
+    "license": "MIT",
+    "languages": [
+      "Python"
+    ],
+    "why": "Published CLI/skill that phones the user through Vapi to talk about local code projects: creates Vapi function tools, places outbound calls, and runs a webhook server for assistant-request, tool-calls and end-of-call-report.",
+    "expected": {
+      "providers": [
+        "vapi"
+      ],
+      "flows": [
+        {
+          "competitor": "vapi",
+          "flow": "voice.ai_agent",
+          "paths": [
+            "src/claude_voice/cli.py",
+            "src/claude_voice/server.py"
+          ],
+          "parameters": [
+            "POST /tool",
+            "type=function",
+            "server.url",
+            "model.toolIds",
+            "model.provider=anthropic",
+            "model.messages",
+            "voice.provider",
+            "voice.voiceId",
+            "firstMessage",
+            "transcriber.provider=deepgram",
+            "serverUrl",
+            "assistant-request",
+            "tool-calls",
+            "toolCalls",
+            "toolCallId",
+            "results"
+          ],
+          "notes": "Transient assistants built per call (outbound) or per caller (inbound via assistant-request). Four function tools (list_projects, get_project_context, read_file, search_code) are created through the API and answered by the local server."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "src/claude_voice/cli.py"
+          ],
+          "parameters": [
+            "POST /call",
+            "phoneNumberId",
+            "customer.number",
+            "assistant",
+            "metadata",
+            "GET /call/{id}"
+          ],
+          "notes": "Calls the user's own number; GET /call/{id} later polls for transcript and summary."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "src/claude_voice/server.py"
+          ],
+          "parameters": [
+            "message.type",
+            "assistant-request",
+            "tool-calls",
+            "end-of-call-report",
+            "call.customer.number",
+            "call.type=inboundPhoneCall",
+            "call.metadata",
+            "transcript",
+            "analysis.summary"
+          ],
+          "notes": "stdlib http.server JSON handler; no x-vapi-secret check (endpoint is exposed through a tunnel)."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "platform.numbers",
+          "paths": [
+            "src/claude_voice/cli.py"
+          ],
+          "parameters": [
+            "GET /phone-number",
+            "PATCH /phone-number/{id}",
+            "serverUrl",
+            "assistantId",
+            "vapi_phone_number_id"
+          ],
+          "notes": "Number bought in the Vapi dashboard; CLI lists numbers and points one at the webhook server for inbound."
+        },
+        {
+          "competitor": "vapi",
+          "flow": "platform.auth",
+          "paths": [
+            "src/claude_voice/cli.py"
+          ],
+          "parameters": [
+            "VAPI_API_KEY",
+            "Authorization: Bearer"
+          ],
+          "notes": "Private key from env or ~/.claude-code-voice config; raw requests, no Vapi SDK."
+        }
+      ]
+    }
+  },
+  {
+    "id": "dittofeed__dittofeed",
+    "url": "https://github.com/dittofeed/dittofeed",
+    "commit": "91277939a9afcee797ab2562025f6b02d823b00c",
+    "license": "MIT",
+    "languages": [
+      "TypeScript"
+    ],
+    "why": "Open-source customer engagement platform; SMS journeys send through per-workspace Twilio or SignalWire providers, with Twilio delivery webhooks verified.",
+    "expected": {
+      "providers": [
+        "twilio",
+        "signalwire"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "packages/backend-lib/src/destinations/twilio.ts",
+            "packages/api/src/controllers/webhooksController.ts"
+          ],
+          "parameters": [
+            "accountSid",
+            "authToken",
+            "apiKeySid",
+            "apiKeySecret"
+          ],
+          "notes": "Per-workspace secrets stored in the database (TwilioSecret); auth token or API key pair."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "packages/backend-lib/src/destinations/twilio.ts",
+            "packages/backend-lib/src/messaging.ts"
+          ],
+          "parameters": [
+            "messages.create",
+            "to",
+            "body",
+            "from",
+            "messagingServiceSid",
+            "statusCallback"
+          ],
+          "notes": "Sender is a messaging service SID or a phone number, overridable per template."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.status",
+          "paths": [
+            "packages/backend-lib/src/destinations/twilio.ts",
+            "packages/api/src/controllers/webhooksController.ts"
+          ],
+          "parameters": [
+            "SmsStatus",
+            "MessageSid",
+            "delivered",
+            "failed",
+            "statusCallback"
+          ],
+          "notes": "statusCallback carries workspace/user/journey ids as query params; only delivered and failed become events."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_security",
+          "paths": [
+            "packages/api/src/controllers/webhooksController.ts"
+          ],
+          "parameters": [
+            "validateRequest",
+            "x-twilio-signature",
+            "authToken"
+          ],
+          "notes": "Rejects bad signatures. The x-twilio-email-event-webhook-* check in the same file is SendGrid email, out of scope."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "packages/api/src/controllers/webhooksController.ts",
+            "packages/backend-lib/src/types.ts"
+          ],
+          "parameters": [
+            "SmsSid",
+            "MessagingServiceSid",
+            "SmsStatus",
+            "Body",
+            "To",
+            "From",
+            "MessageSid",
+            "AccountSid"
+          ],
+          "notes": "TypeBox schema TwilioEventSms. No inbound-SMS handling."
+        },
+        {
+          "competitor": "signalwire",
+          "flow": "platform.auth",
+          "paths": [
+            "packages/backend-lib/src/destinations/signalwire.ts",
+            "packages/backend-lib/src/messaging.ts"
+          ],
+          "parameters": [
+            "@signalwire/compatibility-api",
+            "RestClient",
+            "project",
+            "token",
+            "spaceUrl",
+            "signalwireSpaceUrl"
+          ],
+          "notes": "Per-workspace SignalWireSecret; Twilio-compatible LaML client."
+        },
+        {
+          "competitor": "signalwire",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "packages/backend-lib/src/destinations/signalwire.ts",
+            "packages/backend-lib/src/messaging.ts"
+          ],
+          "parameters": [
+            "messages.create",
+            "from",
+            "to",
+            "body",
+            "statusCallback",
+            "errorCode",
+            "30008",
+            "30022",
+            "30027"
+          ],
+          "notes": "Retryable error codes rethrown for the workflow engine. statusCallback points at /api/public/webhooks/signalwire, but no handler for that path exists in the repo, so no msg.status flow is labelled. From is the configured phone or a per-template override."
+        }
+      ]
+    }
+  },
+  {
+    "id": "politics-rewired__switchboard-rewired",
+    "url": "https://github.com/politics-rewired/switchboard-rewired",
+    "commit": "5f38703b27be177b48f4968a9e4b62711f192f3f",
+    "license": "GPL-3.0",
+    "languages": [
+      "TypeScript"
+    ],
+    "why": "Production SMS switchboard for political texting: sends, receives, tracks delivery and buys/sells numbers across Bandwidth, Twilio and Telnyx, including 10DLC campaign association.",
+    "expected": {
+      "providers": [
+        "bandwidth",
+        "twilio"
+      ],
+      "flows": [
+        {
+          "competitor": "bandwidth",
+          "flow": "platform.auth",
+          "paths": [
+            "src/lib/services/bandwidth/bandwidth.ts"
+          ],
+          "parameters": [
+            "basicAuthUserName",
+            "basicAuthPassword",
+            "account_id",
+            "Numbers.Client"
+          ],
+          "notes": "Per-sending-account encrypted credentials in Postgres; @bandwidth/messaging and @bandwidth/numbers SDKs."
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "src/lib/services/bandwidth/bandwidth-base.ts",
+            "src/lib/services/bandwidth/bandwidth.ts"
+          ],
+          "parameters": [
+            "createMessage",
+            "MessageRequest",
+            "applicationId",
+            "to",
+            "from",
+            "text",
+            "media",
+            "tag",
+            "segmentCount"
+          ],
+          "notes": "tag encodes the internal message id for DLR matching. A dry-run subclass (bandwidth-dry-run.ts) fakes sends."
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "msg.inbound.sms",
+          "paths": [
+            "src/lib/services/bandwidth/bandwidth-base.ts"
+          ],
+          "parameters": [
+            "message.text",
+            "message.from",
+            "message.media",
+            "message.segmentCount",
+            "message.id",
+            "time",
+            "to"
+          ],
+          "notes": "Callback array body (req.body[0])."
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "msg.status",
+          "paths": [
+            "src/lib/services/bandwidth/bandwidth-base.ts",
+            "src/lib/types.ts"
+          ],
+          "parameters": [
+            "message-sending",
+            "message-delivered",
+            "message-failed",
+            "errorCode",
+            "tag"
+          ]
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "platform.webhook_security",
+          "paths": [
+            "src/lib/services/bandwidth/bandwidth-base.ts"
+          ],
+          "parameters": [
+            "Authorization: Basic",
+            "callback_username",
+            "callback_encrypted_password"
+          ],
+          "notes": "Basic-auth callback credentials compared; result stored as a validated flag, requests are not rejected."
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "platform.numbers",
+          "paths": [
+            "src/lib/services/bandwidth/bandwidth.ts",
+            "src/lib/services/bandwidth/bandwidth-base.ts",
+            "src/apis/bandwidth.ts"
+          ],
+          "parameters": [
+            "AvailableNumbers.listAsync",
+            "areaCode",
+            "quantity",
+            "Order.createAsync",
+            "siteId",
+            "peerId",
+            "customerOrderId",
+            "existingTelephoneNumberOrderType",
+            "Order.getAsync",
+            "orderStatus",
+            "Disconnect.createAsync"
+          ],
+          "notes": "Order and disconnect notification endpoints only log."
+        },
+        {
+          "competitor": "bandwidth",
+          "flow": "msg.compliance",
+          "paths": [
+            "src/lib/services/bandwidth/bandwidth.ts"
+          ],
+          "parameters": [
+            "tnoptions",
+            "TnOptionOrder",
+            "A2pSettings",
+            "CampaignId"
+          ],
+          "notes": "10DLC campaign association via a raw XML POST to the dashboard API."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "src/lib/services/twilio.ts"
+          ],
+          "parameters": [
+            "account_sid",
+            "encrypted_auth_token"
+          ]
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "src/lib/services/twilio.ts"
+          ],
+          "parameters": [
+            "messages.create",
+            "validityPeriod",
+            "body",
+            "from",
+            "mediaUrl",
+            "statusCallback",
+            "to",
+            "price",
+            "numSegments"
+          ],
+          "notes": "Twilio error codes mapped to internal blacklist/spam/invalid-number codes."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.inbound.sms",
+          "paths": [
+            "src/lib/services/twilio.ts"
+          ],
+          "parameters": [
+            "Body",
+            "From",
+            "To",
+            "NumMedia",
+            "MediaUrl",
+            "NumSegments",
+            "SmsSid",
+            "MessagingResponse"
+          ],
+          "notes": "Replies with empty TwiML."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.status",
+          "paths": [
+            "src/lib/services/twilio.ts"
+          ],
+          "parameters": [
+            "MessageStatus",
+            "ErrorCode",
+            "SmsSid"
+          ]
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_security",
+          "paths": [
+            "src/lib/services/twilio.ts"
+          ],
+          "parameters": [
+            "validateExpressRequest",
+            "authToken"
+          ],
+          "notes": "Signature result only recorded (TODO in code to reject)."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.numbers",
+          "paths": [
+            "src/lib/services/twilio.ts"
+          ],
+          "parameters": [
+            "incomingPhoneNumbers.create",
+            "areaCode",
+            "smsUrl",
+            "smsMethod",
+            "statusCallback",
+            "statusCallbackMethod",
+            "voiceUrl",
+            "availablePhoneNumbers",
+            "smsEnabled",
+            "incomingPhoneNumbers.list"
+          ]
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.compliance",
+          "paths": [
+            "src/lib/services/twilio.ts"
+          ],
+          "parameters": [
+            "messaging.services",
+            "phoneNumbers.create",
+            "phoneNumberSid"
+          ],
+          "notes": "10DLC: number added to the messaging service that carries the campaign."
+        }
+      ]
+    }
+  },
+  {
+    "id": "caronc__apprise",
+    "url": "https://github.com/caronc/apprise",
+    "commit": "f4f6172d8f0ef386fd1d4ec9115d37f0628ef413",
+    "license": "BSD-2-Clause",
+    "languages": [
+      "Python"
+    ],
+    "why": "Widely used Python notification library/CLI; plugins send SMS through Sinch, Vonage, Plivo and Twilio (plus Twilio WhatsApp and voice calls) over raw HTTP.",
+    "expected": {
+      "providers": [
+        "twilio",
+        "vonage",
+        "plivo",
+        "sinch"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "apprise/plugins/twilio.py"
+          ],
+          "parameters": [
+            "account_sid",
+            "auth_token",
+            "apikey"
+          ],
+          "notes": "HTTP basic auth; API key SID preferred over account SID when given."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "apprise/plugins/twilio.py"
+          ],
+          "parameters": [
+            "Messages.json",
+            "From",
+            "To",
+            "Body",
+            "short_code"
+          ]
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.whatsapp",
+          "paths": [
+            "apprise/plugins/twilio.py"
+          ],
+          "parameters": [
+            "whatsapp:",
+            "From",
+            "To",
+            "Body"
+          ],
+          "notes": "Targets prefixed w:/whatsapp: switch the same Messages.json send to WhatsApp."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "voice.outbound.call",
+          "paths": [
+            "apprise/plugins/twilio.py"
+          ],
+          "parameters": [
+            "Calls.json",
+            "Twiml",
+            "Say",
+            "method=call"
+          ],
+          "notes": "Inline TwiML <Say> of title and body, or caller-supplied TwiML."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.auth",
+          "paths": [
+            "apprise/plugins/vonage.py"
+          ],
+          "parameters": [
+            "api_key",
+            "api_secret"
+          ],
+          "notes": "Key and secret sent in the request body."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "apprise/plugins/vonage.py"
+          ],
+          "parameters": [
+            "https://rest.nexmo.com/sms/json",
+            "from",
+            "to",
+            "text",
+            "ttl"
+          ],
+          "notes": "Legacy SMS API."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "platform.auth",
+          "paths": [
+            "apprise/plugins/plivo.py"
+          ],
+          "parameters": [
+            "auth_id",
+            "token"
+          ],
+          "notes": "HTTP basic auth."
+        },
+        {
+          "competitor": "plivo",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "apprise/plugins/plivo.py"
+          ],
+          "parameters": [
+            "https://api.plivo.com/v1/Account/{auth_id}/Message/",
+            "src",
+            "dst",
+            "text"
+          ],
+          "notes": "Bulk send: dst joined with '<'."
+        },
+        {
+          "competitor": "sinch",
+          "flow": "platform.auth",
+          "paths": [
+            "apprise/plugins/sinch.py"
+          ],
+          "parameters": [
+            "service_plan_id",
+            "api_token",
+            "Authorization: Bearer"
+          ]
+        },
+        {
+          "competitor": "sinch",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "apprise/plugins/sinch.py"
+          ],
+          "parameters": [
+            "https://{region}.sms.api.sinch.com/xms/v1/{spi}/batches",
+            "region",
+            "from",
+            "to",
+            "body"
+          ],
+          "notes": "One batch per target. A Telnyx plugin also exists (not labelled: migration target). Library, not an app: credentials come from Apprise URLs, not env."
+        }
+      ]
+    }
+  },
+  {
+    "id": "Kandid-ai__AgentSDR",
+    "url": "https://github.com/Kandid-ai/AgentSDR",
+    "commit": "35b102999a811e8c4ed2b361ed57d3f46406c186",
+    "license": "MIT",
+    "languages": [
+      "TypeScript"
+    ],
+    "why": "Open-source AI SDR (Next.js) whose AI voice campaigns can run on ElevenLabs Agents: it creates and updates the agent and client tools via API and streams PCM over the signed ConvAI WebSocket from a browser extension.",
+    "expected": {
+      "providers": [
+        "elevenlabs"
+      ],
+      "flows": [
+        {
+          "competitor": "elevenlabs",
+          "flow": "voice.ai_agent",
+          "paths": [
+            "src/lib/calls/elevenlabs/agent.server.ts",
+            "extensions/whatsapp-recorder/src/eleven-agent.ts",
+            "src/components/calls/ElevenLabsVoiceRehearsal.tsx",
+            "src/app/api/call-recorder/calls/[id]/agent-token/route.ts"
+          ],
+          "parameters": [
+            "/v1/convai/agents/create",
+            "/v1/convai/agents/{agent_id}",
+            "/v1/convai/tools",
+            "tool_config.type=client",
+            "expects_response",
+            "conversation_config.agent.first_message",
+            "prompt.llm",
+            "prompt.tool_ids",
+            "built_in_tools.language_detection",
+            "language_presets",
+            "tts.model_id",
+            "tts.voice_id",
+            "agent_output_audio_format=pcm_16000",
+            "asr.provider=scribe_realtime",
+            "turn.turn_eagerness",
+            "realtime_model",
+            "platform_settings.overrides.conversation_config_override",
+            "convai/conversation/get-signed-url",
+            "conversation_initiation_client_data",
+            "user_audio_chunk",
+            "audio_event.audio_base_64",
+            "interruption",
+            "ping/pong",
+            "client_tool_call",
+            "client_tool_result",
+            "/v1/shared-voices"
+          ],
+          "notes": "Agent config is in code (synced by name) with a placeholder prompt; each call overrides prompt, first_message and voice. Three client tools (record_outcome, wait_for_them, end_call) answered in the extension. Audio path is WhatsApp Web calls captured by a Chrome extension, not a CPaaS; Gemini Live is the alternative engine. ConvAI WebSocket folded into ai_agent, as for Barty-Bart."
+        },
+        {
+          "competitor": "elevenlabs",
+          "flow": "platform.auth",
+          "paths": [
+            "src/lib/calls/elevenlabs/agent.server.ts",
+            "src/lib/platform/verify.ts"
+          ],
+          "parameters": [
+            "xi-api-key",
+            "/v1/voices"
+          ],
+          "notes": "Per-organization key stored as a platform credential; browser/extension only receive signed URLs."
+        }
+      ]
+    }
+  },
+  {
+    "id": "botpress__botpress",
+    "url": "https://github.com/botpress/botpress",
+    "commit": "ce262ab4476f1f1f905a343bf2f7ae14335849d9",
+    "license": "MIT",
+    "languages": [
+      "TypeScript"
+    ],
+    "why": "Botpress monorepo; its Twilio and Vonage hub integrations carry chatbot conversations over WhatsApp (and SMS/RCS/Messenger), including WhatsApp interactive messages and typing indicators.",
+    "expected": {
+      "providers": [
+        "twilio",
+        "vonage"
+      ],
+      "flows": [
+        {
+          "competitor": "twilio",
+          "flow": "platform.auth",
+          "paths": [
+            "integrations/twilio/src/twilio.ts",
+            "integrations/twilio/definitions/configuration.ts"
+          ],
+          "parameters": [
+            "accountSID",
+            "authToken"
+          ],
+          "notes": "Per-bot integration configuration; also used as basic auth to fetch inbound media."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.whatsapp",
+          "paths": [
+            "integrations/twilio/src/channels.ts",
+            "integrations/twilio/src/utils.ts",
+            "integrations/twilio/src/actions/typing-indicator.ts",
+            "integrations/twilio/src/handler.ts"
+          ],
+          "parameters": [
+            "whatsapp:",
+            "messages.create",
+            "to",
+            "from",
+            "body",
+            "mediaUrl",
+            "https://messaging.twilio.com/v2/Indicators/Typing.json",
+            "messageId",
+            "channel=whatsapp"
+          ],
+          "notes": "Channel inferred from the whatsapp:/messenger:/rcs: address prefix; same send path for all; markdown rewritten for WhatsApp."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.outbound.sms",
+          "paths": [
+            "integrations/twilio/src/channels.ts"
+          ],
+          "parameters": [
+            "messages.create",
+            "to",
+            "from",
+            "body",
+            "mediaUrl"
+          ],
+          "notes": "Plain sms/mms path of the same sender."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.inbound.sms",
+          "paths": [
+            "integrations/twilio/src/handler.ts"
+          ],
+          "parameters": [
+            "From",
+            "To",
+            "Body",
+            "MessageSid",
+            "NumMedia",
+            "MediaUrl{n}"
+          ],
+          "notes": "Inbound handler shared by SMS and WhatsApp; media downloaded with account credentials."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "integrations/twilio/src/handler.ts"
+          ],
+          "parameters": [
+            "From",
+            "To",
+            "Body",
+            "MessageSid",
+            "NumMedia"
+          ],
+          "notes": "Form-encoded body parsed with query-string; no X-Twilio-Signature validation."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.auth",
+          "paths": [
+            "integrations/vonage/src/vonage.ts",
+            "integrations/vonage/integration.definition.ts"
+          ],
+          "parameters": [
+            "apiKey",
+            "apiSecret",
+            "signatureSecret"
+          ],
+          "notes": "Basic auth with key/secret; signatureSecret is configured but never used to verify webhooks."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "msg.whatsapp",
+          "paths": [
+            "integrations/vonage/src/vonage.ts",
+            "integrations/vonage/src/index.ts",
+            "integrations/vonage/src/payloadFormatter.ts"
+          ],
+          "parameters": [
+            "https://api.nexmo.com/v1/messages",
+            "channel",
+            "message_type",
+            "custom.type=interactive",
+            "interactive.type=button",
+            "interactive.type=list",
+            "message_uuid"
+          ],
+          "notes": "Messages API is channel-generic (channel tag passed through); interactive custom payloads are WhatsApp-specific, so labelled whatsapp."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "platform.webhook_payload",
+          "paths": [
+            "integrations/vonage/src/index.ts"
+          ],
+          "parameters": [
+            "message_type",
+            "channel",
+            "to",
+            "from",
+            "text",
+            "message_uuid"
+          ],
+          "notes": "Inbound text only; no JWT signature check."
+        }
+      ]
+    }
+  },
+  {
+    "id": "ayush8385__Flow",
+    "url": "https://github.com/ayush8385/Flow",
+    "commit": "a04d218bf7a84f889cd83ea5ae40c1b1f9604114",
+    "license": "none",
+    "languages": [
+      "Kotlin",
+      "Java"
+    ],
+    "why": "Kotlin Android chat app (Firebase) with Sinch in-app voice and video calling, managed push and an on-device JWT signer.",
+    "expected": {
+      "providers": [
+        "sinch"
+      ],
+      "flows": [
+        {
+          "competitor": "sinch",
+          "flow": "voice.webrtc_client",
+          "paths": [
+            "app/src/main/java/com/ayush/flow/activity/SinchService.kt",
+            "app/src/main/java/com/ayush/flow/activity/Dashboard.kt",
+            "app/src/main/java/com/ayush/flow/activity/Message.kt",
+            "app/src/main/java/com/ayush/flow/activity/Outgoing.kt",
+            "app/src/main/java/com/ayush/flow/activity/Calling.kt",
+            "app/src/main/java/com/ayush/flow/activity/Incoming_vdo.kt",
+            "app/src/main/java/com/ayush/flow/Notification/MessagingService.kt"
+          ],
+          "parameters": [
+            "Sinch.getSinchClientBuilder",
+            "environmentHost",
+            "setSupportManagedPush",
+            "startListeningOnActiveConnection",
+            "callUser",
+            "callUserVideo",
+            "callPhoneNumber",
+            "onIncomingCall",
+            "relayRemotePushNotificationPayload",
+            "SinchHelpers.isSinchPushPayload",
+            "answer",
+            "hangup"
+          ],
+          "notes": "App-to-app audio and video calls; callPhoneNumber is wrapped but never used. Bundles sinch-android-rtc 4.x .aar and a release APK. Video may be out of scope."
+        },
+        {
+          "competitor": "sinch",
+          "flow": "platform.auth",
+          "paths": [
+            "app/src/main/java/com/ayush/flow/activity/SinchService.kt",
+            "app/src/main/java/com/ayush/flow/jwt/FakeJWTFetcher.kt",
+            "app/src/main/java/com/ayush/flow/jwt/JWT.java"
+          ],
+          "parameters": [
+            "APP_KEY",
+            "APP_SECRET",
+            "applicationKey",
+            "onCredentialsRequired",
+            "ClientRegistration.register",
+            "//rtc.sinch.com/applications/"
+          ],
+          "notes": "Application key and secret hard-coded in the app; registration JWT signed on the device (Sinch reference FakeJWTFetcher), no server."
+        }
+      ]
+    }
+  }
+]

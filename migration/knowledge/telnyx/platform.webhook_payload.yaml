@@ -1,0 +1,141 @@
+flow: platform.webhook_payload
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx v2 JSON event envelope (Messaging, Voice API / Call Control, Verify, AI Assistants)
+  why: "Most Telnyx webhooks are JSON with a data envelope: data.event_type, data.id, data.occurred_at and the event fields under data.payload. The SDK's webhooks.unwrap() returns this as a typed event, so handlers switch on event.data.event_type."
+alternatives:
+  - product: TeXML callbacks (form-encoded)
+    when: "The app is migrated to TeXML. TeXML callbacks stay form-encoded with Twilio-like field names (CallSid, From, To, AccountSid), so existing TwiML-style handlers need fewer changes."
+docs:
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/data/webhook-events.json
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/receiving-webhooks
+skills:
+  - telnyx-twilio-migration
+  - telnyx-kit-twilio-switch
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+  - telnyx-messaging-go
+  - telnyx-messaging-java
+  - telnyx-messaging-ruby
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+examples:
+  - path: sms-delivery-receipts-python
+    description: "Switches on message.finalized and reads data.payload.to[].status."
+  - path: build-ivr-phone-menu-python
+    description: "Call Control handler switching on call.initiated / call.answered / call.gather.ended."
+  - path: texml-dynamic-call-router-python
+    description: "TeXML app reading form-encoded callback fields and returning XML."
+setup_steps:
+  - "Set the webhook URL (and a failover URL) on each messaging profile, Call Control application or TeXML application. Messaging also accepts per-message webhook_url / webhook_failover_url."
+  - "Capture one real webhook per consumed event type in a test account and save it as a fixture for the handler tests."
+snippets:
+  python: |
+    event = client.webhooks.unwrap(raw_body, headers=headers)  # see platform.webhook_security
+    kind = event.data.event_type          # e.g. 'message.received', 'call.answered'
+    payload = event.data.payload
+    if kind == "message.received":
+        sender = payload.from_.phone_number   # Twilio: From
+        text = payload.text                   # Twilio: Body
+    elif kind == "call.initiated":
+        call_id = payload.call_control_id     # Twilio: CallSid (Call Control)
+  javascript: |
+    const event = await client.webhooks.unwrap(rawBody, { headers }); // async; see platform.webhook_security
+    const { event_type: kind, payload } = event.data;
+    if (kind === 'message.received') {
+      const sender = payload.from.phone_number; // Twilio: From
+      const text = payload.text;                // Twilio: Body
+    } else if (kind === 'call.initiated') {
+      const callId = payload.call_control_id;   // Twilio: CallSid (Call Control)
+    }
+  go: |
+    event, err := client.Webhooks.Unwrap(body, r.Header) // see platform.webhook_security
+    if err != nil {
+    	http.Error(w, "invalid signature", http.StatusBadRequest)
+    	return
+    }
+    kind := event.Data.EventType // e.g. "message.received", "call.answered"
+    payload := event.Data.Payload
+    switch kind {
+    case "message.received":
+    	sender := payload.From.PhoneNumber // Twilio: From
+    	text := payload.Text               // Twilio: Body
+    	log.Println(sender, text)
+    case "call.initiated":
+    	callID := payload.CallControlID // Twilio: CallSid (Call Control)
+    	log.Println(callID)
+    }
+  java: |
+    UnwrapWebhookEvent event = client.webhooks().unwrap(params); // see platform.webhook_security
+    if (event.isInboundMessage()) {                                // 'message.received'
+        var payload = event.asInboundMessage().data().orElseThrow().payload().orElseThrow();
+        String sender = payload.from().flatMap(f -> f.phoneNumber()).orElse(null); // Twilio: From
+        String text = payload.text().orElse(null);                                    // Twilio: Body
+    } else if (event.isCallInitiated()) {                          // 'call.initiated'
+        String callId = event.asCallInitiated().data().orElseThrow()
+            .payload().orElseThrow().callControlId().orElseThrow();   // Twilio: CallSid (Call Control)
+    }
+  ruby: |
+    event = client.webhooks.unwrap(raw_body, headers: headers) # see platform.webhook_security
+    kind = event.data.event_type.to_s # known types arrive as Symbols, e.g. :"message.received"
+    payload = event.data.payload
+    case kind
+    when "message.received"
+      sender = payload.from.phone_number # Twilio: From
+      text = payload.text                # Twilio: Body
+    when "call.initiated"
+      call_id = payload.call_control_id  # Twilio: CallSid (Call Control)
+    end
+  php: |
+    $event = $client->webhooks->unwrap($rawBody, $headers); // see platform.webhook_security
+    $kind = $event->data->eventType;                         // e.g. 'message.received', 'call.answered'
+    $payload = $event->data->payload;
+    if ($kind === 'message.received') {
+        $sender = $payload->from->phoneNumber; // Twilio: From
+        $text = $payload->text;                // Twilio: Body
+    } elseif ($kind === 'call.initiated') {
+        $callId = $payload->callControlID;     // Twilio: CallSid (Call Control)
+    }
+  csharp: |
+    using Newtonsoft.Json.Linq;
+    using Telnyx.net.Entities.Enum.Webhooks;
+    using Telnyx.net.Infrastructure.Public;
+
+    var evt = Webhook.ConstructEvent(body, signature, timestamp, publicKey); // see platform.webhook_security
+    var payload = (JObject)evt.Data.Payload; // Telnyx.net leaves the payload untyped
+    switch (evt.Data.EventType)              // unrecognised types map to EventType.Unknown
+    {
+        case EventType.MessageReceived:
+            var sender = (string)payload["from"]?["phone_number"]; // Twilio: From
+            var text = (string)payload["text"];                    // Twilio: Body
+            break;
+        case EventType.CallInitiated:
+            var callId = (string)payload["call_control_id"];       // Twilio: CallSid (Call Control)
+            break;
+    }
+gotchas:
+  - "Confirmed in telnyx-python 4.193.0: the typed messaging payload exposes the sender as from_ (FieldInfo alias 'from', types/messaging_inbound_message_payload.py); dict access uses 'from'."
+  - "The envelope is not universal: the docs say TeXML callbacks can be form-encoded and product families define different fields. Check the media type per event in the webhook event catalog."
+  - "Messaging 'from' is an object (payload.from.phone_number) and 'to' is an array of objects with a per-recipient status, unlike Twilio's flat From/To strings."
+  - "Voice API events are keyed by call_control_id (for commands), call_leg_id and call_session_id (for correlation). There is no single CallSid."
+  - "client_state set on a command is echoed (base64) on later webhooks; use it in place of query-string state the competitor app put on callback URLs."
+  - "Messaging webhooks must be acknowledged with 2xx within 10 seconds; on failure Telnyx tries the failover URL, then retries the sequence once more immediately."
+  - "meta.attempt is 1 for the primary URL and 2 for the failover URL; it does not increase on retries, so dedupe on data.id."
+  - "The TeXML Applications API uses friendly_name, active, voice_url, voice_fallback_url, voice_method, status_callback, status_callback_method, first_command_timeout, first_command_timeout_secs, dtmf_type, anchorsite_override, call_cost_in_webhooks, tags, inbound and outbound. Source: https://developers.telnyx.com/api-reference/texml-applications/creates-a-texml-application."
+  - "Updating a TeXML application (PATCH /v2/texml_applications/{id}) takes friendly_name and voice_url as required fields in the spec and SDK types (telnyx-node TexmlApplicationUpdateParams). To change only voice_url, retrieve the application first and send its friendly_name back. Source: https://developers.telnyx.com/api-reference/texml-applications/update-a-texml-application."
+  - "Yes. TeXML Bins support Mustache templates filled from URL query parameters and Telnyx request parameters (CallSid, From, To). They also support list iteration and if/elseif/else conditionals. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-bin-dynamic, https://developers.telnyx.com/docs/voice/programmable-voice/texml-interpreter."
+  - "Every TeXML callback in the published TeXML specs (call progress, Gather, recording, transcription, queue, conference, stream) is application/x-www-form-urlencoded. With the GET method, parameters go in the query string. Only the generic webhook guide hedges ('can be form-encoded'). Source: https://developers.telnyx.com/api-reference/callbacks/texml-call-completed, https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks."
+  - "The TeXML spec publishes form-encoded schemas. Queue: QueuePosition, QueueTime, AvgQueueTime, CurrentQueueSize, QueueSid. Transcription: TranscriptionText, TranscriptionStatus, TranscriptionSid, RecordingSid, RecordingUrl. AMD: AnsweredBy, MachineDetectionDuration. Completed/hangup: CallStatus, HangupCause, HangupSource, SipHangupCause, CallDuration and Dial* fields. All also carry AccountSid, CallSid and CallSidLegacy. Source: https://developers.telnyx.com/api-reference/callbacks/texml-queue, https://developers.telnyx.com/api-reference/callbacks/texml-transcription."
+open_questions:
+  - "Retry schedule and timeout for Voice API webhooks (webhook_timeout_secs is configurable 0-30 on the application) were not fully documented on the pages read."

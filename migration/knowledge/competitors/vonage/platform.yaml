@@ -1,0 +1,321 @@
+competitor: vonage
+product: platform
+display_name: Platform (auth, signed webhooks, payloads, applications, numbers)
+docs: https://developer.vonage.com/en/getting-started/overview
+verified_on: 2026-12-07
+sources:
+  - https://developer.vonage.com/en/getting-started/concepts/authentication
+  - https://developer.vonage.com/en/getting-started/concepts/webhooks
+  - https://developer.vonage.com/en/getting-started/concepts/signing-messages
+  - https://developer.vonage.com/en/voice/voice-api/webhook-reference
+  - https://developer.vonage.com/en/api/application.v2
+  - https://developer.vonage.com/api/v1/developer/api/file/application.v2?format=json&download=true
+  - https://developer.vonage.com/en/api/numbers
+  - https://developer.vonage.com/api/v1/developer/api/file/numbers?format=json&download=true
+  - https://developer.vonage.com/en/api/account
+  - https://github.com/Vonage/vonage-node-sdk/tree/main/packages/jwt
+  - https://github.com/Vonage/vonage-python-sdk
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching
+  - https://developers.telnyx.com/docs/messaging/messages/messaging-profiles-overview
+  - https://developers.telnyx.com/api-reference/phone-number-search/list-available-phone-numbers
+  - https://developers.telnyx.com/api-reference/phone-number-orders/create-a-number-order
+  - https://developers.telnyx.com/api-reference/porting-orders/create-a-porting-order
+mappings:
+  # ------------------------------------------------------------ auth
+  - flow: platform.auth
+    constructs:
+      - kind: sdk
+        name: "new Vonage({ apiKey, apiSecret, applicationId, privateKey }) / Vonage(Auth(...)) / Vonage::Client.new / VonageClient.builder()"
+        docs: https://developer.vonage.com/en/getting-started/concepts/authentication
+        example:
+          language: python
+          code: |
+            from vonage import Auth, Vonage
+            client = Vonage(Auth(
+                api_key=os.environ["VONAGE_API_KEY"],          # legacy SMS, Numbers, NI, Verify v1
+                api_secret=os.environ["VONAGE_API_SECRET"],
+                application_id=os.environ["VONAGE_APPLICATION_ID"],  # Voice, Messages (JWT)
+                private_key=os.environ["VONAGE_PRIVATE_KEY_PATH"],
+            ))
+      - kind: rest
+        name: "Authorization: Bearer <RS256 JWT> (Voice, Messages, Verify v2) / Basic api_key:api_secret / api_key & api_secret form or query params (SMS, Verify v1, NI, Numbers)"
+        docs: https://developer.vonage.com/en/getting-started/concepts/authentication
+    parameters:
+      - competitor: "JWT application_id / privateKey / private_key"
+        telnyx: "Authorization: Bearer TELNYX_API_KEY"
+        notes: "Vonage JWTs are RS256, default 15 min, max 24 h; SDKs mint them from application_id + private key. The Voice API accepts only JWT. Telnyx uses a static API key for every API."
+        difference: "Delete JWT minting and key-file handling."
+      - competitor: "API key + API secret (Basic auth or api_key/api_secret params)"
+        telnyx: "Authorization: Bearer TELNYX_API_KEY"
+        notes: "Legacy APIs (SMS, Numbers, Number Insight, Verify v1, Account, PSIP, 10DLC) use key/secret. Messages and Verify v2 accept both, but Basic auth does not support webhooks/ACLs on those APIs."
+        difference: "One credential instead of two."
+      - competitor: VONAGE_API_KEY / NEXMO_API_KEY
+        telnyx: null
+        notes: "Account identifier, also the api_key claim in signed webhooks. Not a credential on Telnyx."
+        difference: Remove VONAGE_API_KEY usage; it is not a credential on Telnyx (also the api_key claim in signed webhooks).
+      - competitor: VONAGE_API_SECRET / NEXMO_API_SECRET
+        telnyx: TELNYX_API_KEY
+        notes: null
+        difference: null
+      - competitor: VONAGE_APPLICATION_ID / NEXMO_APPLICATION_ID
+        telnyx: "connection_id (TeXML / Call Control application id) and messaging_profile_id"
+        notes: "On Vonage the application id selects webhooks and is a JWT claim. On Telnyx it is a request parameter, not part of auth."
+        difference: Replace the application id with Telnyx connection_id (TeXML/Call Control application) and messaging_profile_id passed as request parameters; they are not part of auth.
+      - competitor: VONAGE_PRIVATE_KEY / VONAGE_PRIVATE_KEY_PATH / VONAGE_APPLICATION_PRIVATE_KEY_PATH
+        telnyx: null
+        notes: "Delete the key file from the deployment once migrated."
+        difference: "No Telnyx equivalent: remove the private key env vars and delete the key file from the deployment once migrated."
+      - competitor: "signature_secret / signatureSecret / SignatureSecret credentials"
+        telnyx: null
+        notes: "Vonage SignatureSecret credentials (api_key + signature secret) sign outbound SMS API requests with a sig parameter instead of sending api_secret (https://developer.vonage.com/en/getting-started/concepts/signing-messages). The same secret verifies signed inbound webhooks; that use is mapped under platform.webhook_security (VONAGE_SIGNATURE_SECRET)."
+        difference: "Telnyx authenticates every request with the bearer API key only; drop request signing."
+      - competitor: "signature_method / signatureMethod"
+        telnyx: null
+        notes: "Vonage signing algorithm: md5hash (default), md5, sha1, sha256, sha512 (HMAC variants). Telnyx has no outbound request signing; inbound webhooks are signed with Ed25519 (telnyx-signature-ed25519)."
+        difference: "Remove the setting; verify inbound webhooks with TELNYX_PUBLIC_KEY instead."
+      - competitor: "apiHost / api_host / region"
+        telnyx: "api.telnyx.com (api.telnyx.eu for EU)"
+        notes: null
+        difference: null
+      - competitor: "JWT sub / acl"
+        telnyx: "Telnyx WebRTC login token / SIP credential"
+        notes: "Only for apps using @vonage/client-sdk."
+        difference: Replace JWT sub/acl with a Telnyx WebRTC login token or SIP credential; only relevant for apps using @vonage/client-sdk.
+    gaps:
+      - feature: "Subaccounts (/accounts/{api_key}/subaccounts) and secret rotation API"
+        severity: workaround
+        workaround: "Telnyx managed accounts may cover subaccounts (unconfirmed); rotate Telnyx API keys in the portal."
+
+  # ------------------------------------------------------------ signatures
+  - flow: platform.webhook_security
+    constructs:
+      - kind: sdk
+        name: "Signed webhooks (JWT in Authorization header): verifySignature(token, secret) from @vonage/jwt; verify_signature(token, secret) from vonage_jwt.verify_jwt"
+        docs: https://developer.vonage.com/en/getting-started/concepts/webhooks#decoding-signed-webhooks
+        example:
+          language: javascript
+          code: |
+            const { verifySignature } = require('@vonage/jwt');
+            app.post('/webhooks/event', (req, res) => {
+              const token = req.headers.authorization.split(' ')[1];
+              if (!verifySignature(token, process.env.VONAGE_SIGNATURE_SECRET)) return res.sendStatus(401);
+              res.sendStatus(204);
+            });
+      - kind: sdk
+        name: "Legacy SMS signature: vonage.sms.verifySignature(sig, params, secret, 'md5hash'|'sha256'...) / client.http_client.auth.check_signature / Vonage\\Client\\Signature->check"
+        docs: https://developer.vonage.com/en/getting-started/concepts/signing-messages
+    parameters:
+      - competitor: "Authorization / verifySignature / verify_signature"
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp headers"
+        notes: "Vonage signs Voice, Messages, Dispatch and Verify webhooks by default (older Voice applications need 'Use signed webhooks'; capabilities.voice.signed_callbacks). The JWT is HS256 with the account signature secret; payload_hash is SHA-256 of the body. Telnyx signs with an Ed25519 key pair; verify with TELNYX_PUBLIC_KEY over the raw body."
+        difference: "Different algorithm and key type; verification needs the raw body. Add a timestamp check (Vonage iat had the same role)."
+      - competitor: VONAGE_SIGNATURE_SECRET
+        telnyx: TELNYX_PUBLIC_KEY
+        notes: "Shared secret becomes a public key."
+        difference: Replace the shared signature secret with TELNYX_PUBLIC_KEY; verification changes from shared secret to public key.
+      - competitor: payload_hash
+        telnyx: "Ed25519 signature over '{timestamp}|{raw body}'"
+        notes: "Vonage says comparing payload_hash is optional over TLS; Telnyx always binds the body."
+        difference: null
+      - competitor: "sig / timestamp / nonce (legacy SMS inbound and DLR)"
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp headers"
+        notes: "Vonage: sort params, replace & and = with _, then MD5 hash (default) or HMAC MD5/SHA1/SHA256/SHA512 with the signature secret. Enabled per account on request."
+        difference: "Replace the signature routine."
+      - competitor: "authorization.type=vonage"
+        telnyx: "WebSocket handshake signature over '{telnyx-timestamp}|{stream_url}'; stream_auth_token"
+        notes: null
+        difference: null
+      - competitor: "Vonage IP allow-lists for Voice, SMS, Messages"
+        telnyx: "Telnyx webhook source IP ranges (see Telnyx docs)"
+        notes: null
+        difference: "Update firewall rules."
+    gaps: []
+
+  # ------------------------------------------------------------ payloads and applications
+  - flow: platform.webhook_payload
+    constructs:
+      - kind: rest
+        name: "Applications API v2 (POST/GET/PUT /v2/applications): capabilities.voice / messages / verify / rtc / vbc / video webhooks"
+        docs: https://developer.vonage.com/en/api/application.v2
+        example:
+          language: json
+          code: |
+            { "name": "my-app",
+              "capabilities": {
+                "voice": { "webhooks": {
+                  "answer_url": { "address": "https://example.com/answer", "http_method": "GET" },
+                  "event_url":  { "address": "https://example.com/event",  "http_method": "POST" } } },
+                "messages": { "webhooks": {
+                  "inbound_url": { "address": "https://example.com/inbound", "http_method": "POST" },
+                  "status_url":  { "address": "https://example.com/status",  "http_method": "POST" } } } } }
+      - kind: webhook
+        name: "Voice answer (GET query by default) and event (POST JSON) webhooks; Messages inbound/status (POST JSON); legacy SMS (GET query by default)"
+        docs: https://developer.vonage.com/en/voice/voice-api/webhook-reference
+    parameters:
+      - competitor: capabilities.voice.webhooks.answer_url.address
+        telnyx: "TeXML application voice_url (or Call Control application webhook_event_url)"
+        notes: "Vonage answer_url must return an NCCO."
+        difference: Point the application at a TeXML voice_url (or Call Control webhook_event_url) and return TeXML/Call Control instead of an NCCO.
+      - competitor: capabilities.voice.webhooks.answer_url.http_method
+        telnyx: "TeXML application voice_method"
+        notes: "Vonage answer default GET; Telnyx voice_method get | post, default post."
+        difference: "Set voice_method=get or make the handler accept POST form bodies."
+      - competitor: capabilities.voice.webhooks.fallback_answer_url
+        telnyx: "TeXML application voice_fallback_url"
+        notes: "Vonage tries answer_url twice, then fallback twice, then ends the call. Extra params reason and original_request."
+        difference: Set TeXML voice_fallback_url; Vonage's retry behavior (answer_url twice, fallback twice, then end call) and extra params reason/original_request do not carry over.
+      - competitor: capabilities.voice.webhooks.event_url
+        telnyx: "TeXML application status_callback / Call Control webhook_event_url"
+        notes: null
+        difference: null
+      - competitor: "capabilities.voice.webhooks.*.connect_timeout / socket_timeout"
+        telnyx: "Call Control application webhook_timeout_secs"
+        notes: "Vonage defaults: answer 1000/5000 ms, event 1000/10000 ms; one retry."
+        difference: "TeXML equivalent not confirmed."
+      - competitor: capabilities.voice.signed_callbacks
+        telnyx: null
+        notes: "Telnyx always signs."
+        difference: null
+      - competitor: capabilities.voice.region
+        telnyx: "TeXML application anchorsite_override"
+        notes: "Vonage na-east, na-west, eu-east, eu-west, apac-sng, apac-australia."
+        difference: null
+      - competitor: capabilities.voice.conversations_ttl / leg_persistence_time
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: capabilities.messages.webhooks.inbound_url / status_url
+        telnyx: "messaging profile webhook_url (+ webhook_failover_url)"
+        notes: "Telnyx sends inbound and status events to the same profile URL; branch on data.event_type."
+        difference: "Merge two Vonage endpoints into one route, or split by event_type behind it."
+      - competitor: capabilities.messages.version
+        telnyx: "messaging profile webhook_api_version"
+        notes: "Vonage v0.1 or v1. Telnyx 1, 2 (default) or 2010-04-01 (TwiML-style)."
+        difference: "Set the messaging profile webhook_api_version: Telnyx accepts 1, 2 (default) or 2010-04-01 (TwiML-style), not Vonage's v0.1/v1."
+      - competitor: capabilities.verify.webhooks.status_url
+        telnyx: "verify profile webhook_url"
+        notes: null
+        difference: null
+      - competitor: keys.public_key
+        telnyx: null
+        notes: "Public half of the JWT key pair."
+        difference: "No Telnyx equivalent: drop keys.public_key (public half of the JWT key pair)."
+      - competitor: "Voice event body: uuid, conversation_uuid, status, direction, timestamp, from, to"
+        telnyx: "TeXML: CallSid, CallStatus, From, To, Timestamp (form); Call Control: data.event_type, data.payload.call_control_id, call_leg_id, call_session_id, from, to, direction"
+        notes: "Vonage status values (started, ringing, answered, completed, busy, cancelled, unanswered, rejected, failed, timeout) map to TeXML CallStatus (initiated, ringing, in-progress, completed, busy, no-answer, failed, canceled) or Call Control events (call.initiated, call.answered, call.hangup with hangup_cause)."
+        difference: "Rewrite the status switch; Vonage sends one status per event, Telnyx Call Control sends typed events."
+      - competitor: "Voice completed: duration, price (EUR), rate, network, disconnected_by"
+        telnyx: "TeXML completed callback CallDuration, HangupSource, HangupCause"
+        notes: "No price on Telnyx call callbacks."
+        difference: Use TeXML completed callback CallDuration, HangupSource and HangupCause; Telnyx call callbacks carry no price, so drop price handling.
+      - competitor: "event_url response"
+        telnyx: "TeXML action URLs return TeXML; status callbacks do not"
+        notes: null
+        difference: "Only action URLs may change call flow on TeXML."
+      - competitor: "webhook retries"
+        telnyx: "Telnyx retry policy (see receiving-webhooks page)"
+        notes: null
+        difference: "Make handlers idempotent and fast."
+    gaps: []
+
+  # ------------------------------------------------------------ numbers
+  - flow: platform.numbers
+    constructs:
+      - kind: rest
+        name: "Numbers API: GET /number/search, POST /number/buy, POST /number/update, POST /number/cancel, GET /account/numbers (rest.nexmo.com, form-encoded)"
+        docs: https://developer.vonage.com/en/api/numbers
+        example:
+          language: javascript
+          code: |
+            const { numbers } = await vonage.numbers.getAvailableNumbers({
+              country: 'US', type: 'mobile-lvn', features: 'SMS,VOICE', pattern: '415', searchPattern: 0 });
+            await vonage.numbers.buyNumber({ country: 'US', msisdn: numbers[0].msisdn });
+            await vonage.numbers.updateNumber({ country: 'US', msisdn: numbers[0].msisdn,
+              appId: process.env.VONAGE_APPLICATION_ID });
+    parameters:
+      - competitor: "search country"
+        telnyx: "filter[country_code]"
+        notes: null
+        difference: null
+      - competitor: "search type (landline | mobile-lvn | landline-toll-free)"
+        telnyx: "filter[phone_number_type] (local | toll_free | mobile | national | shared_cost)"
+        notes: "US 10DLC numbers are 'mobile-lvn' on Vonage and 'local' on Telnyx."
+        difference: "Map mobile-lvn to local for US/CA."
+      - competitor: "search pattern + search_pattern (0 starts with, 1 contains, 2 ends with)"
+        telnyx: "filter[phone_number][starts_with] / [contains] / [ends_with]"
+        notes: "Vonage patterns include the country code (E.164 without '+')."
+        difference: "Strip the country code from starts_with patterns if Telnyx expects national digits (unconfirmed)."
+      - competitor: "search features (SMS, VOICE, MMS combinations)"
+        telnyx: "filter[features]"
+        notes: null
+        difference: null
+      - competitor: "search size / index"
+        telnyx: "filter[limit]"
+        notes: "Vonage max 100 per page."
+        difference: Replace size/index paging with filter[limit] (Vonage max 100 per page).
+      - competitor: "buy country + msisdn (+ target_api_key)"
+        telnyx: "POST /v2/number_orders phone_numbers[].phone_number"
+        notes: "target_api_key buys for a subaccount."
+        difference: "Telnyx orders may complete asynchronously."
+      - competitor: "update app_id"
+        telnyx: "PATCH /v2/phone_numbers/{id} connection_id + PATCH /v2/phone_numbers/{id}/messaging messaging_profile_id"
+        notes: "One Vonage application handles voice and messages; Telnyx splits voice (connection) and messaging (profile)."
+        difference: "Two assignments per number."
+      - competitor: "update moHttpUrl"
+        telnyx: "messaging profile webhook_url"
+        notes: "Legacy per-number inbound SMS URL."
+        difference: Set the inbound SMS URL as webhook_url on the messaging profile instead of per-number moHttpUrl.
+      - competitor: "update voiceCallbackType (sip | tel | app) + voiceCallbackValue"
+        telnyx: "connection_id (SIP connection) or number call forwarding"
+        notes: null
+        difference: null
+      - competitor: "update voiceStatusCallback"
+        telnyx: "application status callback URL"
+        notes: null
+        difference: null
+      - competitor: "update messagesCallbackType / messagesCallbackValue (deprecated)"
+        telnyx: messaging_profile_id
+        notes: null
+        difference: null
+      - competitor: "cancel country + msisdn"
+        telnyx: "DELETE /v2/phone_numbers/{id}"
+        notes: null
+        difference: null
+      - competitor: "getOwnedNumbers / application_id / has_application"
+        telnyx: "GET /v2/phone_numbers (filter[connection_id], filter[phone_number])"
+        notes: null
+        difference: null
+      - competitor: "msisdn (no '+')"
+        telnyx: "phone_number (+E.164)"
+        notes: null
+        difference: "Add '+'."
+      - competitor: "porting"
+        telnyx: "POST /v2/porting_orders {phone_numbers}"
+        notes: "Account details for the LOA come from the Vonage account; process not documented on developer.vonage.com."
+        difference: null
+    gaps: []
+unmapped:
+  - name: "Account API (balance, top-up, settings, secrets) and Pricing API"
+    description: "Billing and credential management."
+    suggested_flow: platform.billing
+  - name: "Subaccounts API (/accounts/{api_key}/subaccounts, credit/balance transfers, number transfers)"
+    description: "Reseller account hierarchy."
+    suggested_flow: platform.subaccounts
+  - name: "Reports API and Audit API"
+    description: "Usage records and audit events."
+    suggested_flow: platform.usage_stats
+  - name: "Redact API"
+    description: "Removes PII from stored message/call records."
+    suggested_flow: platform.data_retention
+  - name: "Video API (OpenTok, @vonage/video, opentok SDKs, application capabilities.video)"
+    description: "WebRTC video sessions, archiving, broadcast; no Telnyx flow type."
+    suggested_flow: video.sessions
+  - name: "Meetings API and Proactive Connect (both deprecated)"
+    description: "Hosted meeting rooms; outbound campaign lists."
+    suggested_flow: video.sessions
+  - name: "Vonage Cloud Runtime (VCR, @vonage/vcr-sdk)"
+    description: "Vonage-hosted serverless runtime; code there must be redeployed elsewhere."
+    suggested_flow: platform.hosting
+open_questions:
+  - "Porting from Vonage: does Vonage require an account PIN or specific LOA details? Not documented on developer.vonage.com."

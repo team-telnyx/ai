@@ -1,0 +1,42 @@
+version: 1
+flows:
+  - id: platform.auth
+    name: API authentication
+    category: platform
+    description: How the app authenticates.
+    acceptance_criteria: [Uses a Telnyx API key.]
+    verification: [A read-only call succeeds.]
+  - id: platform.webhook_security
+    name: Webhook signature validation
+    category: platform
+    description: Verifying webhooks.
+    acceptance_criteria: [Rejects unsigned webhooks.]
+    verification: [A tampered webhook is rejected.]
+  - id: platform.webhook_payload
+    name: Webhook payload handling
+    category: platform
+    description: Parsing webhook bodies.
+    acceptance_criteria: [Reads the Telnyx payload shape.]
+    verification: [Sample webhooks parse.]
+  - id: platform.numbers
+    name: Phone number inventory
+    category: platform
+    description: Numbers the app uses.
+    acceptance_criteria: [Numbers exist in Telnyx.]
+    verification: [Test calls reach the handler.]
+  - id: voice.inbound.ivr
+    name: Inbound IVR
+    category: voice
+    description: Menus that collect input.
+    signals: [Gather verbs]
+    parameters:
+      - name: input_type
+        description: dtmf or speech
+    acceptance_criteria: [Each menu routes the same way.]
+    verification: [A test call walks every branch.]
+  - id: msg.outbound.sms
+    name: Outbound SMS and MMS
+    category: messaging
+    description: Sending messages.
+    acceptance_criteria: [Messages send from the equivalent sender.]
+    verification: [A test message is delivered.]

@@ -1,0 +1,151 @@
+flow: verify.otp
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx Verify API
+  why: "Verify generates, delivers and checks one-time codes over SMS, voice call, WhatsApp and flash call. A Verify Profile holds per-use-case settings (message template, code length, default timeout, allowed destinations), which replaces a Twilio Verify Service SID."
+alternatives:
+  - product: Messaging API with app-generated codes
+    when: "The competitor app generated and stored codes itself and only used the provider to send SMS; keep that logic and swap the send call (see msg.outbound.sms)."
+docs:
+  - https://developers.telnyx.com/docs/identity/verify
+  - https://developers.telnyx.com/docs/identity/verify/quickstart
+  - https://developers.telnyx.com/docs/identity/verify/custom-templates
+  - https://developers.telnyx.com/docs/identity/verify/receiving-webhooks
+  - https://developers.telnyx.com/docs/identity/verify/rate-limiting-fraud-prevention
+  - https://developers.telnyx.com/docs/identity/verify/security-best-practices
+skills:
+  - telnyx-verify-python
+  - telnyx-verify-javascript
+  - telnyx-verify-go
+  - telnyx-verify-java
+  - telnyx-verify-ruby
+  - telnyx-twilio-migration
+examples:
+  - path: verify-phone-number-otp-flow-python
+    description: "Verify API with SMS first and voice-call fallback (REST via requests)."
+  - path: verify-multi-channel-auth-python
+    description: "Cascading SMS, then voice, then WhatsApp verification."
+  - path: whatsapp-verify-otp-python
+    description: "WhatsApp one-time codes through Verify."
+  - path: sms-two-factor-auth-python
+    description: "App-generated OTP sent with client.messages.send (the alternative pattern)."
+setup_steps:
+  - "Create a Verify Profile per app/use case: pick an SMS messaging template (GET /verify_profiles/templates), set code_length, default_timeout_secs and whitelisted_destinations per channel."
+  - "Store the profile ID as TELNYX_VERIFY_PROFILE_ID (replaces the Twilio Verify Service SID)."
+  - "Optional: set a webhook URL to receive verification status events."
+snippets:
+  python: |
+    profile_id = os.environ["TELNYX_VERIFY_PROFILE_ID"]
+
+    # start (Twilio: verifications.create(channel='sms'))
+    client.verifications.trigger_sms(phone_number="+13125550199", verify_profile_id=profile_id)
+    # other channels: trigger_call, trigger_whatsapp_verification, trigger_flashcall
+
+    # check (Twilio: verification_checks.create)
+    result = client.verifications.by_phone_number.actions.verify(
+        "+13125550199", code=user_code, verify_profile_id=profile_id
+    )
+    ok = result.data.response_code == "accepted"
+  javascript: |
+    const profileId = process.env.TELNYX_VERIFY_PROFILE_ID;
+
+    // start (Twilio: verifications.create({ channel: 'sms' }))
+    await client.verifications.triggerSMS({ phone_number: '+13125550199', verify_profile_id: profileId });
+    // other channels: triggerCall, triggerWhatsappVerification, triggerFlashcall
+
+    // check (Twilio: verificationChecks.create)
+    const result = await client.verifications.byPhoneNumber.actions.verify('+13125550199', {
+      code: userCode,
+      verify_profile_id: profileId,
+    });
+    const ok = result.data.response_code === 'accepted';
+  go: |
+    profileID := os.Getenv("TELNYX_VERIFY_PROFILE_ID")
+
+    // start (Twilio: verifications.create(channel='sms'))
+    _, err := client.Verifications.TriggerSMS(ctx, telnyx.VerificationTriggerSMSParams{
+    	CreateVerificationRequestSMS: telnyx.CreateVerificationRequestSMSParam{
+    		PhoneNumber: "+13125550199", VerifyProfileID: profileID,
+    	},
+    })
+    // other channels: TriggerCall, TriggerWhatsappVerification, TriggerFlashcall
+
+    // check (Twilio: verification_checks.create)
+    result, err := client.Verifications.ByPhoneNumber.Actions.Verify(ctx, "+13125550199",
+    	telnyx.VerificationByPhoneNumberActionVerifyParams{Code: userCode, VerifyProfileID: profileID})
+    if err != nil {
+    	return err
+    }
+    ok := result.Data.ResponseCode == "accepted"
+  java: |
+    import com.telnyx.sdk.models.verifications.*;
+    import com.telnyx.sdk.models.verifications.byphonenumber.actions.*;
+
+    String profileId = System.getenv("TELNYX_VERIFY_PROFILE_ID");
+
+    // start (Twilio: verifications.create(channel='sms'))
+    client.verifications().triggerSms(CreateVerificationRequestSms.builder()
+        .phoneNumber("+13125550199").verifyProfileId(profileId).build());
+    // other channels: triggerCall, triggerWhatsappVerification, triggerFlashcall
+
+    // check (Twilio: verificationChecks.create)
+    VerifyVerificationCodeResponse result = client.verifications().byPhoneNumber().actions().verify(
+        "+13125550199", ActionVerifyParams.builder().code(userCode).verifyProfileId(profileId).build());
+    boolean ok = result.data().responseCode().equals(VerifyVerificationCodeResponse.Data.ResponseCode.ACCEPTED);
+  ruby: |
+    profile_id = ENV.fetch("TELNYX_VERIFY_PROFILE_ID")
+
+    # start (Twilio: verifications.create(channel: "sms"))
+    client.verifications.trigger_sms(phone_number: "+13125550199", verify_profile_id: profile_id)
+    # other channels: trigger_call, trigger_whatsapp_verification, trigger_flashcall
+
+    # check (Twilio: verification_checks.create)
+    result = client.verifications.by_phone_number.actions.verify(
+      "+13125550199", code: user_code, verify_profile_id: profile_id
+    )
+    ok = result.data.response_code == :accepted
+  php: |
+    $profileId = getenv('TELNYX_VERIFY_PROFILE_ID');
+
+    // start (Twilio: verifications->create(channel: 'sms'))
+    $client->verifications->triggerSMS(phoneNumber: '+13125550199', verifyProfileID: $profileId);
+    // other channels: triggerCall, triggerWhatsappVerification, triggerFlashcall
+
+    // check (Twilio: verificationChecks->create)
+    $result = $client->verifications->byPhoneNumber->actions->verify(
+        '+13125550199', code: $userCode, verifyProfileID: $profileId,
+    );
+    $ok = $result->data->responseCode === 'accepted';
+  csharp: |
+    // Telnyx.net's Verify service predates /verifications/sms and verify_profile_id on code checks,
+    // so call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    var profileId = Environment.GetEnvironmentVariable("TELNYX_VERIFY_PROFILE_ID");
+
+    // start (Twilio: VerificationResource.Create(channel: "sms"))
+    (await http.PostAsJsonAsync("verifications/sms",
+        new { phone_number = "+13125550199", verify_profile_id = profileId })).EnsureSuccessStatusCode();
+    // other channels: verifications/call, verifications/whatsapp, verifications/flashcall
+
+    // check (Twilio: VerificationCheckResource.Create)
+    var res = await http.PostAsJsonAsync($"verifications/by_phone_number/{Uri.EscapeDataString("+13125550199")}/actions/verify",
+        new { code = userCode, verify_profile_id = profileId });
+    res.EnsureSuccessStatusCode();
+    var result = await res.Content.ReadFromJsonAsync<JsonElement>();
+    var ok = result.GetProperty("data").GetProperty("response_code").GetString() == "accepted";
+gotchas:
+  - "Check results are response_code 'accepted' or 'rejected', not Twilio's status 'approved' / 'pending'."
+  - "Each Verify Profile can have one configuration per method; the docs recommend a separate profile per application."
+  - "Verification records report status pending, accepted, invalid, expired or error."
+  - "Codes can also be checked by verification ID (client.verifications.actions.verify) instead of by phone number."
+  - "Email is not listed among Verify channels (SMS, call, WhatsApp, flash call). Twilio Verify email flows need another approach."
+  - "Flash call delivers the code in the caller ID of a short call; the app must read it on the device."
+  - "Endpoints: POST /v2/verifications/sms | call | flashcall | whatsapp; GET /v2/verifications/{id}; check by id with POST /v2/verifications/{id}/actions/verify or by number with POST /v2/verifications/by_phone_number/{phone}/actions/verify (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "There is no endpoint to cancel a pending verification; let it expire (verify profile default_verification_timeout_secs) (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "A check returns response_code accepted or rejected only; there is no max_attempts_exceeded code. Verification status is pending | accepted | invalid | expired | error (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "custom_code is a self-generated numeric code; alphanumeric codes (Vonage, some Twilio setups) are not supported (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Verify profile code_length is documented as 4-10 digits; the API spec gives a default of 5 but no min/max in the schema. Source: https://developers.telnyx.com/docs/identity/verify/rate-limiting-fraud-prevention, https://developers.telnyx.com/api-reference/verify/create-a-verify-profile."
+  - "Confirmed gaps: the Verify API offers sms, call, flashcall and whatsapp channels, plus the DTMF Confirm call flow. The Verify spec has no endpoint for email, TOTP factors, Silent Network Auth or push. Source: https://developers.telnyx.com/docs/identity/verify, https://developers.telnyx.com/docs/identity/verify/dtmf-confirm."
+open_questions:
+  - "Defaults for code length and timeout when a profile does not set them were not found; the quickstart example uses code_length 5 and default_timeout_secs 300 (SMS) / 600 (call)."
+  - "Maximum check attempts per verification and rate limits are described on the rate-limiting page but were not read in detail."

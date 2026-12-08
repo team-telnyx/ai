@@ -1,0 +1,96 @@
+flow: lookup.number
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx Number Lookup API (GET /number_lookup/{phone_number})
+  why: "One GET returns validation and formatting (country_code, national_format, phone_number, valid_number) and NANP portability; the optional type parameter adds carrier and line type (type=carrier), caller name (type=caller-name), enhanced caller name or caller identity. Covers Twilio Lookup v2 line_type_intelligence / caller_name and Bandwidth number lookups."
+alternatives:
+  - product: CNAM on inbound calls
+    when: "The app only needs caller name for incoming calls; check whether the number's CNAM / caller ID settings cover it before adding lookups."
+docs:
+  - https://developers.telnyx.com/docs/identity/number-lookup
+  - https://developers.telnyx.com/docs/identity/number-lookup/quickstart
+  - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
+skills:
+  - telnyx-verify-python
+  - telnyx-verify-javascript
+  - telnyx-verify-go
+  - telnyx-verify-java
+  - telnyx-verify-ruby
+  - telnyx-twilio-migration
+examples:
+  - path: phone-number-lookup-python
+    description: "Carrier, line type and portability lookup with client.number_lookup.retrieve and a 24-hour cache."
+  - path: phone-number-lookup-nodejs
+    description: "Express endpoint using client.numberLookup.retrieve."
+  - path: number-lookup-fraud-screener-python
+    description: "Screens numbers by line type and carrier."
+  - path: cnam-caller-id-lookup-enrichment-python
+    description: "CNAM lookups for inbound callers to enrich CRM records."
+setup_steps:
+  - "No application or profile is needed; lookups use the API key. Check pricing per data type, since carrier and caller-name data are separate request types."
+snippets:
+  python: |
+    info = client.number_lookup.retrieve("+13125550199", type="carrier")
+    d = info.data
+    print(d.valid_number, d.national_format)
+    print(d.carrier.name, d.carrier.type)          # Twilio: line_type_intelligence
+    # caller name: client.number_lookup.retrieve(number, type="caller-name") -> d.caller_name.caller_name
+  javascript: |
+    const { data: d } = await client.numberLookup.retrieve('+13125550199', { type: 'carrier' });
+    console.log(d.valid_number, d.national_format);
+    console.log(d.carrier.name, d.carrier.type); // Twilio: line_type_intelligence
+    // caller name: client.numberLookup.retrieve(number, { type: 'caller-name' }) -> d.caller_name.caller_name
+  go: |
+    info, err := client.NumberLookup.Get(ctx, "+13125550199", telnyx.NumberLookupGetParams{
+    	Type: telnyx.NumberLookupGetParamsTypeCarrier,
+    })
+    if err != nil {
+    	return err
+    }
+    d := info.Data
+    fmt.Println(d.ValidNumber, d.NationalFormat)
+    fmt.Println(d.Carrier.Name, d.Carrier.Type) // Twilio: line_type_intelligence
+    // caller name: Type: telnyx.NumberLookupGetParamsTypeCallerName -> d.CallerName.CallerName
+  java: |
+    import com.telnyx.sdk.models.numberlookup.*;
+
+    NumberLookupRetrieveResponse.Data d = client.numberLookup().retrieve("+13125550199",
+            NumberLookupRetrieveParams.builder().type(NumberLookupRetrieveParams.Type.CARRIER).build())
+        .data().orElseThrow();
+    System.out.println(d.validNumber().orElse(false) + " " + d.nationalFormat().orElse(""));
+    d.carrier().ifPresent(c -> System.out.println(c.name().orElse("") + " " + c.type().orElse(null))); // Twilio: line_type_intelligence
+    // caller name: .type(NumberLookupRetrieveParams.Type.CALLER_NAME) -> d.callerName().flatMap(c -> c.callerName())
+  ruby: |
+    info = client.number_lookup.retrieve("+13125550199", type: :carrier)
+    d = info.data
+    puts d.valid_number, d.national_format
+    puts d.carrier.name, d.carrier.type # Twilio: line_type_intelligence
+    # caller name: client.number_lookup.retrieve(number, type: :"caller-name") -> d.caller_name.caller_name
+  php: |
+    $d = $client->numberLookup->retrieve('+13125550199', type: 'carrier')->data;
+    var_dump($d->validNumber, $d->nationalFormat);
+    var_dump($d->carrier->name, $d->carrier->type); // Twilio: line_type_intelligence
+    // caller name: $client->numberLookup->retrieve($number, type: 'caller-name') -> $d->callerName->callerName
+  csharp: |
+    // Telnyx.net's NumberLookupRecord has no valid_number, so call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    var d = (await http.GetFromJsonAsync<JsonElement>($"number_lookup/{Uri.EscapeDataString("+13125550199")}?type=carrier"))
+        .GetProperty("data");
+    Console.WriteLine($"{d.GetProperty("valid_number")} {d.GetProperty("national_format")}");
+    var carrier = d.GetProperty("carrier");
+    Console.WriteLine($"{carrier.GetProperty("name")} {carrier.GetProperty("type")}"); // Twilio: line_type_intelligence
+    // caller name: ?type=caller-name -> d.GetProperty("caller_name").GetProperty("caller_name")
+gotchas:
+  - "Without type the lookup returns only validation/formatting and portability (NANP); request type=carrier for carrier and line type, type=caller-name for CNAM."
+  - "Line type values are Telnyx's (for example mobile, fixed line, voip, toll free) and do not match the competitor's enum strings. Map them explicitly."
+  - "caller_name is an object; the name itself is caller_name.caller_name. carrier has name, normalized_carrier, type, mobile_country_code, mobile_network_code and error_code."
+  - "Standard CNAM (caller_name) is for US numbers; enhanced-caller-name has broader coverage."
+  - "MCC/MNC fields are only returned on accounts enabled for that data."
+  - "Cache results the way the competitor code did (the phone-number-lookup-python example uses a 24-hour cache); check pricing before removing a cache."
+  - "No. The Number Lookup API has a single endpoint, GET /v2/number_lookup/{phone_number}, which looks up one number per call. It can request several data types at once through a repeated type parameter. No bulk or batch lookup endpoint appears in the spec or docs. Source: https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data."
+  - "Per the spec, carrier.type (and portability.line_type) is one of: 'fixed line', 'mobile', 'voip', 'fixed line or mobile', 'toll free', 'premium rate', 'shared cost', 'personal number', 'pager', 'uan', 'voicemail', 'unknown'. Note the spaces, not underscores. The portability fields are lrn, ported_status (Y/N/empty), ported_date, ocn, line_type, spid, spid_carrier_name, spid_carrier_type, altspid, altspid_carrier_name, and more. These come from the spec; no live response was checked. Source: https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data."
+  - "Effectively no. The Number Lookup coverage table limits portability data (LRN, OCN, SPID, ported status) to North America (NANP), and says the base lookup includes portability only for NANP numbers. Outside NANP, use carrier.name and carrier.type rather than ported_status. Source: https://developers.telnyx.com/docs/identity/number-lookup."
+  - "enhanced_caller_name.entity_type is 'Person' or 'Business' (capitalised) or null, from type=enhanced-caller-name. caller_identity.entity_type is 'person' or 'business' (lowercase) or null, from type=caller-identity. Map Twilio/Vonage BUSINESS to Business/business and CONSUMER to Person/person; treat null as undetermined. Source: https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data."
+  - "Confirmed as gaps in Number Lookup. Its type values are only carrier, caller-name, caller-identity and enhanced-caller-name, so there is no SIM-swap, identity-match or reassigned-number check. caller-identity (name, address, confidence_score) is the closest to identity data. Source: https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data."
+open_questions:
+  - "The REST API accepts type more than once (?type=carrier&type=enhanced-caller-name), but the Python SDK types the parameter as a single value; how to request several types in one SDK call was not confirmed."

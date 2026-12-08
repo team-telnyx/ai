@@ -1,0 +1,307 @@
+competitor: signalwire
+product: client-sdk
+display_name: Browser SDK (@signalwire/js) and Subscriber tokens (WebRTC client calling)
+docs: https://signalwire.com/docs/browser-sdk/v4/guides/overview.md
+verified_on: 2026-12-07
+# Three generations of the browser SDK appear in customer code, all in the npm package @signalwire/js:
+#   - v4 (npm latest 4.0.0-rc.5, needs rxjs): new SignalWire(credentialProvider); client.dial(address, {audio, video});
+#     client.session.incomingCalls$; call.answer()/reject()/hangup()/sendDigits()/toggleHold(); call.self.mute()/toggleMute().
+#   - v3 (3.x, last 3.30.0) "Call Fabric" / SignalWire Client: await SignalWire({ token }); client.dial({ to, rootElement, audio, video });
+#     client.online({ incomingCallHandlers: { all } }); call.audioMute()/audioUnmute()/hold()/unhold()/sendDigits()/hangup().
+#     The v3 package also exports Video.RoomSession (video rooms; out of scope here, see gaps).
+#   - v2 "RELAY browser" (@signalwire/js 1.x, end of life June 2027): new Relay({ project, token }); client.newCall({ destinationNumber });
+#     call.answer/hangup/hold/unhold/dtmf/muteAudio. The same package exports Verto ({ host, login, passwd }).
+# v2 and Verto are the ancestors of @telnyx/webrtc: method names (newCall, destinationNumber, callerNumber, remoteElement,
+# muteAudio, hold, dtmf, call.state values) carry over almost unchanged. v3/v4 dial Fabric resource addresses
+# (/private/<subscriber>, /public/<resource>) rather than phone numbers.
+# Identity: SignalWire subscribers are keyed by an email `reference` you choose and are auto-created on token request;
+# Telnyx users are telephony credentials whose routable identity is the server-assigned sip_username.
+# No SignalWire native iOS, Android or Flutter calling SDK was found; @signalwire/react-native 1.x exists (see open_questions).
+sources:
+  - https://signalwire.com/docs/browser-sdk/v4/guides/overview.md
+  - https://signalwire.com/docs/browser-sdk/v4/guides/authentication.md
+  - https://signalwire.com/docs/browser-sdk/v4/guides/inbound-calls.md
+  - https://signalwire.com/docs/browser-sdk/v4/guides/call-controls
+  - https://signalwire.com/docs/browser-sdk/v4/guides/migrate-from-v3.md
+  - https://signalwire.com/docs/browser-sdk/v4/reference/webrtc-call/llms.txt
+  - https://signalwire.com/docs/browser-sdk/v3/js/reference/signalwire/client
+  - https://signalwire.com/docs/browser-sdk/v3/js/reference/signalwire/client/dial.md
+  - https://signalwire.com/docs/browser-sdk/v3/js/reference/signalwire/client/online.md
+  - https://signalwire.com/docs/browser-sdk/v3/js/reference/video/room-session.md
+  - https://unpkg.com/@signalwire/js@3.30.0/dist/js/src/fabric/interfaces/wsClient.d.ts
+  - https://unpkg.com/@signalwire/js@3.30.0/dist/js/src/fabric/interfaces/incomingCallManager.d.ts
+  - https://unpkg.com/@signalwire/js@3.30.0/dist/js/src/fabric/FabricRoomSession.d.ts
+  - https://unpkg.com/@signalwire/js@3.30.0/dist/webrtc/src/BaseConnection.d.ts
+  - https://signalwire.com/docs/browser-sdk/v2/js.md
+  - https://signalwire.com/docs/browser-sdk/v2/js/reference/relay-client.md
+  - https://signalwire.com/docs/browser-sdk/v2/js/reference/call.md
+  - https://unpkg.com/@signalwire/js@1.4.0/dist/esm/common/src/util/interfaces.d.ts
+  - https://unpkg.com/@signalwire/js@1.4.0/dist/esm/common/src/webrtc/BaseCall.d.ts
+  - https://signalwire.com/docs/platform/subscribers
+  - https://signalwire.com/docs/apis/rest/subscribers/tokens/create-subscriber-token
+  - https://signalwire.com/docs/apis/rest/subscribers/tokens/create-subscriber-guest-token
+  - https://registry.npmjs.org/@signalwire/js
+  - https://developers.telnyx.com/docs/development/webrtc/js-sdk
+  - https://developers.telnyx.com/docs/voice/webrtc/auth/jwt
+mappings:
+  - flow: voice.webrtc_client
+    constructs:
+      - kind: sdk
+        name: "v4: new SignalWire(new StaticCredentialProvider({ token })) / custom CredentialProvider { authenticate, refresh }"
+        docs: https://signalwire.com/docs/browser-sdk/v4/guides/authentication.md
+        example:
+          language: javascript
+          code: |
+            import { SignalWire, StaticCredentialProvider } from "@signalwire/js";
+            const client = new SignalWire(new StaticCredentialProvider({ token: sat }));
+            await client.register();
+            client.session.incomingCalls$.subscribe((calls) => {
+              const ringing = calls.find((c) => c.status === "ringing");
+              if (ringing) ringing.answer({ audio: true, video: false });
+            });
+            const call = await client.dial("/private/alice", { audio: true, video: false });
+            await call.sendDigits("1234#"); call.self.toggleMute(); call.toggleHold(); call.hangup();
+      - kind: sdk
+        name: "v3 Call Fabric: await SignalWire({ token }); client.dial({ to, rootElement, audio, video }); client.online({ incomingCallHandlers })"
+        docs: https://signalwire.com/docs/browser-sdk/v3/js/reference/signalwire/client
+        example:
+          language: javascript
+          code: |
+            import { SignalWire } from "@signalwire/js";
+            const client = await SignalWire({ token: sat });
+            await client.online({ incomingCallHandlers: {
+              all: async ({ invite }) => { await invite.accept({ rootElement: mediaDiv }); },
+            } });
+            const call = await client.dial({ to: "/private/alice", rootElement: mediaDiv, audio: true, video: false });
+            await call.start();
+            await call.audioMute(); await call.hold(); await call.sendDigits("1"); await call.hangup();
+      - kind: sdk
+        name: "v2 RELAY browser (legacy, EOL June 2027): new Relay({ project, token }); client.newCall({ destinationNumber, callerNumber })"
+        docs: https://signalwire.com/docs/browser-sdk/v2/js/reference/relay-client.md
+        example:
+          language: javascript
+          code: |
+            const client = new Relay({ project: "<project-id>", token: jwtFromServer });
+            client.remoteElement = "remoteVideo";
+            client.on("signalwire.ready", () => console.log("ready"));
+            client.on("signalwire.notification", ({ type, call }) => {
+              if (type === "callUpdate" && call.state === "ringing") call.answer();
+            });
+            await client.connect();
+            const call = await client.newCall({ destinationNumber: "+12025550122", callerNumber: "+12025550100" });
+            call.muteAudio(); call.hold(); call.dtmf("1"); call.hangup();
+      - kind: sdk
+        name: "Legacy Verto client (new Verto({ host, login, passwd }), exported by @signalwire/js 1.x)"
+        docs: https://unpkg.com/@signalwire/js@1.4.0/dist/esm/common/src/util/interfaces.d.ts
+      - kind: rest
+        name: "POST /api/fabric/subscribers/tokens (Subscriber Access Token, auto-creates the subscriber)"
+        docs: https://signalwire.com/docs/apis/rest/subscribers/tokens/create-subscriber-token
+        example:
+          language: javascript
+          code: |
+            const r = await fetch(`https://${SPACE}.signalwire.com/api/fabric/subscribers/tokens`, {
+              method: "POST",
+              headers: { Authorization: basicAuth(PROJECT_ID, API_TOKEN), "Content-Type": "application/json" },
+              body: JSON.stringify({ reference: user.email }),
+            });
+            const { token, refresh_token, subscriber_id } = await r.json();
+      - kind: rest
+        name: "POST /api/fabric/guests/tokens (outbound-only guest token pinned to allowed_addresses)"
+        docs: https://signalwire.com/docs/apis/rest/subscribers/tokens/create-subscriber-guest-token
+      - kind: rest
+        name: "POST /api/relay/rest/jwt (v2 RELAY browser JWT with resource and expires_in)"
+        docs: https://signalwire.com/docs/browser-sdk/v2/js.md
+    parameters:
+      # ---- server-side token minting
+      - competitor: "reference"
+        telnyx: "telephony_credentials name"
+        notes: "SignalWire subscriber reference is the user's email and auto-creates the subscriber. Telnyx: create one telephony credential per user once (POST /v2/telephony_credentials with connection_id and name), persist its id and sip_username, then mint tokens with POST /v2/telephony_credentials/{id}/token."
+        difference: "Token request no longer creates the user; add an explicit provisioning step and an identity -> credential id / sip_username table."
+      - competitor: "token / jwt_token"
+        telnyx: "login_token"
+        notes: "SAT or v2 RELAY JWT passed to the SDK. Telnyx JS: new TelnyxRTC({ login_token }); iOS TxConfig(token:); Android TokenConfig(sipToken =); Flutter TokenConfig(sipToken:)."
+        difference: "Pass login_token instead of token/jwt_token: JS new TelnyxRTC({ login_token }), iOS TxConfig(token:), Android TokenConfig(sipToken =), Flutter TokenConfig(sipToken:)."
+      - competitor: "expire_at / expires_in"
+        telnyx: null
+        notes: "SignalWire SATs default to 2 hours and accept expire_at; v2 JWT accepts expires_in. Telnyx login tokens last 24 hours (or until the credential expires) and take no lifetime parameter."
+        difference: "Lifetime is fixed; refresh on the TOKEN_EXPIRING_SOON warning instead of on the competitor's schedule."
+      - competitor: "refresh_token / scope / fingerprint"
+        telnyx: null
+        notes: "SignalWire refresh tokens and client-bound SATs (DPoP fingerprint, scope sat:refresh) have no Telnyx equivalent; mint a fresh login token from the server."
+        difference: "Remove /api/fabric/subscribers/tokens/refresh calls; the client re-fetches a token and calls client.login({ creds: { login_token } })."
+      - competitor: "password / first_name / last_name / display_name / job_title / time_zone / country / company_name"
+        telnyx: null
+        notes: "Subscriber profile fields. Telnyx credentials only carry a name label; keep profile data in the app's own user store."
+        difference: "No Telnyx equivalent: credentials only carry a name label, so keep subscriber profile data in the app's own user store."
+      - competitor: "allowed_addresses"
+        telnyx: null
+        notes: "Guest tokens are restricted to up to 10 Fabric addresses. Telnyx login tokens are not destination-scoped."
+        difference: "See gaps: restrict destinations in the server-side routing app instead."
+      - competitor: "region / ch / application_id"
+        telnyx: null
+        notes: "SignalWire routing overrides and application binding on the token. On Telnyx, routing is set by the credential connection and its outbound voice profile."
+        difference: "No Telnyx equivalent: drop region/ch/application_id; routing is set by the credential connection and its outbound voice profile."
+      - competitor: "project"
+        telnyx: null
+        notes: "v2 Relay({ project }) project id. Telnyx clients need only the login token."
+        difference: "Drop the field."
+      - competitor: "resource"
+        telnyx: "sip_username"
+        notes: "v2 JWT resource names the client so others can dial it ('alice'). Telnyx identity is the server-assigned sip_username of the telephony credential; dial sip:<sip_username>@sip.telnyx.com."
+        difference: "Identity cannot be chosen; map resource -> sip_username in the app."
+      - competitor: "login / passwd / password"
+        telnyx: "login / password"
+        notes: "Verto credential login. Telnyx JS also accepts SIP credential login and password (new TelnyxRTC({ login, password })); prefer login_token so passwords stay server-side."
+        difference: Telnyx JS also accepts SIP credential login/password, but prefer login_token so passwords stay server-side.
+      # ---- client setup and registration
+      - competitor: "SignalWire / StaticCredentialProvider / Relay / Verto"
+        telnyx: "TelnyxRTC"
+        notes: "Client constructor. iOS TxClient, Android TelnyxClient, Flutter TelnyxClient, React Native createTelnyxVoipClient."
+        difference: Replace the SignalWire client constructor with TelnyxRTC (iOS TxClient, Android/Flutter TelnyxClient, React Native createTelnyxVoipClient).
+      - competitor: "updateToken / refreshToken / CredentialProvider.refresh"
+        telnyx: "login"
+        notes: "JS: client.login({ creds: { login_token } }) when telnyx.warning TOKEN_EXPIRING_SOON fires."
+        difference: "Call client.login({ creds: { login_token } }) when the telnyx.warning TOKEN_EXPIRING_SOON event fires."
+      - competitor: "online / register / connect"
+        telnyx: "connect"
+        notes: "Telnyx clients become reachable for inbound calls as soon as they connect and log in (telnyx.ready). There is no separate online step."
+        difference: "Drop the separate online/register step: Telnyx clients are reachable for inbound calls as soon as they connect and log in (telnyx.ready)."
+      - competitor: "offline / unregister / disconnect"
+        telnyx: "disconnect"
+        notes: null
+        difference: null
+      - competitor: "incomingCallHandlers / incomingCallHandlers.all / session.incomingCalls$"
+        telnyx: "telnyx.notification"
+        notes: "JS: client.on('telnyx.notification', ({ type, call }) => ...) with type callUpdate and call.state ringing and call.direction inbound. iOS TxClientDelegate onIncomingCall; Android socketResponseFlow INVITE; Flutter onSocketMessageReceived SocketMethod.invite."
+        difference: "v4 emits a list of calls; Telnyx emits one event per call state change."
+      - competitor: "signalwire.ready / ready$"
+        telnyx: "telnyx.ready"
+        notes: null
+        difference: null
+      - competitor: "signalwire.notification"
+        telnyx: "telnyx.notification"
+        notes: "Same callUpdate shape; call.state values (new, trying, requesting, recovering, ringing, answering, early, active, held, hangup, destroy, purge) match."
+        difference: null
+      - competitor: "signalwire.error / errors$"
+        telnyx: "telnyx.error"
+        notes: null
+        difference: null
+      # ---- dialling
+      - competitor: "dial / newCall"
+        telnyx: "newCall"
+        notes: "JS client.newCall({ destinationNumber, callerNumber, callerName }); iOS txClient.newCall(callerName:callerNumber:destinationNumber:callId:); Android newInvite; Flutter newInvite."
+        difference: Use newCall (JS/iOS) or newInvite (Android/Flutter) with destinationNumber, callerNumber, callerName.
+      - competitor: "to / destinationNumber"
+        telnyx: "destinationNumber"
+        notes: "v3/v4 dial a Fabric address (/private/<subscriber>, /public/<resource>) instead of a phone number. Telnyx dials E.164 numbers or SIP URIs directly from the credential connection; to reach another app user dial sip:<sip_username>@sip.telnyx.com."
+        difference: "Rewrite Fabric addresses: subscriber addresses -> sip:<sip_username>@sip.telnyx.com; resource addresses (SWML scripts, AI agents, rooms) -> a Telnyx number attached to a TeXML or Call Control app that runs the equivalent logic."
+      - competitor: "callerNumber"
+        telnyx: "callerNumber"
+        notes: "Must be a Telnyx number on the account or permitted by the outbound voice profile."
+        difference: callerNumber must be a Telnyx number on the account or one permitted by the outbound voice profile.
+      - competitor: "rootElement / remoteElement"
+        telnyx: "remoteElement"
+        notes: "v3 rootElement is a container where the SDK injects video; Telnyx remoteElement must be an <audio autoplay> or <video autoplay> element (or its id). v4 has no rootElement (remoteStream$ -> srcObject); Telnyx also exposes call.remoteStream."
+        difference: "Point remoteElement at a media element, not a container div."
+      - competitor: "localElement"
+        telnyx: "localElement"
+        notes: null
+        difference: null
+      - competitor: "audio / video"
+        telnyx: "audio / video"
+        notes: "MediaStreamConstraints on both. Telnyx video is 1:1 call video only."
+        difference: Telnyx video is 1:1 call video only.
+      - competitor: "userVariables"
+        telnyx: "customHeaders / clientState"
+        notes: "SignalWire userVariables reach SWML/RELAY as variables. Telnyx: customHeaders (X- prefixed SIP headers, arrive in webhook sip_headers) or clientState (not delivered to Call Control webhooks)."
+        difference: "Serialize variables into X- headers."
+      - competitor: "nodeId / negotiateVideo / negotiateAudio / applyLocalVideoOverlay / applyMemberOverlay / mirrorLocalVideoOverlay / disableUdpIceServers"
+        telnyx: null
+        notes: "Fabric media-node and video overlay options. Telnyx exposes iceServers on the client for ICE control."
+        difference: "Drop the options."
+      - competitor: "micId / camId / speakerId / useStereo / iceServers"
+        telnyx: "micId / camId / speakerId / useStereo / iceServers"
+        notes: "v2 newCall device options; the same names exist on the Telnyx JS call options."
+        difference: null
+      # ---- call controls
+      - competitor: "answer / invite.accept"
+        telnyx: "answer"
+        notes: "JS call.answer(); iOS call.answer() or txClient.answerFromCallkit(answerAction:); Android telnyxClient.acceptCall(callId, callerIdNumber); Flutter client.acceptCall(...)."
+        difference: Use call.answer() (JS/iOS), answerFromCallkit(answerAction:) for CallKit, or acceptCall(...) on Android/Flutter.
+      - competitor: "reject / invite.reject"
+        telnyx: "hangup"
+        notes: "Telnyx has no reject; hangup() on a ringing inbound call rejects it."
+        difference: "Telnyx has no reject: call hangup() on the ringing inbound call."
+      - competitor: "hangup / leave / end"
+        telnyx: "hangup"
+        notes: "Android endCall(callId); Flutter call.endCall()."
+        difference: Use hangup(); on Android call endCall(callId) and on Flutter call.endCall().
+      - competitor: "audioMute / muteAudio / self.mute"
+        telnyx: "muteAudio"
+        notes: "Android and Flutter have setMuteState(bool) plus the onMuteUnmutePressed() toggle (telnyx-webrtc-android Call.kt, flutter-voice-sdk call.dart)."
+        difference: "Use muteAudio on JS/iOS; Android and Flutter: use setMuteState(bool) (onMuteUnmutePressed() only toggles)."
+      - competitor: "audioUnmute / unmuteAudio / self.unmute"
+        telnyx: "unmuteAudio"
+        notes: null
+        difference: null
+      - competitor: "toggleMute / toggleAudioMute / self.toggleMute"
+        telnyx: "toggleAudioMute"
+        notes: "v4 exposes mute state via audioMuted$; Telnyx JS has no mute-state observable, so track it in the app."
+        difference: "Telnyx JS has no mute-state observable like SignalWire v4's audioMuted$; read the call.isAudioMuted getter after muteAudio/unmuteAudio/toggleAudioMute."
+      - competitor: "hold / unhold / toggleHold"
+        telnyx: "hold / unhold / toggleHold"
+        notes: "Same names on Telnyx JS; iOS hold()/unhold(); Android onHoldUnholdPressed(callId); Flutter onHoldUnholdPressed()."
+        difference: null
+      - competitor: "sendDigits / dtmf"
+        telnyx: "dtmf"
+        notes: "JS call.dtmf('1'); iOS call.dtmf(dtmf:); Android call.dtmf(callId, tone); Flutter call.dtmf(tone)."
+        difference: "Replace sendDigits with dtmf: JS call.dtmf('1'), iOS call.dtmf(dtmf:), Android call.dtmf(callId, tone), Flutter call.dtmf(tone)."
+      - competitor: "deaf / undeaf / toggleDeaf / self.toggleDeaf"
+        telnyx: "deaf / undeaf"
+        notes: "Present on the Telnyx JS call object."
+        difference: null
+      - competitor: "videoMute / videoUnmute / muteVideo / unmuteVideo / self.muteVideo / self.unmuteVideo"
+        telnyx: "muteVideo / unmuteVideo"
+        notes: "Telnyx JS call video mute for 1:1 video calls."
+        difference: null
+      - competitor: "transfer"
+        telnyx: null
+        notes: "v4 call.transfer. The Telnyx client SDK has no transfer; do it server-side with Call Control transfer or TeXML on the call's control id."
+        difference: "Move transfer to the server."
+    gaps:
+      - feature: "Video rooms and conferencing (Video.RoomSession, Fabric room layouts, setLayout, members, screen share, recording/streaming from the client)"
+        severity: blocker
+        workaround: "Out of scope for this flow. Telnyx WebRTC SDK calls are 1:1 audio/video; multi-party video needs Telnyx Video Rooms (separate product and SDK) and a redesign."
+      - feature: "User-chosen identities (subscriber reference/email, v2 resource name, /private/<name> addresses)"
+        severity: workaround
+        workaround: "Provision one telephony credential per user, store identity -> credential id and sip_username, and dial sip:<sip_username>@sip.telnyx.com for app-to-app calls."
+      - feature: "Dialling Fabric resources (/public/<resource>: SWML scripts, AI agents, rooms) from the browser"
+        severity: workaround
+        workaround: "Buy a Telnyx number per resource (or use SIP URIs) attached to a TeXML or Call Control application that runs the migrated logic; the client dials that number."
+      - feature: "Guest tokens restricted to allowed_addresses and click-to-call embed tokens (EmbedTokenCredentialProvider, POST /api/embeds/tokens)"
+        severity: workaround
+        workaround: "Telnyx login tokens are not destination-scoped. Use a shared guest telephony credential whose calls land on a TeXML/Call Control app that only bridges to approved destinations. For AI-agent click-to-call, use the Telnyx voice AI widget or anonymous_login."
+      - feature: "Refresh tokens and client-bound SATs (DPoP fingerprint, sat:refresh, persistSession in IndexedDB)"
+        severity: cosmetic
+        workaround: "Re-mint a 24-hour login token from the server on TOKEN_EXPIRING_SOON and call client.login()."
+      - feature: "In-SDK chat and conversations (client.conversation, client.chat, address.sendText) and directory (client.address, client.directory)"
+        severity: workaround
+        workaround: "No Telnyx WebRTC equivalent. Keep user directories in the app and use Telnyx Messaging or the app's own chat for text."
+      - feature: "Network quality observables (qualityScore$, networkIssues$, isNetworkHealthy$)"
+        severity: cosmetic
+        workaround: "Use Telnyx JS call quality/stats events where available or RTCPeerConnection getStats."
+      - feature: "Native mobile calling (no SignalWire native SDK; @signalwire/react-native 1.x only)"
+        severity: cosmetic
+        workaround: "Mobile apps gain native options on Telnyx: iOS TelnyxRTC, Android telnyx-webrtc-android, Flutter telnyx_webrtc, React Native @telnyx/react-voice-commons-sdk with push."
+unmapped:
+  - name: "Video.RoomSession (@signalwire/js v3 video rooms) and room tokens"
+    description: "Multi-party video rooms with layouts, members, recording and streaming. Telnyx Video Rooms is a separate product without a flow type here."
+    suggested_flow: video.rooms
+  - name: "Fabric resources and addresses directory (client.address.getAddresses, client.directory.addresses$)"
+    description: "Lists dialable Fabric addresses to the browser. No Telnyx equivalent; already listed under platform.routing in platform.yaml."
+    suggested_flow: platform.routing
+open_questions:
+  - "Can SignalWire v3/v4 client.dial reach PSTN numbers or SIP URIs directly, or only Fabric addresses? The v2 docs say v3 does not yet support dialing out to PSTN or SIP endpoints; the v4 docs fetched did not say either way (PSTN is presumably reached through a SWML resource)."
+  - "@signalwire/react-native 1.x (npm, last modified 2026-03-20) API surface and push support were not checked; it is assumed to follow the v2 Relay API."
+  - "v3 typings declare client.handlePushNotification and IncomingCallHandlers.pushNotification, but the v3 docs say push support was removed. Whether any production apps still rely on browser push was not checked."
+  - "Exact v4 call status$ values beyond 'connected' and 'ringing' were not listed in the fetched docs."

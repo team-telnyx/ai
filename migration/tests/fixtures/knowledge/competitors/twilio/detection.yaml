@@ -1,0 +1,27 @@
+competitor: twilio
+display_name: Twilio
+verified_on: 2026-12-01
+packages:
+  npm: [twilio]
+  pypi: [twilio]
+  maven: ["com.twilio:voice-android"]
+  cocoapods: [TwilioVoice]
+  swiftpm: [github.com/twilio/twilio-voice-ios]
+  pub: [twilio_voice]
+imports:
+  javascript: ["require\\(['\"]twilio['\"]\\)", "from ['\"]twilio['\"]"]
+  python: ["^\\s*(from|import)\\s+twilio\\b"]
+  java: ["^\\s*import\\s+com\\.twilio\\.voice\\."]
+  swift: ["^\\s*import\\s+TwilioVoice\\b"]
+  dart: ["package:twilio_voice/"]
+api_hosts: ["api\\.twilio\\.com"]
+env_vars: ["^TWILIO_"]
+markup:
+  - name: TwiML
+    file_patterns: ["\\.xml$"]
+    content_patterns: ["<Gather\\b", "<Dial\\b"]
+webhook_headers: [X-Twilio-Signature]
+console_config:
+  - name: Studio flows
+    flow_hint: voice.inbound.ivr
+    export: Export the flow definition JSON from the Studio REST API.

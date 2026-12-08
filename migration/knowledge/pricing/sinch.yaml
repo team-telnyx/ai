@@ -1,0 +1,57 @@
+vendor: sinch
+currency: USD
+region: US
+verified_on: 2026-12-07
+sources:
+  - https://sinch.com/voice/pricing/
+  - https://sinch.com/pricing/sms/
+notes:
+  - "Sinch pages load prices with JavaScript after page interaction; the raw HTML shows $0.00 placeholders. Figures were read in a browser with Country = United States, Currency = USD. Sinch says 'Sinch aims to update prices at midnight UTC.'"
+  - "Voice API pricing is 'the sum of all utilized call legs'. No billing increment is stated on the page."
+  - "whatsapp_per_message omitted (checked 2026-12-08): https://sinch.com/pricing/ links no WhatsApp or Conversation API pricing page (only SMS, voice and RCS), and /pricing/whatsapp/ redirects to an image. Sinch's help centre says each message carries a Sinch fee plus Meta's fee, but no self-serve Sinch per-message amount is published. Sinch Engage plan pricing is subscription-based, not the Conversation API."
+  - "Not shown for the US on the pricing pages, so omitted: toll-free inbound voice, toll-free number rental, MMS, Elastic SIP Trunking (a separate product), verification, number lookup and AI agent per-minute pricing."
+rates:
+  voice_outbound_local_per_min:
+    price: 0.01
+    source: https://sinch.com/voice/pricing/
+    notes: "Domestic calling, 'Make calls (prices from) $0.01 per minute'. This is a 'from' price shown to two decimals; the downloadable Voice API price sheet has per-destination rates."
+  voice_inbound_local_per_min:
+    price: 0.008
+    source: https://sinch.com/voice/pricing/
+    notes: "Domestic calling, receive calls, $0.008/min."
+  sms_outbound_per_segment:
+    price: 0.0078
+    source: https://sinch.com/pricing/sms/
+    notes: "10DLC send, $0.0078 'per outbound message'. 'Carrier fees apply' and are excluded."
+  sms_inbound_per_segment:
+    price: 0.0078
+    source: https://sinch.com/pricing/sms/
+    notes: "10DLC receive, $0.0078 per inbound message. Carrier fees excluded."
+  number_local_per_month:
+    price: 0.80
+    source: https://sinch.com/voice/pricing/
+    notes: "Local number, $0.80/month plus a one-time $0.80 setup fee."
+  recording_per_min:
+    price: 0.002
+    source: https://sinch.com/voice/pricing/
+    notes: "Recording, $0.002/min."
+  transcription_per_min:
+    price: 0.04
+    source: https://sinch.com/voice/pricing/
+    notes: "Transcription, $0.04/min."
+  media_stream_per_min:
+    price: 0.003
+    source: https://sinch.com/voice/pricing/
+    notes: "Streams (public preview, Voice API v2 only), $0.003/min."
+  conference_per_participant_min:
+    price: 0.0
+    source: https://sinch.com/voice/pricing/
+    notes: "Conferences are listed under 'Features included free of charge'; each participant's call leg is still billed."
+  amd_per_call:
+    price: 0.005
+    source: https://sinch.com/voice/pricing/
+    notes: "Answering Machine Detection, $0.005 per call."
+  webrtc_client_per_min:
+    price: 0.003
+    source: https://sinch.com/voice/pricing/
+    notes: "'In-app calls' (web browser and mobile in-app calling SDKs), make calls $0.003/min and receive calls $0.003/min, read in a browser with Country = United States. Pricing is the sum of all call legs, so an app-to-phone call also pays the PSTN leg. No billing increment stated."

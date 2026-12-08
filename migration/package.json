@@ -1,0 +1,42 @@
+{
+  "name": "@telnyx/migrate",
+  "version": "0.1.0",
+  "description": "Plan a migration to Telnyx from Twilio, Bandwidth, Vapi and others. Runs locally: your code never leaves your machine.",
+  "type": "module",
+  "bin": {
+    "telnyx-migrate": "./bin/telnyx-migrate.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "knowledge",
+    "templates",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts",
+    "eval": "tsx evals/run.ts",
+    "prepack": "npm run build",
+    "eval:corpus": "tsx evals/corpus/run.ts",
+    "eval:check": "tsx evals/run.ts --check",
+    "check": "npm run typecheck && npm test && npm run build && node bin/telnyx-migrate.mjs validate-knowledge --strict && npm run eval:check",
+    "check:links": "tsx scripts/check-links.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

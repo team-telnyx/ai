@@ -1,0 +1,102 @@
+{
+  "description": "Fastify contact centre: support queue, agent dequeue, moderated recorded conference, outbound callbacks with AMD.",
+  "providers": [
+    "twilio"
+  ],
+  "files": [
+    "src/index.ts"
+  ],
+  "flows": {
+    "schema_version": 1,
+    "flows": [
+      {
+        "id": "g1",
+        "flow": "platform.auth",
+        "competitor": "twilio",
+        "summary": "Client built from an API key and secret.",
+        "locations": [
+          {
+            "path": "src/index.ts"
+          }
+        ],
+        "confidence": "high"
+      },
+      {
+        "id": "g2",
+        "flow": "voice.queue",
+        "competitor": "twilio",
+        "summary": "Callers wait in the support queue; agents dial in to take the next caller.",
+        "locations": [
+          {
+            "path": "src/index.ts"
+          }
+        ],
+        "parameters": {
+          "waitUrl": "/calls/hold-music"
+        },
+        "confidence": "high"
+      },
+      {
+        "id": "g3",
+        "flow": "voice.conference",
+        "competitor": "twilio",
+        "summary": "Supervisor-moderated team huddle that is recorded.",
+        "locations": [
+          {
+            "path": "src/index.ts"
+          }
+        ],
+        "parameters": {
+          "startConferenceOnEnter": null,
+          "endConferenceOnExit": null,
+          "record": "record-from-start"
+        },
+        "confidence": "high"
+      },
+      {
+        "id": "g4",
+        "flow": "voice.outbound.call",
+        "competitor": "twilio",
+        "summary": "Calls back customers who left the queue, with answering-machine detection.",
+        "locations": [
+          {
+            "path": "src/index.ts"
+          }
+        ],
+        "parameters": {
+          "machineDetection": "DetectMessageEnd",
+          "asyncAmd": true,
+          "timeout": 25
+        },
+        "confidence": "high"
+      },
+      {
+        "id": "g5",
+        "flow": "platform.webhook_payload",
+        "competitor": "twilio",
+        "summary": "Handlers read form-encoded webhook fields such as the caller's role.",
+        "locations": [
+          {
+            "path": "src/index.ts"
+          }
+        ],
+        "confidence": "high"
+      },
+      {
+        "id": "g6",
+        "flow": "voice.recording",
+        "competitor": "twilio",
+        "summary": "The team huddle conference is recorded from the start.",
+        "locations": [
+          {
+            "path": "src/index.ts"
+          }
+        ],
+        "parameters": {
+          "record": "record-from-start"
+        },
+        "confidence": "high"
+      }
+    ]
+  }
+}

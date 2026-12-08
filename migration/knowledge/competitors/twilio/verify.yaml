@@ -1,0 +1,139 @@
+competitor: twilio
+product: verify
+display_name: Verify
+docs: https://www.twilio.com/docs/verify
+verified_on: 2026-12-07
+sources:
+  - https://www.twilio.com/docs/verify/api/service
+  - https://www.twilio.com/docs/verify/api/verification
+  - https://www.twilio.com/docs/verify/api/verification-check
+  - https://developers.telnyx.com/api/verify/create-verify-profile
+  - https://developers.telnyx.com/api-reference/verify/trigger-sms-verification
+  - https://developers.telnyx.com/api-reference/verify/trigger-call-verification
+  - https://developers.telnyx.com/api-reference/verify/trigger-whatsapp-verification
+  - https://developers.telnyx.com/api-reference/verify/trigger-flash-call-verification
+  - https://developers.telnyx.com/api/verify/verify-verification-code-by-phone-number
+mappings:
+  - flow: verify.otp
+    constructs:
+      - kind: rest
+        name: "Verify Service (POST verify.twilio.com/v2/Services)"
+        docs: https://www.twilio.com/docs/verify/api/service
+      - kind: rest
+        name: "Verification (POST /v2/Services/{ServiceSid}/Verifications)"
+        docs: https://www.twilio.com/docs/verify/api/verification
+        example:
+          language: python
+          code: |
+            client.verify.v2.services(VERIFY_SID).verifications.create(to="+15552223333", channel="sms")
+            check = client.verify.v2.services(VERIFY_SID).verification_checks.create(
+                to="+15552223333", code=user_code)
+            ok = check.status == "approved"
+      - kind: rest
+        name: "VerificationCheck (POST /v2/Services/{ServiceSid}/VerificationCheck)"
+        docs: https://www.twilio.com/docs/verify/api/verification-check
+    parameters:
+      # Service -> Verify Profile
+      - competitor: "Service FriendlyName"
+        telnyx: "verify profile name"
+        notes: "POST /v2/verify_profiles; name is the only required field. Twilio max 32 characters."
+        difference: Create a verify profile with POST /v2/verify_profiles; name is the only required field (Twilio FriendlyName max was 32 characters).
+      - competitor: "Service CodeLength"
+        telnyx: "sms.code_length / call.code_length"
+        notes: "Per channel on Telnyx, default 5. Twilio range 4-10."
+        difference: "Telnyx default is 5 digits; set code_length to keep the Twilio length."
+      - competitor: "Service DefaultTemplateSid"
+        telnyx: "sms.messaging_template_id / call.messaging_template_id"
+        notes: "Telnyx template UUIDs from GET /v2/verify_profiles/templates. Telnyx-only settings (no Twilio parameter): Telnyx: sms.app_name, sms.alpha_sender (default 'Telnyx'), *.whitelisted_destinations. whitelisted_destinations (ISO alpha-2 list or ['*']) limits destination countries. Set whitelisted_destinations or international sends may fail."
+        difference: "Template ids differ."
+      - competitor: "Verification expiry (fixed 10 minutes)"
+        telnyx: "*.default_verification_timeout_secs"
+        notes: "Telnyx default 300 seconds; also per request timeout_secs."
+        difference: "Set default_verification_timeout_secs=600 to keep Twilio's 10 minutes."
+      - competitor: "Service LookupEnabled / SkipSmsToLandlines"
+        telnyx: null
+        notes: "No field."
+        difference: "Call Number Lookup first if landline skipping matters."
+      - competitor: "Service DtmfInputRequired, TtsName, Psd2Enabled, DoNotShareWarningEnabled, CustomCodeEnabled"
+        telnyx: null
+        notes: "custom_code is accepted per request on Telnyx without a profile flag."
+        difference: "No profile-level Telnyx equivalent: drop these Service flags; custom_code is accepted per request without a profile flag."
+      - competitor: "Service Whatsapp.MsgServiceSid / Whatsapp.From"
+        telnyx: "whatsapp.waba_id / whatsapp.sender_phone_number / whatsapp.template_id"
+        notes: "Bring your own WABA and Meta template."
+        difference: Use whatsapp.waba_id / whatsapp.sender_phone_number / whatsapp.template_id; you must bring your own WABA and Meta template.
+      - competitor: "Service Totp.*, Push.*, Passkeys.*"
+        telnyx: null
+        notes: "No Telnyx equivalent."
+        difference: "No Telnyx equivalent: drop Totp, Push and Passkeys verification and flag it in the migration notes."
+      # Verification
+      - competitor: "Channel=sms / call / whatsapp"
+        telnyx: "POST /v2/verifications/sms | /call | /whatsapp"
+        notes: "Channel becomes the endpoint."
+        difference: "Replace the Channel parameter with the endpoint: POST /v2/verifications/sms, /call or /whatsapp."
+      - competitor: "Channel=email / sna / auto"
+        telnyx: null
+        notes: "Telnyx verification types: sms, call, flashcall, whatsapp."
+        difference: No Telnyx equivalent for email, sna or auto channels; Telnyx verification types are sms, call, flashcall, whatsapp.
+      - competitor: "ServiceSid"
+        telnyx: verify_profile_id
+        notes: "Twilio path parameter. UUID in the request body."
+        difference: Replace the ServiceSid path parameter with verify_profile_id (UUID) in the request body.
+      - competitor: To
+        telnyx: phone_number
+        notes: "Telnyx accepts E.164 phone numbers only."
+        difference: Send phone_number instead of To; Telnyx accepts E.164 phone numbers only.
+      - competitor: CustomCode
+        telnyx: custom_code
+        notes: "Numeric only on Telnyx."
+        difference: Send custom_code, which must be numeric only on Telnyx.
+      - competitor: SendDigits
+        telnyx: extension
+        notes: "Call channel only."
+        difference: Replace SendDigits with extension, which applies to the call channel only.
+      - competitor: "Locale, CustomFriendlyName, TemplateSid, TemplateCustomSubstitutions"
+        telnyx: null
+        notes: "Language and template are profile-level on Telnyx."
+        difference: "Use one verify profile per locale or template."
+      - competitor: "Amount / Payee, RateLimits, AppHash, DeviceIp, RiskCheck, Tags"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "Verification status pending / approved / canceled / max_attempts_reached / expired / failed"
+        telnyx: "status pending / accepted / invalid / expired / error"
+        notes: null
+        difference: "approved becomes accepted; no canceled or max_attempts_reached."
+      # Check
+      - competitor: "VerificationCheck To + Code"
+        telnyx: "POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id}"
+        notes: null
+        difference: null
+      - competitor: "VerificationCheck VerificationSid"
+        telnyx: null
+        notes: "A verify-by-id endpoint was not confirmed."
+        difference: null
+      - competitor: "VerificationCheck status / VerificationCheck valid"
+        telnyx: "response_code accepted / rejected"
+        notes: "VerificationCheck status is approved, or pending on a wrong code; valid is a boolean."
+        difference: "Branch on response_code == 'accepted'."
+    gaps:
+      - feature: "Email, TOTP, Push, Passkeys and Silent Network Auth channels"
+        severity: blocker
+        workaround: "Keep these on Twilio or a dedicated provider; migrate only SMS/call/WhatsApp."
+      - feature: "PSD2 Amount/Payee"
+        severity: blocker
+        workaround: "None on Telnyx."
+      - feature: "Per-request locale and templates"
+        severity: workaround
+        workaround: "Create one verify profile per locale or template."
+      - feature: "SkipSmsToLandlines"
+        severity: workaround
+        workaround: "Use Number Lookup (type=carrier) before sending."
+unmapped:
+  - name: "Flash call verification"
+    description: "Telnyx-only channel (POST /v2/verifications/flashcall); no Twilio construct maps to it."
+    suggested_flow: verify.otp
+open_questions:
+  - "What happens to a Telnyx verification after it is accepted (Twilio deletes it and returns 404)? Partly answered from public docs (2026-12-07, low confidence): Nothing documents deletion after success. The Verification status enum includes 'accepted' (alongside pending, invalid, expired, error), which implies the record stays and can be retrieved with that status rather than returning 404. Whether the accepted code can be checked again is not stated. Source: https://developers.telnyx.com/api-reference/verify/retrieve-verification."
+  - "Twilio CodeLength default (commonly 6) was not stated on the Service page."
+  - "Twilio check-attempt limit (5) came from an error-page search summary, not an opened page."

@@ -1,0 +1,251 @@
+competitor: twilio
+product: platform
+display_name: Platform (auth, webhooks, phone numbers)
+docs: https://www.twilio.com/docs/usage
+verified_on: 2026-12-07
+sources:
+  - https://www.twilio.com/docs/usage/requests-to-twilio
+  - https://www.twilio.com/docs/iam/api-keys
+  - https://www.twilio.com/docs/usage/webhooks/webhooks-security
+  - https://www.twilio.com/docs/usage/webhooks/webhooks-connection-overrides
+  - https://www.twilio.com/docs/usage/webhooks/voice-webhooks
+  - https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource
+  - https://www.twilio.com/docs/phone-numbers/api/availablephonenumberlocal-resource
+  - https://github.com/twilio/twilio-node
+  - https://github.com/twilio/twilio-python/blob/main/twilio/request_validator.py
+  - https://developers.telnyx.com/docs/api/v2/overview
+  - https://developers.telnyx.com/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/development/sdk/node/webhooks
+  - https://developers.telnyx.com/docs/development/sdk/python/webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching
+  - https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-webhooks
+  - https://developers.telnyx.com/api-reference/callbacks/texml-call-completed
+  - https://developers.telnyx.com/api-reference/phone-number-search/list-available-phone-numbers
+  - https://developers.telnyx.com/api-reference/phone-number-orders/create-a-number-order
+  - https://developers.telnyx.com/api-reference/phone-numbers/update-a-phone-number
+  - https://developers.telnyx.com/api-reference/number-settings/update-the-messaging-profile-andor-messaging-product-of-a-phone-number
+  - https://developers.telnyx.com/api-reference/porting-orders/create-a-porting-order
+mappings:
+  # ------------------------------------------------------------ auth
+  - flow: platform.auth
+    constructs:
+      - kind: sdk
+        name: "Client construction with Account SID + Auth Token or API Key SID + Secret"
+        docs: https://www.twilio.com/docs/usage/requests-to-twilio
+        example:
+          language: javascript
+          code: |
+            const twilio = require("twilio");
+            // Reads TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN when called with no args
+            const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+      - kind: rest
+        name: "HTTP Basic auth to api.twilio.com"
+        docs: https://www.twilio.com/docs/usage/requests-to-twilio
+    parameters:
+      - competitor: "Basic auth (AccountSid:AuthToken or ApiKeySid:ApiKeySecret)"
+        telnyx: "Authorization: Bearer <API key>"
+        notes: "Telnyx base URL https://api.telnyx.com/v2 (EU: https://api.telnyx.eu/v2); JSON bodies."
+        difference: "Single bearer key; no SID/secret pair."
+      - competitor: TWILIO_AUTH_TOKEN
+        telnyx: TELNYX_API_KEY
+        notes: "Both SDKs read their variable automatically (Twilio Node, Python, Go, Java; Telnyx Node and Python)."
+        difference: Replace TWILIO_AUTH_TOKEN with TELNYX_API_KEY; the Telnyx Node and Python SDKs read it automatically.
+      - competitor: TWILIO_ACCOUNT_SID
+        telnyx: null
+        notes: "Not a credential on Telnyx. TeXML REST paths take the Telnyx account id (UUID) as {account_sid}."
+        difference: "No Telnyx credential: drop TWILIO_ACCOUNT_SID, but TeXML REST paths still take the Telnyx account id (UUID) as {account_sid}."
+      - competitor: "TWILIO_API_KEY / TWILIO_API_SECRET / TWILIO_API_KEY_SID / TWILIO_API_KEY_SECRET / API_KEY_SID / API_SECRET / API_KEY_SECRET"
+        telnyx: TELNYX_API_KEY
+        notes: "Twilio API key credentials are a pair: the API key SID is the Basic-auth username and the API key secret the password (Twilio's examples read TWILIO_API_KEY and TWILIO_API_SECRET; app-chosen names such as API_KEY_SID / API_SECRET hold the same values). Telnyx API v2 uses one secret API key sent as Authorization: Bearer; there is no key id to pair with it. Sources: https://www.twilio.com/docs/usage/requests-to-twilio, https://www.twilio.com/docs/iam/api-keys, https://developers.telnyx.com/docs/development/api-fundamentals/authentication, https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys."
+        difference: "Two variables become one. Delete the key-SID variable and put the new Telnyx API key (not the old Twilio secret) in TELNYX_API_KEY."
+      - competitor: "apiKey / apiSecret / api_key / api_secret / ApiKeySid / ApiKeySecret"
+        telnyx: "new Telnyx({ apiKey: process.env.TELNYX_API_KEY }) / Telnyx(api_key=os.environ['TELNYX_API_KEY'])"
+        notes: "Twilio helper libraries take API key SID, API key secret and the Account SID together (Node twilio(apiKey, apiSecret, { accountSid }), Python Client(api_key, api_secret, account_sid), C# TwilioClient.Init, Java Twilio.init, Go ClientParams{Username, Password, AccountSid}, Ruby and PHP Client constructors). Telnyx SDKs take the single API key and read TELNYX_API_KEY by default. Sources: https://www.twilio.com/docs/usage/requests-to-twilio, https://www.twilio.com/docs/iam/api-keys, https://developers.telnyx.com/docs/development/api-fundamentals/authentication, https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys."
+        difference: "Drop the key SID and the accountSid option from client construction; only the Telnyx API key is passed."
+      - competitor: "accountSid (client option with API key auth)"
+        telnyx: null
+        notes: "Twilio needs the Account SID beside an API key because the key does not name the account. A Telnyx API key identifies the account by itself. TeXML REST paths still take the Telnyx account id as {account_sid}. Sources: https://www.twilio.com/docs/usage/requests-to-twilio, https://www.twilio.com/docs/iam/api-keys, https://developers.telnyx.com/docs/development/api-fundamentals/authentication, https://developers.telnyx.com/docs/development/api-fundamentals/create-api-keys."
+        difference: Drop the accountSid client option, since a Telnyx API key identifies the account by itself; TeXML REST paths still take the Telnyx account id as {account_sid}.
+      - competitor: "TWILIO_REGION / TWILIO_EDGE"
+        telnyx: "api.telnyx.eu host"
+        notes: "Twilio regional hosts need region-specific credentials. No Telnyx edge concept was found."
+        difference: "No Telnyx edge concept found: drop TWILIO_REGION/TWILIO_EDGE and use the api.telnyx.eu host only if EU routing is needed."
+      - competitor: "limit / PageSize (list call used as a credential check, e.g. messages.list(limit: 1))"
+        telnyx: "GET /v2/balance (credential check); page[size] on list endpoints"
+        notes: "Apps often validate Twilio credentials by listing one resource. Telnyx documents GET /v2/balance as the read-only first request to validate an API key (401 on a bad key). Telnyx list endpoints paginate with page[number] and page[size]; in telnyx-node pass them as quoted keys, e.g. phoneNumbers.list({ 'page[size]': 20 }) (a nested page: { size } object is a TypeScript error). Sources: https://developers.telnyx.com/docs/development/api-fundamentals/first-api-request, https://developers.telnyx.com/docs/development/api-fundamentals/pagination-filtering-sorting."
+        difference: "Replace the probe call with GET /v2/balance; a 403 there can mean the key lacks billing access rather than being invalid."
+      - competitor: "Request encoding application/x-www-form-urlencoded, PascalCase params"
+        telnyx: "application/json, snake_case fields (TeXML REST keeps PascalCase names in JSON)"
+        notes: null
+        difference: "Raw HTTP callers must switch to JSON."
+    gaps:
+      - feature: "Subaccounts"
+        severity: workaround
+        workaround: "Not researched; Telnyx managed accounts are a possible equivalent (unconfirmed)."
+
+  # ------------------------------------------------------------ signatures
+  - flow: platform.webhook_security
+    constructs:
+      - kind: sdk
+        name: "validateRequest / RequestValidator / webhook middleware"
+        docs: https://www.twilio.com/docs/usage/webhooks/webhooks-security
+        example:
+          language: python
+          code: |
+            from twilio.request_validator import RequestValidator
+            validator = RequestValidator(os.environ["TWILIO_AUTH_TOKEN"])
+            ok = validator.validate(request.url, request.form,
+                                    request.headers.get("X-Twilio-Signature", ""))
+            if not ok:
+                abort(403)
+    parameters:
+      - competitor: X-Twilio-Signature
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
+        notes: "Twilio: HMAC-SHA1 over the full URL plus alphabetically sorted POST params, keyed by the auth token. Telnyx: Ed25519 over '{timestamp}|{raw body}', verified with the account public key from the Portal."
+        difference: "Different algorithm and input; validation needs the raw request body."
+      - competitor: "bodySHA256 query param (JSON bodies) / validateRequestWithBody"
+        telnyx: "telnyx-signature-ed25519"
+        notes: null
+        difference: null
+      - competitor: "Signing key = auth token"
+        telnyx: TELNYX_PUBLIC_KEY
+        notes: "Public key, read by the Telnyx SDKs."
+        difference: Replace the auth-token signing key with the Telnyx public key (TELNYX_PUBLIC_KEY) read by the Telnyx SDKs for webhook verification.
+      - competitor: "twilio.validateRequest / RequestValidator.validate / client.NewRequestValidator"
+        telnyx: "client.webhooks.unwrap(rawBody, {headers}) (Node), client.webhooks.unwrap (Python)"
+        notes: "Telnyx messaging docs recommend rejecting timestamps older than 5 minutes; SDK enforcement not documented."
+        difference: "Add a timestamp replay check."
+      - competitor: "X-Twilio-Webhooks-Signature-Settings (shared-key HMAC)"
+        telnyx: null
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Signature on TeXML instruction fetches"
+        severity: workaround
+        workaround: "Telnyx callback pages list the Ed25519 headers, but the instruction-fetch page mentions no signature; until confirmed, also protect TeXML URLs with an unguessable path or basic auth."
+
+  # ------------------------------------------------------------ payloads
+  - flow: platform.webhook_payload
+    constructs:
+      - kind: webhook
+        name: "Voice and messaging webhooks (form-encoded PascalCase params)"
+        docs: https://www.twilio.com/docs/usage/webhooks/voice-webhooks
+    parameters:
+      - competitor: "Content-Type"
+        telnyx: "TeXML: form-encoded instruction fetch (default GET); Call Control and Messaging: JSON envelope"
+        notes: "Twilio webhooks send a form-encoded body (application/x-www-form-urlencoded). Telnyx JSON envelope: data.event_type, data.id, data.occurred_at, data.payload, data.record_type, meta.attempt, meta.delivered_to."
+        difference: "Messaging and Call Control handlers must parse JSON."
+      - competitor: "VoiceMethod"
+        telnyx: "TeXML application method (default GET)"
+        notes: "Voice webhook method, configurable, usually POST."
+        difference: "Handlers that read POST bodies must accept GET query params or the app must be set to POST."
+      - competitor: "CallSid, AccountSid, From, To, CallStatus"
+        telnyx: "CallSid, AccountSid, From, To, CallStatus (TeXML)"
+        notes: "TeXML always adds CallSidLegacy, CallerId, CallingPartyType, FromSipUri, ToSipUri, ConnectionId. AccountSid is a Telnyx UUID; CallSid is a v3: call control id."
+        difference: "Id formats differ."
+      - competitor: "SequenceNumber"
+        telnyx: "SequenceNumber (TeXML call callbacks)"
+        notes: "Required on the TeXML call initiated, ringing, answered, completed and DTMF callback schemas (integer, starting at 0), so ordering guards that compare SequenceNumber keep working. Source: team-telnyx/openapi spec3.json TexmlCall*WebhookSchema."
+        difference: null
+      - competitor: "Direction, CallerName, ForwardedFrom, ParentCallSid, CallToken, FromCity/State/Zip/Country"
+        telnyx: null
+        notes: "Not documented in TeXML instruction fetches, Gather callbacks or status callbacks (the instruction-fetch parameter table lists AccountSid, CallSid, CallSidLegacy, CallerId, CallingPartyType, From, FromSipUri, To, ToSipUri, ConnectionId). Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching."
+        difference: "Code that branches on Direction (for example to pick the remote party from From or To) must not rely on it. Mark outbound calls yourself with a query parameter on the Url, Gather action and StatusCallback you set when placing the call (e.g. ?direction=outbound), and treat requests without it as inbound."
+      - competitor: "SipResponseCode"
+        telnyx: "SipHangupCause (TeXML status callback)"
+        notes: "Twilio status callbacks carry SipResponseCode on terminal events (https://www.twilio.com/docs/voice/api/call-resource). Telnyx TeXML callbacks carry SipHangupCause ('The SIP hangup cause code', for example '200', on hangup events) and HangupCause (for example normal_clearing). Source: https://developers.telnyx.com/api-reference/callbacks/texml-call-completed."
+        difference: "Renamed. Check that SipHangupCause carries the same code for unanswered or unreachable calls (for example 480) before relying on it."
+      - competitor: "I-Twilio-Idempotency-Token"
+        telnyx: data.id
+        notes: "Use the event id to deduplicate; equivalence is an inference."
+        difference: Deduplicate webhooks on data.id (the event id) instead of I-Twilio-Idempotency-Token; equivalence is an inference.
+      - competitor: "ct / rt / tt / rc / rp"
+        telnyx: "webhook_timeout_secs (0-30), webhook_event_failover_url on the application"
+        notes: "Twilio connection overrides #ct, #rt, #tt, #rc, #rp set in the webhook URL fragment. Twilio defaults: connect 5000 ms, read 15000 ms, 1 retry. Telnyx messaging: 10 s timeout, primary then failover, sequence retried once. Telnyx voice: retries on 408, 429, 5xx."
+        difference: "Retry counts are lower on Telnyx; handlers must be fast and idempotent."
+      - competitor: "VoiceFallbackUrl / SmsFallbackUrl"
+        telnyx: "webhook_event_failover_url / webhook_failover_url"
+        notes: "Telnyx failover is about delivery failure; semantic equivalence unconfirmed."
+        difference: Use webhook_event_failover_url (voice) or webhook_failover_url (messaging); Telnyx failover is about delivery failure and semantic equivalence is unconfirmed.
+    gaps: []
+
+  # ------------------------------------------------------------ numbers
+  - flow: platform.numbers
+    constructs:
+      - kind: rest
+        name: "AvailablePhoneNumbers search"
+        docs: https://www.twilio.com/docs/phone-numbers/api/availablephonenumberlocal-resource
+      - kind: rest
+        name: "IncomingPhoneNumbers (buy, configure, release)"
+        docs: https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource
+        example:
+          language: python
+          code: |
+            n = client.available_phone_numbers("US").local.list(area_code=415, sms_enabled=True, limit=1)[0]
+            client.incoming_phone_numbers.create(
+                phone_number=n.phone_number,
+                voice_url="https://app.example.com/voice",
+                sms_url="https://app.example.com/sms")
+    parameters:
+      - competitor: "TWILIO_PHONE_NUMBER / TWILIO_NUMBER / TWILIO_FROM_NUMBER / TWILIO_CALLER_ID"
+        telnyx: "TELNYX_PHONE_NUMBER (app-defined; a +E.164 number on the Telnyx account)"
+        notes: "App-defined environment variable for the sender or caller-ID number, not a Twilio SDK setting. Port the number to Telnyx (POST /v2/porting_orders) or buy one (POST /v2/number_orders), assign it to the TeXML/Call Control application (connection_id) and the messaging profile, then point the variable at it. Telnyx requires +E.164 for from and callerId."
+        difference: "The number must be on the Telnyx account and assigned to the right connection and messaging profile before calls or messages from it work."
+      - competitor: "availablePhoneNumbers"
+        telnyx: "GET /v2/available_phone_numbers filter[country_code], filter[phone_number_type]=local|toll_free|mobile|national|shared_cost"
+        notes: "Twilio path AvailablePhoneNumbers/{CC}/Local|TollFree|Mobile."
+        difference: Use GET /v2/available_phone_numbers with filter[country_code] and filter[phone_number_type]=local|toll_free|mobile|national|shared_cost instead of AvailablePhoneNumbers/{CC}/Local|TollFree|Mobile.
+      - competitor: AreaCode
+        telnyx: "filter[national_destination_code]"
+        notes: "Name confirmed; semantics assumed equivalent for NANP."
+        difference: Use filter[national_destination_code] instead of AreaCode; equivalence is assumed for NANP.
+      - competitor: Contains
+        telnyx: "filter[phone_number][contains] (also starts_with, ends_with)"
+        notes: "Twilio supports wildcard patterns; parity unconfirmed."
+        difference: Use filter[phone_number][contains] (also starts_with, ends_with); Twilio's wildcard patterns may not be supported, parity unconfirmed.
+      - competitor: "InRegion / InLocality / InRateCenter"
+        telnyx: "filter[administrative_area] / filter[locality] / filter[rate_center]"
+        notes: null
+        difference: null
+      - competitor: "SmsEnabled / MmsEnabled / VoiceEnabled / FaxEnabled"
+        telnyx: "filter[features]=sms,mms,voice,fax"
+        notes: null
+        difference: "List instead of booleans."
+      - competitor: PageSize
+        telnyx: "filter[limit]"
+        notes: null
+        difference: null
+      - competitor: "InPostalCode, InLata, NearNumber, NearLatLong, Distance, Beta, ExcludeAllAddressRequired"
+        telnyx: null
+        notes: "No equivalent seen."
+        difference: "No Telnyx equivalent: drop these search filters."
+      - competitor: "IncomingPhoneNumbers PhoneNumber"
+        telnyx: "POST /v2/number_orders phone_numbers[].phone_number"
+        notes: "PhoneNumber on IncomingPhoneNumbers create (buy a number). Order status pending, success or failure; fulfilment may be asynchronous. Order can also set connection_id and messaging_profile_id. Porting numbers away from Twilio: Telnyx: POST /v2/porting_orders {phone_numbers}. Creates draft orders (may be split) that need end-user and LOA details before submission."
+        difference: "Poll or listen for order completion before using the number."
+      - competitor: "VoiceUrl / VoiceApplicationSid"
+        telnyx: "connection_id (PATCH /v2/phone_numbers/{id})"
+        notes: "The voice URL lives on the TeXML or Call Control application, not the number."
+        difference: "Create the application first, then assign numbers to it."
+      - competitor: SmsUrl
+        telnyx: "messaging_profile_id (PATCH /v2/phone_numbers/{id}/messaging)"
+        notes: "Webhook URL lives on the messaging profile."
+        difference: Set the SMS webhook on the messaging profile and assign it with messaging_profile_id via PATCH /v2/phone_numbers/{id}/messaging instead of SmsUrl on the number.
+      - competitor: TrunkSid
+        telnyx: connection_id
+        notes: null
+        difference: null
+      - competitor: "AddressSid / BundleSid"
+        telnyx: "bundle_id / requirement_group_id (on the number order)"
+        notes: "Equivalence unconfirmed."
+        difference: Use bundle_id / requirement_group_id on the number order instead of AddressSid/BundleSid; equivalence unconfirmed.
+      - competitor: "incomingPhoneNumbers.remove"
+        telnyx: "DELETE /v2/phone_numbers/{id}"
+        notes: "DELETE IncomingPhoneNumbers/{Sid} releases the number. Telnyx has deletion_lock_enabled. Path not confirmed on an opened page."
+        difference: Release numbers with DELETE /v2/phone_numbers/{id} (path unconfirmed on an opened page); Telnyx also has deletion_lock_enabled, which may block deletion.
+    gaps: []
+unmapped: []
+open_questions:
+  - "Are TeXML instruction fetches signed with telnyx-signature-ed25519, and over which bytes for form bodies? Partly answered from public docs (2026-12-07, medium confidence): The TeXML OpenAPI spec declares telnyx-timestamp and telnyx-signature-ed25519 headers on TeXML webhooks, including the Gather action request (which returns TeXML), with the signature over 'timestamp|payload' (the raw form-encoded body). No page documents signing for the initial fetch from the application's voice_url; the instruction-fetching page lists parameters only, so verify with a real call. Source: https://developers.telnyx.com/api-reference/callbacks/texml-gather, https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching."
+  - "Does PATCH/DELETE /v2/phone_numbers/{id} accept an E.164 number as id?"

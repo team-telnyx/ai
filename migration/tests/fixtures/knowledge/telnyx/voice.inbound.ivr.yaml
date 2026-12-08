@@ -1,0 +1,14 @@
+flow: voice.inbound.ivr
+verified_on: 2026-12-01
+recommended:
+  product: TeXML
+  why: Closest to markup-based IVRs.
+skills: [telnyx-texml-javascript]
+docs: [https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/gather]
+setup_steps: [Create a TeXML application.]
+snippets:
+  javascript: |
+    const twiml = '<Response><Gather/></Response>';
+  python: |
+    texml = "<Response><Gather/></Response>"
+gotchas: [Record defaults to dual-channel.]

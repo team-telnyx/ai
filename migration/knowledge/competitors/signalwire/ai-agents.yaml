@@ -1,0 +1,359 @@
+competitor: signalwire
+product: ai-agents
+display_name: SignalWire AI Agents (SWML ai method, Agents SDK, saved AI Agents)
+docs: https://signalwire.com/docs/swml/reference/calling/ai
+verified_on: 2026-12-07
+# Three ways the same agent definition shows up in code:
+#   1. A SWML document with an `ai` method (inline JSON/YAML, hosted script, or returned by a webhook).
+#   2. The Agents SDK: Python `signalwire-sdk` (from signalwire import AgentBase) or the earlier
+#      `signalwire-agents` (from signalwire_agents import AgentBase); TypeScript `@signalwire/sdk`.
+#      AgentBase is a web service that renders SWML with an `ai` method and serves the SWAIG
+#      function webhooks (/swaig) and the post-prompt summary (/post_prompt).
+#   3. A saved AI Agent resource (POST /api/fabric/resources/ai_agents) referenced as ai.agent.
+# Telnyx target: Telnyx AI Assistants (telnyx/voice.ai_agent.yaml). The Telnyx importer supports
+# Vapi, ElevenLabs and Retell only, so SignalWire agents are rebuilt by hand. SWAIG functions become
+# webhook tools (the backend logic can usually stay; the request/response shape changes).
+# Telnyx-side field names come from the Telnyx pages listed in sources and from
+# competitors/vapi/assistants.yaml, which was verified against them.
+sources:
+  - https://signalwire.com/docs/swml/reference/calling/ai
+  - https://signalwire.com/docs/swml/reference/calling/ai/prompt
+  - https://signalwire.com/docs/swml/reference/calling/ai/params
+  - https://signalwire.com/docs/swml/reference/calling/ai/languages
+  - https://signalwire.com/docs/swml/reference/calling/ai/swaig
+  - https://signalwire.com/docs/swml/reference/calling/ai/swaig/functions
+  - https://signalwire.com/docs/swml/reference/calling/ai/swaig/functions/data-map
+  - https://signalwire.com/docs/swml/reference/calling/ai/swaig/includes
+  - https://signalwire.com/docs/swml/guides/webhook-security
+  - https://signalwire.com/docs/apis/rest/ai-agents/ai-agents-custom/create-ai-agent
+  - https://signalwire.com/docs/apis/rest/calls/call-commands
+  - https://signalwire.com/docs/server-sdks/guides/build-ai-agents
+  - https://signalwire.com/docs/server-sdks/guides/installation
+  - https://signalwire.com/docs/server-sdks/guides/security
+  - https://signalwire.com/docs/server-sdks/guides/swaig
+  - https://signalwire.com/docs/server-sdks/guides/contexts-workflows
+  - https://signalwire.com/docs/server-sdks/guides/builtin-skills
+  - https://signalwire.com/docs/server-sdks/reference/python/agents/agent-base
+  - https://signalwire.com/docs/server-sdks/reference/python/agents/agent-base/add-language
+  - https://signalwire.com/docs/server-sdks/reference/python/agents/agent-base/define-tool
+  - https://signalwire.com/docs/server-sdks/reference/python/agents/agent-base/add-skill
+  - https://pypi.org/project/signalwire-agents/
+  - https://developers.telnyx.com/api-reference/assistants/create-an-assistant
+  - https://developers.telnyx.com/docs/inference/ai-assistants/importing
+  - https://developers.telnyx.com/docs/inference/ai-assistants/tools-library
+  - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
+  - https://developers.telnyx.com/docs/inference/ai-assistants/transcription-settings
+  - https://developers.telnyx.com/docs/inference/ai-assistants/interruption-settings
+  - https://developers.telnyx.com/docs/inference/ai-assistants/choosing-models
+  - https://developers.telnyx.com/docs/inference/ai-assistants/custom-llm
+  - https://developers.telnyx.com/docs/inference/ai-assistants/filler-messages
+  - https://developers.telnyx.com/docs/inference/ai-assistants/agent-handoff
+  - https://developers.telnyx.com/docs/inference/ai-insights/insight-groups
+  - https://developers.telnyx.com/docs/inference/ai-insights/structured-insights
+  - https://developers.telnyx.com/docs/development/mcp/assistant-mcp-servers
+  - https://developers.telnyx.com/docs/voice/tts/voices/alternative-providers
+  - https://developers.telnyx.com/api-reference/call-commands/start-ai-assistant
+  - https://developers.telnyx.com/api-reference/call-commands/add-messages-to-ai-assistant
+mappings:
+  - flow: voice.ai_agent
+    constructs:
+      - kind: markup
+        name: "SWML ai method"
+        docs: https://signalwire.com/docs/swml/reference/calling/ai
+        example:
+          language: yaml
+          code: |
+            - ai:
+                prompt:
+                  text: "You are Acme support. Be brief."
+                  temperature: 0.3
+                post_prompt: { text: "Summarize the call as JSON." }
+                post_prompt_url: "https://app.example.com/summary"
+                params: { static_greeting: "Hi, this is Acme.", end_of_speech_timeout: 500 }
+                languages: [{ name: English, code: en-US, voice: "elevenlabs.rachel" }]
+                SWAIG:
+                  defaults: { web_hook_url: "https://app.example.com/swaig" }
+                  functions:
+                    - function: lookup_order
+                      description: "Look up an order by number"
+                      parameters: { type: object, properties: { order: { type: string } } }
+      - kind: sdk
+        name: "Agents SDK AgentBase (Python signalwire-sdk / signalwire-agents, TypeScript @signalwire/sdk)"
+        docs: https://signalwire.com/docs/server-sdks/reference/python/agents/agent-base
+        example:
+          language: python
+          code: |
+            from signalwire import AgentBase, FunctionResult
+
+            agent = AgentBase(name="support", route="/support")
+            agent.set_prompt_text("You are Acme support. Be brief.")
+            agent.add_language("English", "en-US", "elevenlabs.rachel")
+            agent.set_post_prompt("Summarize the call.")
+
+            @agent.tool(description="Look up an order by number")
+            def lookup_order(args, raw_data=None):
+                return FunctionResult(f"Order {args['order']} has shipped.")
+
+            agent.run()
+      - kind: rest
+        name: "Saved AI Agent: POST /api/fabric/resources/ai_agents {name, prompt, post_prompt, params, languages, hints, pronounce, SWAIG}"
+        docs: https://signalwire.com/docs/apis/rest/ai-agents/ai-agents-custom/create-ai-agent
+      - kind: webhook
+        name: "SWAIG function webhook (POST JSON: function, argument.parsed, call_id, global_data, meta_data ...; reply {response, action})"
+        docs: https://signalwire.com/docs/swml/reference/calling/ai/swaig/functions
+      - kind: webhook
+        name: "post_prompt_url summary callback"
+        docs: https://signalwire.com/docs/swml/reference/calling/ai
+      - kind: rest
+        name: "Calling API commands calling.ai_message / calling.ai_hold / calling.ai_unhold / calling.ai.stop"
+        docs: https://signalwire.com/docs/apis/rest/calls/call-commands
+    parameters:
+      # -------------------------------------------------------- identity and prompt
+      - competitor: "AgentBase(name=...) / saved agent name"
+        telnyx: name
+        notes: "Required on Telnyx."
+        difference: Always send name; it is required on Telnyx.
+      - competitor: "ai.prompt.text / set_prompt_text"
+        telnyx: instructions
+        notes: null
+        difference: null
+      - competitor: "ai.prompt.pom (Prompt Object Model sections) / prompt_add_section"
+        telnyx: instructions
+        notes: "SignalWire renders POM sections (title, body, bullets, subsections) to markdown (params.pom_format default markdown)."
+        difference: "Render the POM to one markdown string and store it in instructions."
+      - competitor: "ai.prompt.contexts / prompt.steps (step_criteria, valid_steps, valid_contexts, functions, gather_info, reset)"
+        telnyx: null
+        notes: "Structured multi-step workflow with per-step tool lists and built-in next_step / change_context functions."
+        difference: "No step engine on Telnyx. Flatten into instructions, or split into several assistants joined by a handoff tool."
+      - competitor: "ai.agent (id of a saved AI Agent)"
+        telnyx: "<Connect><AIAssistant id> / ai_assistant_start assistant.id"
+        notes: null
+        difference: null
+      - competitor: "ai.params.static_greeting"
+        telnyx: greeting
+        notes: "params.static_greeting_no_barge=true means the caller cannot interrupt it."
+        difference: Map static_greeting to greeting; static_greeting_no_barge=true means the caller cannot interrupt it.
+      - competitor: "ai.params.static_greeting_no_barge"
+        telnyx: interruption_settings.disable_greeting_interruption
+        notes: null
+        difference: null
+      - competitor: "ai.params.wait_for_user"
+        telnyx: greeting
+        notes: "wait_for_user=true: set greeting to an empty string."
+        difference: For wait_for_user=true, set greeting to an empty string.
+      - competitor: "ai.global_data / set_global_data"
+        telnyx: dynamic_variables
+        notes: "SWML global_data is read and written by SWAIG functions (set_global_data action). Telnyx dynamic_variables are set per call (TeXML AIAssistantDynamicVariables, dynamic_variables_webhook_url) and by an update_dynamic_variables tool."
+        difference: "Mid-call writes need a webhook tool with store_fields_as_variables or the update tool."
+      - competitor: "caller_id_number, call_direction, local_time (referenced as ${...} in prompts)"
+        telnyx: "{{telnyx_end_user_target}}, {{telnyx_current_time}}, {{telnyx_conversation_channel}}"
+        notes: "Variable syntax changes from ${...} to {{...}}."
+        difference: "Rewrite variable references."
+      # -------------------------------------------------------- model
+      - competitor: "ai.prompt.model / ai.params.ai_model (default gpt-4o-mini)"
+        telnyx: model
+        notes: "Telnyx model ids are provider/model strings; availability varies by account."
+        difference: "Pick an available Telnyx model; an OpenAI model needs a stored key (llm_api_key_ref)."
+      - competitor: "ai.prompt.temperature / top_p / presence_penalty / frequency_penalty / max_tokens / reasoning_effort / verbosity"
+        telnyx: null
+        notes: "Not documented on the Telnyx assistant."
+        difference: null
+      - competitor: "ai.params.thinking_model / vision_model / utility_model / rescue_model / inner_dialog_model / double_turn_model"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "ai.params.conscience"
+        telnyx: instructions
+        notes: "Append to instructions."
+        difference: Append the conscience text to instructions.
+      - competitor: "ai.params.convo (seed conversation)"
+        telnyx: "ai_assistant_start message_history (per call)"
+        notes: null
+        difference: null
+      # -------------------------------------------------------- speech
+      - competitor: "ai.languages.voice / ai.voice ('<engine>.<voice>[:<model>]', engines gcloud, polly, elevenlabs, cartesia, rime, openai, deepgram, ...)"
+        telnyx: voice_settings.voice
+        notes: "Telnyx voice ids are '<provider>.<model>.<voice>' (for example ElevenLabs.<Model>.<VoiceId>, Telnyx.<Model>.<Voice>). ElevenLabs needs voice_settings.api_key_ref."
+        difference: "Translate each voice string; gcloud voices are not offered by Telnyx."
+      - competitor: "ai.fallback_voice / languages.voice arrays (up to 8 backups)"
+        telnyx: null
+        notes: "No TTS fallback list documented on Telnyx."
+        difference: null
+      - competitor: "ai.languages.code (ASR language; default Deepgram Nova-3)"
+        telnyx: transcription.language
+        notes: null
+        difference: null
+      - competitor: "ai.params.openai_asr_engine (default deepgram:nova-3)"
+        telnyx: transcription.model
+        notes: "deepgram:nova-3 -> deepgram/nova-3."
+        difference: "Separator changes from ':' to '/'."
+      - competitor: "ai.languages (multiple) / ai.multilingual"
+        telnyx: "transcription.language 'multi' (model dependent)"
+        notes: "SignalWire switches voice per language."
+        difference: "Per-language voices are not supported on one Telnyx assistant."
+      - competitor: "ai.languages.params (stability, similarity, speakingRate, temperature)"
+        telnyx: "voice_settings.temperature / similarity_boost / voice_speed"
+        notes: "Telnyx documents voice_settings.temperature as ElevenLabs stability."
+        difference: Map to voice_settings.temperature / similarity_boost / voice_speed; Telnyx documents voice_settings.temperature as ElevenLabs stability.
+      - competitor: "ai.languages.speech_fillers / ai.languages.function_fillers / SWAIG.functions.fillers"
+        telnyx: "webhook tool messages[type=request_start]; voice_settings.tool_call_audio"
+        notes: null
+        difference: null
+      - competitor: "ai.hints (strings, or pattern/replace objects)"
+        telnyx: transcription.settings.keyterm
+        notes: "Telnyx keyterm is one string (max 1000 chars). Regex rewrite hints have no equivalent."
+        difference: "Join hints; drop pattern/replace hints or handle them in the prompt."
+      - competitor: "ai.pronounce (replace, with, ignore_case)"
+        telnyx: null
+        notes: "No pronunciation dictionary documented."
+        difference: "Spell phonetically in instructions."
+      - competitor: "ai.params.end_of_speech_timeout (ms, default 700) / turn_detection_timeout"
+        telnyx: "interruption_settings.start_speaking_plan.wait_seconds / transcription.settings.eot_timeout_ms"
+        notes: "Units differ (ms vs seconds for wait_seconds)."
+        difference: "Convert units; tune with a test call."
+      - competitor: "ai.params.enable_barge / barge_min_words / barge_match_string / interrupt_on_noise / transparent_barge"
+        telnyx: "interruption_settings.enable / interrupt_prediction_threshold"
+        notes: "Telnyx exposes on/off and a threshold only."
+        difference: Map to interruption_settings.enable / interrupt_prediction_threshold; Telnyx exposes only on/off and a threshold, so drop barge_min_words, match string, noise and transparent options.
+      - competitor: "ai.params.attention_timeout / attention_timeout_prompt / inactivity_timeout"
+        telnyx: "telephony_settings.user_idle_reply_secs / user_idle_timeout_secs"
+        notes: "SignalWire milliseconds; Telnyx seconds."
+        difference: "Convert units."
+      - competitor: "ai.params.hard_stop_time / hard_stop_prompt"
+        telnyx: telephony_settings.time_limit_secs
+        notes: "Telnyx range 30-14400, default 1800."
+        difference: "No final prompt at the limit."
+      - competitor: "ai.params.background_file / background_file_volume"
+        telnyx: voice_settings.background_audio
+        notes: null
+        difference: null
+      - competitor: "ai.params.hold_music / hold_on_process"
+        telnyx: voice_settings.tool_call_audio
+        notes: null
+        difference: null
+      - competitor: "ai.params.digit_timeout / digit_terminators"
+        telnyx: telephony_settings.disable_dtmf
+        notes: "Telnyx documents only a switch."
+        difference: Telnyx documents only a switch, telephony_settings.disable_dtmf; digit_timeout and digit_terminators cannot be set.
+      - competitor: "ai.params.local_tz"
+        telnyx: "{{telnyx_current_time}} timezone variants"
+        notes: null
+        difference: null
+      # -------------------------------------------------------- tools
+      - competitor: "SWAIG.functions.function / description / parameters"
+        telnyx: "tools[type=webhook].webhook.name / description / body_parameters"
+        notes: "Both JSON Schema."
+        difference: Map SWAIG functions to tools[type=webhook].webhook name / description / body_parameters (both use JSON Schema).
+      - competitor: "SWAIG.functions.web_hook_url / SWAIG.defaults.web_hook_url"
+        telnyx: webhook.url
+        notes: "Telnyx needs a URL on each tool."
+        difference: "Copy the default URL onto every tool."
+      - competitor: "web_hook_auth_user / web_hook_auth_password"
+        telnyx: webhook.headers (Authorization)
+        notes: "Store the secret as an integration secret."
+        difference: Replace basic-auth user/password with an Authorization entry in webhook.headers, storing the secret as an integration secret.
+      - competitor: "SWAIG request body: function, argument.parsed[0], call_id, caller_id_num, global_data, meta_data, ai_session_id"
+        telnyx: "webhook tool body = the model's arguments (body_parameters)"
+        notes: "SignalWire wraps arguments in argument.parsed[0] with call metadata. Telnyx posts the arguments directly; call id arrives in an x-telnyx-call-control-id style header for async tools (see vapi/tools.yaml)."
+        difference: "Handlers must read arguments from the top-level body instead of argument.parsed[0]."
+      - competitor: "response / action (SWAIG reply; FunctionResult in the SDK)"
+        telnyx: "HTTP response body is returned to the model"
+        notes: "SignalWire actions (SWML, say, stop, hangup, toggle_functions, set_global_data, set_meta_data, settings, transfer via SWML) let the function drive the call."
+        difference: "Call-control actions must become separate Telnyx tools (transfer, hangup, send_dtmf) or Call Control commands from the backend."
+      - competitor: "action.SWML (connect or transfer; FunctionResult connect or swml_transfer)"
+        telnyx: "tools[type=transfer] targets[].to; handoff tool for another assistant"
+        notes: "Telnyx allows one transfer tool with many targets."
+        difference: Map transfer actions to a tools[type=transfer] with targets[].to (one transfer tool with many targets), or the handoff tool for another assistant.
+      - competitor: "action hangup / params.enable_end_call (default true)"
+        telnyx: "tools[type=hangup]"
+        notes: null
+        difference: null
+      - competitor: "SWAIG.functions.data_map (expressions, webhooks, output)"
+        telnyx: "tools[type=webhook] with preset_body_fields / store_fields_as_variables"
+        notes: "data_map runs server-side at SignalWire with templated requests and regex expressions."
+        difference: "Expression-only data_map functions need a small backend endpoint."
+      - competitor: "SWAIG.includes (remote function definitions)"
+        telnyx: "tool_ids (shared Tools Library)"
+        notes: null
+        difference: null
+      - competitor: "SWAIG.mcp_servers (url, headers)"
+        telnyx: "mcp_servers [{id, allowed_tools}] after POST /v2/ai/mcp_servers"
+        notes: null
+        difference: null
+      - competitor: "SWAIG.native_functions (check_time, wait_for_user, wait_seconds, adjust_response_latency)"
+        telnyx: null
+        notes: null
+        difference: "Drop or describe in instructions."
+      - competitor: "functions.gates (semantic gates) / meta_data / meta_data_token / active / wait_file"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "reserved functions startup_hook / hangup_hook"
+        telnyx: "call.conversation.created / call.conversation.ended webhooks"
+        notes: "Event names from telnyx/voice.ai_agent.yaml context; payloads not compared."
+        difference: Replace startup_hook/hangup_hook with call.conversation.created / call.conversation.ended webhooks; payloads were not compared.
+      - competitor: "add_skill (Agents SDK skills such as datetime, math, web_search, native_vector_search)"
+        telnyx: "built-in tools (retrieval, webhook) or integrations"
+        notes: "Skills render to SWAIG functions, often data_map or local handlers."
+        difference: "Rebuild each skill as a Telnyx tool."
+      # -------------------------------------------------------- analysis
+      - competitor: "ai.post_prompt.text / set_post_prompt + post_prompt_url / on_summary"
+        telnyx: "insight_settings.insight_group_id (free-text or json_schema insights) + insights webhook"
+        notes: "SignalWire posts the summary (and conversation) to post_prompt_url after the call."
+        difference: "Recreate the post-prompt as an insight; the delivery payload differs."
+      - competitor: "ai.params.save_conversation / conversation_id"
+        telnyx: "conversation history (privacy_settings.data_retention)"
+        notes: null
+        difference: null
+      - competitor: "ai.params.debug_webhook_url / debug_webhook_level"
+        telnyx: websocket_settings
+        notes: "Telnyx streams conversation and telephony events to a wss:// server."
+        difference: "WebSocket instead of HTTP posts."
+      - competitor: "ai.params.redact_prompt"
+        telnyx: "privacy_settings / telephony_settings.recording_settings.redaction"
+        notes: null
+        difference: null
+      # -------------------------------------------------------- per call control
+      - competitor: "calling.ai_message (role, message_text, global_data)"
+        telnyx: "POST /v2/calls/{call_control_id}/actions/ai_assistant_add_messages"
+        notes: null
+        difference: null
+      - competitor: "calling.ai_hold / ai_unhold / ai.stop"
+        telnyx: "ai_assistant_stop (stop only)"
+        notes: null
+        difference: "No AI hold/unhold."
+      - competitor: "SWML_BASIC_AUTH_USER / SWML_BASIC_AUTH_PASSWORD / SIGNALWIRE_SIGNING_KEY (Agents SDK)"
+        telnyx: "tool webhook headers + TELNYX_PUBLIC_KEY"
+        notes: "The Agents SDK protects its SWML and SWAIG endpoints with basic auth and/or the signing key (X-SignalWire-Signature, X-Twilio-Signature accepted as an alias)."
+        difference: "Agent hosting goes away; keep only the tool endpoints and secure them."
+    gaps:
+      - feature: "No SignalWire importer on Telnyx"
+        severity: workaround
+        workaround: "Export SWML / saved agents (GET /api/fabric/resources/ai_agents) and create the assistant via POST /v2/ai/assistants."
+      - feature: "Contexts and steps workflow engine"
+        severity: workaround
+        workaround: "Flatten into instructions or use multiple assistants with handoff."
+      - feature: "SWAIG actions that run SWML from a tool result"
+        severity: workaround
+        workaround: "Use Telnyx transfer/hangup/send_dtmf tools, or have the backend issue Call Control commands with the call_control_id."
+      - feature: "Per-language voices and multilingual switching on one agent"
+        severity: workaround
+        workaround: "One assistant per language with handoff, or a multilingual voice."
+      - feature: "Pronunciation dictionary and regex hint rewrites"
+        severity: cosmetic
+        workaround: "Phonetic spelling in instructions."
+unmapped:
+  - name: "ai_sidecar and amazon_bedrock SWML methods"
+    description: "A listening AI that advises during a human call, and Bedrock-hosted agents. No Telnyx equivalent identified."
+    suggested_flow: voice.ai_agent_assist
+  - name: "Agents SDK prefabs (InfoGathererAgent, FAQBotAgent, SurveyAgent, ConciergeAgent, ReceptionistAgent) and AgentServer multi-agent hosting"
+    description: "Code-level templates that render SWML. Rebuild as Telnyx assistants with equivalent instructions and tools."
+    suggested_flow: voice.ai_agent
+  - name: "AI chat endpoint (conversation_type chat)"
+    description: "Text conversations with the same agent. Telnyx assistants support SMS chat; not compared."
+    suggested_flow: msg.ai_agent
+open_questions:
+  - "Exact Telnyx webhook-tool request headers that carry the call id for synchronous tools (needed to replace SWAIG call_id). Partly answered from public docs (2026-12-07, medium confidence): Webhook tools receive the x-telnyx-call-control-id header. This is documented for async webhooks, and the async-tools page says webhook tools in general receive it. Telnyx signature headers are added automatically. No conversation_id or tool_call_id header is documented; look the conversation up by call_control_id. Source: https://developers.telnyx.com/docs/inference/ai-assistants/async-tools, https://developers.telnyx.com/api-reference/assistants/create-an-assistant."
+  - "Mapping of SignalWire voice strings (for example 'elevenlabs.rachel', 'rime.spore') to Telnyx voice ids for the same provider voice. Partly answered from public docs (2026-12-07, medium confidence): There is no name-based mapping. ElevenLabs voices on Telnyx use ElevenLabs.<model_id>.<voice_id> with your own ElevenLabs key (api_key_ref), so 'elevenlabs.rachel' must become Rachel's ElevenLabs voice id plus a model id. Rime is not a Telnyx TTS provider; the providers are Telnyx, AWS, Azure, ElevenLabs, FishAudio, Inworld, Minimax, Resemble, Soniox and xAI. Rime voices need a different voice. Source: https://developers.telnyx.com/api-reference/assistants/create-an-assistant."
+  - "Payload of Telnyx call.conversation.ended versus SWML hangup_hook and post_prompt_url bodies. Partly answered from public docs (2026-12-07, medium confidence): call.conversation.ended carries assistant_id, call ids, conversation_id, from, to, duration_sec, reason, the model and voice used, and messages. messages holds user and assistant turns, or the full history with tool calls when conversation_ended_full_history is true. It has no post-prompt summary; summaries and structured data come from insights in call.conversation_insights.generated. The SWML hangup_hook and post_prompt_url bodies were not compared field by field. Source: https://developers.telnyx.com/api-reference/callbacks/call-conversation-ended, https://developers.telnyx.com/api-reference/assistants/create-an-assistant."
+  - "Meaning of the Agents SDK @tool secure=True flag (per-call function tokens) and whether any client depends on it."

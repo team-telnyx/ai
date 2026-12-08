@@ -1,0 +1,144 @@
+competitor: vapi
+display_name: Vapi
+docs: https://docs.vapi.ai
+verified_on: 2026-12-07
+# Sources for every entry below: https://docs.vapi.ai/sdks (package names and imports),
+# https://api.vapi.ai/api-json (OpenAPI: hosts, paths, schema field names),
+# https://docs.vapi.ai/server-url/server-authentication (webhook auth headers).
+# Package names were cross-checked against the public registries on 2026-12-07
+# (npm, PyPI, RubyGems, NuGet, pub.dev, Go module proxy). See RESEARCH.md.
+sources:
+  # Mobile client SDKs and the PHP / Swift / Java server SDKs, checked 2026-12-07 against the repos,
+  # Packagist and Maven Central (repo1 metadata).
+  - https://github.com/VapiAI/client-sdk-ios
+  - https://github.com/VapiAI/client-sdk-android
+  - https://github.com/VapiAI/client-sdk-flutter
+  - https://github.com/VapiAI/server-sdk-swift
+  - https://github.com/VapiAI/server-sdk-php
+  - https://github.com/VapiAI/server-sdk-java
+  - https://repo1.maven.org/maven2/ai/vapi/android/vapi/maven-metadata.xml
+  - https://packagist.org/packages/vapi/vapi
+packages:
+  npm:
+    - "@vapi-ai/server-sdk"          # server SDK (TypeScript)
+    - "@vapi-ai/web"                 # browser client SDK (web calls)
+    - "@vapi-ai/react-native"        # React Native client SDK
+    - "@vapi-ai/client-sdk-react"    # React client SDK (on npm, not listed on docs.vapi.ai/sdks)
+    - "@vapi-ai/cli"                 # Vapi CLI (on npm)
+    - "@vapi-ai/mcp-server"          # Vapi MCP server package (on npm)
+  pypi:
+    - vapi_server_sdk                # server SDK, imported as `vapi`
+    - vapi_python                    # Python client SDK (starts calls from Python)
+  rubygems: [vapi_server_sdk]
+  maven:
+    - "ai.vapi:server-sdk"           # per docs; not found on Maven Central, see open questions
+    - "dev.vapi:server-sdk"          # per the (archived) server-sdk-java README; not found on Maven Central
+    - "ai.vapi.android:vapi"         # Android client SDK (Maven Central)
+  go: [github.com/VapiAI/server-sdk-go]
+  nuget: [Vapi.Net]
+  pub: [vapi]                        # Flutter client SDK; docs name it vapi_flutter, pub.dev package is `vapi`
+  composer: [vapi/vapi]              # PHP server SDK (namespace Vapi\)
+  swiftpm:
+    - github.com/vapiai/ios              # iOS client SDK URL from its README (redirects to client-sdk-ios); product Vapi
+    - github.com/vapiai/client-sdk-ios
+    - github.com/vapiai/server-sdk-swift # Swift server SDK; library Vapi
+imports:
+  javascript:
+    - "from ['\"]@vapi-ai/[a-z-]+['\"]"
+    - "require\\(['\"]@vapi-ai/[a-z-]+['\"]\\)"
+    - "import\\(['\"]@vapi-ai/[a-z-]+['\"]\\)"
+    - "\\bnew VapiClient\\("
+  python:
+    - "^\\s*from\\s+vapi\\s+import\\b"
+    - "^\\s*import\\s+vapi\\b"
+    - "^\\s*(from|import)\\s+vapi_python\\b"
+  ruby: ["require ['\"]vapi['\"]", "require ['\"]vapi_server_sdk['\"]"]
+  java:
+    - "import ai\\.vapi\\."          # Android client SDK (ai.vapi.android); does not match VMware's com.vmware.vapi
+    - "^\\s*import\\s+com\\.vapi\\.api\\."   # archived Java server SDK
+  kotlin: ["^\\s*import\\s+ai\\.vapi\\.", "^\\s*import\\s+com\\.vapi\\.api\\."]
+  go: ["\"github\\.com/VapiAI/server-sdk-go"]
+  csharp: ["^\\s*using\\s+Vapi\\s*;", "^\\s*using\\s+Vapi\\."]
+  swift: ["^\\s*(@testable\\s+)?import\\s+Vapi\\b"]   # module of both the iOS client SDK and the Swift server SDK
+  dart: ["^\\s*import\\s+['\"]package:vapi/"]
+  php: ["^\\s*use\\s+Vapi\\\\"]
+api_hosts:
+  - "api\\.vapi\\.ai"                # REST API base URL (OpenAPI servers[0])
+  - "mcp\\.vapi\\.ai"                # Vapi MCP server (management via MCP)
+  - "wss://[A-Za-z0-9.-]+\\.vapi\\.ai"  # live monitor listenUrl / controlUrl hosts read from call.monitor
+env_vars:
+  - "^VAPI_"                                                  # e.g. VAPI_API_KEY, VAPI_ASSISTANT_ID (naming is convention, not mandated)
+  - "^(NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|NUXT_PUBLIC|PUBLIC)_VAPI_"  # web SDK public keys exposed to the browser
+markup:
+  - name: Vapi assistant or squad JSON (exported or checked-in config)
+    file_patterns: ["\\.json$", "\\.ya?ml$"]
+    content_patterns:
+      - "\"firstMessageMode\"\\s*:"
+      - "\"firstMessage\"\\s*:"
+      - "\"serverMessages\"\\s*:"
+      - "\"endCallFunctionEnabled\"\\s*:"
+      - "\"voicemailDetection\"\\s*:"
+      - "\"provider\"\\s*:\\s*\"11labs\""
+      - "\"type\"\\s*:\\s*\"(transferCall|endCall|apiRequest|handoff)\""
+      - "\"assistantOverrides\"\\s*:"
+      - "\"membersOverrides\"\\s*:"
+  - name: Vapi assistant defined inline in code (transient assistant or SDK create call)
+    file_patterns: ["\\.(ts|tsx|js|jsx|mjs|cjs|py|rb|go|java|cs)$"]
+    content_patterns:
+      - "firstMessageMode"
+      - "endCallFunctionEnabled"
+      - "assistantOverrides"
+      - "variableValues"
+      - "transcriber\\s*[:=]\\s*\\{?\\s*['\"]?provider"
+  - name: Vapi server URL handler (webhook routes switching on Vapi message types)
+    file_patterns: ["\\.(ts|tsx|js|jsx|mjs|cjs|py|rb|go|java|cs|php)$"]
+    content_patterns:
+      - "toolCallList"
+      - "toolWithToolCallList"
+      - "['\"]end-of-call-report['\"]"
+      - "['\"]assistant-request['\"]"
+      - "['\"]transfer-destination-request['\"]"
+      - "['\"]handoff-destination-request['\"]"
+      - "['\"]knowledge-base-request['\"]"
+      - "monitor\\.controlUrl|controlUrl"
+webhook_headers:
+  - X-Vapi-Secret    # legacy inline `secret`; docs say to recreate it as a Bearer credential with this header name
+  # Bearer credentials default to the Authorization header, and HMAC credentials default to
+  # x-signature / x-timestamp. Both are too generic to list here; see platform.yaml.
+console_config:
+  - name: Assistants
+    flow_hint: voice.ai_agent
+    export: "GET https://api.vapi.ai/assistant (list) and GET /assistant/{id}, Authorization: Bearer <private key>. Or let Telnyx pull them with POST https://api.telnyx.com/v2/ai/assistants/import {provider: vapi}."
+    docs: https://docs.vapi.ai/api-reference/assistants/list
+  - name: Squads (multi-assistant handoff)
+    flow_hint: voice.ai_agent
+    export: "GET https://api.vapi.ai/squad and GET /squad/{id}. The members reference assistants by assistantId, so export those assistants too."
+    docs: https://docs.vapi.ai/api-reference/squads/list
+  - name: Tools (saved tools referenced by model.toolIds)
+    flow_hint: voice.ai_agent
+    export: "GET https://api.vapi.ai/tool and GET /tool/{id}. Assistants reference them through model.toolIds and model.toolRefs, so an assistant export alone does not contain them."
+    docs: https://docs.vapi.ai/api-reference/tools/list
+  - name: Phone numbers (assistant, squad and server URL bindings)
+    flow_hint: platform.numbers
+    export: "GET https://api.vapi.ai/phone-number. Each number has provider (vapi, twilio, vonage, telnyx, byo-phone-number), assistantId, squadId, workflowId, server and fallbackDestination."
+    docs: https://docs.vapi.ai/api-reference/phone-numbers/list
+  - name: Workflows (retired 2026-08-18)
+    flow_hint: voice.ai_agent
+    export: "GET https://api.vapi.ai/workflow/{id} returns the workflow JSON, per the retirement notice. The path is no longer in the public OpenAPI spec."
+    docs: https://docs.vapi.ai/workflows/quickstart
+  - name: Knowledge bases and files
+    flow_hint: voice.ai_agent
+    export: "GET https://api.vapi.ai/v2/knowledge-base, GET /v2/knowledge-base/{id}/file, and GET /file for uploaded files. Custom knowledge bases (provider custom-knowledge-base) live on the customer's own server."
+    docs: https://docs.vapi.ai/knowledge-base
+  - name: Structured outputs and scorecards (post-call analysis)
+    flow_hint: voice.ai_agent
+    export: "GET https://api.vapi.ai/structured-output and GET /observability/scorecard. These are referenced from artifactPlan.structuredOutputIds and scorecardIds."
+    docs: https://docs.vapi.ai/api-reference/structured-outputs/structured-output-controller-find-all
+  - name: Org-level server URL and provider credentials
+    flow_hint: platform.webhook_security
+    export: "Dashboard only (org settings and dashboard.vapi.ai/keys). Secret values cannot be read back, so record which credentials exist and re-create them as Telnyx integration secrets."
+    docs: https://docs.vapi.ai/server-url/server-authentication
+  - name: Outbound campaigns
+    flow_hint: voice.outbound.call
+    export: "GET https://api.vapi.ai/campaign (and /v2/campaign/{id}/contacts for the contact list)."
+    docs: https://docs.vapi.ai/api-reference/calls/create

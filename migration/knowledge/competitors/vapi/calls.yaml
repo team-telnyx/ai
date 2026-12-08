@@ -1,0 +1,244 @@
+competitor: vapi
+product: calls
+display_name: Vapi Calls and Phone Numbers
+docs: https://docs.vapi.ai/api-reference/calls/create
+verified_on: 2026-12-07
+sources:
+  - https://docs.vapi.ai/api-reference/calls/create
+  - https://docs.vapi.ai/api-reference/phone-numbers/create
+  - https://docs.vapi.ai/api-reference/phone-numbers/list
+  - https://api.vapi.ai/api-json
+  - https://docs.vapi.ai/phone-calling
+  - https://docs.vapi.ai/free-telephony
+  - https://docs.vapi.ai/telnyx
+  - https://docs.vapi.ai/calls/call-features
+  - https://docs.vapi.ai/assistants/dynamic-variables
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-ai-call
+  - https://developers.telnyx.com/docs/inference/ai-assistants/scheduled-events
+  - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
+  - https://developers.telnyx.com/api-reference/call-commands/start-ai-assistant
+  - https://developers.telnyx.com/api-reference/call-commands/add-messages-to-ai-assistant
+  - https://developers.telnyx.com/api-reference/assistants/create-an-assistant
+mappings:
+  - flow: voice.outbound.call
+    constructs:
+      - kind: sdk
+        name: "vapi.calls.create / POST /call (outboundPhoneCall)"
+        docs: https://docs.vapi.ai/api-reference/calls/create
+        example:
+          language: python
+          code: |
+            import os
+            from vapi import Vapi
+            client = Vapi(token=os.environ["VAPI_API_KEY"])
+            client.calls.create(
+                assistant_id=os.environ["VAPI_ASSISTANT_ID"],
+                phone_number_id=os.environ["VAPI_PHONE_NUMBER_ID"],
+                customer={"number": "+14155550123", "name": "Rachel"},
+                assistant_overrides={"variableValues": {"order_id": "A-42"}},
+            )
+      - kind: rest
+        name: "POST /call with customers[] (batch) or schedulePlan (earliestAt, latestAt)"
+        docs: https://docs.vapi.ai/api-reference/calls/create
+    parameters:
+      - competitor: "calls.create"
+        telnyx: "POST /v2/texml/ai_calls/{connection_id}"
+        notes: "Vapi POST /call (immediate outbound call). Recommended path. Required: From, To, AIAssistantId. connection_id is the TeXML application id (telephony_settings.default_texml_app_id). The alternative is a scheduled event a few seconds in the future (POST /v2/ai/assistants/{id}/scheduled_events), which the telnyx-ai-outbound-voice-python skill uses."
+        difference: "Telnyx needs a TeXML application, the from-number assigned to it, and an outbound voice profile whitelisting destination countries (only US and CA by default). Vapi hides all of this."
+      - competitor: assistantId
+        telnyx: AIAssistantId
+        notes: "Use the Telnyx assistant id (from the import response or import_metadata.import_id lookup)."
+        difference: Pass the Telnyx assistant id (from the import response or import_metadata.import_id lookup) as AIAssistantId, not the Vapi id.
+      - competitor: "assistant (transient inline assistant)"
+        telnyx: null
+        notes: "Telnyx calls reference a saved assistant. Create or version the assistant first. Call Control ai_assistant_start accepts an assistant object with per-call overrides."
+        difference: "Code that builds assistants per call must create or update a Telnyx assistant, or move to Call Control."
+      - competitor: "assistantVersion"
+        telnyx: AIAssistantVersion
+        notes: "Both pin a saved assistant version."
+        difference: null
+      - competitor: "phoneNumberId (Vapi phone number resource)"
+        telnyx: From
+        notes: "Telnyx takes the E.164 number itself. The number must belong to the TeXML application's connection."
+        difference: Pass the E.164 number itself as From, not a phone number resource id; the number must belong to the TeXML application's connection.
+      - competitor: customer.number
+        telnyx: To
+        notes: "E.164."
+        difference: null
+      - competitor: "customer.sipUri"
+        telnyx: To
+        notes: "TeXML ai_calls has SipAuthUsername and SipAuthPassword parameters, which suggests SIP URI targets work. Not confirmed in the docs (open question)."
+        difference: null
+      - competitor: "customer.name / customer.email / customer.externalId"
+        telnyx: AIAssistantDynamicVariables
+        notes: "No customer object on Telnyx. Pass the values as dynamic variables and reference them as {{customer_name}} and similar."
+        difference: "{{customer.name}} references in prompts must be renamed."
+      - competitor: assistantOverrides.variableValues
+        telnyx: AIAssistantDynamicVariables
+        notes: "Map of variable name to value (scheduled events: dynamic_variables)."
+        difference: Pass variable values as AIAssistantDynamicVariables (name-to-value map; dynamic_variables on scheduled events).
+      - competitor: "assistantOverrides (any other field: voice, model, firstMessage, ...)"
+        telnyx: null
+        notes: "TeXML ai_calls takes no assistant overrides. Call Control ai_assistant_start accepts greeting, interruption_settings, transcription and an assistant object."
+        difference: "Per-call overrides other than variables need Call Control, or a dedicated assistant version per variant."
+      - competitor: "schedulePlan.earliestAt"
+        telnyx: "scheduled_events.scheduled_at_fixed_datetime"
+        notes: "POST /v2/ai/assistants/{assistant_id}/scheduled_events with telnyx_conversation_channel=phone_call, telnyx_end_user_target, telnyx_agent_target."
+        difference: "Vapi latestAt (a window) has no equivalent. Telnyx adds retries: max_retries_client_errors (0–10) and retry_interval_secs (60–86400)."
+      - competitor: "customers[] (batch calls) / campaigns"
+        telnyx: null
+        notes: "No batch-call field. Loop over recipients with ai_calls or scheduled events. Telnyx Missions (voice outreach) may fit campaigns but was not reviewed."
+        difference: "No Telnyx equivalent: there is no batch-call field, so loop over recipients with ai_calls or scheduled events."
+      - competitor: "voicemailDetection"
+        telnyx: "MachineDetection, AsyncAmd, DetectionMode (+ assistant telephony_settings.voicemail_detection)"
+        notes: "Set on the assistant (outbound). Telnyx applies assistant voicemail settings only when AMD is enabled on the dial. Recommended: MachineDetection=Enable, AsyncAmd=true, DetectionMode=Premium."
+        difference: "Forgetting MachineDetection silently disables voicemail handling."
+      - competitor: "maxDurationSeconds"
+        telnyx: "TimeLimit (per call) / telephony_settings.time_limit_secs"
+        notes: "TimeLimit is on the TeXML ai_calls request; the assistant setting caps assistant participation."
+        difference: Use TimeLimit on the TeXML ai_calls request per call, or telephony_settings.time_limit_secs, which caps assistant participation.
+      - competitor: "artifactPlan.recordingEnabled (per call via overrides)"
+        telnyx: "Record, RecordingChannels, RecordingStatusCallback"
+        notes: "TeXML ai_calls recording parameters, in addition to the assistant recording_settings."
+        difference: Use Record, RecordingChannels and RecordingStatusCallback on the TeXML ai_calls request for per-call recording.
+      - competitor: "server.url / serverMessages"
+        telnyx: "StatusCallback / StatusCallbacks, ConversationCallback / ConversationCallbacks"
+        notes: "Vapi sends status-update and end-of-call-report for this call to server.url. Status callbacks: initiated, ringing, answered, then one terminal status (completed, no-answer, busy, canceled, failed)."
+        difference: "Payload shapes differ. See platform.yaml."
+      - competitor: "id / monitor.controlUrl"
+        telnyx: "response call_sid / call_control_id"
+        notes: "Create-call response: id (the Vapi call id) and monitor.controlUrl. The exact response fields of ai_calls were not captured (open question)."
+        difference: null
+    gaps:
+      - feature: "Transient per-call assistants and arbitrary assistantOverrides"
+        severity: workaround
+        workaround: "Pre-create Telnyx assistant variants, pass everything else as dynamic variables, or use Call Control dial + ai_assistant_start with an assistant object."
+      - feature: "Batch calls (customers[]) and Vapi campaigns"
+        severity: workaround
+        workaround: "Iterate in application code with ai_calls or scheduled events, and respect the account's concurrency limits."
+  - flow: platform.numbers
+    constructs:
+      - kind: rest
+        name: "POST /phone-number (provider vapi | twilio | vonage | telnyx | byo-phone-number)"
+        docs: https://docs.vapi.ai/api-reference/phone-numbers/create
+        example:
+          language: javascript
+          code: |
+            await vapi.phoneNumbers.create({
+              provider: "twilio",
+              number: "+14155550100",
+              twilioAccountSid: process.env.TWILIO_ACCOUNT_SID,
+              twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
+              assistantId: process.env.VAPI_ASSISTANT_ID,
+            });
+      - kind: config
+        name: "Phone numbers bound to assistants in dashboard.vapi.ai"
+        docs: https://docs.vapi.ai/api-reference/phone-numbers/list
+    parameters:
+      - competitor: "provider = vapi (free Vapi number)"
+        telnyx: "buy a new Telnyx number (number_orders)"
+        notes: "Free Vapi numbers are US-only and inbound-only, and the page says 'Porting out is not supported.'"
+        difference: "The phone number changes. The customer must publish the new number."
+      - competitor: "provider = telnyx (number already on Telnyx, imported into Vapi with credentialId)"
+        telnyx: "phone number connection_id -> the assistant's TeXML application"
+        notes: "The number already lives in the customer's Telnyx account (docs.vapi.ai/telnyx). Re-point it from the Vapi-facing connection to the assistant's TeXML app. No port needed."
+        difference: Re-point the number's connection_id from the Vapi-facing connection to the assistant's TeXML app; no port is needed.
+      - competitor: "provider = twilio | vonage (imported carrier numbers)"
+        telnyx: "port the number to Telnyx, or keep it and forward over SIP"
+        notes: "Porting is the clean cutover. In the meantime, a carrier-side forward to a Telnyx number or SIP URI works."
+        difference: "Porting takes days. Plan a parallel-run window."
+      - competitor: "provider = byo-phone-number (credentialId = BYO SIP trunk credential)"
+        telnyx: "SIP connection / TeXML application"
+        notes: "Point the customer's SIP trunk at Telnyx instead of Vapi. Map this under voice.sip_trunking when the trunk is large."
+        difference: null
+      - competitor: assistantId / squadId on the number
+        telnyx: "telephony_settings.default_texml_app_id + phone number connection_id"
+        notes: "Assigning a Telnyx number to the assistant's TeXML application routes inbound calls to that assistant."
+        difference: "Squads have no number binding; point the number at the entry assistant and use handoff tools."
+      - competitor: "assistant-request"
+        telnyx: "Call Control application + ai_assistant_start"
+        notes: "No assistant on the number -> assistant-request to server.url. See assistants.yaml gaps."
+        difference: null
+      - competitor: fallbackDestination
+        telnyx: telephony_settings.fallback_destination
+        notes: "Vapi uses it when no assistant resolves for an inbound call. Telnyx uses it when the AI conversation ends abnormally."
+        difference: "Triggers differ slightly; both are safety-net transfers."
+      - competitor: "hooks (call.ringing -> transfer | say, call.ending)"
+        telnyx: null
+        notes: "No per-number hooks. Use TeXML or Call Control logic in front of the assistant."
+        difference: "No Telnyx equivalent: drop per-number hooks and use TeXML or Call Control logic in front of the assistant."
+      - competitor: "server (per-number server URL)"
+        telnyx: "TeXML application status callback / assistant webhook settings"
+        notes: "Vapi precedence: tool, assistant, phoneNumber, org. Telnyx sets callbacks per application and per tool."
+        difference: Set callbacks per TeXML application and per tool; Vapi's tool/assistant/phoneNumber/org precedence does not apply.
+      - competitor: "sipUri"
+        telnyx: "SIP connection or TeXML app SIP URI"
+        notes: "On provider=vapi numbers (inbound SIP to the assistant). Not researched in depth."
+        difference: null
+    gaps:
+      - feature: "Free Vapi numbers cannot be ported out"
+        severity: blocker
+        workaround: "Buy Telnyx numbers and update every place the old number is published. This is a business decision, not a code change."
+  - flow: voice.inbound.forward
+    constructs:
+      - kind: rest
+        name: "Live call control: POST call.monitor.controlUrl {type: transfer, destination, content}"
+        docs: https://docs.vapi.ai/calls/call-features
+        example:
+          language: javascript
+          code: |
+            await fetch(call.monitor.controlUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ type: "transfer",
+                destination: { type: "number", number: "+14155550100" },
+                content: "Transferring you now." }),
+            });
+    parameters:
+      - competitor: "controlUrl.transfer"
+        telnyx: "Call Control transfer command on call_control_id"
+        notes: "POST to controlUrl with {type: transfer}. Use the call_control_id from webhooks or the x-telnyx-call-control-id header on async tool requests."
+        difference: "The Vapi controlUrl host changes per call and needs no API key by default. Telnyx commands go to api.telnyx.com with the Telnyx API key."
+      - competitor: "controlUrl.end-call"
+        telnyx: "Call Control hangup on call_control_id"
+        notes: "POST to controlUrl with {type: end-call}. ai_assistant_stop stops only the assistant and leaves the call up."
+        difference: End a call with Call Control hangup on call_control_id; ai_assistant_stop only stops the assistant and leaves the call up.
+      - competitor: "controlUrl {type: add-message, message, triggerResponseEnabled}"
+        telnyx: "POST /v2/calls/{call_control_id}/actions/ai_assistant_add_messages"
+        notes: "Inject system, user or assistant messages into a live assistant conversation."
+        difference: "Whether a response is triggered after injection is not documented (open question)."
+      - competitor: "controlUrl {type: say, content, endCallAfterSpoken}"
+        telnyx: null
+        notes: "No direct 'speak this now' command for an assistant was confirmed. Call Control speak exists for non-assistant legs."
+        difference: "No confirmed Telnyx equivalent: no direct 'speak this now' command for an assistant (Call Control speak exists for non-assistant legs); drop say controls and flag it."
+      - competitor: "controlUrl.control"
+        telnyx: null
+        notes: "POST to controlUrl with {type: control, control: mute-assistant | unmute-* | say-first-message}. No equivalent confirmed."
+        difference: "No Telnyx equivalent confirmed: drop controlUrl control messages (mute-assistant, unmute, say-first-message)."
+      - competitor: "controlUrl.handoff"
+        telnyx: null
+        notes: "POST to controlUrl with {type: handoff, destination assistant | squad}. No API-triggered handoff found. Handoffs are model-driven through the handoff tool."
+        difference: "No Telnyx equivalent: API-triggered handoff is not available; handoffs are model-driven through the handoff tool."
+    gaps:
+      - feature: "Server-driven say, mute and handoff on a live AI call"
+        severity: workaround
+        workaround: "Use ai_assistant_add_messages to steer the assistant, or stop the assistant and drive the leg with Call Control."
+  - flow: voice.media_stream
+    constructs:
+      - kind: config
+        name: "monitorPlan.listenEnabled -> call.monitor.listenUrl (wss) for live audio"
+        docs: https://docs.vapi.ai/calls/call-features
+    parameters:
+      - competitor: monitor.listenUrl
+        telnyx: null
+        notes: "Telnyx Call Control media streaming exists for calls in general. Whether it can run alongside an active AI assistant was not confirmed."
+        difference: null
+    gaps:
+      - feature: "Live listen-in on AI calls"
+        severity: workaround
+        workaround: "Confirm that Call Control streaming_start works during ai_assistant_start before relying on it."
+unmapped: []
+open_questions:
+  - "Does ai_assistant_add_messages trigger an assistant reply?"
+  - "Can Telnyx media streaming fork audio while an AI assistant is active on the leg? Partly answered from public docs (2026-12-07, low confidence): Unconfirmed for assistant legs. The media streaming doc says only one streaming or fork operation is allowed per call. No doc says whether streaming_start or fork_start works while ai_assistant_start is active. Source: https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "Is there a Telnyx equivalent to Vapi's free inbound SIP URI on provider=vapi numbers? Partly answered from public docs (2026-12-07, medium confidence): Telnyx supports SIP URI calling to username@sip.telnyx.com through a credential connection with no phone number. The call.conversation.ended example shows an assistant-scoped SIP address (name@assistant-<id>.sip.telnyx.com), but no doc describes provisioning or pricing it as a free inbound URI. Source: https://developers.telnyx.com/docs/voice/sip-trunking/features/sip-uri-calling, https://developers.telnyx.com/api-reference/callbacks/call-conversation-ended."
