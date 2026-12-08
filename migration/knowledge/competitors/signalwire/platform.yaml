@@ -375,9 +375,6 @@ mappings:
         difference: null
     gaps: []
 unmapped:
-  - name: "Verto / WebRTC subscribers and Browser SDK (@signalwire/js) calling"
-    description: "In-browser calling to Resource Addresses and Subscribers. Telnyx WebRTC SDK exists; no flow type defined."
-    suggested_flow: voice.webrtc_client
   - name: "Fabric Resources and Resource Addresses (/public/..., /private/...)"
     description: "SignalWire's routing objects linking numbers, SIP, subscribers and scripts. Re-express as Telnyx applications and connections."
     suggested_flow: platform.routing

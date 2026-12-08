@@ -411,9 +411,6 @@ unmapped:
   - name: Knowledge bases
     description: "Vapi-hosted files (v2 knowledge bases, query tool) and custom knowledge-base servers. Telnyx uses storage buckets with a retrieval tool."
     suggested_flow: voice.ai_agent.knowledge_base
-  - name: Web and mobile client calls (@vapi-ai/web, react-native, Flutter, iOS)
-    description: "Browser and app voice sessions started with a public key. The Telnyx equivalent is the WebRTC SDKs or the AI assistant widget (telephony_settings.supports_unauthenticated_web_calls)."
-    suggested_flow: voice.ai_agent.web_client
   - name: Evals and simulations
     description: "/eval and /eval/simulation test suites. Telnyx has assistant tests (POST /ai/assistants/tests, rubric) as a rough equivalent."
     suggested_flow: voice.ai_agent.testing

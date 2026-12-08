@@ -444,9 +444,6 @@ unmapped:
   - name: Agent tests, simulations and triage
     description: "/v1/convai/agent-testing, simulate-conversation, test invocations, issues and triage tickets. Telnyx has assistant tests (POST /ai/assistants/tests) as a rough equivalent."
     suggested_flow: voice.ai_agent.testing
-  - name: Widget, web and mobile sessions
-    description: "<elevenlabs-convai> widget, @elevenlabs/client, react, react-native, Swift, Kotlin, Flutter SDKs; signed URLs and conversation tokens; platform_settings.auth (enable_auth, allowlist) and widget settings. Telnyx equivalents: AI assistant widget (telephony_settings.supports_unauthenticated_web_calls) and the Telnyx WebRTC SDKs."
-    suggested_flow: voice.ai_agent.web_client
   - name: Chat channels (text_only, WhatsApp, SMS)
     description: "/v1/convai/whatsapp/*, whatsapp-accounts, SMS on Twilio numbers (enable_sms). Telnyx has assistant chat, chat/sms and chat/whatsapp endpoints."
     suggested_flow: msg.ai_agent

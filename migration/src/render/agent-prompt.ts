@@ -14,6 +14,8 @@ const SNIPPET_LANGUAGE: Record<string, string> = {
   swift: 'swift',
   objc: 'objectivec',
   dart: 'dart',
+  typescript: 'typescript',
+  html: 'html',
 };
 
 /** Languages whose snippets also serve another language when it has none of its own. */
@@ -35,6 +37,8 @@ function snippetsFor(task: PlanTask, languages: string[]): [string, string][] {
   if (snippets.length === 0) return [];
   const keys = new Set(snippets.map(([language]) => language));
   const accepted = new Set(languages.map((l) => (keys.has(l) ? l : SNIPPET_FALLBACK[l] ?? l)));
+  // The scan reports TypeScript as javascript; React Native (typescript) and embed (html) snippets serve the same repos.
+  if (accepted.has('javascript')) for (const extra of ['typescript', 'html']) accepted.add(extra);
   const wanted = languages.length > 0 ? snippets.filter(([language]) => accepted.has(language)) : snippets;
   return (wanted.length > 0 ? wanted : snippets).sort(([a], [b]) => compareText(a, b));
 }

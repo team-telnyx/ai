@@ -1,0 +1,228 @@
+competitor: bandwidth
+product: client-sdk
+display_name: WebRTC client SDKs (BRTC Endpoints, In-App Calling, legacy WebRTC API)
+docs: https://dev.bandwidth.com/docs/brtc
+verified_on: 2026-12-07
+# Three generations appear in customer code:
+#   - BRTC Endpoints (current): server creates a WebRTC endpoint (POST /v2/accounts/{accountId}/endpoints) and gets a
+#     24-hour JWT `token`; the device connects with BandwidthRtc.connect({ endpointToken }). Calls are bridged by the
+#     server with BXML <Connect><Endpoint>endpointId</Endpoint></Connect>; device-originated calls are requests
+#     (requestOutboundConnection) that the server approves by placing a call and then <Connect>ing it.
+#     SDKs: npm bandwidth-rtc (JS), SwiftPM github.com/Bandwidth/swift-brtc-sdk (product BandwidthRTC),
+#     Android AAR bandwidthrtc-release.aar from GitHub Releases (no Maven coordinate).
+#   - In-App Calling (Global): npm @bandwidth/bw-webrtc-sdk, BandwidthUA SIP-over-WebSocket client with an OAuth2 token
+#     from Bandwidth Identity; makeCall(E.164) to PSTN; inbound handled by parking the PSTN call and having the client call in.
+#   - Legacy WebRTC API (participants/sessions, npm @bandwidth/webrtc server + @bandwidth/webrtc-browser): no longer
+#     available for purchase since 2023-05-05; existing customers may continue until further notice. Browser
+#     connect({ deviceToken }), publish(), setMicEnabled, sendDtmf.
+# Telnyx target: Telnyx WebRTC SDKs on a Credential Connection. Architectural difference: Bandwidth clients are media
+# endpoints the server must bridge for every call; Telnyx clients place and receive calls themselves (PSTN or SIP URI)
+# and the server only mints login tokens and routes inbound numbers to sip:<sip_username>@sip.telnyx.com.
+sources:
+  - https://dev.bandwidth.com/docs/brtc
+  - https://dev.bandwidth.com/docs/brtc/endpoints
+  - https://dev.bandwidth.com/docs/brtc/webrtc
+  - https://dev.bandwidth.com/docs/brtc/quick-start
+  - https://dev.bandwidth.com/docs/brtc/faq
+  - https://dev.bandwidth.com/docs/brtc/sdks/javascript
+  - https://dev.bandwidth.com/docs/brtc/sdks/swift/
+  - https://dev.bandwidth.com/docs/brtc/sdks/kotlin/
+  - https://cdn.jsdelivr.net/npm/bandwidth-sdk@9.1.1/docs/EndpointsApi.md
+  - https://cdn.jsdelivr.net/npm/bandwidth-sdk@9.1.1/docs/CreateWebRtcConnectionRequest.md
+  - https://cdn.jsdelivr.net/npm/bandwidth-sdk@9.1.1/docs/CreateEndpointResponseData.md
+  - https://unpkg.com/bandwidth-rtc@0.11.0/dist/bandwidthRtc.d.ts
+  - https://dev.bandwidth.com/docs/in-app-calling
+  - https://dev.bandwidth.com/docs/in-app-calling/quick-start
+  - https://dev.bandwidth.com/docs/in-app-calling/sdks/javascript
+  - https://dev.bandwidth.com/docs/webrtc/resources
+  - https://dev.bandwidth.com/docs/webrtc/overview
+  - https://www.npmjs.com/package/@bandwidth/webrtc-browser
+  - https://unpkg.com/@bandwidth/webrtc@1.3.3/README.md
+  - https://developers.telnyx.com/docs/voice/webrtc/auth/jwt
+  - https://developers.telnyx.com/docs/development/webrtc/js-sdk
+mappings:
+  - flow: voice.webrtc_client
+    constructs:
+      - kind: rest
+        name: "BRTC Create Endpoint: POST /v2/accounts/{accountId}/endpoints { type: WEBRTC, direction, eventCallbackUrl, tag } -> data.endpointId, data.token"
+        docs: https://dev.bandwidth.com/docs/brtc/endpoints
+        example:
+          language: javascript
+          code: |
+            import { EndpointsApi, Configuration } from "bandwidth-sdk";
+            const api = new EndpointsApi(new Configuration({ clientId, clientSecret }));
+            const { data } = await api.createEndpoint(accountId, {
+              type: "WEBRTC", direction: "BIDIRECTIONAL",
+              eventCallbackUrl: "https://myapp.com/brtc/events", tag: JSON.stringify({ userId }),
+            });
+            res.json({ endpointId: data.data.endpointId, token: data.data.token });
+      - kind: sdk
+        name: "BRTC JS (bandwidth-rtc): new BandwidthRtc(); connect({ endpointToken }); requestOutboundConnection(id, EndpointType); onStreamAvailable; setMicEnabled; sendDtmf; hangupConnection"
+        docs: https://dev.bandwidth.com/docs/brtc/sdks/javascript
+        example:
+          language: javascript
+          code: |
+            import BandwidthRtc, { EndpointType } from "bandwidth-rtc";
+            const bandwidthRtc = new BandwidthRtc();
+            bandwidthRtc.onStreamAvailable((rtcStream) => { audioEl.srcObject = rtcStream.mediaStream; });
+            await bandwidthRtc.connect({ endpointToken: tokenFromServer });
+            await bandwidthRtc.requestOutboundConnection("+15551234567", EndpointType.PHONE_NUMBER);
+            bandwidthRtc.setMicEnabled(false); bandwidthRtc.sendDtmf("1");
+            await bandwidthRtc.hangupConnection("+15551234567", EndpointType.PHONE_NUMBER);
+      - kind: sdk
+        name: "BRTC iOS (SwiftPM Bandwidth/swift-brtc-sdk, BandwidthRTCClient) and Android (bandwidthrtc-release.aar, BandwidthRTC): connect(RtcAuthParams(endpointToken)), requestOutboundConnection, setMicEnabled, sendDtmf"
+        docs: https://dev.bandwidth.com/docs/brtc/sdks/swift/
+      - kind: markup
+        name: "BXML <Connect><Endpoint>endpointId</Endpoint></Connect> (bridge a call to a WebRTC endpoint), PUT /endpoints/{endpointId}/bxml"
+        docs: https://dev.bandwidth.com/docs/brtc/quick-start
+        example:
+          language: xml
+          code: |
+            <Response>
+              <Connect>
+                <Endpoint>e-12345678-90ab-cdef-1234-567890abcdef</Endpoint>
+              </Connect>
+            </Response>
+      - kind: sdk
+        name: "In-App Calling (@bandwidth/bw-webrtc-sdk): new BandwidthUA(); setServerConfig; setOAuthToken; init(); makeCall(tn); call.terminate/muteAudio/hold/sendDTMF"
+        docs: https://dev.bandwidth.com/docs/in-app-calling/sdks/javascript
+        example:
+          language: javascript
+          code: |
+            import { BandwidthUA } from "@bandwidth/bw-webrtc-sdk";
+            const client = new BandwidthUA();
+            client.setServerConfig(gatewayAddresses, serverDomain, iceServers);
+            client.setOAuthToken(oauthTokenFromServer);
+            client.setListeners({ incomingCall: (call) => {}, callTerminated: (call) => {} });
+            await client.init();
+            const activeCall = client.makeCall("+15551234567");
+            activeCall.muteAudio(true); activeCall.hold(true); activeCall.sendDTMF("1"); activeCall.terminate();
+      - kind: sdk
+        name: "Legacy WebRTC API (not sold since 2023-05-05): @bandwidth/webrtc createParticipant / createSession / addParticipantToSession; @bandwidth/webrtc-browser connect({ deviceToken }), publish()"
+        docs: https://dev.bandwidth.com/docs/webrtc/resources
+    parameters:
+      # ---- server-side tokens
+      - competitor: "createEndpoint / createParticipant"
+        telnyx: "telephony_credentials"
+        notes: "Bandwidth creates a fresh endpoint (or legacy participant) per session. Telnyx: create one telephony credential per user once (POST /v2/telephony_credentials with connection_id and name) and mint many tokens from it."
+        difference: "Endpoints are 1:1 with a browser session and die after 24 hours or on disconnect; Telnyx credentials are long-lived per user."
+      - competitor: "token / endpointToken / deviceToken"
+        telnyx: "login_token"
+        notes: "Server: POST /v2/telephony_credentials/{id}/token. Client: new TelnyxRTC({ login_token }); iOS TxConfig(token:); Android TokenConfig(sipToken =)."
+        difference: null
+      - competitor: "setOAuthToken"
+        telnyx: "login_token"
+        notes: "In-App Calling uses a Bandwidth Identity OAuth2 token on the client. Telnyx uses a per-user login token; never ship the account API key."
+        difference: null
+      - competitor: "endpointId"
+        telnyx: "sip_username"
+        notes: "The server targets an endpoint by id in <Connect><Endpoint>. On Telnyx, inbound calls target sip:<sip_username>@sip.telnyx.com."
+        difference: "Endpoint ids change every session; sip_username is stable per user."
+      - competitor: "expirationTimestamp"
+        telnyx: null
+        notes: "Bandwidth endpoint tokens last 24 hours, after which the endpoint and its calls end. Telnyx login tokens also last 24 hours, but expiry does not end the user's identity; refresh with client.login on TOKEN_EXPIRING_SOON."
+        difference: null
+      - competitor: "type / direction"
+        telnyx: null
+        notes: "Endpoint type WEBRTC and direction (e.g. BIDIRECTIONAL). Telnyx credentials can place and receive calls; outbound destinations are governed by the outbound voice profile and sip_uri_calling_preference."
+        difference: null
+      - competitor: "eventCallbackUrl / eventFallbackUrl"
+        telnyx: "webhook_event_url"
+        notes: "Bandwidth posts endpoint lifecycle and outbound-request events to these URLs. The Telnyx credential connection has webhook_event_url; whether it reproduces the request/approve flow is an open question in the Telnyx target."
+        difference: "Most apps can drop the approval step because Telnyx clients dial directly."
+      - competitor: "tag / connectionMetadata"
+        telnyx: "customHeaders / clientState"
+        notes: "Per-endpoint metadata. Telnyx: send per-call X- headers (customHeaders) from the client, which arrive in webhooks as sip_headers."
+        difference: null
+      - competitor: "publishPermissions / deviceApiVersion / sessionId / participantId"
+        telnyx: null
+        notes: "Legacy WebRTC API participant/session model. No Telnyx equivalent; the client call itself replaces sessions."
+        difference: "Remove session/participant bookkeeping."
+      # ---- client
+      - competitor: "BandwidthRtc / BandwidthRTCClient / BandwidthRTC / BandwidthUA"
+        telnyx: "TelnyxRTC"
+        notes: "iOS TxClient; Android TelnyxClient; Flutter TelnyxClient; React Native createTelnyxVoipClient."
+        difference: null
+      - competitor: "connect / init"
+        telnyx: "connect"
+        notes: null
+        difference: null
+      - competitor: "disconnect / deinit"
+        telnyx: "disconnect"
+        notes: null
+        difference: null
+      - competitor: "setServerConfig / websocketUrl / iceServers"
+        telnyx: "iceServers"
+        notes: "Telnyx SDKs use their default signaling host; iceServers can be overridden on the JS client."
+        difference: "Drop gateway addresses and server domain."
+      - competitor: "onReady / loginStateChanged"
+        telnyx: "telnyx.ready"
+        notes: null
+        difference: null
+      - competitor: "requestOutboundConnection / makeCall"
+        telnyx: "newCall"
+        notes: "JS client.newCall({ destinationNumber, callerNumber }); iOS newCall(...); Android/Flutter newInvite(...)."
+        difference: "BRTC: the call is a request the server must approve and bridge; Telnyx places it directly (caller ID from callerNumber)."
+      - competitor: "EndpointType.PHONE_NUMBER / EndpointType.ENDPOINT / EndpointType.CALL_ID"
+        telnyx: "destinationNumber"
+        notes: "PHONE_NUMBER -> E.164 destinationNumber; ENDPOINT (another app user) -> sip:<sip_username>@sip.telnyx.com; CALL_ID has no client-side equivalent (bridge server-side)."
+        difference: null
+      - competitor: "onStreamAvailable / acceptStream / incomingCall"
+        telnyx: "telnyx.notification"
+        notes: "Bandwidth signals an inbound bridge as a stream; Telnyx signals a ringing call (callUpdate, call.state ringing, then call.answer())."
+        difference: "Inbound media becomes an explicit call with answer/hangup."
+      - competitor: "acceptStream"
+        telnyx: "answer"
+        notes: null
+        difference: null
+      - competitor: "declineStream"
+        telnyx: "hangup"
+        notes: "hangup() on a ringing inbound call rejects it."
+        difference: null
+      - competitor: "hangupConnection / terminate / unpublish"
+        telnyx: "hangup"
+        notes: null
+        difference: null
+      - competitor: "setMicEnabled / muteAudio"
+        telnyx: "muteAudio / unmuteAudio"
+        notes: "Bandwidth takes a boolean (setMicEnabled(false) mutes; In-App muteAudio(true) mutes). Telnyx JS/iOS have separate methods; Android/Flutter toggle with onMuteUnmutePressed."
+        difference: "Split the boolean into two calls."
+      - competitor: "hold"
+        telnyx: "hold / unhold"
+        notes: "In-App Calling hold(placeCallOnHold) takes a boolean. BRTC has no hold."
+        difference: "Split the boolean into hold() / unhold()."
+      - competitor: "sendDtmf / sendDTMF"
+        telnyx: "dtmf"
+        notes: "Bandwidth BRTC accepts ',' for a pause; check before sending pauses via Telnyx dtmf."
+        difference: null
+      - competitor: "setCameraEnabled / publish"
+        telnyx: "video / muteVideo / unmuteVideo"
+        notes: "Telnyx JS supports 1:1 call video; Bandwidth publish() of arbitrary streams has no equivalent."
+        difference: null
+      - competitor: "Connect@Endpoint / Endpoint"
+        telnyx: "TeXML Dial@Sip / Call Control transfer.to"
+        notes: "Server-side bridge to a client: TeXML <Dial><Sip>sip:<sip_username>@sip.telnyx.com</Sip></Dial> or Call Control transfer to the same SIP URI."
+        difference: "Bandwidth connects an already-answered call to a media endpoint; Telnyx rings the client, which must answer."
+    gaps:
+      - feature: "Server-approved outbound requests (device asks, server places the PSTN leg and <Connect>s it)"
+        severity: workaround
+        workaround: "Let the Telnyx client dial directly. If the server must gate or control every client call, have the client dial a number on a TeXML/Call Control app that validates and transfers, or use the credential connection webhook (open question in the Telnyx target)."
+      - feature: "Per-session endpoints with no stable identity"
+        severity: workaround
+        workaround: "Provision one telephony credential per user and keep userId -> credential id / sip_username; route inbound calls to sip:<sip_username>@sip.telnyx.com."
+      - feature: "Multi-stream publish/subscribe media model (legacy sessions, BRTC streams)"
+        severity: blocker
+        workaround: "Telnyx WebRTC clients are call-based (1:1). Multi-party audio becomes a TeXML or Call Control conference; multi-party video needs Telnyx Video Rooms."
+      - feature: "In-App Calling inbound pattern (park PSTN call, notify client out-of-band, client calls in and is bridged)"
+        severity: cosmetic
+        workaround: "Telnyx can ring the client directly: point the number at a TeXML <Dial><Sip> or assign it to the credential connection; remove the park-and-bridge logic."
+      - feature: "Push notifications for backgrounded mobile apps"
+        severity: cosmetic
+        workaround: "Not documented for Bandwidth SDKs; Telnyx adds VoIP/FCM push via mobile push credentials attached to the credential connection."
+unmapped: []
+open_questions:
+  - "Exact webhook event names for BRTC endpoint lifecycle and outbound connection requests (docs describe eligible, initiate, answer, stream available but the JSON event types were not fetched)."
+  - "The Bandwidth Identity OAuth2 token endpoint and scopes used by In-App Calling (setOAuthToken) were not confirmed on the fetched pages."
+  - "Whether BRTC or In-App Calling offers React Native or Flutter SDKs was not found; a 2026-01-31 Bandwidth release note mentions a WebRTC upgrade beta with limited SDK coverage."
+  - "Whether the legacy WebRTC API (@bandwidth/webrtc, @bandwidth/webrtc-browser) has a firm shutdown date; the overview says existing customers may continue until further notice."
+  - "The BandwidthUA setServerConfig argument order shown in the example is inferred from the docs description (gateway addresses, server domain, ICE servers); verify against the SDK before relying on it."

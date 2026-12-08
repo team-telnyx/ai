@@ -997,9 +997,6 @@ unmapped:
   - name: "Number Masking sessions"
     description: "Session API (/Masking/Session) that pairs two parties behind a virtual number for anonymous calls."
     suggested_flow: voice.number_masking
-  - name: "SIP endpoints for Browser/iOS/Android SDKs"
-    description: "Endpoint API (/Endpoint/) creates SIP usernames that register from Plivo client SDKs; dialled with <User>."
-    suggested_flow: voice.webrtc_client
   - name: "WhatsApp voice calling"
     description: "call_type=whatsapp_voice on the Call API and Dial@callType=whatsapp."
     suggested_flow: voice.whatsapp_calling

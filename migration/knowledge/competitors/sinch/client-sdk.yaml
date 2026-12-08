@@ -1,0 +1,317 @@
+competitor: sinch
+product: client-sdk
+display_name: In-app Voice & Video SDK (JavaScript sinch-rtc, iOS SinchRTC, Android voice-video-android)
+docs: https://developers.sinch.com/docs/in-app-calling/js-cloud.md
+verified_on: 2026-12-07
+# Model: a SinchClient is built with the application key, a regional environmentHost (ocra.api.sinch.com) and a
+# user id you choose. On start() the client asks for credentials (onCredentialsRequired /
+# clientRequiresRegistrationCredentials); the backend returns a registration JWT signed with a key derived
+# from the application secret (kid hkdfv1-YYYYMMDD). The CallClient (iOS callClient, Android callController)
+# places app-to-app (callUser), app-to-phone (callPhoneNumber), app-to-SIP (callSip / callSIP) and conference calls.
+# App-to-app calls require Sinch managed push even for the caller. PSTN or server calls reach an app user via SVAML
+# connectMxp with destination type userName.
+# Current versions (sdk-downloads page): JS sinch-rtc 2.50.11, iOS 5.47.17 (Swift only from 5.39), Android 6.31.9.
+# Telnyx target: Telnyx WebRTC SDKs with one telephony credential per user and server-minted login tokens
+# (knowledge/telnyx/voice.webrtc_client.yaml). Sinch has no hold API and no Flutter or React Native SDK.
+sources:
+  - https://developers.sinch.com/docs/in-app-calling/js-cloud.md
+  - https://developers.sinch.com/docs/in-app-calling/js/js-cloud-sinch-client.md
+  - https://developers.sinch.com/docs/in-app-calling/js/application-authentication.md
+  - https://developers.sinch.com/docs/in-app-calling/getting-started/javascript/create-app
+  - https://download.sinch.com/js/latest/reference/index.html
+  - https://download.sinch.com/js/latest/reference/interfaces/SinchClientBuilder.html
+  - https://download.sinch.com/js/latest/reference/interfaces/SinchClientListener.html
+  - https://unpkg.com/sinch-rtc@2.50.11/npm/src/calling/CallClient.d.ts
+  - https://unpkg.com/sinch-rtc@2.50.11/npm/src/calling/Call.d.ts
+  - https://unpkg.com/sinch-rtc@2.50.11/npm/src/calling/listeners/CallListener.d.ts
+  - https://unpkg.com/sinch-rtc@2.50.11/npm/src/SinchClient.d.ts
+  - https://developers.sinch.com/docs/in-app-calling/ios/sinch-client.md
+  - https://developers.sinch.com/docs/in-app-calling/ios/calling.md
+  - https://developers.sinch.com/docs/in-app-calling/ios/first-time-setup.md
+  - https://developers.sinch.com/docs/in-app-calling/ios/push-notifications
+  - https://download.sinch.com/ios/latest/reference/Classes/SinchCall.html
+  - https://download.sinch.com/ios/latest/reference/Classes/SinchAudioController.html
+  - https://developers.sinch.com/docs/in-app-calling/android/sinch-client.md
+  - https://developers.sinch.com/docs/in-app-calling/android/calling.md
+  - https://developers.sinch.com/docs/in-app-calling/android/push-notifications.md
+  - https://download.sinch.com/android/latest/reference/sinch-rtc/com.sinch.android.rtc.calling/-call/index.html
+  - https://developers.sinch.com/docs/in-app-calling/sdk-downloads.md
+  - https://developers.sinch.com/docs/in-app-calling/misc/endpoints.md
+  - https://developers.sinch.com/docs/voice/api-reference/svaml/actions
+  - https://developers.telnyx.com/docs/voice/webrtc/auth/jwt
+  - https://developers.telnyx.com/docs/voice/webrtc/push-notifications
+mappings:
+  - flow: voice.webrtc_client
+    constructs:
+      - kind: sdk
+        name: "JS: Sinch.getSinchClientBuilder().applicationKey().environmentHost().userId().build(); addListener({ onCredentialsRequired }); start()"
+        docs: https://developers.sinch.com/docs/in-app-calling/js/js-cloud-sinch-client.md
+        example:
+          language: javascript
+          code: |
+            import { Sinch } from "sinch-rtc";
+            const sinchClient = Sinch.getSinchClientBuilder()
+              .applicationKey(APP_KEY).environmentHost("ocra.api.sinch.com").userId("alice").build();
+            sinchClient.addListener({
+              onClientStarted: () => console.log("started"),
+              onClientFailed: (_c, err) => console.error(err),
+              onCredentialsRequired: (_c, reg) =>
+                fetchJwt("alice").then((jwt) => reg.register(jwt)).catch(() => reg.registerFailed()),
+            });
+            await sinchClient.setSupportManagedPush();
+            await sinchClient.start();
+      - kind: sdk
+        name: "JS: sinchClient.callClient.callPhoneNumber / dialPhoneNumber / callUser / callUserVideo / callSip / dialSip / callConference; call.answer/hangup/mute/unmute/sendDtmf"
+        docs: https://download.sinch.com/js/latest/reference/index.html
+        example:
+          language: javascript
+          code: |
+            const callClient = sinchClient.callClient;
+            callClient.addListener({ onIncomingCall: (_cc, call) => { call.addListener(listener); call.answer(); } });
+            const call = await callClient.dialPhoneNumber("+15551234567", { cli: "+15557654321" });
+            call.addListener({
+              onCallProgressing: () => {}, onCallEstablished: () => {},
+              onRemoteTrack: (_call, track) => attach(track), onCallEnded: (c) => console.log(c.details),
+            });
+            call.mute(); call.sendDtmf("1"); call.hangup();
+      - kind: sdk
+        name: "iOS (SinchRTC): SinchRTC.client(withApplicationKey:environmentHost:userId:); callClient.callUser(withId:) / callPhoneNumber / callSIP; call.answer/hangup/sendDTMF(key:); audioController.mute()"
+        docs: https://developers.sinch.com/docs/in-app-calling/ios/calling.md
+        example:
+          language: swift
+          code: |
+            let client = try SinchRTC.client(withApplicationKey: appKey,
+                                             environmentHost: "ocra.api.sinch.com", userId: "alice")
+            client.delegate = self   // clientRequiresRegistrationCredentials: hand the backend JWT to the registration
+            client.enableManagedPushNotifications()
+            client.start()
+            switch client.callClient.callUser(withId: "bob") {
+            case .success(let call): call.delegate = self
+            case .failure(let error): print(error)
+            }
+            // client(_:didReceiveIncomingCall:) -> call.answer(); call.sendDTMF(key: "1"); call.hangup()
+      - kind: sdk
+        name: "Android SDK (downloaded AAR, not on Maven Central; package com.sinch.android.rtc): SinchClient.builder().context().applicationKey().environmentHost().userId().pushConfiguration().build(); callController.callUser / callPhoneNumber / callSip; call.sendDTMF; audioController.mute()"
+        docs: https://developers.sinch.com/docs/in-app-calling/android/calling.md
+        example:
+          language: kotlin
+          code: |
+            val sinchClient = SinchClient.builder().context(ctx).applicationKey(APP_KEY)
+                .environmentHost("ocra.api.sinch.com").userId("alice")
+                .pushConfiguration(PushConfiguration.fcmPushConfigurationBuilder()
+                    .senderID(senderId).registrationToken(fcmToken).build())
+                .build()
+            sinchClient.addSinchClientListener(listener) // onCredentialsRequired -> clientRegistration.register(jwt)
+            sinchClient.start()
+            val call = sinchClient.callController.callPhoneNumber("+15551234567", "+15557654321")
+            call.addCallListener(callListener); call.sendDTMF("1"); sinchClient.audioController.mute(); call.hangup()
+      - kind: config
+        name: "Registration token: JWT HS256, kid hkdfv1-YYYYMMDD, iss //rtc.sinch.com/applications/{key}, sub .../users/{userId}, signed with HMAC-SHA256(base64-decoded application secret, date)"
+        docs: https://developers.sinch.com/docs/in-app-calling/js/application-authentication.md
+        example:
+          language: javascript
+          code: |
+            const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+            const key = crypto.createHmac("sha256", Buffer.from(APP_SECRET, "base64")).update(date).digest();
+            const iat = Math.floor(Date.now() / 1000);
+            const token = jwt.sign({
+              iss: `//rtc.sinch.com/applications/${APP_KEY}`,
+              sub: `//rtc.sinch.com/applications/${APP_KEY}/users/${userId}`,
+              iat, exp: iat + 600, nonce: crypto.randomUUID(),
+            }, key, { algorithm: "HS256", keyid: `hkdfv1-${date}` });
+      - kind: sdk
+        name: "Managed push: JS setSupportManagedPush / relayRemotePushNotification; iOS enableManagedPushNotifications / SinchManagedPush; Android PushConfiguration + SinchPush.queryPushNotificationPayload + relayRemotePushNotification"
+        docs: https://developers.sinch.com/docs/in-app-calling/android/push-notifications.md
+      - kind: markup
+        name: "SVAML connectMxp action (destination type userName) routing a PSTN or API call to an SDK user"
+        docs: https://developers.sinch.com/docs/voice/api-reference/svaml/actions
+        example:
+          language: json
+          code: |
+            { "action": { "name": "connectMxp",
+                "destination": { "type": "userName", "endpoint": "alice" },
+                "callheaders": [ { "key": "orderId", "value": "42" } ] } }
+    parameters:
+      # ---- client setup and auth
+      - competitor: "getSinchClientBuilder / SinchClient.builder / SinchRTC.client"
+        telnyx: "TelnyxRTC"
+        notes: "Client constructor. iOS TxClient + TxConfig; Android TelnyxClient + TokenConfig; Flutter TelnyxClient + TokenConfig."
+        difference: null
+      - competitor: "applicationKey"
+        telnyx: null
+        notes: "Sinch app key identifies the voice app on every client. Telnyx clients carry no app id; the telephony credential behind the login token is bound to a credential connection (connection_id)."
+        difference: "Drop from client code; configure the credential connection server-side."
+      - competitor: "environmentHost"
+        telnyx: null
+        notes: "Sinch regional host (ocra.api.sinch.com and regional variants). Telnyx SDKs use the default production signaling host; JS has env production/development."
+        difference: "Drop the field; region selection is not exposed the same way (see open_questions)."
+      - competitor: "userId"
+        telnyx: "telephony_credentials name"
+        notes: "Sinch user ids are chosen by the app and are the routable identity (callUser, connectMxp). Telnyx: one telephony credential per user (name = your user id as a label); the routable identity is the server-assigned sip_username."
+        difference: "Keep a userId -> credential id / sip_username table; app-to-app calls dial sip:<sip_username>@sip.telnyx.com."
+      - competitor: "onCredentialsRequired / clientRequiresRegistrationCredentials / register / registerFailed"
+        telnyx: "login_token"
+        notes: "Sinch asks for the JWT during start(). Telnyx takes the token up front: new TelnyxRTC({ login_token }), TxConfig(token:), TokenConfig(sipToken =). Server: POST /v2/telephony_credentials/{id}/token."
+        difference: "Fetch the token before connect() rather than inside a callback."
+      - competitor: "iss / sub / kid / nonce"
+        telnyx: null
+        notes: "Sinch registration JWT claims built by your backend with the application secret. Telnyx tokens are minted by the Telnyx API from the account API key; the backend does no signing."
+        difference: "Replace the signing code with a call to the telephony credential token endpoint."
+      - competitor: "exp"
+        telnyx: null
+        notes: "Sinch lets the backend set exp (at least one minute) and an instance expiry claim. Telnyx login tokens last 24 hours or until the credential expires."
+        difference: "Refresh on TOKEN_EXPIRING_SOON (JS) instead of on the competitor's schedule."
+      - competitor: "start"
+        telnyx: "connect"
+        notes: "JS client.connect(); iOS txClient.connect(txConfig:); Android telnyxClient.connect(tokenConfig =); Flutter connectWithToken."
+        difference: null
+      - competitor: "terminate / terminateGracefully"
+        telnyx: "disconnect"
+        notes: null
+        difference: null
+      - competitor: "onClientStarted / clientDidStart"
+        telnyx: "telnyx.ready"
+        notes: "iOS TxClientDelegate onClientReady; Android socketResponseFlow CLIENT_READY."
+        difference: null
+      - competitor: "onClientFailed / clientDidFail"
+        telnyx: "telnyx.error"
+        notes: null
+        difference: null
+      # ---- outbound
+      - competitor: "callPhoneNumber / dialPhoneNumber"
+        telnyx: "newCall"
+        notes: "JS client.newCall({ destinationNumber, callerNumber }); iOS newCall(callerName:callerNumber:destinationNumber:callId:); Android/Flutter newInvite(callerName, callerNumber, destinationNumber, clientState)."
+        difference: null
+      - competitor: "cli"
+        telnyx: "callerNumber"
+        notes: "Sinch dialPhoneNumber options.cli (JS) or callPhoneNumber(number, cli) (Android). Must be a Telnyx number on the account or permitted by the outbound voice profile."
+        difference: null
+      - competitor: "callUser / callUserVideo"
+        telnyx: "newCall"
+        notes: "App-to-app call to a Sinch userId. Telnyx: newCall with destinationNumber sip:<sip_username>@sip.telnyx.com (connection sip_uri_calling_preference internal or unrestricted). callUserVideo -> newCall({ video: true }) in JS."
+        difference: "Look up the callee's sip_username first; the callee must be online or reachable by push."
+      - competitor: "callSip / dialSip / callSIP"
+        telnyx: "newCall"
+        notes: "destinationNumber accepts a SIP URI on Telnyx when the connection allows SIP URI calling."
+        difference: "Prefix sip: if the code stored bare user@domain."
+      - competitor: "transport"
+        telnyx: null
+        notes: "dialSip transport udp/tcp/tls. Telnyx routes SIP URIs from its own network; transport is not a client option."
+        difference: null
+      - competitor: "headers / callHeaders / callheaders"
+        telnyx: "customHeaders"
+        notes: "Sinch call headers reach the callee SDK and callbacks. Telnyx customHeaders are X- prefixed SIP headers (JS array of {name, value}; iOS/Android map) and arrive in webhooks as sip_headers."
+        difference: "Rename keys with an X- prefix."
+      - competitor: "callConference"
+        telnyx: null
+        notes: "Joining a Sinch conference by id from the client. Telnyx: dial a number attached to a TeXML <Conference> or Call Control conference app."
+        difference: "Add a server-side conference entry point."
+      - competitor: "serviceId"
+        telnyx: null
+        notes: "Sinch DialOptions.serviceId. No Telnyx equivalent."
+        difference: null
+      # ---- inbound and call control
+      - competitor: "onIncomingCall / didReceiveIncomingCall"
+        telnyx: "telnyx.notification"
+        notes: "JS callUpdate with call.state ringing; iOS TxClientDelegate onIncomingCall; Android socketResponseFlow INVITE; Flutter onSocketMessageReceived SocketMethod.invite."
+        difference: null
+      - competitor: "answer"
+        telnyx: "answer"
+        notes: "iOS answerFromCallkit(answerAction:) when using CallKit; Android/Flutter acceptCall."
+        difference: null
+      - competitor: "hangup"
+        telnyx: "hangup"
+        notes: "Sinch hangup also declines an incoming call; same on Telnyx. Android endCall(callId); Flutter endCall()."
+        difference: null
+      - competitor: "mute / audioController.mute"
+        telnyx: "muteAudio"
+        notes: "Sinch mobile mutes through the client-wide audio controller; Telnyx mutes per call. Android/Flutter use the toggle onMuteUnmutePressed."
+        difference: "Move mute from the audio controller to the active call."
+      - competitor: "unmute / audioController.unmute"
+        telnyx: "unmuteAudio"
+        notes: null
+        difference: null
+      - competitor: "sendDtmf / sendDTMF"
+        telnyx: "dtmf"
+        notes: "JS call.dtmf('1'); iOS call.dtmf(dtmf:); Android call.dtmf(callId, tone)."
+        difference: null
+      - competitor: "pauseVideo / resumeVideo"
+        telnyx: "muteVideo / unmuteVideo"
+        notes: "Telnyx JS call video mute; mobile Telnyx SDKs are audio-focused (see gaps)."
+        difference: null
+      - competitor: "enableSpeaker / disableSpeaker"
+        telnyx: "setSpeaker / setEarpiece / setAudioOutputDevice"
+        notes: "Telnyx iOS txClient.setSpeaker() / setEarpiece(); Android telnyxClient.setAudioOutputDevice(audioDevice). Browser: choose the output device on the media element."
+        difference: null
+      - competitor: "onCallProgressing / onCallRinging / callDidProgress"
+        telnyx: "telnyx.notification"
+        notes: "call.state trying / requesting / ringing / early on Telnyx JS."
+        difference: null
+      - competitor: "onCallEstablished / onCallAnswered / callDidEstablish / callDidAnswer"
+        telnyx: "telnyx.notification"
+        notes: "call.state active."
+        difference: null
+      - competitor: "onCallEnded / callDidEnd"
+        telnyx: "telnyx.notification"
+        notes: "call.state hangup then destroy; the hangup cause is on the call object."
+        difference: null
+      - competitor: "onRemoteTrack / incomingStream"
+        telnyx: "remoteElement / remoteStream"
+        notes: "JS: set client.remoteElement to an <audio autoplay> element or read call.remoteStream."
+        difference: null
+      # ---- push
+      - competitor: "setSupportManagedPush / enableManagedPushNotifications / pushConfiguration"
+        telnyx: "pushDeviceToken / fcmToken / notificationToken"
+        notes: "Sinch managed push is enabled per client. Telnyx: pass the device push token at login (iOS TxConfig pushDeviceToken; Android TokenConfig fcmToken; Flutter TokenConfig notificationToken) and attach push credentials to the credential connection (ios_push_credential_id / android_push_credential_id)."
+        difference: "Upload a VoIP .p12 (as PEM) or the Firebase service-account JSON to Telnyx; Sinch's FCM OAuth backend settings are not used."
+      - competitor: "relayRemotePushNotification / queryPushNotificationPayload / isSinchPushPayload"
+        telnyx: "processVoIPNotification / txPushMetaData / handlePushNotification"
+        notes: "iOS processVoIPNotification(txConfig:serverConfiguration:pushMetaData:); Android connect(..., txPushMetaData = data['metadata']); Flutter handlePushNotification."
+        difference: null
+      # ---- SVAML routing to an app user
+      - competitor: "connectMxp / destination.type=userName"
+        telnyx: "TeXML Dial@Sip / Call Control transfer.to"
+        notes: "Route a PSTN call to an app user: TeXML <Dial><Sip>sip:<sip_username>@sip.telnyx.com</Sip></Dial> or Call Control transfer with to=sip:<sip_username>@sip.telnyx.com."
+        difference: "Endpoint is the user's sip_username, not the Sinch userId."
+      - competitor: "destination.endpoint"
+        telnyx: "Sip"
+        notes: "Sinch username -> sip:<sip_username>@sip.telnyx.com."
+        difference: null
+    gaps:
+      - feature: "App-chosen user ids as routable identities (callUser, connectMxp userName)"
+        severity: workaround
+        workaround: "Provision one telephony credential per user, store userId -> credential id and sip_username, and dial sip:<sip_username>@sip.telnyx.com."
+      - feature: "Sinch managed push for app-to-app calls (push delivered by Sinch with FCM OAuth backend config or Sinch-managed APNs)"
+        severity: workaround
+        workaround: "Use Telnyx push: create mobile push credentials (iOS VoIP certificate as PEM, Android Firebase service-account JSON), attach them to the credential connection, pass the device token at login, and handle the push metadata with processVoIPNotification / txPushMetaData."
+      - feature: "Browser push for incoming calls (JS setSupportManagedPush with a service worker)"
+        severity: workaround
+        workaround: "Telnyx JS has no web-push wake-up; keep the browser client connected (or notify via your own web push and reconnect before the call times out)."
+      - feature: "Registration JWT signed locally with the application secret"
+        severity: cosmetic
+        workaround: "Replace the HKDF/HS256 signing code with POST /v2/telephony_credentials/{id}/token using the Telnyx API key on the server."
+      - feature: "App-to-app video (callUserVideo, pauseVideo/resumeVideo, iOS SinchVideoController) on mobile"
+        severity: blocker
+        workaround: "Telnyx JS supports 1:1 video on calls; the Telnyx mobile SDKs are documented for voice. Keep video on mobile out of scope or move multi-party video to Telnyx Video Rooms."
+      - feature: "callConference from the client"
+        severity: workaround
+        workaround: "Dial a Telnyx number whose TeXML app runs <Conference>, or a Call Control conference flow."
+      - feature: "dialStream / dialVoiceRelay (JS call to a media stream or Sinch voice relay with TTS/STT)"
+        severity: workaround
+        workaround: "Dial a Telnyx number on a Call Control app that starts streaming_start or a Telnyx AI assistant; for AI-only clients use the Telnyx voice AI widget or anonymous_login."
+      - feature: "Hold"
+        severity: cosmetic
+        workaround: "Sinch has no client hold API; Telnyx adds hold/unhold (Android/Flutter onHoldUnholdPressed) if the app wants it."
+      - feature: "Regional environmentHost selection"
+        severity: cosmetic
+        workaround: "Telnyx selects the signaling region automatically; no client change needed beyond dropping the host."
+unmapped:
+  - name: "Sinch Voice API callbacks for in-app calls (ICE/ACE/DiCE with domain mxp)"
+    description: "Server callbacks fired when an SDK user places a call. On Telnyx, client calls go straight to PSTN/SIP unless the server takes control via the credential connection webhook (see the Telnyx target's open question)."
+    suggested_flow: voice.outbound.call
+open_questions:
+  - "The Swift method on SinchClientRegistration that takes the JWT was not confirmed from the fetched pages (the JS equivalent is clientRegistration.register(jwt))."
+  - "Sinch JS SinchClientBuilder.callerIdentifier(...) purpose was not documented on the fetched pages; it may set the default CLI for PSTN calls."
+  - "Whether any Telnyx WebRTC mobile SDK supports video calls was not checked."
+  - "The Sinch Android push page names both relayRemotePushNotification and relayRemotePushNotificationPayload; the code samples use relayRemotePushNotification."
+  - "Can Telnyx route a client-originated call through a server webhook first (the Sinch ICE callback for in-app calls)? Same open question as the Telnyx target file."

@@ -729,9 +729,6 @@ mappings:
         severity: workaround
         workaround: "Use Call Control streaming (L16 up to 48000 Hz)."
 unmapped:
-  - name: "Client SDK in-app voice (@vonage/client-sdk, Users API /v1/users, from_user / custom_data on answer webhook, connect type app)"
-    description: "Browser and mobile calling for Vonage users; JWT with sub and acl claims."
-    suggested_flow: voice.webrtc_client
   - name: "Conversations API (/v1/conversations, members, events)"
     description: "Lower-level conversation/leg model behind NCCO conversation and Client SDK chat."
     suggested_flow: voice.webrtc_client

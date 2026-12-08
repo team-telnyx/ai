@@ -241,6 +241,34 @@ flows:
     verification:
       - Test calls in both directions succeed through the trunk.
 
+  - id: voice.webrtc_client
+    name: Client-side calling SDK (browser and mobile WebRTC)
+    category: voice
+    description: Browser, mobile or desktop apps that place and receive calls (or talk to a voice AI agent) through the provider's client SDK, including the server endpoint that issues access tokens or credentials, push notifications that wake the app for incoming calls (CallKit/PushKit, FCM), and embeddable voice-AI widgets.
+    signals:
+      - Client SDK dependencies (browser npm packages, CocoaPods/SwiftPM, Maven, React Native or Flutter packages)
+      - A Device, Client or Session object that registers, connects, and exposes call methods such as mute, sendDigits and hold
+      - Server routes that mint client access tokens or JWTs (grants, identities, application ids)
+      - VoIP push registration (PushKit, CallKit, FCM) and push credentials configured with the provider
+      - Embeddable voice-agent widget tags or web/mobile agent session SDKs
+    parameters:
+      - name: platforms
+        description: Which client platforms are in use (browser, iOS, Android, React Native, Flutter, desktop).
+      - name: auth_model
+        description: How clients authenticate (server-minted access token or JWT, static SIP-style credentials, public key or anonymous agent access).
+      - name: incoming_calls
+        description: Whether clients receive inbound calls, and whether that relies on push notifications while the app is backgrounded.
+      - name: routing
+        description: How calls from the client reach application logic (application webhook, direct dial, client identity routing).
+    acceptance_criteria:
+      - Every client platform in use places and receives calls through the matching Telnyx SDK with equivalent mute, hold and DTMF behaviour.
+      - The server issues short-lived Telnyx login tokens from a per-user telephony credential, and no competitor token minting remains.
+      - Incoming calls ring backgrounded mobile apps through Telnyx push credentials attached to the connection.
+      - Calls that used to reach users by client identity reach the same users through their Telnyx SIP credential.
+    verification:
+      - On each platform, an outbound test call connects and an inbound test call rings and is answered, including with the mobile app backgrounded or killed.
+      - A token that expires mid-session is refreshed without dropping an active call.
+
   # --------------------------------------------------------------- messaging
   - id: msg.outbound.sms
     name: Outbound SMS and MMS

@@ -26,6 +26,7 @@ packages:
     - "@bandwidth/bxml"        # deprecated BXML generator
     - "@bandwidth/webrtc"      # WebRTC API client
     - "@bandwidth/webrtc-browser" # WebRTC browser SDK (repo archived)
+    - "@bandwidth/bw-webrtc-sdk"  # In-App Calling (Global) browser SDK, BandwidthUA
     - bandwidth-rtc            # BandwidthRTC JavaScript client SDK (github.com/Bandwidth/javascript-brtc-sdk)
     - node-bandwidth           # legacy Catapult (v1) SDK, deprecated
     - bandwidth-iris           # legacy numbers SDK, renamed to @bandwidth/numbers

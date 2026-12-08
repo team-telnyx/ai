@@ -954,9 +954,6 @@ mappings:
         severity: workaround
         workaround: "Telnyx allows one bidirectional RTP stream per call; split use cases or confirm limits with Telnyx."
 unmapped:
-  - name: "Endpoints API (BRTC WebRTC endpoints, PUT /endpoints/{endpointId}/bxml)"
-    description: "Creates WebRTC/SIP endpoints with tokens and drives them with BXML."
-    suggested_flow: voice.webrtc_client
   - name: "Statistics API (GET /accounts/{accountId}/statistics)"
     description: "Current queue size and max queue size for outbound calls."
     suggested_flow: platform.usage_stats
