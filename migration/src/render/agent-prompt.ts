@@ -64,7 +64,7 @@ export function buildAgentPrompt(plan: Plan): Doc {
       'Stop and ask the human about anything under "Open items" that affects the task you are on. Do not guess.',
       'Prefer the official Telnyx SDK for the repo\'s language. If a snippet below conflicts with the SDK version installed, follow the installed SDK and note it.',
       'Leave the old provider code path removable but do not delete account-level configuration; cutover is a human decision.',
-      'Migrate every location listed under a task, including each app or module that repeats the same pattern. A task is done only when all its locations are; if you leave one, name it and the reason in your summary.',
+      'Migrate every location listed under a task, including each app or module that repeats the same pattern. A task is done only when all its locations are. Not being able to compile or run the code here is not a reason to skip a location: write the code and list what is unverified. Skip only what the plan marks as having no Telnyx equivalent or as an open item, and name each skip and its reason in your summary.',
     ],
     true,
   );
