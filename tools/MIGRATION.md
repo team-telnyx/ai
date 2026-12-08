@@ -80,3 +80,10 @@ applies its own checks (E.164 format, account status, daily limits, destination
 restrictions and rate limits) and needs a usable Verify profile. Optional API
 features such as custom codes and call extensions are not exposed by the
 toolkit.
+
+## Known limitations
+
+`update_assistant`, `list_portout_events`, `get_sim_card_data_usage`,
+`create_usage_report` and `get_usage_report` call method/path pairs that are
+not yet in the public OpenAPI spec. They are kept because the API serves them,
+but their request and response contracts may change.

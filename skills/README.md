@@ -8,9 +8,6 @@ They include accurate schemas, SDK patterns, workflows, and API references, so a
 
 Telnyx Agent Skills follow the [Agent Skills specification](https://agentskills.io/specification) and are compatible with coding agents like Claude Code, Cursor, Windsurf, and others.
 
-> [!NOTE]
-> This repository is a work in progress under active development. Skills are being continuously improved based on testing and feedback, and updated to reflect the latest APIs and SDK patterns. Contributions and feedback encouraged!
-
 ## Table of contents
 
 - [Installation Quickstart](#installation-quickstart)
@@ -293,7 +290,7 @@ The canonical artifact format is:
 - `SKILL.md`
 - `references/api-details.md` when overflow API detail is needed
 
-**Note:** Most skills are generated automatically from the Telnyx OpenAPI spec, so direct edits to them are overwritten. If you discover an error, please open an issue on this repo describing the problem.
+**Note:** Most skills are generated automatically from the Telnyx OpenAPI spec, so pull requests that edit generated skills directly are overwritten; please open an issue instead. If you discover an error, please open an issue on this repo describing the problem.
 
 #### Alternative (manual) skill installation - clone and copy specific skills
 

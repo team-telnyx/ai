@@ -5,7 +5,7 @@ These notes apply to both the Python and TypeScript agent toolkits.
 Five tools were removed earlier because the REST routes they called do not
 exist in the public [Telnyx OpenAPI spec](https://github.com/team-telnyx/openapi).
 Two are back as **composed tools** built from real, read-only API calls. The
-other three remain unavailable until the API offers a matching operation.
+other three remain unavailable until a matching tool is added.
 
 | Tool | Status | Why |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Action: `voice.get_voice_clone`.
     `{data: null, status: "not_found", pages_scanned: N}`.
   - Hit `max_pages` before reaching the last page:
     `{data: null, status: "incomplete", pages_scanned: N}`. **This is not
-    "not found"**: raise `max_pages` and try again.
+    "not found"**: raise `max_pages` (up to 100) or `page_size` (up to 250) and try again.
   - Malformed pagination or HTTP errors return the normal `{error: ...}` result.
 - The scan is not an atomic snapshot: clones created or deleted while it runs
   may be missed.

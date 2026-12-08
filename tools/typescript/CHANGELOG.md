@@ -21,9 +21,10 @@
 
 - **Verify dispatch:** `verify_phone` preserves its existing arguments and omitted-type SMS default, but now selects POST `/verifications/sms`, `/verifications/call`, or `/verifications/whatsapp`. Routing-only `type` is not sent in the body. Invalid/unsupported types return a local JSON error without HTTP; no flashcall option was added. The deprecated collection POST silently selected SMS even when callers requested another channel.
 - **Breaking SIM argument rename:** `get_sim_card_data_usage` now requires `filter_sim_card_id` instead of `sim_card_id` so the request sends `filter[sim_card_id]`. There is no legacy-key alias.
-- **MDR schema migration:** `create_usage_report` declares arrays for `directions` and `record_types`, e.g. `["inbound"]` and `["completed"]`, instead of scalar strings. Existing enum strings are unchanged; deployed enum casing/scalar coercion is not qualified.
+- **MDR schema migration:** `create_usage_report` declares arrays for `directions` and `record_types`, e.g. `["inbound"]` and `["completed"]`, instead of scalar strings. Existing enum strings are unchanged. Pass arrays: whether the API still accepts a single string is not guaranteed.
 - **MDR adapter validation:** the shared Zod converter preserves string-array `items.enum`, so Vercel AI and LangChain schemas reject invalid direction/record-type entries while retaining optional filters and valid arrays.
 - See [migration notes](../MIGRATION.md) for before/after arguments and Verify behavior.
+- **Known limitation:** `update_assistant`, `list_portout_events`, `get_sim_card_data_usage`, `create_usage_report` and `get_usage_report` call method/path pairs that are not yet in the public OpenAPI spec. They are kept because the API serves them, but their contracts may change.
 
 ### Breaking — minimum Node runtime
 
@@ -37,7 +38,7 @@
 
 ### Removed — retired fine-tuning job management
 
-- Removed `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job`, and their action mappings where present. These target the retired public `/ai/fine_tuning/jobs` API, which has been retired. The current public OpenAPI spec no longer publishes these operations.
+- Removed `list_fine_tuning_jobs`, `create_fine_tuning_job` and `get_fine_tuning_job`, and their action mappings where present. These target the retired public `/ai/fine_tuning/jobs` API. The current public OpenAPI spec no longer publishes these operations.
 - **Migration / breaking change:** remove these job-management keys from agent action configuration and saved tool-call plans; there is no supported public job-management replacement. Explicit stale action keys no longer enable a tool, and direct calls return the existing `Unknown tool` error without an HTTP request. Default agents no longer advertise these tools.
 - This is not removal of fine-tuned model serving, inference/chat, assistant APIs, or model discovery. Those surfaces are unchanged; discovering a model is not a replacement for creating a training job.
 - Catalog count: **201 → 198**, matching in Python and TypeScript.

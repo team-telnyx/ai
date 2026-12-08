@@ -4,7 +4,8 @@
 
 Reference: [Meeting Bot documentation](https://developers.telnyx.com/docs/meeting).
 MCP agents should call `tools/list` against the deployed server before relying on
-a cached schema.
+a cached schema. If this guide and the API reference disagree, trust the live
+`tools/list` schema.
 
 ## Prerequisites
 

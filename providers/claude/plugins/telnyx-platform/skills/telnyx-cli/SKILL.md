@@ -21,7 +21,7 @@ The Telnyx CLI provides command-line access to the entire Telnyx API. Every API 
 ## Installation
 
 ```bash
-# Go install (Go 1.22+)
+# Go install (Go 1.25+)
 go install 'github.com/team-telnyx/telnyx-cli/cmd/telnyx@latest'
 # The binary lands in $(go env GOPATH)/bin; add that to your PATH if needed.
 
