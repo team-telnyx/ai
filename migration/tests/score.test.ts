@@ -37,3 +37,11 @@ test('scoreClassification matches on flow, competitor and a shared file', () => 
   assert.deepEqual(score.missing, ['twilio:msg.outbound.sms@b.js']);
   assert.deepEqual(score.extra, ['twilio:msg.outbound.sms@other.js']);
 });
+
+test('parameters on a missed golden flow count against parameter recall', () => {
+  const golden: FlowsDoc = {
+    schema_version: 1,
+    flows: [{ id: 'g1', flow: 'verify.otp', competitor: 'twilio', summary: 'Codes.', locations: [{ path: 'auth/otp.py' }], parameters: { channel: 'sms' }, confidence: 'high' }],
+  };
+  assert.equal(scoreClassification(golden, { schema_version: 1, flows: [] }).parameterRecall, 0);
+});
