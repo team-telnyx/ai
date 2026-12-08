@@ -1,6 +1,12 @@
 # Changelog — @telnyx/agent-cli
 
-## Unreleased
+## 0.6.0 - 2026-12-08
+
+### Upgrading from 0.5.x
+
+- No commands or output formats changed.
+- **Install fails if the Telnyx CLI download doesn't match its pinned checksum.** Before, the archive wasn't verified. If you install behind a proxy that rewrites downloads, or mirror the release yourself, set `TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1` and put a compatible `telnyx` on your `PATH`.
+- **`fund-account`:** prefer `--sign` with `TELNYX_WALLET_PRIVATE_KEY`, or `--wallet-key-stdin`. `--wallet-key` still works and now prints a warning.
 
 ### Security
 
