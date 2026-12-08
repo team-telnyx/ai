@@ -120,6 +120,23 @@ function main(): number {
 
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'report.json'), `${JSON.stringify(reports, null, 2)}\n`);
+
+  if (process.argv.includes('--check')) {
+    // CI gate: the fixtures are small and fully labelled, so anything short of a perfect scan and full coverage is a regression.
+    const failures = reports.flatMap((r) => [
+      ...(r.goldenValid.length > 0 ? [`${r.fixture}: expected.json is invalid (${r.goldenValid.join('; ')})`] : []),
+      ...(r.scanProviders.recall < 1 || r.scanProviders.precision < 1 ? [`${r.fixture}: providers missing ${r.scanProviders.missing.join(', ') || '-'}, extra ${r.scanProviders.extra.join(', ') || '-'}`] : []),
+      ...(r.scanFiles.recall < 1 ? [`${r.fixture}: files missed ${r.scanFiles.missing.join(', ')}`] : []),
+      ...(r.coverage.withTarget < r.coverage.flows || r.coverage.withMapping < r.coverage.flows ? [`${r.fixture}: knowledge coverage ${r.coverage.withTarget}/${r.coverage.withMapping} of ${r.coverage.flows}`] : []),
+      ...(r.coverage.mappedParameters < r.coverage.parameters ? [`${r.fixture}: ${r.coverage.parameters - r.coverage.mappedParameters} parameter(s) unmapped`] : []),
+    ]);
+    if (failures.length > 0) {
+      console.error(`Eval check failed:\n${failures.map((f) => `  - ${f}`).join('\n')}`);
+      return 1;
+    }
+    console.log(`Eval check passed: ${reports.length} fixtures, perfect scan and full knowledge coverage.`);
+    return 0;
+  }
   if (json) {
     console.log(JSON.stringify(reports, null, 2));
     return 0;

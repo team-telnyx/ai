@@ -19,7 +19,8 @@
     "test": "tsx --test tests/*.test.ts",
     "eval": "tsx evals/run.ts",
     "prepack": "npm run build",
-    "eval:corpus": "tsx evals/corpus/run.ts"
+    "eval:corpus": "tsx evals/corpus/run.ts",
+    "eval:check": "tsx evals/run.ts --check"
   },
   "engines": {
     "node": ">=20"

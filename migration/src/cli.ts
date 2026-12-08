@@ -36,8 +36,9 @@ Usage:
       using the TELNYX_API_KEY environment variable. Only computed facts are
       sent, never code; --print-request shows exactly what would be sent.
 
-  telnyx-migrate validate-knowledge [--knowledge <dir>]
-      Check the knowledge base for errors (for contributors).
+  telnyx-migrate validate-knowledge [--knowledge <dir>] [--strict]
+      Check the knowledge base for errors (for contributors). --strict also
+      fails on lint warnings.
 
 Options:
   --root <dir>        Codebase to scan (default: current directory)
@@ -174,6 +175,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
         model: { type: 'string' },
         'print-request': { type: 'boolean' },
         'no-color': { type: 'boolean' },
+        strict: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -217,6 +219,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     if (warnings.length > 0) {
       io.out(`${warnings.length} warning(s):`);
       for (const warning of warnings) io.out(`  - ${warning}`);
+      if (values.strict) return 1;
     }
     return 0;
   }
