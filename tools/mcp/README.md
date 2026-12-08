@@ -1,6 +1,6 @@
 # @telnyx/mcp
 
-The Telnyx [Model Context Protocol](https://modelcontextprotocol.com/) server allows you to integrate with Telnyx APIs through function calling. This protocol supports various tools to interact with different Telnyx services.
+The Telnyx [Model Context Protocol](https://modelcontextprotocol.io/) server allows you to integrate with Telnyx APIs through function calling. This protocol supports various tools to interact with different Telnyx services.
 
 ## Setup
 

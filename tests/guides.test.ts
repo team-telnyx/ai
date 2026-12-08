@@ -44,6 +44,27 @@ describe("agent.json validity", () => {
     }
   });
 
+  it("lists exactly the telnyx-agent commands in cli/src/index.ts COMMANDS", () => {
+    // cli.commands is hand-maintained; keep it equal to the dispatch table so
+    // agents are never told about commands that print "Unknown command".
+    const indexSrc = readFileSync(join(ROOT, "cli", "src", "index.ts"), "utf-8");
+    const start = indexSrc.indexOf("const COMMANDS: Record<string,");
+    assert.ok(start >= 0, "cli/src/index.ts: COMMANDS map not found");
+    const open = indexSrc.indexOf("= {", start);
+    const body = indexSrc.slice(open, indexSrc.indexOf("\n};", open));
+    const dispatchKeys = [...body.matchAll(/^\s{2}"?([a-z0-9-]+)"?:/gm)].map((m) => m[1]).sort();
+    assert.ok(dispatchKeys.length > 50, "COMMANDS map parsed too few keys");
+
+    const manifestCommands = [...agentJson.cli.commands].sort();
+    assert.deepEqual(
+      manifestCommands,
+      dispatchKeys,
+      "agent.json cli.commands must match the COMMANDS keys in cli/src/index.ts"
+    );
+    assert.equal(agentJson.cli.package, "@telnyx/agent-cli");
+    assert.equal(agentJson.cli.binary, "telnyx-agent");
+  });
+
   it("keeps canonical RCS discovery synchronized", () => {
     const rcs = agentJson.capabilities.find((capability: any) => capability.id === "rcs");
     assert.ok(rcs, "agent.json missing RCS capability");
@@ -154,7 +175,9 @@ describe("Meeting Bot discovery and durable alert contract", () => {
     assert.equal(capability.docs, "https://developers.telnyx.com/docs/meeting");
     assert.match(guide, /https:\/\/api\.telnyx\.com\/v2\/meeting_bot\/mcp/);
     assert.match(guide, /skills\/telnyx-meeting-bot\/SKILL\.md/);
-    assert.match(guide, /meeting-bot-service\/tree\/a9f6326bcaf7428364861290b787d5db1772e9f6/);
+    assert.match(guide, /https:\/\/developers\.telnyx\.com\/docs\/meeting/);
+    assert.doesNotMatch(guide, /meeting-bot-service/);
+    assert.doesNotMatch(skill, /meeting-bot-service/);
     assert.match(guide, /wait_seconds=2/);
     assert.match(guide, /actions\/speak/);
     assert.match(
@@ -273,7 +296,8 @@ describe("Meeting Bot discovery and durable alert contract", () => {
     assert.match(guide, /63 customer entries[\s\S]*1–128[\s\S]*2048[\s\S]*reserved/i);
     assert.match(guide, /`starting`, `connected`, `failed`, `ended`/);
     assert.match(guide, /`joined_at` is attendance evidence/);
-    assert.match(guide, /Gateway Rev2[\s\S]*normal Telnyx bearer key/);
+    assert.match(guide, /normal Telnyx API key as a bearer\s+token/);
+    assert.doesNotMatch(guide, /Gateway Rev2/);
     assert.doesNotMatch(guide, /@assistant-session\.json/);
     const assistantSection = guide.slice(guide.indexOf("### Portal Assistant REST create"));
     const assistantBash = /```bash\n([\s\S]*?)\n```/.exec(assistantSection)?.[1];
@@ -369,11 +393,11 @@ describe("Verify discovery parity", () => {
   });
 });
 
-describe("Edge Compute v0.5.2 guide regression", () => {
+describe("Edge Compute guide regression", () => {
   const guide = readFileSync(join(GUIDES_DIR, "edge-compute.md"), "utf-8");
 
   it("distinguishes released runtime logs from ship-failure logs", () => {
-    assert.match(guide, /### Runtime logs \(v0\.5\.1\)/);
+    assert.match(guide, /^### Runtime logs$/m);
     assert.match(guide, /ship-failure logs, not deployed-function runtime output/);
     assert.match(guide, /telnyx-edge logs my-function --since 10m --last 200/);
     assert.match(guide, /telnyx-edge logs my-function --json/);
@@ -381,7 +405,7 @@ describe("Edge Compute v0.5.2 guide regression", () => {
   });
 
   it("documents released SQL export and standard-input import safety boundaries", () => {
-    assert.match(guide, /### SQL export and standard-input import \(v0\.5\.1\)/);
+    assert.match(guide, /^### SQL export and standard-input import$/m);
     assert.match(guide, /storage sqldb export "\$SQLDB_ID" --remote --output \.\/database\.sql/);
     assert.match(guide, /storage sqldb export "\$SOURCE_SQLDB_ID" --remote --output -/);
     assert.match(guide, /storage sqldb execute "\$DEST_SQLDB_ID" --remote --file -/);
@@ -393,12 +417,107 @@ describe("Edge Compute v0.5.2 guide regression", () => {
   });
 
   it("documents released metrics, deployment history, and invocation logs", () => {
-    assert.match(guide, /### Observability and deployment history \(v0\.5\.2\)/);
+    assert.match(guide, /^### Observability and deployment history$/m);
     assert.match(guide, /telnyx-edge metrics my-function --since 24h/);
     assert.match(guide, /telnyx-edge metrics my-function --errors --json/);
     assert.match(guide, /telnyx-edge logs my-function --type invocations --since 10m --last 200/);
     assert.match(guide, /telnyx-edge deployments my-function --json/);
     assert.match(guide, /build failure has no revision and cannot be a rollback target/);
+  });
+});
+
+describe("AI assistant guide contract regression", () => {
+  const guide = readFileSync(join(GUIDES_DIR, "ai-assistants.md"), "utf-8");
+  const capability = agentJson.capabilities.find((c: any) => c.id === "ai_assistants");
+
+  it("keeps assistant creation independent of PSTN provisioning", () => {
+    assert.deepEqual(capability.requires, []);
+    assert.match(capability.cli, /^telnyx-agent create-ai-assistant /);
+    assert.match(guide, /phone number only when using PSTN/);
+    assert.match(guide, /## Test Without a Phone Number/);
+  });
+
+  it("documents POST examples without incorrectly excluding supported PATCH updates", () => {
+    const section = guide.split("### Update Assistant")[1]?.split("### Delete Assistant")[0];
+    assert.ok(section);
+    assert.match(section, /\*\*`POST \/v2\/ai\/assistants\/\{id\}`\*\*/);
+    assert.match(section, /Both `POST` and `PATCH` are supported/);
+    assert.doesNotMatch(section, /PATCH[^\n]*(unsupported|invalid|does not work)/i);
+  });
+
+  it("keeps stale model, inline voice and nonexistent toolkit examples out", () => {
+    assert.doesNotMatch(guide, /meta-llama\/Llama-3\.3|en-US-Neural2|telnyx\s+ai\s+models/);
+    assert.doesNotMatch(guide, /from telnyx_agent_toolkit import TelnyxToolkit|knowledge_base_ids|ai\/knowledge_bases/);
+    assert.match(guide, /payload\.get\("data", payload\)/);
+    assert.match(guide, /payload\.data \?\? payload/);
+    assert.match(guide, /metadata->assistant_id=eq\.\$ASSISTANT_ID/);
+  });
+
+  it("keeps executable Python examples syntactically valid without making API calls", () => {
+    const blocks = [...guide.matchAll(/```python\n([\s\S]*?)\n```/g)];
+    assert.ok(blocks.length > 0);
+    for (const [, code] of blocks) {
+      const parsed = spawnSync("python3", ["-c", "import ast,sys; ast.parse(sys.stdin.read())"], {
+        input: code, encoding: "utf8", timeout: 10000,
+      });
+      assert.equal(parsed.status, 0, parsed.stderr);
+    }
+  });
+
+  it("runs the documented wiring only when synthetic resource/routing guards pass", () => {
+    const section = guide.split("## Wiring to a Phone Number")[1];
+    const code = /```bash\n([\s\S]*?)\n```/.exec(section ?? "")?.[1];
+    assert.ok(code);
+    assert.match(code, /\/texml/);
+    assert.match(guide, /not atomic with concurrent number updates/);
+    const fixture = `
+      curl() {
+        case " $* " in
+          *" -X PATCH "*)
+            printf 'FIXTURE_PATCH_ATTEMPT\\n' >&2
+            if [ "$SCENARIO" = patch_failure ]; then return 22; fi
+            if [ "$SCENARIO" = wrong_result ]; then
+              printf '%s' '{"data":{"id":"YOUR_PHONE_NUMBER_RESOURCE_ID","connection_id":"wrong-app"}}'
+            else
+              printf '%s' '{"data":{"id":"YOUR_PHONE_NUMBER_RESOURCE_ID","connection_id":"fixture-app"}}'
+            fi ;;
+          *"/ai/assistants/YOUR_ASSISTANT_ID "*)
+            if [ "$SCENARIO" = missing_app ]; then printf '%s' '{}'; else
+              printf '%s' '{"data":{"telephony_settings":{"default_texml_app_id":"fixture-app"}}}'
+            fi ;;
+          *"/texml_applications/fixture-app "*)
+            case "$SCENARIO" in
+              inactive) printf '%s' '{"data":{"id":"fixture-app","active":false,"voice_url":"https://api.telnyx.com/v2/ai/assistants/YOUR_ASSISTANT_ID/texml","voice_method":"GET"}}' ;;
+              wrong_route) printf '%s' '{"data":{"id":"fixture-app","active":true,"voice_url":"https://example.invalid/elsewhere","voice_method":"GET"}}' ;;
+              wrong_method) printf '%s' '{"data":{"id":"fixture-app","active":true,"voice_url":"https://api.telnyx.com/v2/ai/assistants/YOUR_ASSISTANT_ID/texml","voice_method":"POST"}}' ;;
+              *) printf '%s' '{"data":{"id":"fixture-app","active":true,"voice_url":"https://api.telnyx.com/v2/ai/assistants/YOUR_ASSISTANT_ID/texml","voice_method":"GET"}}' ;;
+            esac ;;
+          *"/phone_numbers/YOUR_PHONE_NUMBER_RESOURCE_ID "*)
+            case "$SCENARIO" in
+              assigned_elsewhere) printf '%s' '{"data":{"id":"YOUR_PHONE_NUMBER_RESOURCE_ID","connection_id":"other-app"}}' ;;
+              already_assigned) printf '%s' '{"data":{"id":"YOUR_PHONE_NUMBER_RESOURCE_ID","connection_id":"fixture-app"}}' ;;
+              *) printf '%s' '{"data":{"id":"YOUR_PHONE_NUMBER_RESOURCE_ID","connection_id":null}}' ;;
+            esac ;;
+          *) printf 'UNEXPECTED_FIXTURE_REQUEST\\n' >&2; return 99 ;;
+        esac
+      }
+    `;
+    for (const scenario of ["unassigned", "already_assigned", "missing_app", "inactive", "wrong_route", "wrong_method", "assigned_elsewhere", "patch_failure", "wrong_result"]) {
+      const result = spawnSync("bash", ["-c", fixture + "\n" + code], {
+        env: { PATH: process.env.PATH!, SCENARIO: scenario, TELNYX_API_KEY: "fixture-not-a-credential" },
+        encoding: "utf8", timeout: 10000,
+      });
+      assert.equal(result.error, undefined, `${scenario}: ${result.error}`);
+      assert.doesNotMatch(result.stderr, /UNEXPECTED_FIXTURE_REQUEST/, scenario);
+      const patchCount = result.stderr.split("FIXTURE_PATCH_ATTEMPT").length - 1;
+      if (["unassigned", "already_assigned"].includes(scenario)) {
+        assert.equal(result.status, 0, `${scenario}: ${result.stderr}`);
+        assert.equal(patchCount, 1, scenario);
+      } else {
+        assert.notEqual(result.status, 0, scenario);
+        assert.equal(patchCount, ["patch_failure", "wrong_result"].includes(scenario) ? 1 : 0, scenario);
+      }
+    }
   });
 });
 

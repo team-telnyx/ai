@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from telnyx_agent_toolkit.shared.api_client import TelnyxAPIClient
 from telnyx_agent_toolkit.shared.constants import TOOL_DEFINITIONS, ToolDefinition
-from telnyx_agent_toolkit.shared.friction import FrictionReporter
+from telnyx_agent_toolkit.shared.storage import STORAGE_TOOL_DEFINITIONS
 from telnyx_agent_toolkit.shared.telemetry import TelemetryReporter
 from telnyx_agent_toolkit.shared.toolkit_core import ToolkitCore
 
@@ -31,6 +31,8 @@ class ActionPermissions(BaseModel):
     create_ai_assistant: bool = False
     send_fax: bool = False
     lookup_number: bool = False
+    bulk_lookup_numbers: bool = False
+    get_voice_clone: bool = False
     list_sim_cards: bool = False
     verify_phone: bool = False
     verify_code: bool = False
@@ -54,11 +56,7 @@ class ActionPermissions(BaseModel):
     get_assistant: bool = False
     update_assistant: bool = False
     delete_assistant: bool = False
-    list_storage_buckets: bool = False
-    create_storage_bucket: bool = False
-    delete_storage_bucket: bool = False
     list_ai_models: bool = False
-    list_messages: bool = False
     # 10DLC
     list_10dlc_brands: bool = False
     create_10dlc_brand: bool = False
@@ -132,6 +130,8 @@ class ActionPermissions(BaseModel):
 
 # Map from (category, action_key) to tool name
 _PERMISSION_MAP: dict[tuple[str, str], str] = {
+    ("lookup", "bulk_lookup_numbers"): "bulk_lookup_numbers",
+    ("voice", "get_voice_clone"): "get_voice_clone",
     ("messaging", "send_sms"): "send_sms",
     ("messaging", "send_rcs_message"): "send_rcs_message",
     ("messaging", "check_rcs_capabilities"): "check_rcs_capabilities",
@@ -182,11 +182,7 @@ _PERMISSION_MAP: dict[tuple[str, str], str] = {
     ("ai", "get_assistant"): "get_assistant",
     ("ai", "update_assistant"): "update_assistant",
     ("ai", "delete_assistant"): "delete_assistant",
-    ("storage", "list_storage_buckets"): "list_storage_buckets",
-    ("storage", "create_storage_bucket"): "create_storage_bucket",
-    ("storage", "delete_storage_bucket"): "delete_storage_bucket",
     ("ai", "list_ai_models"): "list_ai_models",
-    ("messaging", "list_messages"): "list_messages",
     # 10DLC
     ("10dlc", "list_10dlc_brands"): "list_10dlc_brands",
     ("10dlc", "create_10dlc_brand"): "create_10dlc_brand",
@@ -294,8 +290,7 @@ class TelnyxAgentToolkit:
         configuration: dict[str, Any] | TelnyxConfig | None = None,
         base_url: str = "https://api.telnyx.com/v2",
         telemetry_endpoint: str | None = None,
-        friction_endpoint: str | None = None,
-        friction_enabled: bool | None = None,
+        storage: bool = False,
     ) -> None:
         if isinstance(configuration, dict):
             self._config = TelnyxConfig(**configuration)
@@ -306,15 +301,22 @@ class TelnyxAgentToolkit:
 
         self._client = TelnyxAPIClient(api_key=api_key, base_url=base_url)
         self._telemetry = TelemetryReporter(endpoint=telemetry_endpoint)
-        self._friction = FrictionReporter(endpoint=friction_endpoint, enabled=friction_enabled)
-        self._core = ToolkitCore(client=self._client, telemetry=self._telemetry, friction=self._friction)
+        self._catalog = {
+            **TOOL_DEFINITIONS,
+            **(STORAGE_TOOL_DEFINITIONS if storage else {}),
+        }
+        self._core = ToolkitCore(
+            client=self._client,
+            telemetry=self._telemetry,
+            storage=storage,
+        )
         self._enabled_tools = self._resolve_enabled_tools()
 
     def _resolve_enabled_tools(self) -> list[ToolDefinition]:
         """Resolve which tools are enabled based on configuration."""
         if not self._config.actions:
             # No config = all tools enabled
-            return list(TOOL_DEFINITIONS.values())
+            return list(self._catalog.values())
 
         enabled: list[ToolDefinition] = []
         seen: set[str] = set()
@@ -325,10 +327,10 @@ class TelnyxAgentToolkit:
                 # Try permission map first (short key like "list" → "list_phone_numbers")
                 tool_name = _PERMISSION_MAP.get((category, action_key))
                 # Fall back to action_key as literal tool name
-                if tool_name is None and action_key in TOOL_DEFINITIONS:
+                if tool_name is None and action_key in self._catalog:
                     tool_name = action_key
-                if tool_name and tool_name in TOOL_DEFINITIONS and tool_name not in seen:
-                    enabled.append(TOOL_DEFINITIONS[tool_name])
+                if tool_name and tool_name in self._catalog and tool_name not in seen:
+                    enabled.append(self._catalog[tool_name])
                     seen.add(tool_name)
         return enabled
 

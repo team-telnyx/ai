@@ -1,9 +1,11 @@
-"""E2E telemetry tests — exercises the SDK toolkit to trigger real telemetry/friction reports.
+"""E2E telemetry tests — exercises the SDK toolkit to trigger telemetry reports.
 
 Run with: TELNYX_API_KEY=... RUN_WRITE_TESTS=true pytest tests/test_e2e_telemetry.py -v -s
 
-These tests use TelnyxAgentToolkit.run_tool() (not raw HTTP) so telemetry and friction
-reporters fire against the deployed endpoints.
+Set TELEMETRY_LOG_QUERY to print a log query for your telemetry backend at the end.
+
+These tests use TelnyxAgentToolkit.run_tool() (not raw HTTP) so telemetry
+reports are sent to the configured endpoint.
 """
 
 from __future__ import annotations
@@ -24,7 +26,6 @@ class TestE2ETelemetry(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from telnyx_agent_toolkit import TelnyxAgentToolkit
-        # Telemetry + friction both enabled by default (point at deployed services)
         cls.toolkit = TelnyxAgentToolkit(api_key=API_KEY)
 
     def _run(self, tool: str, args: dict | None = None):
@@ -67,18 +68,21 @@ class TestE2ETelemetry(unittest.TestCase):
         self.assertIn("error", result)
         print(f"✅ nonexistent_tool → error telemetry sent")
 
-    def test_lookup_triggers_friction(self):
-        """Lookup with invalid number should generate a friction event (4xx)."""
+    def test_lookup_generates_error_telemetry(self):
+        """Lookup with an invalid number should generate error telemetry."""
         result = json.loads(self._run("lookup_number", {"phone_number": "+0000000000"}))
-        # Whether it fails or not, telemetry fires
-        print(f"✅ lookup_number (bad input) → telemetry + possible friction sent")
+        print(f"✅ lookup_number (bad input) → telemetry sent")
 
     @classmethod
     def tearDownClass(cls):
         """Wait briefly for fire-and-forget telemetry threads to complete."""
         print("\n⏳ Waiting 2s for background telemetry threads...")
         time.sleep(2)
-        print("Done. Check Grafana: {app=\"aifde-telemetry\"} | json")
+        query = os.environ.get("TELEMETRY_LOG_QUERY")
+        if query:
+            print(f"Done. Check your telemetry backend: {query}")
+        else:
+            print("Done. Check the configured telemetry endpoint for these events.")
 
 
 if __name__ == "__main__":

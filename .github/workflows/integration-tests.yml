@@ -16,12 +16,30 @@ on:
           - 'false'
           - 'true'
 
+permissions:
+  contents: read
+
 jobs:
+  claude-developer-kit-check:
+    name: Check — Claude developer kit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Validate connector and packaged skills
+        run: node scripts/check-claude-developer-kit.mjs
+      - name: Validate Claude plugin and marketplace manifests
+        run: |
+          npx --yes @anthropic-ai/claude-code@2.1.259 plugin validate providers/claude/plugins/telnyx-developer-kit
+          npx --yes @anthropic-ai/claude-code@2.1.259 plugin validate .
+
   skills-sync-check:
     name: Check — Skills in sync
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Verify provider skill directories match source
         run: ./scripts/check-skills-sync.sh
 
@@ -29,29 +47,93 @@ jobs:
     name: Check — Skill-count markers current
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Verify SKILL_COUNT markers match on-disk count
         run: ./scripts/check-skill-count.sh
+
+  cli-syntax-check:
+    name: Check — No deprecated CLI command syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify docs and manifests use telnyx-agent / Go telnyx CLI syntax
+        run: ./scripts/check-cli-syntax.sh
+
+  # Build checks for the packages without their own test job. They use Node 24
+  # (npm 11), the same toolchain as the publish workflow, so a broken build
+  # fails here instead of at release time.
+  mcp-build:
+    name: Build — @telnyx/mcp
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Install and build
+        working-directory: tools/mcp
+        run: |
+          npm ci
+          npm run build
+
+  mcp-apps-build:
+    name: Build + test — MCP apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Install, typecheck, build and test
+        working-directory: tools/mcp-apps
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+          npm test
+
+  opencode-build:
+    name: Build — @telnyx/opencode
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Install, typecheck, unit-test and build
+        working-directory: plugins/opencode
+        run: |
+          npm ci --legacy-peer-deps
+          npm run typecheck
+          npm run test:unit
+          npm run build
 
   unit-tests:
     name: Unit Tests (no API key)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      # Python unit tests
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Install Python deps
         working-directory: tools/python
         run: pip install -e ".[dev]"
-      - name: Python unit tests
+      - name: Python unit tests (core, no storage SDK)
         working-directory: tools/python
-        run: pytest tests/test_tools.py tests/test_configuration.py tests/test_api_client.py tests/test_openai_toolkit.py tests/test_langchain_toolkit.py tests/test_crewai_toolkit.py tests/test_shared_schema.py tests/test_x402.py tests/test_rcs_call_control_tools.py -v
+        run: |
+          python -c "import importlib.util; assert importlib.util.find_spec('boto3') is None"
+          pytest --ignore=tests/test_integration.py --ignore=tests/test_integration_ci.py --ignore=tests/test_e2e_telemetry.py -v
+      - name: Python optional storage SDK contracts (offline)
+        working-directory: tools/python
+        run: |
+          pip install -e ".[storage]"
+          python -c "import boto3"
+          pytest tests/test_s3_storage.py tests/test_s3_sdk.py -v
 
       # TypeScript compilation
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
       - name: Install TS SDK deps
@@ -62,7 +144,10 @@ jobs:
         run: npx tsc --noEmit
       - name: TypeScript adapter contract tests
         working-directory: tools/typescript
-        run: npx tsx tests/rcs-call-control.test.ts && npx tsx tests/adapter-anyof.test.ts
+        run: npx tsx tests/rcs-call-control.test.ts && npx tsx tests/adapter-anyof.test.ts && npx tsx tests/object-payloads.test.ts && npx tsx tests/compositions.test.ts && npx tsx tests/s3-storage.test.ts && npx tsx tests/s3-sdk.test.ts
+      - name: TypeScript installed optional adapter tests
+        working-directory: tools/typescript
+        run: node tests/optional-adapters.test.mjs
       - name: Install CLI deps
         working-directory: cli
         run: npm ci
@@ -74,29 +159,58 @@ jobs:
         run: npm test
 
       # Cross-package parity
-      - name: Cross-package parity check
-        run: |
-          PY_TOOLS=$(cd tools/python && python3 -c "
-          from telnyx_agent_toolkit.shared.constants import TOOL_DEFINITIONS
-          print('\n'.join(sorted(TOOL_DEFINITIONS)))
-          ")
-          TS_TOOLS=$(cd tools/typescript && npx tsx -e "
-          import { TOOL_DEFINITIONS } from './src/shared/constants.ts';
-          console.log(Object.keys(TOOL_DEFINITIONS).sort().join('\n'));
-          ")
-          if [ "$PY_TOOLS" != "$TS_TOOLS" ]; then
-            echo "MISMATCH! Missing from TypeScript:"
-            comm -23 <(printf '%s\n' "$PY_TOOLS") <(printf '%s\n' "$TS_TOOLS")
-            echo "MISMATCH! Missing from Python:"
-            comm -13 <(printf '%s\n' "$PY_TOOLS") <(printf '%s\n' "$TS_TOOLS")
-            exit 1
-          fi
-          TOOL_COUNT=$(printf '%s\n' "$PY_TOOLS" | wc -l | tr -d ' ')
-          echo "✅ Python and TypeScript SDKs have identical tool sets ($TOOL_COUNT tools each)"
+      - name: Cross-package definition parity (all schema fields)
+        working-directory: tools/typescript
+        run: npm run test:parity
 
       # Guide structural tests
       - name: Guide structural tests
         run: npx tsx --test tests/guides.test.ts
+
+  toolkit-runtime:
+    name: Toolkit runtime (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20.20.2', '22']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install, build and run offline toolkit contracts
+        working-directory: tools/typescript
+        run: |
+          npm ci --engine-strict
+          npm run build
+          npm test
+          sh tests/packed-runtime.sh
+
+  toolkit-unsupported-runtime:
+    name: Toolkit rejects Node 18
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '18'
+      - name: Verify engine-strict rejects the packed toolkit
+        working-directory: tools/typescript
+        run: |
+          fixture=$(mktemp -d)
+          tarball=$(npm pack --pack-destination "$fixture" --silent)
+          cd "$fixture"
+          npm init -y
+          if npm install --engine-strict --omit=optional --ignore-scripts --no-audit --no-fund "$fixture/$tarball" > install.log 2>&1; then
+            cat install.log
+            exit 1
+          fi
+          cat install.log
+          grep -q 'EBADENGINE' install.log
+          grep -q '@telnyx/agent-toolkit' install.log
 
   api-readonly:
     name: API Read-Only Tests
@@ -106,11 +220,11 @@ jobs:
     env:
       TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
 
@@ -131,12 +245,9 @@ jobs:
         run: npx tsx tests/integration-ci.test.ts
 
       # Install Go CLI (telnyx-cli)
+      # Same version the agent CLI pins (cli/src/platform-release.ts), checksum-verified.
       - name: Install telnyx CLI (Go)
-        run: |
-          curl -fsSL -o /tmp/telnyx.tar.gz https://github.com/team-telnyx/telnyx-cli/releases/download/v0.11.0/telnyx_0.11.0_linux_amd64.tar.gz
-          tar -xzf /tmp/telnyx.tar.gz -C /usr/local/bin telnyx
-          chmod +x /usr/local/bin/telnyx
-          telnyx --version
+        run: ./.github/bin/install-telnyx-cli
 
       # CLI read-only
       - name: Install CLI deps
@@ -152,22 +263,23 @@ jobs:
         env:
           TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
 
+  # Write tests create real resources and the CLI setup tests BUY phone numbers
+  # (released afterwards), so they run only on demand:
+  # Actions -> Integration Tests -> Run workflow -> run_write_tests = true.
   api-write:
-    name: API Write + Cleanup Tests (Telnyx network)
-    runs-on: telnyx-2xsmall
+    name: API Write + Cleanup Tests
+    runs-on: ubuntu-latest
     needs: api-readonly
-    if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.run_write_tests == 'true')
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_write_tests == 'true'
     env:
       TELNYX_API_KEY: ${{ secrets.TELNYX_API_KEY }}
       RUN_WRITE_TESTS: "true"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
 
@@ -176,34 +288,31 @@ jobs:
         working-directory: tools/python
         run: pip install -e ".[dev]"
       - name: Python API write tests
-        continue-on-error: true
         working-directory: tools/python
         run: pytest tests/test_integration_ci.py -v -k "write"
 
       # TS SDK write tests
       - name: Install TS SDK deps
+        if: ${{ !cancelled() }}
         working-directory: tools/typescript
         run: npm ci
       - name: TS SDK write tests
-        continue-on-error: true
+        if: ${{ !cancelled() }}
         working-directory: tools/typescript
         run: RUN_WRITE_TESTS=true npx tsx tests/integration-ci.test.ts
 
       # Install Go CLI (telnyx-cli)
       - name: Install telnyx CLI (Go)
-        run: |
-          curl -fsSL -o /tmp/telnyx.tar.gz https://github.com/team-telnyx/telnyx-cli/releases/download/v0.11.0/telnyx_0.11.0_linux_amd64.tar.gz
-          tar -xzf /tmp/telnyx.tar.gz -C /usr/local/bin telnyx
-          chmod +x /usr/local/bin/telnyx
-          telnyx --version
+        if: ${{ !cancelled() }}
+        run: ./.github/bin/install-telnyx-cli
 
       # CLI write tests
       - name: Install CLI deps
+        if: ${{ !cancelled() }}
         working-directory: cli
         run: npm ci
       - name: CLI write tests
-        continue-on-error: true
+        if: ${{ !cancelled() }}
         working-directory: cli
         run: RUN_WRITE_TESTS=true npx tsx tests/integration-ci-write.test.ts
-
 

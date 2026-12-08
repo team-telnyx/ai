@@ -1,10 +1,10 @@
 /**
  * telnyx-agent send-group-mms — Send a group MMS message.
  *
- * Direct REST call to POST /v2/messages/group_mms (AIF-335).
+ * Direct REST call to POST /v2/messages/group_mms.
  * `--to` accepts a comma-separated list of E.164 recipients.
  *
- * NOTE (AIF-335): the group-MMS response `data.id` is a GROUP-level id that is
+ * NOTE: the group-MMS response `data.id` is a GROUP-level id that is
  * NOT resolvable via `GET /v2/messages/{id}` (returns 40303 "Message not
  * found"), so `sms-status --id <that id>` will always 404. Delivery must be
  * confirmed via the per-recipient statuses in `data.to[]` and/or message
@@ -25,7 +25,7 @@ interface SendGroupMmsResult {
   from: string;
   to: string[];
   recipient_statuses: Array<{ phone_number: string; status: string }>;
-  /** The group id is not resolvable via GET /messages/{id}; see AIF-335. */
+  /** The group id is not resolvable via GET /messages/{id}. */
   id_queryable: boolean;
   note: string;
 }
@@ -72,7 +72,7 @@ export async function sendGroupMmsCommand(flags: Record<string, string | boolean
   if (mediaUrlList.length > 0) body.media_urls = mediaUrlList;
 
   const idQueryableNote =
-    "The group MMS id is not resolvable via 'sms-status'/GET /messages/{id} (AIF-335). " +
+    "The group MMS id is not resolvable via 'sms-status'/GET /messages/{id}. " +
     "Confirm delivery via the per-recipient statuses above and/or message webhooks.";
 
   try {

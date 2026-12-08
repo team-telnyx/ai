@@ -3,7 +3,7 @@
  *
  * Uses direct REST call: POST /v2/messages with a `send_at` field.
  * The old Go CLI `messages schedule` subcommand posted to a nonexistent
- * /v2/messages/schedule endpoint (404). See AIF-332.
+ * /v2/messages/schedule endpoint (404).
  *
  * API quirk: the create response echoes `send_at: null` even though
  * scheduling is in effect — the per-recipient `to[].status` field

@@ -1,9 +1,20 @@
 {
   "name": "telnyx",
   "version": "0.1.0",
+  "settings": [
+    {
+      "name": "Telnyx API key",
+      "description": "Sent as a Bearer token to the Telnyx MCP server. Get one at https://portal.telnyx.com/#/app/api-keys.",
+      "envVar": "TELNYX_API_KEY",
+      "sensitive": true
+    }
+  ],
   "mcpServers": {
     "telnyx": {
-      "httpUrl": "https://api.telnyx.com/v2/mcp"
+      "httpUrl": "https://api.telnyx.com/v2/mcp",
+      "headers": {
+        "Authorization": "Bearer ${TELNYX_API_KEY}"
+      }
     }
   }
 }

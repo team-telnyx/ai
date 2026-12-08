@@ -1,9 +1,10 @@
 /**
- * E2E telemetry tests — exercises SDK toolkit to trigger real telemetry/friction reports.
+ * E2E telemetry tests — exercises SDK toolkit to trigger telemetry reports.
  * 
  * Run with: TELNYX_API_KEY=... npx tsx tests/e2e-telemetry.test.ts
+ * Set TELEMETRY_LOG_QUERY to print a log query for your telemetry backend at the end.
  * 
- * Uses TelnyxAgentToolkit.runTool() so telemetry + friction reporters fire.
+ * Uses TelnyxAgentToolkit.runTool() so telemetry reports are sent.
  */
 
 import { describe, it } from "node:test";
@@ -58,13 +59,18 @@ describe("E2E Telemetry — SDK tool invocations", () => {
     console.log("  ✅ nonexistent_tool → error telemetry sent");
   });
 
-  it("lookup with bad number → friction event", async () => {
+  it("lookup with bad number → error telemetry", async () => {
     const result = JSON.parse(await toolkit.runTool("lookup_number", { phone_number: "+0000000000" }));
-    console.log("  ✅ lookup_number (bad input) → telemetry + possible friction sent");
+    console.log("  ✅ lookup_number (bad input) → telemetry sent");
   });
 });
 
 // Wait for fire-and-forget telemetry
 setTimeout(() => {
-  console.log("\n⏳ Waited 2s for background telemetry. Check Grafana: {app=\"aifde-telemetry\"} | json");
+  const query = process.env.TELEMETRY_LOG_QUERY;
+  console.log(
+    query
+      ? `\n⏳ Waited 2s for background telemetry. Check your telemetry backend: ${query}`
+      : "\n⏳ Waited 2s for background telemetry. Check the configured telemetry endpoint for these events.",
+  );
 }, 2000);

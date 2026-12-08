@@ -28,7 +28,7 @@ export async function setupSmsCommand(flags: Record<string, string | boolean>): 
   const jsonOutput = flags.json === true;
   const explicitCountry = typeof flags.country === "string" && flags.country ? String(flags.country).toUpperCase() : "";
   const country = explicitCountry || "US";
-  // AIF-336: reuse a previously agent-created profile+number by default so
+  // Reuse a previously agent-created profile+number by default so
   // re-runs don't silently buy another ~$1/mo number. Pass --force to always
   // provision a fresh profile and number.
   const force = flags.force === true;
@@ -60,7 +60,7 @@ export async function setupSmsCommand(flags: Record<string, string | boolean>): 
     const client = new TelnyxClient(apiKey);
     clientRef = client;
 
-    // AIF-336: idempotency — reuse an existing agent-created profile + assigned
+    // Idempotency: reuse an existing agent-created profile + assigned
     // number unless --force was passed.
     if (!force) {
       // An explicit --country is material: only reuse a number in that country,
@@ -154,7 +154,7 @@ export async function setupSmsCommand(flags: Record<string, string | boolean>): 
       printStep(steps[steps.length - 1], totalSteps);
     }
 
-    // Step 4: Assign number to messaging profile via REST (AIF-329: Go CLI
+    // Step 4: Assign number to messaging profile via REST (Go CLI
     // doesn't support --messaging-profile-id or --force on phone-numbers update)
     const step4Start = Date.now();
     try {

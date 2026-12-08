@@ -21,14 +21,12 @@ The Telnyx CLI provides command-line access to the entire Telnyx API. Every API 
 ## Installation
 
 ```bash
-# Homebrew (macOS/Linux)
-brew install telnyx/tap/telnyx
+# Go install (Go 1.25+)
+go install 'github.com/team-telnyx/telnyx-cli/cmd/telnyx@latest'
+# The binary lands in $(go env GOPATH)/bin; add that to your PATH if needed.
 
-# Go install
-go install github.com/team-telnyx/telnyx-go/cmd/telnyx@latest
-
-# Or download a binary from GitHub releases:
-# https://github.com/team-telnyx/telnyx-go/releases
+# Or download a prebuilt binary from GitHub releases:
+# https://github.com/team-telnyx/telnyx-cli/releases
 ```
 
 ## Authentication
@@ -51,7 +49,7 @@ telnyx --help
 telnyx messages --help
 
 # Full usage for a specific command
-telnyx messages create --help
+telnyx messages send --help
 ```
 
 ## Command Structure
@@ -69,7 +67,7 @@ Resources match API paths. Actions are `list`, `create`, `get`, `update`, `delet
 ### Send an SMS
 
 ```bash
-telnyx messages create \
+telnyx messages send \
   --from +15551234567 \
   --to +15559876543 \
   --text "Hello from the CLI"
@@ -100,7 +98,7 @@ telnyx number-orders create \
 ### Make an outbound call
 
 ```bash
-telnyx calls create \
+telnyx calls dial \
   --connection-id 1234567890 \
   --from +15551234567 \
   --to +15559876543
@@ -115,15 +113,15 @@ telnyx sim-cards list --page-size 10
 ### Create an AI assistant
 
 ```bash
-telnyx assistants create \
+telnyx ai:assistants create \
   --name "Support Agent" \
-  --model telnyx_ai
+  --instructions "Help customers with their orders"
 ```
 
 ### Check account balance
 
 ```bash
-telnyx balance get
+telnyx balance retrieve
 ```
 
 ## Output Formats

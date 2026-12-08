@@ -69,7 +69,7 @@ def run() -> None:
             result("list_phone_numbers", True, f"returned {len(nums)} numbers")
             if nums:
                 first = nums[0]
-                result("  first number", True, f"{first.get('phone_number', '?')} (status: {first.get('status', '?')})")
+                result("  first number", True, f"status: {first.get('status', '?')} (number not logged)")
             passed += 1
         elif "error" in res:
             result("list_phone_numbers", False, res["error"])
@@ -93,10 +93,9 @@ def run() -> None:
             avail = res["data"]
             result("search_phone_numbers", True, f"found {len(avail)} available numbers")
             for n in avail[:3]:
-                pn = n.get("phone_number", "?")
                 loc = n.get("region_information", [{}])
                 city = loc[0].get("region_name", "?") if loc else "?"
-                print(f"      {pn} ({city})")
+                print(f"      <number not logged> ({city})")
             passed += 1
         elif "error" in res:
             result("search_phone_numbers", False, res["error"])

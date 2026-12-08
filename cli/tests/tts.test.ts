@@ -2,7 +2,7 @@
  * Tests for the `telnyx-agent tts` and `tts-voices` commands.
  *
  * `tts` (generate-speech) uses a direct REST POST /text-to-speech/speech
- * (AIF-331 fix — Go CLI was not passing --voice through to the API body).
+ * (fix: Go CLI was not passing --voice through to the API body).
  * Tests use a mock HTTP server to verify the request payload and response.
  *
  * `tts-voices` (list-voices) still shells out to the Go CLI
@@ -180,10 +180,10 @@ function runCliSync(args: string[], env: NodeJS.ProcessEnv): { stdout: string; s
 }
 
 // ---------------------------------------------------------------------------
-// tts (generate-speech) — REST-based tests (AIF-331)
+// tts (generate-speech) — REST-based tests
 // ---------------------------------------------------------------------------
 
-describe("tts (text-to-speech) command — REST (AIF-331)", () => {
+describe("tts (text-to-speech) command — REST", () => {
   before(async () => {
     await startMockServer();
   });
@@ -228,7 +228,7 @@ describe("tts (text-to-speech) command — REST (AIF-331)", () => {
     assert.equal(body.text_type, "ssml");
   });
 
-  // AIF-331 follow-up: a namespaced voice id (`Provider.Model.Voice`) already
+  // A namespaced voice id (`Provider.Model.Voice`) already
   // encodes the provider. The live API rejects a redundant `provider` field for
   // these with 422 `{"errors":{"telnyx":["can't be blank"]}}`, so the body must
   // OMIT `provider` when the voice id is namespaced. This is exactly the
