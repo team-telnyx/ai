@@ -11,7 +11,8 @@
   "include": [
     "src/**/*.ts",
     "tests/**/*.ts",
-    "evals/**/*.ts"
+    "evals/**/*.ts",
+    "scripts/**/*.ts"
   ],
   "exclude": [
     "evals/fixtures",
