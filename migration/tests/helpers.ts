@@ -6,6 +6,12 @@ import { loadKnowledge } from '../src/knowledge.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+// Tests that run the CLI without their own env read process.env, so a developer's
+// FORCE_COLOR or NO_COLOR would change the output they check. Tests that need
+// colour pass it explicitly.
+delete process.env.FORCE_COLOR;
+delete process.env.NO_COLOR;
+
 export const FIXTURE_KNOWLEDGE = join(here, 'fixtures', 'knowledge');
 
 export function fixtureKnowledge() {
