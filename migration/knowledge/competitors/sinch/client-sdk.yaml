@@ -153,6 +153,10 @@ mappings:
         telnyx: "login_token"
         notes: "Sinch asks for the JWT during start(). Telnyx takes the token up front: new TelnyxRTC({ login_token }), TxConfig(token:), TokenConfig(sipToken =). Server: POST /v2/telephony_credentials/{id}/token."
         difference: "Fetch the token before connect() rather than inside a callback."
+      - competitor: "onRegistrationCredentialsRequired / requiresRegistrationCredentials / applicationSecret"
+        telnyx: "login_token"
+        notes: "Older Sinch Android and iOS SDKs (for example sinch-android-rtc 3.x, SinchRTC 4.x) name the credentials hook SinchClientListener.onRegistrationCredentialsRequired(client, ClientRegistration) and SINClientDelegate requiresRegistrationCredentials; apps that pass applicationSecret to the client builder leave the hook empty and let the SDK sign in-app. Current Sinch docs name it onCredentialsRequired and warn against embedding the Application Secret in a production app. On Telnyx the server mints a token (POST /v2/telephony_credentials/{id}/token) and the app passes it as login_token (JS), TxConfig(token:) (iOS) or TokenConfig(sipToken =) (Android) before connecting; there is no credentials callback. Sources: https://developers.sinch.com/docs/in-app-calling/android/sinch-client.md, https://developers.telnyx.com/docs/voice/webrtc/auth/jwt."
+        difference: "Remove the application secret and the empty callback from the app; add a backend endpoint that returns a Telnyx login token for the signed-in user."
       - competitor: "iss / sub / kid / nonce"
         telnyx: null
         notes: "Sinch registration JWT claims built by your backend with the application secret. Telnyx tokens are minted by the Telnyx API from the account API key; the backend does no signing."
@@ -313,5 +317,6 @@ open_questions:
   - "The Swift method on SinchClientRegistration that takes the JWT was not confirmed from the fetched pages (the JS equivalent is clientRegistration.register(jwt))."
   - "Sinch JS SinchClientBuilder.callerIdentifier(...) purpose was not documented on the fetched pages; it may set the default CLI for PSTN calls."
   - "Whether any Telnyx WebRTC mobile SDK supports video calls was not checked."
+  - "The legacy hook names onRegistrationCredentialsRequired (Android 3.x) and requiresRegistrationCredentials (iOS 4.x) and the builder applicationSecret setter come from code using those SDKs; no current public Sinch page documents them, so the SDK versions that renamed them are unconfirmed."
   - "The Sinch Android push page names both relayRemotePushNotification and relayRemotePushNotificationPayload; the code samples use relayRemotePushNotification."
   - "Can Telnyx route a client-originated call through a server webhook first (the Sinch ICE callback for in-app calls)? Same open question as the Telnyx target file."

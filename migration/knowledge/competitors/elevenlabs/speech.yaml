@@ -107,7 +107,7 @@ mappings:
         difference: null
       - competitor: enable_logging
         telnyx: null
-        notes: "No per-request zero-retention flag on Telnyx TTS; use disable_cache to avoid cached audio."
+        notes: "No per-request zero-retention flag on Telnyx TTS; use disable_cache to avoid cached audio. The Scribe realtime enable_logging=false (enterprise zero retention) has no Telnyx STT WebSocket equivalent either. Source: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters."
         difference: null
       # --- TTS WebSocket
       - competitor: "stream-input text / flush"
@@ -172,9 +172,13 @@ mappings:
         notes: "Response {text} is the same top-level field per the Telnyx migration page."
         difference: null
       # --- STT realtime WebSocket
-      - competitor: "realtime model_id / language_code"
-        telnyx: "transcription_engine + model / language"
-        notes: "For example transcription_engine=Deepgram&model=nova-3&language=en, as query parameters fixed at connect time."
+      - competitor: "realtime model_id / model"
+        telnyx: "transcription_engine + model"
+        notes: "ElevenLabs realtime model_id is scribe_v2_realtime (default) or scribe_v3_live; wrappers often call it model. Telnyx has no Scribe engine: pick transcription_engine (default Deepgram) and model, for example transcription_engine=Deepgram&model=nova-3 or model=flux for turn-taking. Query parameters fixed at connect time. Sources: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters."
+        difference: "Different engine; re-validate accuracy and latency on sample call audio."
+      - competitor: "realtime language_code / language_code"
+        telnyx: language
+        notes: "ElevenLabs takes ISO 639-1 or 639-3 codes; Telnyx language defaults to en-US and auto-detect behaviour varies by engine. Sources: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/language."
         difference: null
       - competitor: "audio_format (pcm_16000 / ulaw_8000 ...)"
         telnyx: "input_format + sample_rate"
@@ -186,20 +190,36 @@ mappings:
         difference: "Rewrite the sender: decode base64 and send binary frames. The Telnyx migration page's 'same wire protocol' claim does not hold for the client messages."
       - competitor: "partial_transcript / committed_transcript"
         telnyx: "transcript + is_final"
-        notes: "partial_transcript -> is_final false; committed_transcript -> is_final true. Deepgram engines also send utterance_end."
+        notes: "partial_transcript -> is_final false; committed_transcript -> is_final true. Telnyx sends interim (is_final false) results only with interim_results=true (default false). Deepgram engines also send speech_final and utterance_end. Source: https://developers.telnyx.com/docs/voice/stt/websocket-streaming/responses."
         difference: null
-      - competitor: "commit_strategy / vad_silence_threshold_secs / min_silence_duration_ms"
+      - competitor: "commit_strategy"
+        telnyx: "endpointing / eot_threshold"
+        notes: "ElevenLabs commit_strategy is manual (default), vad or turn_prediction. Telnyx always finalizes on its own: endpointing (ms of silence, default 100, 'false' disables) on Deepgram, xAI, Google, Speechmatics standard and Soniox; Deepgram Flux uses eot_threshold / eot_timeout_ms / eager_eot_threshold end-of-turn events instead. With endpointing=false, send a Finalize text frame (Deepgram) for manual commits. Sources: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/endpointing, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/end-of-turn."
+        difference: "Commits become is_final transcripts (plus utterance_end on Deepgram) rather than committed_transcript messages."
+      - competitor: "vad_silence_threshold_secs / min_silence_duration_ms"
         telnyx: endpointing
-        notes: "Telnyx endpointing (ms of silence) is supported by xAI, Deepgram, Google, Speechmatics standard and Soniox engines."
-        difference: null
+        notes: "ElevenLabs silence before a VAD commit is in seconds (vad_silence_threshold_secs) and ms (min_silence_duration_ms); Telnyx endpointing is ms of silence (default 100). Soniox requires 500-3000 ms. Engines outside Deepgram, xAI, Google, Speechmatics standard and Soniox ignore it. Sources: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/endpointing."
+        difference: "Convert seconds to ms (vad_silence_threshold_secs=0.8 -> endpointing=800)."
+      - competitor: "vad_threshold / min_speech_duration_ms"
+        telnyx: null
+        notes: "ElevenLabs VAD speech-probability threshold and minimum speech length. Telnyx STT WebSocket documents no VAD sensitivity or minimum-speech parameter; the closest knob is eot_threshold (0.5-0.9, default 0.7) on Deepgram Flux, which is end-of-turn confidence, not speech detection. Sources: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/end-of-turn."
+        difference: "Drop the value; tune endpointing (or eot_threshold on Flux) on real call audio instead."
       - competitor: keyterms
         telnyx: "keyterm / keywords"
         notes: "keyterm (repeatable) for Nova-3 / Flux; keywords comma-separated for other engines."
         difference: null
       - competitor: "include_timestamps / diarize / include_language_detection"
         telnyx: null
-        notes: "Engine-dependent on Telnyx streaming; not mapped field by field here."
+        notes: "ElevenLabs flags (all default false) add word timestamps, speaker labels and detected language to committed transcripts. The Telnyx STT WebSocket has no matching query parameters; transcript frames carry transcript, is_final and confidence, and extra fields depend on the engine. Sources: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/responses."
+        difference: "Code reading committed_transcript_with_timestamps or detected language must be reworked or dropped."
+      - competitor: "secondary_languages / multilang_mode / no_verbatim / filter_background_audio / keepalive_interval_ms / previous_text"
+        telnyx: null
+        notes: "ElevenLabs realtime session options with no Telnyx STT WebSocket parameter. For keepalive, send {\"type\": \"KeepAlive\"} text frames (Deepgram only). Telnyx noise_suppression=true (raw linear16 / linear32 audio only) is the nearest match for filter_background_audio. Sources: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/noise-suppression."
         difference: null
+      - competitor: "entity_detection / entity_redaction / entity_redaction_mode"
+        telnyx: redact
+        notes: "Telnyx redact is PII redaction on Deepgram only; ElevenLabs entity categories and redaction modes do not carry over. Sources: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/redaction."
+        difference: "Pick a Deepgram engine and map the categories by hand."
       - competitor: token
         telnyx: null
         notes: "ElevenLabs single-use tokens let browsers connect directly. No Telnyx single-use token for the STT/TTS WebSockets was found; proxy browser audio through the server."
