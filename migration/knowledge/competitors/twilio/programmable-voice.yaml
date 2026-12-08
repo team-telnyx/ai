@@ -866,7 +866,7 @@ mappings:
         name: "Media Streams WebSocket messages"
         docs: https://www.twilio.com/docs/voice/media-streams/websocket-messages
     parameters:
-      - competitor: "Stream@url / name / statusCallback / statusCallbackMethod"
+      - competitor: "Stream@url / statusCallback / statusCallbackMethod"
         telnyx: "same attributes"
         notes: "Twilio requires wss and no query strings."
         difference: null

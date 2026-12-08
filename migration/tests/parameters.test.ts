@@ -248,3 +248,16 @@ test('setting one element\'s attribute does not hide another element\'s known di
   assert.ok(!afterNumber.includes('Number@statusCallbackEvent'), 'the Number one is covered by the set parameter');
   assert.ok(!unset({ statusCallbackEvent: 'completed' }).includes('Sip@statusCallbackEvent'), 'a bare name may mean either, so it still covers both');
 });
+
+test('a named Twilio stream keeps the stop-by-name warning (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  for (const name of ['Stream@name', 'stream@name']) {
+    const row = buildPlan(
+      { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.media_stream', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], constructs: ['<Start><Stream>'], parameters: { [name]: 'agent' }, confidence: 'high' }] },
+      shipped,
+    ).tasks.find((t) => t.flow.id === 'voice.media_stream')!.instances[0].parameters[0];
+    assert.equal(row.telnyx, '<Stop><Stream/>', `${name} maps to the dedicated entry`);
+    assert.match(row.difference ?? '', /no stop-by-name/);
+  }
+});
