@@ -82,6 +82,22 @@ test('blocker gaps become decisions only when the flow uses the feature', () => 
   assert.equal(blockers([]), 0);
 });
 
+test('a gap listing markup alternatives applies when the flow uses any one of them', () => {
+  const knowledge = fixtureKnowledge();
+  knowledge.competitorById.get('twilio')!.products[0].mappings = [
+    { flow: 'voice.inbound.ivr', gaps: [{ feature: '<Dial><Application> and <Dial><WhatsApp>', severity: 'blocker', workaround: 'Redirect.' }] },
+  ];
+  const blockers = (constructs: string[]) =>
+    buildPlan(
+      { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.ivr', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], constructs, confidence: 'high' }] },
+      knowledge,
+    ).openItems.filter((i) => i.kind === 'blocker_gap').length;
+  assert.equal(blockers(['<Dial>', '<Application>']), 1);
+  assert.equal(blockers(['<Dial>', '<WhatsApp>']), 1);
+  assert.equal(blockers(['<Dial>', '<Number>']), 0);
+  assert.equal(blockers(['<Application>']), 0);
+});
+
 test('a trailing .* in a knowledge name matches every field under that owner', () => {
   assert.deepEqual(parameterKeys('start.customParameters.*')[0].prefixes, ['startcustomparameters', 'customparameters']);
   assert.deepEqual(parameterKeys('Service Totp.*')[0].prefixes, ['totp'], 'words before the path are not part of the owner');
