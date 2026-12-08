@@ -73,7 +73,7 @@ mappings:
         difference: null
       - competitor: "limit / PageSize (list call used as a credential check, e.g. messages.list(limit: 1))"
         telnyx: "GET /v2/balance (credential check); page[size] on list endpoints"
-        notes: "Apps often validate Twilio credentials by listing one resource. Telnyx documents GET /v2/balance as the read-only first request to validate an API key (401 on a bad key). Telnyx list endpoints paginate with page[number] and page[size]. Sources: https://developers.telnyx.com/docs/development/api-fundamentals/first-api-request, https://developers.telnyx.com/docs/development/api-fundamentals/pagination-filtering-sorting."
+        notes: "Apps often validate Twilio credentials by listing one resource. Telnyx documents GET /v2/balance as the read-only first request to validate an API key (401 on a bad key). Telnyx list endpoints paginate with page[number] and page[size]; in telnyx-node pass them as quoted keys, e.g. phoneNumbers.list({ 'page[size]': 20 }) (a nested page: { size } object is a TypeScript error). Sources: https://developers.telnyx.com/docs/development/api-fundamentals/first-api-request, https://developers.telnyx.com/docs/development/api-fundamentals/pagination-filtering-sorting."
         difference: "Replace the probe call with GET /v2/balance; a 403 there can mean the key lacks billing access rather than being invalid."
       - competitor: "Request encoding application/x-www-form-urlencoded, PascalCase params"
         telnyx: "application/json, snake_case fields (TeXML REST keeps PascalCase names in JSON)"

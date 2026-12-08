@@ -55,7 +55,9 @@ snippets:
     app.post('/webhooks/messaging', express.text({ type: 'application/json' }), async (req, res) => {
       let event;
       try {
-        event = await client.webhooks.unwrap(req.body, { headers: req.headers });
+        // The SDK types headers as Record<string, string>; Express's req.headers isn't assignable under strict TS.
+        const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)]));
+        event = await client.webhooks.unwrap(req.body, { headers });
       } catch {
         return res.sendStatus(400); // bad or missing signature
       }

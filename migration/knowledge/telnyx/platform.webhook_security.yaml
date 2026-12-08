@@ -61,7 +61,9 @@ snippets:
 
     app.post('/webhooks/telnyx', express.text({ type: 'application/json' }), async (req, res) => {
       try {
-        const event = await client.webhooks.unwrap(req.body, { headers: req.headers }); // async in telnyx-node 7.x
+        // headers must be Record<string, string>: Express's req.headers is not assignable under strict TS.
+        const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)]));
+        const event = await client.webhooks.unwrap(req.body, { headers }); // async in telnyx-node 7.x
         res.sendStatus(200); // queue event.data for async processing
       } catch {
         res.sendStatus(400);
@@ -74,7 +76,7 @@ snippets:
     const verifier = new TelnyxWebhook(process.env.TELNYX_PUBLIC_KEY);
     app.post('/texml/status', express.text({ type: 'application/x-www-form-urlencoded' }), async (req, res) => {
       try {
-        await verifier.verify(req.body, req.headers);
+        await verifier.verify(req.body, Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)])));
       } catch {
         return res.sendStatus(400);
       }
