@@ -231,6 +231,27 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     return 0;
   }
   const command = positionals[0];
+  if (!command && !values.help && ui.rich) {
+    // A friendly start for someone who just typed the command.
+    ui.banner(packageVersion(), TAGLINE);
+    ui.heading('Get started');
+    ui.steps([
+      `${ui.code(`${self} scan`)}  ${ui.dim('find Twilio, Vonage, Plivo, Bandwidth, SignalWire, Sinch, Vapi and ElevenLabs usage')}`,
+      `Ask your coding agent to follow ${ui.code('telnyx-migration/CLASSIFY_PROMPT.md')}`,
+      `${ui.code(`${self} plan`)}  ${ui.dim('writes the agent prompt, the guide and a shareable cost report')}`,
+    ]);
+    ui.heading('Also');
+    ui.table([
+      [ui.green('usage --from twilio <file>'), ui.dim('real monthly volumes from a Twilio usage export')],
+      [ui.green('export --from <provider>'), ui.dim('dashboard config: Studio flows, number webhooks, assistants')],
+      [ui.green('report --ai'), ui.dim('written summaries via Telnyx Inference (facts only, never code)')],
+    ]);
+    ui.line();
+    ui.line(`  ${ui.dim('All options:')} ${ui.code(`${self} --help`)}`);
+    ui.line();
+    return 0;
+  }
+
   if (values.help || !command) {
     ui.banner(packageVersion(), TAGLINE);
     io.out(ui.rich ? HELP.replace(/^(\s+)(telnyx-migrate [\w-]+)/gm, (_, space, cmd) => `${space}${ui.green(cmd)}`).replace(/^(Usage|Options):/gm, (h) => ui.bold(h)) : HELP);
