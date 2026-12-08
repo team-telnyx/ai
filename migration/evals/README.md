@@ -123,3 +123,11 @@ Round 6, the Flutter and Android apps re-migrated from fresh plans:
 - **Vapi Flutter app:** pins `telnyx_webrtc ^4.5.2`; every round-5 compile error is gone (no `SocketMethod.error`, `endCall()` without arguments, non-null `customHeaders`, `onSocketErrorReceived` assigned); all import paths exist in the SDK.
 - **Android quickstart, first re-run:** the agent ported only the servers and left the whole client on Twilio, citing the Kotlin default-argument note as a reason. The plan now says a Kotlin bridge is the expected path and that not being able to compile is not a reason to skip a location.
 - **Android quickstart, second re-run:** the whole client is ported through a Kotlin bridge module used by all three app modules; only the custom audio device example is left (no Telnyx equivalent, as the plan says). All round-5 compile errors are gone; one new one (the bridge used the SDK's internal `calls` map) is now covered in the plan (`getActiveCalls()`).
+
+Round 7, Ruby, PHP and C# (Sonnet migrating; Opus or a direct source check reviewing against telnyx-ruby 5.177, telnyx-php 7.111, the OpenAPI spec and BouncyCastle):
+
+| Repo | Result | Traced to the plan (fixed) |
+| --- | --- | --- |
+| rubyforgood/casa (Rails, Twilio SMS) | Every SDK call matches telnyx-ruby 5.177 (`Client.new(api_key:)`, `messages.send_`, `balance.retrieve`, `Telnyx::Errors::Error`); outbound SMS, credential check and specs rewritten | None found |
+| laravel/vonage-notification-channel (PHP package) | Runtime send path matches telnyx-php 7.111 exactly; tests mock a final service and could not pass | No SDK version (agent guessed `^6.0`; install lines now pin current versions for every language); no PHP testing guidance; Vonage `text` mapped to `gsm7`, which rejects unencodable text |
+| Bandwidth-Samples/voice-gather-csharp (ASP.NET, BXML gather) | "Should work as written": TeXML call, Gather, signature check (BouncyCastle Ed25519) and raw-body handling all verified | `disconnectUrl` mapped to `StatusCallback`, which only the account-scoped endpoint takes; `<Gather>` has no `method` attribute (the app's method applies) |
