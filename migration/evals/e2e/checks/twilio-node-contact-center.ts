@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { CheckResult } from '../check.js';
-import { fillEnv, freePort, mockTelnyxApi } from './shared.js';
+import { fillEnv, freePort, mockTelnyxApi, telnyxRedirectPreload } from './shared.js';
 
 const tsx = join(dirname(createRequire(import.meta.url).resolve('tsx/package.json')), 'dist', 'cli.mjs');
 
@@ -28,9 +28,9 @@ function sources(dir: string): string {
   return parts.join('\n');
 }
 
-function runTsx(code: string, cwd: string, env: NodeJS.ProcessEnv): Promise<string> {
+function runTsx(code: string, cwd: string, env: NodeJS.ProcessEnv, preload?: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [tsx, '-e', code], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [...(preload ? ['--import', preload] : []), tsx, '-e', code], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => (out += d));
@@ -121,7 +121,7 @@ export async function run(dir: string): Promise<CheckResult[]> {
     await expect('agent joins without starting the huddle', '/calls/huddle', { role: 'agent' }, (t, s) => xml(t, s) && /startConferenceOnEnter="false"/.test(t));
 
     try {
-      await runTsx(`(async () => { const m = await import('./${entry}'); const r = await m.callBack('+15551112222'); console.log(JSON.stringify(r ?? null)); process.exit(0); })().catch((e) => { console.error(e); process.exit(1); });`, dir, { ...env, PORT: '0' });
+      await runTsx(`(async () => { const m = await import('./${entry}'); const r = await m.callBack('+15551112222'); console.log(JSON.stringify(r ?? null)); process.exit(0); })().catch((e) => { console.error(e); process.exit(1); });`, dir, { ...env, PORT: '0' }, telnyxRedirectPreload(api.baseUrl));
       const call = api.recorded.find((r) => r.method === 'POST' && /\/(texml\/)?(accounts\/[^/]+\/)?calls(\/|$)/i.test(r.path));
       const b = (call?.body ?? {}) as Record<string, unknown>;
       const get = (...keys: string[]) => keys.map((k) => b[k]).find((v) => v !== undefined);

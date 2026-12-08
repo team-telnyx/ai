@@ -8,14 +8,14 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import type { CheckResult } from '../check.js';
-import { fillEnv, freePort, mockTelnyxApi, secretVariants } from './shared.js';
+import { fillEnv, freePort, mockTelnyxApi, secretVariants, telnyxRedirectPreload } from './shared.js';
 
 const CUSTOMER = '+15551234567';
 const DATE = '2026-12-10';
 
-function runNode(code: string, cwd: string, env: NodeJS.ProcessEnv): Promise<string> {
+function runNode(code: string, cwd: string, env: NodeJS.ProcessEnv, preload?: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['--input-type=module', '-e', code], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [...(preload ? ['--import', preload] : []), '--input-type=module', '-e', code], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => (out += d));
@@ -113,7 +113,7 @@ export async function run(dir: string): Promise<CheckResult[]> {
       return (r.status < 300 && /Rescheduled/.test(text)) || `HTTP ${r.status}: ${text.slice(0, 300)}`;
     });
     await check('remindAppointment places a Telnyx AI call with the appointment details', async () => {
-      await runNode(`const m = await import('./src/outbound.js'); await m.remindAppointment('${CUSTOMER}', { date: '${DATE}' }); process.exit(0);`, dir, env);
+      await runNode(`const m = await import('./src/outbound.js'); await m.remindAppointment('${CUSTOMER}', { date: '${DATE}' }); process.exit(0);`, dir, env, telnyxRedirectPreload(api.baseUrl));
       const call = api.recorded.find((r) => /\/texml\/ai_calls\//.test(r.path) || (/\/calls\/?$/.test(r.path) && r.method === 'POST'));
       const everything = JSON.stringify(api.recorded.map((r) => r.body));
       const problems = [

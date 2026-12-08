@@ -1,7 +1,8 @@
 /** Helpers shared by the fixture runtime checks. */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
 import { join } from 'node:path';
@@ -109,4 +110,27 @@ export async function mockTelnyxApi(handle: (req: Recorded) => { status?: number
   const port = await freePort();
   await new Promise<void>((r) => server.listen(port, '127.0.0.1', () => r()));
   return { baseUrl: `http://127.0.0.1:${port}/v2`, recorded, close: () => server.close() };
+}
+
+/**
+ * A Node preload that sends any request for api.telnyx.com to the mock API, so
+ * migrated code that calls the REST API directly (not through the SDK, which
+ * honours TELNYX_BASE_URL) is checked too, and no check reaches real Telnyx.
+ * Pass the returned path to node with --import.
+ */
+export function telnyxRedirectPreload(mockBaseUrl: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'telnyx-e2e-preload-'));
+  const file = join(dir, 'redirect.mjs');
+  writeFileSync(
+    file,
+    `const real = globalThis.fetch;
+const target = ${JSON.stringify(mockBaseUrl)};
+globalThis.fetch = (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (/^https:\\/\\/api\\.telnyx\\.com\\/v2/.test(url)) return real(url.replace(/^https:\\/\\/api\\.telnyx\\.com\\/v2/, target), init);
+  return real(input, init);
+};
+`,
+  );
+  return file;
 }
