@@ -1,5 +1,11 @@
 # Changelog — @telnyx/agent-cli
 
+## Unreleased
+
+### Changed
+
+- Installs no longer download TypeScript tooling; the CLI ships compiled JavaScript.
+
 ## 0.6.0 - 2026-12-08
 
 ### Upgrading from 0.5.x

@@ -34,9 +34,9 @@ telnyx-agent status
 telnyx-agent capabilities
 ```
 
-> **Contributors / from-source:** run the CLI with `node bin/telnyx-agent.mjs <command>`
-> (the published `bin`). The older `npx tsx bin/telnyx-agent.ts` form is dev-only and
-> is **not** what an installed user runs.
+> **Contributors / from-source:** `npm run build` compiles the CLI to `dist/`; then run it
+> with `node bin/telnyx-agent.mjs <command>` (the published `bin`). `npx tsx bin/telnyx-agent.ts`
+> runs the TypeScript sources directly and is dev-only.
 
 ## Commands
 
@@ -863,6 +863,9 @@ for each command.
   wrap the generated Telnyx Go CLI, or combine both transports in one workflow.
   Many command families use the Go wrapper; it is not limited to a small number
   of messaging and number operations.
+- **Compiled JavaScript** — `npm pack` / `npm publish` bundle `bin/telnyx-agent.ts`
+  and `scripts/postinstall.ts` to `dist/` with esbuild (`scripts/build.mjs`). The
+  published package runs on plain `node` and has no TypeScript runtime dependency.
 - **Go CLI dependency** — `scripts/postinstall.ts` pins Telnyx Go CLI v0.32.0.
   Runtime resolution checks `TELNYX_CLI_PATH`, then the platform-specific binary
   under `vendor/`, then `telnyx` on `PATH`. A PATH fallback is verified with
@@ -886,7 +889,8 @@ npm ci
 
 # Run directly (from source, dev mode)
 npx tsx bin/telnyx-agent.ts status
-# ...or drive the published launcher exactly as an installed user would:
+# ...or build dist/ and drive the published launcher exactly as an installed user would:
+npm run build
 node bin/telnyx-agent.mjs status
 
 # Print the agent CLI package version

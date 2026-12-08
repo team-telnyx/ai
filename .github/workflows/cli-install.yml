@@ -25,13 +25,18 @@ concurrency:
 
 jobs:
   install:
-    name: Install packed CLI (${{ matrix.os }})
+    name: Install packed CLI (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['22']
+        include:
+          # engines.node is >=18: the compiled CLI must run there too.
+          - os: ubuntu-latest
+            node: '18'
     defaults:
       run:
         shell: bash
@@ -41,7 +46,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node }}
+      # prepack compiles the CLI to dist/ with the dev dependencies.
+      - name: Install build dependencies
+        working-directory: cli
+        env:
+          TELNYX_AGENT_CLI_SKIP_DOWNLOAD: '1'
+        run: npm ci --no-fund --no-audit
       - name: Pack
         working-directory: cli
         run: |
@@ -52,7 +63,8 @@ jobs:
           app="$RUNNER_TEMP/app"
           mkdir -p "$app" && cd "$app"
           npm init -y > /dev/null
-          npm install --no-fund --no-audit --foreground-scripts "$RUNNER_TEMP"/pkg/telnyx-agent-cli-*.tgz
+          npm install --no-fund --no-audit --foreground-scripts "$RUNNER_TEMP"/pkg/telnyx-agent-cli-*.tgz 2>&1 | tee install.log
+          grep -q 'verified (SHA-256)' install.log || { echo "::error::postinstall did not verify the Telnyx CLI download"; exit 1; }
       - name: Check the bundled CLI and the launcher
         run: |
           cd "$RUNNER_TEMP/app"
@@ -60,6 +72,8 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then bin="$bin.exe"; fi
           test -f "$bin" || { echo "::error::bundled telnyx CLI missing at $bin"; ls -la node_modules/@telnyx/agent-cli/vendor || true; exit 1; }
           "$bin" --version
+          if grep -qi 'gyp ERR' install.log; then echo "::error::install printed gyp errors"; exit 1; fi
+          if [ -d node_modules/tsx ] || [ -d node_modules/esbuild ]; then echo "::error::TypeScript tooling was installed"; exit 1; fi
           npx --no-install telnyx-agent --version
           npx --no-install telnyx-agent capabilities --json > caps.json
           node -e "const c=require('./caps.json'); if (!c || typeof c !== 'object') process.exit(1)"

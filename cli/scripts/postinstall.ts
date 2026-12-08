@@ -1,7 +1,8 @@
-#!/usr/bin/env tsx
 /**
  * Postinstall script — downloads the telnyx CLI (Go binary) for the current platform.
  * Same pattern as esbuild, prisma, turbo.
+ *
+ * Compiled to dist/postinstall.js by scripts/build.mjs; scripts/postinstall.mjs is the package `postinstall` entry.
  */
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
