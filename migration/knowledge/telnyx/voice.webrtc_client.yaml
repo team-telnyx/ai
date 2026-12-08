@@ -109,7 +109,13 @@ snippets:
     // CXProviderDelegate: txClient.answerFromCallkit(answerAction: action)
     call.muteAudio(); call.hold(); call.dtmf(dtmf: "1"); call.hangup()
   kotlin: |
-    // Android (JitPack com.github.team-telnyx:telnyx-webrtc-android)
+    // Android: repositories { maven { url 'https://jitpack.io' } }
+    //          implementation 'com.github.team-telnyx:telnyx-webrtc-android:3.8.4'
+    import com.telnyx.webrtc.sdk.TelnyxClient
+    import com.telnyx.webrtc.sdk.TokenConfig
+    import com.telnyx.webrtc.sdk.model.SocketMethod
+    import com.telnyx.webrtc.sdk.model.SocketStatus
+    import com.telnyx.webrtc.sdk.verto.receive.InviteResponse
     val telnyxClient = TelnyxClient(context)
     telnyxClient.connect(tokenConfig = TokenConfig(sipToken = jwt, sipCallerIDName = "Alice",
         sipCallerIDNumber = "+15557654321", fcmToken = fcmToken, ringtone = null, ringBackTone = null),
@@ -279,6 +285,7 @@ gotchas:
   - "Push is configured once per connection (ios_push_credential_id / android_push_credential_id), not per access token. A push credential that is created but not attached delivers nothing. iOS needs a VoIP Services certificate (.p12 converted to PEM); a .p8 token key does not work. Android needs the full Firebase service-account JSON, not a legacy server key."
   - "iOS: VoIP pushes must be reported to CallKit immediately. Pass payload.dictionaryPayload['metadata'] to processVoIPNotification and answer through answerFromCallkit(answerAction:) / endCallFromCallkit(endAction:) so the SDK matches the push to the INVITE."
   - "Android: pass the FCM data 'metadata' string as txPushMetaData to connect(); the backend also sends 'Missed call!' and 'Answered Elsewhere' cleanup pushes that must dismiss the ringing notification."
+  - "Android (telnyx-webrtc-android 3.8.4, JitPack com.github.team-telnyx:telnyx-webrtc-android:3.8.4): TelnyxClient, TokenConfig and CredentialConfig are in com.telnyx.webrtc.sdk; SocketMethod, SocketStatus and CallState in com.telnyx.webrtc.sdk.model; SocketResponse, InviteResponse and ByeResponse in com.telnyx.webrtc.sdk.verto.receive. Tear down with telnyxClient.disconnect() (there is no onDestroy()). Call-quality callbacks (onCallQualityChange) fire only with enableCallQualityReports = true on the config (default false). Unhold returns the call to ACTIVE, so don't treat a repeated ACTIVE as a reconnect. Java apps can call the SDK directly; Kotlin default arguments need every parameter or a small Kotlin wrapper. Source: telnyx-webrtc-android telnyx_rtc/src/main/java."
   - "Flutter (telnyx_webrtc 4.5.2, the current major; ^3.x pins an older API): Call.endCall() takes no arguments (the README still shows endCall(callID)); there is no SocketMethod.error, so handle errors in client.onSocketErrorReceived (declared late, must be assigned) and the optional onTelnyxError; newInvite's customHeaders is a non-nullable Map<String, String> (default const {}). Source: flutter-voice-sdk packages/telnyx_webrtc/lib/telnyx_client.dart and call.dart."
   - "Flutter's SocketMethod constants are lower camel case in code (SocketMethod.invite, SocketMethod.bye) even though some README samples show upper case."
   - "A user can register at most 5 push tokens across iOS and Android devices."
