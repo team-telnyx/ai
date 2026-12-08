@@ -47,7 +47,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
-      # prepack compiles the CLI to dist/ with the dev dependencies.
+      # prepare (run by npm ci and npm pack) compiles the CLI to dist/ with the dev dependencies.
       - name: Install build dependencies
         working-directory: cli
         env:

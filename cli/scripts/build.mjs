@@ -1,9 +1,9 @@
 /**
  * Compile the CLI and the postinstall script to plain JavaScript in dist/.
  *
- * Runs on `npm pack` / `npm publish` (prepack) and before `npm test`, so the
- * published package needs no TypeScript runtime: the bin and the postinstall
- * run with plain `node`.
+ * Runs on `npm ci` / `npm install` in a checkout, `npm pack` and `npm publish`
+ * (prepare), and before `npm test`. The published package needs no TypeScript
+ * runtime: the bin and the postinstall run with plain `node`.
  *
  * One ESM bundle per entry point, with npm dependencies (ethers) left external.
  * Both bundles sit one level below the package root, the same depth as src/

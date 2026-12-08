@@ -35,7 +35,7 @@ describe("bin launcher shebang portability", () => {
     assert.equal(pkg.scripts.postinstall, "node scripts/postinstall.mjs");
     assert.ok(pkg.files.includes("dist"));
     assert.ok(!pkg.files.some((f: string) => f === "src" || f.endsWith(".ts")), "TypeScript sources are not published");
-    assert.match(pkg.scripts.prepack, /build:dist/);
+    assert.match(pkg.scripts.prepare, /build:dist/, "npm ci, npm pack and npm publish build dist/");
     const launcherSource = readFileSync(launcher, "utf8");
     assert.match(launcherSource, /dist", "telnyx-agent\.js"/, "launcher runs the compiled CLI");
     assert.doesNotMatch(launcherSource, /["']tsx[/"']/, "launcher must not resolve tsx");
