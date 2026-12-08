@@ -51,28 +51,95 @@ function sameValue(a: unknown, b: unknown): boolean {
   return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 }
 
+/** Golden parameters of g that the candidate c recorded, with the same value when the golden value is literal. */
+function paramsFound(g: FlowInstance, c: FlowInstance): number {
+  const candidateParams = new Map(Object.entries(c.parameters ?? {}).map(([k, v]) => [normalizeKey(k), v]));
+  let found = 0;
+  for (const [key, value] of Object.entries(g.parameters ?? {})) {
+    const normalized = normalizeKey(key);
+    if (!candidateParams.has(normalized)) continue;
+    if (value === null || sameValue(value, candidateParams.get(normalized))) found += 1;
+  }
+  return found;
+}
+
+/**
+ * Maximum-weight assignment of rows to columns (Hungarian algorithm, O(n^3)).
+ * Returns the column for each row, or undefined when the row is left unassigned.
+ */
+export function maxWeightAssignment(weights: number[][]): (number | undefined)[] {
+  const rows = weights.length;
+  const cols = rows === 0 ? 0 : Math.max(0, ...weights.map((r) => r.length));
+  const n = Math.max(rows, cols);
+  if (n === 0) return [];
+  const max = Math.max(0, ...weights.flat());
+  // Minimize cost = max - weight on a square matrix padded with zero-weight cells.
+  const cost = (i: number, j: number) => max - (i < rows && j < weights[i].length ? weights[i][j] : 0);
+  const u = new Array<number>(n + 1).fill(0);
+  const v = new Array<number>(n + 1).fill(0);
+  const p = new Array<number>(n + 1).fill(0);
+  const way = new Array<number>(n + 1).fill(0);
+  for (let i = 1; i <= n; i += 1) {
+    p[0] = i;
+    let j0 = 0;
+    const minv = new Array<number>(n + 1).fill(Infinity);
+    const usedCol = new Array<boolean>(n + 1).fill(false);
+    do {
+      usedCol[j0] = true;
+      const i0 = p[j0];
+      let delta = Infinity;
+      let j1 = 0;
+      for (let j = 1; j <= n; j += 1) {
+        if (usedCol[j]) continue;
+        const cur = cost(i0 - 1, j - 1) - u[i0] - v[j];
+        if (cur < minv[j]) {
+          minv[j] = cur;
+          way[j] = j0;
+        }
+        if (minv[j] < delta) {
+          delta = minv[j];
+          j1 = j;
+        }
+      }
+      for (let j = 0; j <= n; j += 1) {
+        if (usedCol[j]) {
+          u[p[j]] += delta;
+          v[j] -= delta;
+        } else minv[j] -= delta;
+      }
+      j0 = j1;
+    } while (p[j0] !== 0);
+    do {
+      const j1 = way[j0];
+      p[j0] = p[j1];
+      j0 = j1;
+    } while (j0 !== 0);
+  }
+  const result: (number | undefined)[] = new Array(rows).fill(undefined);
+  for (let j = 1; j <= n; j += 1) {
+    const i = p[j] - 1;
+    if (i < rows && j - 1 < cols && j - 1 < weights[i].length && weights[i][j - 1] > 0) result[i] = j - 1;
+  }
+  return result;
+}
+
 /**
  * Scores a classifier's flows.json against the golden one. A candidate flow
  * matches a golden flow when competitor and flow type agree and they share a
  * file. Each golden flow matches at most one candidate.
  */
 export function scoreClassification(golden: FlowsDoc, candidate: FlowsDoc): ClassificationScore {
-  // Maximum one-to-one matching (augmenting paths), so the score doesn't depend on candidate order.
+  // Maximum one-to-one matching, so the score doesn't depend on candidate order. Among
+  // matchings of that size, prefer the one that recovers the most golden parameters.
   const fits = (g: FlowInstance, c: FlowInstance) => c.flow === g.flow && c.competitor === g.competitor && sharesPath(g, c);
-  const owner: (number | undefined)[] = candidate.flows.map(() => undefined);
-  const augment = (gi: number, seen: Set<number>): boolean => {
-    for (let ci = 0; ci < candidate.flows.length; ci += 1) {
-      if (seen.has(ci) || !fits(golden.flows[gi], candidate.flows[ci])) continue;
-      seen.add(ci);
-      if (owner[ci] === undefined || augment(owner[ci]!, seen)) {
-        owner[ci] = gi;
-        return true;
-      }
-    }
-    return false;
-  };
-  golden.flows.forEach((_, gi) => augment(gi, new Set()));
-  const matchOf = new Map<number, number>(owner.flatMap((gi, ci) => (gi === undefined ? [] : [[gi, ci] as [number, number]])));
+  const expectedParams = golden.flows.reduce((sum, g) => sum + Object.keys(g.parameters ?? {}).length, 0);
+  const pairWeight = (g: FlowInstance, c: FlowInstance) => (fits(g, c) ? expectedParams + 1 + paramsFound(g, c) : 0);
+  const assignment = maxWeightAssignment(golden.flows.map((g) => candidate.flows.map((c) => pairWeight(g, c))));
+  const matchOf = new Map<number, number>();
+  assignment.forEach((ci, gi) => {
+    if (ci !== undefined && fits(golden.flows[gi], candidate.flows[ci])) matchOf.set(gi, ci);
+  });
+  const used = new Set(matchOf.values());
   const pairs: [FlowInstance, FlowInstance][] = [];
   const missing: string[] = [];
   golden.flows.forEach((g, gi) => {
@@ -80,20 +147,11 @@ export function scoreClassification(golden: FlowsDoc, candidate: FlowsDoc): Clas
     if (ci === undefined) missing.push(label(g));
     else pairs.push([g, candidate.flows[ci]]);
   });
-  const unused = candidate.flows.filter((_, ci) => owner[ci] === undefined);
+  const unused = candidate.flows.filter((_, ci) => !used.has(ci));
   const precision = candidate.flows.length === 0 ? 0 : pairs.length / candidate.flows.length;
   const recall = golden.flows.length === 0 ? 1 : pairs.length / golden.flows.length;
-  // Every golden parameter counts, so a missed flow lowers parameter recall instead of dropping out.
-  const expectedParams = golden.flows.reduce((sum, g) => sum + Object.keys(g.parameters ?? {}).length, 0);
-  let foundParams = 0;
-  for (const [g, c] of pairs) {
-    const candidateParams = new Map(Object.entries(c.parameters ?? {}).map(([k, v]) => [normalizeKey(k), v]));
-    for (const [key, value] of Object.entries(g.parameters ?? {})) {
-      const normalized = normalizeKey(key);
-      if (!candidateParams.has(normalized)) continue;
-      if (value === null || sameValue(value, candidateParams.get(normalized))) foundParams += 1;
-    }
-  }
+  // Every golden parameter counts (expectedParams above), so a missed flow lowers parameter recall instead of dropping out.
+  const foundParams = pairs.reduce((sum, [g, c]) => sum + paramsFound(g, c), 0);
   return {
     expected: golden.flows.length,
     found: candidate.flows.length,

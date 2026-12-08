@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FlowsDoc } from '../src/flows.js';
-import { scoreClassification, scoreSet } from '../evals/score.js';
+import { maxWeightAssignment, scoreClassification, scoreSet } from '../evals/score.js';
 
 const golden: FlowsDoc = {
   schema_version: 1,
@@ -63,4 +63,35 @@ test('flow matching does not depend on candidate order', () => {
   const other: FlowsDoc = { schema_version: 1, flows: [...one.flows].reverse() };
   assert.equal(scoreClassification(golden, one).f1, 1);
   assert.equal(scoreClassification(golden, other).f1, 1);
+});
+
+test('among maximum matchings, flow pairing keeps the most golden parameters', () => {
+  const otp = (id: string, channel: string) => ({ id, flow: 'verify.otp', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], parameters: { channel }, confidence: 'high' as const });
+  const doc: FlowsDoc = { schema_version: 1, flows: [otp('a', 'sms'), otp('b', 'email')] };
+  const reversed: FlowsDoc = { schema_version: 1, flows: [...doc.flows].reverse() };
+  assert.equal(scoreClassification(doc, doc).parameterRecall, 1);
+  assert.equal(scoreClassification(doc, reversed).parameterRecall, 1);
+  assert.equal(scoreClassification(doc, doc).f1, 1);
+});
+
+test('maxWeightAssignment finds the best assignment on small rectangular matrices', () => {
+  let seed = 7;
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) % 4;
+  const best = (w: number[][], row: number, taken: Set<number>): number => {
+    if (row === w.length) return 0;
+    let top = best(w, row + 1, taken);
+    w[row].forEach((x, j) => {
+      if (x > 0 && !taken.has(j)) top = Math.max(top, x + best(w, row + 1, new Set([...taken, j])));
+    });
+    return top;
+  };
+  for (let trial = 0; trial < 200; trial += 1) {
+    const rows = 1 + (trial % 4);
+    const cols = 1 + ((trial >> 2) % 4);
+    const w = Array.from({ length: rows }, () => Array.from({ length: cols }, rand));
+    const got = maxWeightAssignment(w);
+    const cols_ = got.filter((j) => j !== undefined);
+    assert.equal(new Set(cols_).size, cols_.length);
+    assert.equal(got.reduce((sum: number, j, i) => sum + (j === undefined ? 0 : w[i][j]), 0), best(w, 0, new Set()));
+  }
 });
