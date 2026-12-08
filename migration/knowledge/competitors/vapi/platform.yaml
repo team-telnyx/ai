@@ -86,7 +86,7 @@ mappings:
     gaps:
       - feature: "Authenticating Telnyx webhook *tool* requests (not platform webhooks)"
         severity: workaround
-        workaround: "Telnyx signing of tool requests is not documented. Put a shared secret in webhook.headers and check it (see tools.yaml)."
+        workaround: "Telnyx signs every webhook tool call and dynamic-variables webhook with Ed25519 (telnyx-signature-ed25519 over '{timestamp}|{raw body}'); verify it like any Telnyx webhook. Source: https://developers.telnyx.com/docs/edge-compute/guides/ai-assistant-backend."
   - flow: platform.webhook_payload
     constructs:
       - kind: webhook

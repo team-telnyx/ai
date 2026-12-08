@@ -125,9 +125,11 @@ snippets:
             // State: call.getIsMuteStatus() / call.getIsOnHoldStatus() (LiveData<Boolean>)
         } } }
   dart: |
-    // Flutter (pub telnyx_webrtc)
+    // Flutter (pub telnyx_webrtc ^4.5.2)
     final client = TelnyxClient();
     Call? call;
+    // onSocketErrorReceived is `late` with no default: assign it, or the first socket error throws LateInitializationError.
+    client.onSocketErrorReceived = (TelnyxSocketError error) => print('Telnyx error ${error.errorCode}: ${error.errorMessage}');
     client.onSocketMessageReceived = (TelnyxMessage message) {
       if (message.socketMethod == SocketMethod.invite) {
         call = client.acceptCall(message.message.inviteParams!, 'Alice', '+15557654321', 'state');
@@ -277,6 +279,7 @@ gotchas:
   - "Push is configured once per connection (ios_push_credential_id / android_push_credential_id), not per access token. A push credential that is created but not attached delivers nothing. iOS needs a VoIP Services certificate (.p12 converted to PEM); a .p8 token key does not work. Android needs the full Firebase service-account JSON, not a legacy server key."
   - "iOS: VoIP pushes must be reported to CallKit immediately. Pass payload.dictionaryPayload['metadata'] to processVoIPNotification and answer through answerFromCallkit(answerAction:) / endCallFromCallkit(endAction:) so the SDK matches the push to the INVITE."
   - "Android: pass the FCM data 'metadata' string as txPushMetaData to connect(); the backend also sends 'Missed call!' and 'Answered Elsewhere' cleanup pushes that must dismiss the ringing notification."
+  - "Flutter (telnyx_webrtc 4.5.2, the current major; ^3.x pins an older API): Call.endCall() takes no arguments (the README still shows endCall(callID)); there is no SocketMethod.error, so handle errors in client.onSocketErrorReceived (declared late, must be assigned) and the optional onTelnyxError; newInvite's customHeaders is a non-nullable Map<String, String> (default const {}). Source: flutter-voice-sdk packages/telnyx_webrtc/lib/telnyx_client.dart and call.dart."
   - "Flutter's SocketMethod constants are lower camel case in code (SocketMethod.invite, SocketMethod.bye) even though some README samples show upper case."
   - "A user can register at most 5 push tokens across iOS and Android devices."
   - "Android and Flutter hold is a toggle (onHoldUnholdPressed); mute has both the onMuteUnmutePressed() toggle and an explicit setMuteState(bool). React Native commons has mute/unmute/hold/resume."

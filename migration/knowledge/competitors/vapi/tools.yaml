@@ -97,7 +97,7 @@ mappings:
       - competitor: "server.headers / server.credentialId"
         telnyx: webhook.headers
         notes: "Telnyx headers are name/value pairs with mustache templating. The import creates placeholder integration secrets for tool credentials (importing guide)."
-        difference: "Vapi credential types (Bearer, HMAC signing, OAuth2 client credentials) have no Telnyx equivalent on outbound tool calls. Use a static header carrying a secret and validate it server-side. Telnyx signing of tool requests is not documented."
+        difference: "Vapi credential types (Bearer, HMAC signing, OAuth2 client credentials) have no Telnyx equivalent on outbound tool calls. Verify the Telnyx Ed25519 signature instead: Telnyx signs every webhook tool call (telnyx-signature-ed25519 over '{timestamp}|{raw body}'). A static secret header from webhook.headers can be added on top. Source: https://developers.telnyx.com/docs/edge-compute/guides/ai-assistant-backend."
       - competitor: async
         telnyx: webhook.async (+ async_timeout_ms 1–15000)
         notes: "Async Telnyx webhooks do not wait for the response. The backend posts the result later with POST /v2/calls/{call_control_id}/actions/ai_assistant_add_messages; the call id arrives in the x-telnyx-call-control-id header."
@@ -189,7 +189,7 @@ mappings:
         workaround: "Give each Telnyx webhook tool its own URL (or path) and rewrite handlers to read flat arguments and return the result body. Keep the old handler until cutover."
       - feature: "Signed or OAuth2-authenticated tool requests (Vapi HMAC or OAuth2 credentials)"
         severity: workaround
-        workaround: "Send a shared-secret header from webhook.headers, check it server-side, and restrict by Telnyx IP if needed. Confirm whether Telnyx signs tool requests."
+        workaround: "Verify the Ed25519 signature Telnyx puts on every webhook tool call (telnyx-signature-ed25519, telnyx-timestamp, signed '{timestamp}|{raw body}'), on the raw body. Source: https://developers.telnyx.com/docs/edge-compute/guides/ai-assistant-backend."
       - feature: "Hosted code, bash, computer and text-editor tools; SIP request tool; rejectionPlan"
         severity: workaround
         workaround: "Re-implement as webhook tools on customer infrastructure. Move guard logic into the backend."
