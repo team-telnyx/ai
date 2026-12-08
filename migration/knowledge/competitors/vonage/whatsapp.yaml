@@ -1,0 +1,126 @@
+competitor: vonage
+product: whatsapp
+display_name: Messages API WhatsApp channel (channel whatsapp, templates, custom payloads, Sandbox)
+docs: https://developer.vonage.com/en/messages/overview
+verified_on: 2026-12-08
+# POST https://api.nexmo.com/v1/messages (regional api-eu / api-us / api-ap) with channel=whatsapp and
+# message_type text | image | audio | video | file | sticker | template | reaction | custom. Numbers are
+# E.164 without a leading +. Templates use message_type template (name + parameters array +
+# whatsapp.locale/policy) or message_type custom with a Meta Cloud API template payload. The Messages
+# API Sandbox uses https://messages-sandbox.nexmo.com/v1/messages and an allow-listed handset.
+sources:
+  - https://developer.vonage.com/en/api/messages
+  - https://developer.vonage.com/en/messages/concepts/messages-api-sandbox
+  - https://developers.telnyx.com/docs/messaging/whatsapp/send-messages
+  - https://developers.telnyx.com/docs/messaging/whatsapp/quickstart
+  - https://developers.telnyx.com/api-reference/whatsapp-messaging/send-a-whatsapp-message
+mappings:
+  - flow: msg.whatsapp
+    constructs:
+      - kind: rest
+        name: "POST /v1/messages with channel whatsapp"
+        docs: https://developer.vonage.com/en/api/messages
+        example:
+          language: javascript
+          code: |
+            await fetch('https://api.nexmo.com/v1/messages', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                channel: 'whatsapp', message_type: 'template',
+                from: '447700900000', to: '447700900001',
+                template: { name: 'order_shipped', parameters: ['A-1042'] },
+                whatsapp: { policy: 'deterministic', locale: 'en_US' },
+                client_ref: 'order-1042',
+              }),
+            });
+      - kind: webhook
+        name: "Inbound message webhook (channel whatsapp) and message status webhook (status read)"
+        docs: https://developer.vonage.com/en/api/messages
+      - kind: config
+        name: "Messages API Sandbox (messages-sandbox.nexmo.com, allow-listed numbers)"
+        docs: https://developer.vonage.com/en/messages/concepts/messages-api-sandbox
+    parameters:
+      - competitor: channel
+        telnyx: null
+        notes: "channel=whatsapp selects WhatsApp on Vonage; on Telnyx the endpoint /v2/messages/whatsapp does."
+        difference: "Route WhatsApp sends to a different Telnyx endpoint than SMS."
+      - competitor: from
+        telnyx: from
+        notes: "Vonage E.164 without +; Telnyx +E.164 of a number on the Telnyx-connected WABA."
+        difference: "Add the leading +."
+      - competitor: to
+        telnyx: to
+        notes: "Add the leading +. Both accept a BSUID for users who hide their number (Vonage inbound whatsapp.sender.user_id; Telnyx body.from_user_id)."
+        difference: null
+      - competitor: message_type
+        telnyx: whatsapp_message.type
+        notes: "text, image, audio, video, sticker, template, reaction map one to one; Vonage file becomes document; custom carries a raw Meta payload whose fields map to the matching Telnyx whatsapp_message type (interactive, location, contacts, template)."
+        difference: "file -> document."
+      - competitor: text
+        telnyx: whatsapp_message.text.body
+        notes: "Both limit text to 4096 (Vonage characters, Telnyx bytes). Only inside the 24-hour window."
+        difference: null
+      - competitor: "image.url / video.url / audio.url / file.url / sticker.url"
+        telnyx: "whatsapp_message.image.link / whatsapp_message.video.link / whatsapp_message.audio.link / whatsapp_message.document.link / whatsapp_message.sticker.link"
+        notes: "url becomes link; caption carries over (max 1024 bytes on Telnyx; not on audio or stickers)."
+        difference: null
+      - competitor: template.name
+        telnyx: whatsapp_message.template.name
+        notes: "The template must exist and be approved on the WABA connected to Telnyx."
+        difference: null
+      - competitor: template.parameters
+        telnyx: whatsapp_message.template.components
+        notes: "Vonage positional string array for {{1}}, {{2}}. Telnyx: [{type: body, parameters: [{type: text, text: ...}, ...]}]."
+        difference: "Wrap each value in a body component parameter, in order."
+      - competitor: "whatsapp.locale / whatsapp.policy"
+        telnyx: "whatsapp_message.template.language.code / whatsapp_message.template.language.policy"
+        notes: "Both use policy deterministic and locale codes such as en_US."
+        difference: null
+      - competitor: custom
+        telnyx: whatsapp_message
+        notes: "Vonage passes custom straight to WhatsApp (templates with header/buttons, interactive lists and buttons, location, contacts). Telnyx whatsapp_message uses the same Cloud API object names (template.components, interactive, location, contacts), so the inner object usually moves over with type set to the Cloud API type."
+        difference: "Verify each custom payload against the Telnyx schema; unknown fields are rejected or ignored."
+      - competitor: context.message_uuid
+        telnyx: whatsapp_message.context.message_id
+        notes: "Vonage quotes/replies to a message by UUID. Telnyx documents context.message_id with the WhatsApp wamid, not a Telnyx message id; the SDK params do not type it yet."
+        difference: "Store the wamid from inbound webhooks to quote replies."
+      - competitor: client_ref
+        telnyx: whatsapp_message.biz_opaque_callback_data
+        notes: "Echoed in delivery webhooks on both."
+        difference: null
+      - competitor: webhook_url
+        telnyx: webhook_url
+        notes: "Per-message status URL; the Telnyx messaging profile webhook is the default."
+        difference: null
+      - competitor: webhook_version
+        telnyx: null
+        notes: "No Telnyx equivalent; one webhook format."
+        difference: null
+      - competitor: "status (submitted, delivered, read, rejected, undeliverable)"
+        telnyx: "message.sent / message.finalized to[].status / message.read"
+        notes: "Vonage status webhook carries status read for WhatsApp; Telnyx emits message.read (WhatsApp quickstart) and final delivery state in message.finalized."
+        difference: null
+      - competitor: "profile.name"
+        telnyx: null
+        notes: "Vonage inbound and status webhooks include the WhatsApp profile name. Not confirmed in Telnyx inbound payloads."
+        difference: null
+      - competitor: "reply.id / reply.title / button.payload"
+        telnyx: payload.body.interactive
+        notes: "Vonage inbound reply (list/button selections) and button (flows). Telnyx inbound message.received carries the selection under body.interactive; flow responses under body.interactive.nfm_reply.response_json."
+        difference: null
+      - competitor: failover
+        telnyx: null
+        notes: "Vonage can fall back from WhatsApp to SMS in one request. Telnyx has no multi-channel failover; implement it on message.finalized."
+        difference: "App-side fallback."
+    gaps:
+      - feature: "Messages API Sandbox (shared sandbox WhatsApp number, allow-list)"
+        severity: workaround
+        workaround: "Test against the customer's own Telnyx-connected WABA number. Vonage notes templates are not enabled in its sandbox, so sandbox-only code paths need a real template test anyway."
+      - feature: "Channel failover workflow (failover array)"
+        severity: workaround
+        workaround: "Send WhatsApp, then send SMS through /v2/messages when message.finalized reports a failure."
+unmapped: []
+open_questions:
+  - "The Vonage template message_type (name + parameters) vs custom template payload preference was not re-checked against current Vonage guidance; both are in the Messages OpenAPI spec reviewed on 2026-12-08."
+  - "Vonage WhatsApp mark-as-read (PATCH /v1/messages/{message_uuid}) has no documented Telnyx equivalent in the reviewed pages."

@@ -223,8 +223,7 @@
           "competitor": "twilio",
           "flow": "msg.outbound.sms",
           "paths": [
-            "src/RecurPixel.Notify.Sms.Twilio/TwilioSmsChannel.cs",
-            "src/RecurPixel.Notify.WhatsApp.Twilio/TwilioWhatsAppChannel.cs"
+            "src/RecurPixel.Notify.Sms.Twilio/TwilioSmsChannel.cs"
           ],
           "parameters": [
             "MessageResource.CreateAsync",
@@ -254,8 +253,7 @@
           "competitor": "vonage",
           "flow": "msg.outbound.sms",
           "paths": [
-            "src/RecurPixel.Notify.Sms.Vonage/VonageSmsChannel.cs",
-            "src/RecurPixel.Notify.WhatsApp.Vonage/VonageWhatsAppChannel.cs"
+            "src/RecurPixel.Notify.Sms.Vonage/VonageSmsChannel.cs"
           ],
           "parameters": [
             "https://rest.nexmo.com/sms/json",
@@ -324,6 +322,24 @@
             "body"
           ],
           "notes": "Sinch XMS batches API, US region hard-coded; SendBulkAsync uses native multi-recipient batch."
+        },
+        {
+          "competitor": "twilio",
+          "flow": "msg.whatsapp",
+          "paths": [
+            "src/RecurPixel.Notify.WhatsApp.Twilio/TwilioWhatsAppChannel.cs"
+          ],
+          "parameters": [],
+          "notes": "WhatsApp text send through the provider messaging API (relabelled from msg.outbound.sms when the msg.whatsapp flow was added)."
+        },
+        {
+          "competitor": "vonage",
+          "flow": "msg.whatsapp",
+          "paths": [
+            "src/RecurPixel.Notify.WhatsApp.Vonage/VonageWhatsAppChannel.cs"
+          ],
+          "parameters": [],
+          "notes": "WhatsApp text send through the provider messaging API (relabelled from msg.outbound.sms when the msg.whatsapp flow was added)."
         }
       ]
     }
@@ -517,7 +533,8 @@
     "expected": {
       "providers": [
         "twilio",
-        "plivo"
+        "plivo",
+        "elevenlabs"
       ],
       "flows": [
         {
@@ -633,6 +650,16 @@
             "calls.delete_all_streams"
           ],
           "notes": "Plivo XML <Stream bidirectional=\"true\" keepCallAlive=\"true\"> built as a raw string; stream torn down via REST delete_all_streams."
+        },
+        {
+          "competitor": "elevenlabs",
+          "flow": "ai.speech",
+          "paths": [
+            "bolna/synthesizer/elevenlabs_synthesizer.py",
+            "bolna/transcriber/elevenlabs_transcriber.py"
+          ],
+          "parameters": [],
+          "notes": "ElevenLabs TTS (stream-input WebSocket and HTTP) and realtime STT used as pipeline components (added with the ai.speech flow)."
         }
       ]
     }
@@ -2339,7 +2366,8 @@
     "expected": {
       "providers": [
         "twilio",
-        "vonage"
+        "vonage",
+        "elevenlabs"
       ],
       "flows": [
         {
@@ -2496,6 +2524,16 @@
             "endpoint.type=phone"
           ],
           "notes": "Transfer tool replaces the NCCO with a connect-to-phone action."
+        },
+        {
+          "competitor": "elevenlabs",
+          "flow": "ai.speech",
+          "paths": [
+            "vocode/streaming/synthesizer/eleven_labs_synthesizer.py",
+            "vocode/streaming/synthesizer/eleven_labs_websocket_synthesizer.py"
+          ],
+          "parameters": [],
+          "notes": "ElevenLabs TTS (HTTP and WebSocket) as a synthesizer component (added with the ai.speech flow)."
         }
       ]
     }

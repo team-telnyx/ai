@@ -352,9 +352,6 @@ mappings:
         severity: workaround
         workaround: "Resubmit on Telnyx with the field mapping above before moving numbers."
 unmapped:
-  - name: "WhatsApp via Messages API (whatsapp: address prefix)"
-    description: "Telnyx uses POST /v2/messages/whatsapp with plain E.164 from/to, a whatsapp_message object and a WABA set up via Embedded Signup."
-    suggested_flow: msg.whatsapp
   - name: "RCS senders in a Messaging Service"
     description: "Telnyx uses POST /v2/messages/rcs with agent_id, agent_message and sms_fallback/mms_fallback."
     suggested_flow: msg.rcs

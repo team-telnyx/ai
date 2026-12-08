@@ -341,9 +341,6 @@ mappings:
         severity: workaround
         workaround: "Share the TCR campaign with Telnyx or re-register; keep Plivo sending until Telnyx approval."
 unmapped:
-  - name: "WhatsApp Business messaging (templates, interactive, location)"
-    description: "type=whatsapp on the Message API with template / interactive / location objects."
-    suggested_flow: msg.whatsapp
   - name: "Conversion Feedback API"
     description: "Reports OTP conversions to Plivo for routing optimisation (trackable messages)."
     suggested_flow: msg.status

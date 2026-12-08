@@ -366,9 +366,6 @@ mappings:
         severity: blocker
         workaround: "Unconfirmed whether Vonage can share its CSP campaigns to Telnyx through TCR; otherwise re-register brand and campaign on Telnyx before porting numbers."
 unmapped:
-  - name: "WhatsApp channel (channel whatsapp: text, media, templates, interactive, reactions, mark-as-read)"
-    description: "Telnyx has POST /v2/messages/whatsapp, but no flow type covers WhatsApp yet; template and WABA onboarding differ."
-    suggested_flow: msg.whatsapp
   - name: "RCS channel (channel rcs, revoke)"
     description: "Telnyx has POST /v2/messages/rcs; agent onboarding differs."
     suggested_flow: msg.rcs

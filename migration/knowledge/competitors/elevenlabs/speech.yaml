@@ -1,0 +1,229 @@
+competitor: elevenlabs
+product: speech
+display_name: Text-to-speech and speech-to-text APIs (TTS convert/stream/with-timestamps, stream-input WebSocket, Scribe batch and realtime)
+docs: https://elevenlabs.io/docs/api-reference/text-to-speech/convert
+verified_on: 2026-12-08
+# TTS: POST /v1/text-to-speech/{voice_id} (+ /stream, /with-timestamps, /stream/with-timestamps) with
+# xi-api-key, body {text, model_id, language_code, voice_settings, ...}, query output_format and
+# optimize_streaming_latency; WebSocket wss://api.elevenlabs.io/v1/text-to-speech/{voice_id}/stream-input.
+# STT: POST /v1/speech-to-text (multipart, model_id scribe_*) and WebSocket
+# wss://api.elevenlabs.io/v1/speech-to-text/realtime. Field names below come from the live OpenAPI
+# (https://api.elevenlabs.io/openapi.json, read 2026-12-07) and the WebSocket API reference pages.
+sources:
+  - https://api.elevenlabs.io/openapi.json
+  - https://elevenlabs.io/docs/api-reference/text-to-speech/convert
+  - https://elevenlabs.io/docs/api-reference/text-to-speech/stream
+  - https://elevenlabs.io/docs/api-reference/text-to-speech/v-1-text-to-speech-voice-id-stream-input
+  - https://elevenlabs.io/docs/api-reference/speech-to-text/convert
+  - https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
+  - https://developers.telnyx.com/docs/voice/tts/rest-api/request
+  - https://developers.telnyx.com/docs/voice/tts/websocket-streaming
+  - https://developers.telnyx.com/docs/voice/tts/providers/elevenlabs
+  - https://developers.telnyx.com/docs/voice/stt/rest-api
+  - https://developers.telnyx.com/docs/voice/stt/rest-api/parameters
+  - https://developers.telnyx.com/docs/voice/stt/websocket-streaming
+  - https://developers.telnyx.com/docs/voice/stt/migration
+mappings:
+  # ------------------------------------------------------------------ TTS
+  - flow: ai.speech
+    constructs:
+      - kind: sdk
+        name: "client.text_to_speech.convert / stream / convert_with_timestamps (POST /v1/text-to-speech/{voice_id}[/stream])"
+        docs: https://elevenlabs.io/docs/api-reference/text-to-speech/convert
+        example:
+          language: python
+          code: |
+            audio = client.text_to_speech.convert(
+                voice_id="21m00Tcm4TlvDq8ikWAM",
+                model_id="eleven_flash_v2_5",
+                text="Your order has shipped.",
+                output_format="mp3_44100_128",
+                voice_settings={"stability": 0.5, "similarity_boost": 0.75},
+            )
+      - kind: rest
+        name: "WebSocket wss://api.elevenlabs.io/v1/text-to-speech/{voice_id}/stream-input"
+        docs: https://elevenlabs.io/docs/api-reference/text-to-speech/v-1-text-to-speech-voice-id-stream-input
+      - kind: sdk
+        name: "client.speech_to_text.convert (POST /v1/speech-to-text)"
+        docs: https://elevenlabs.io/docs/api-reference/speech-to-text/convert
+        example:
+          language: python
+          code: |
+            result = client.speech_to_text.convert(
+                file=open("call.mp3", "rb"),
+                model_id="scribe_v1",
+                language_code="en",
+                diarize=True,
+            )
+            print(result.text)
+      - kind: rest
+        name: "WebSocket wss://api.elevenlabs.io/v1/speech-to-text/realtime (Scribe realtime)"
+        docs: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
+    parameters:
+      # --- TTS REST
+      - competitor: "voice_id + model_id"
+        telnyx: voice
+        notes: "Keep the ElevenLabs voice through Telnyx as voice elevenlabs.<model_id>.<voice_id> (the customer's ElevenLabs key is still needed and ElevenLabs still bills), or switch to a Telnyx voice such as Telnyx.Ultra.<voice> after product sign-off. ElevenLabs default model_id is eleven_multilingual_v2."
+        difference: "One combined voice string; the v4 model family is not available through the Telnyx relay."
+      - competitor: text
+        telnyx: text
+        notes: "Telnyx strips Markdown before synthesis."
+        difference: null
+      - competitor: "xi-api-key"
+        telnyx: "Authorization: Bearer"
+        notes: "Telnyx API key for Telnyx; the ElevenLabs key moves to elevenlabs.api_key when relaying ElevenLabs voices."
+        difference: null
+      - competitor: "voice_settings.stability / voice_settings.similarity_boost / voice_settings.style / voice_settings.use_speaker_boost"
+        telnyx: "voice_settings.stability / voice_settings.similarity_boost / voice_settings.style / voice_settings.use_speaker_boost"
+        notes: "Relayed unchanged to ElevenLabs when the voice is elevenlabs.*. Telnyx voices use their own settings (for example telnyx.voice_speed, emotion, volume for Ultra)."
+        difference: "Only meaningful for ElevenLabs voices."
+      - competitor: voice_settings.speed
+        telnyx: "voice_settings.speed / telnyx.voice_speed"
+        notes: "Relayed for ElevenLabs voices; Telnyx Ultra uses telnyx.voice_speed."
+        difference: null
+      - competitor: language_code
+        telnyx: language
+        notes: "Telnyx language (BCP-47) is honoured by AWS, Azure, ElevenLabs, Inworld and Soniox voices; ElevenLabs language_code can also be passed in elevenlabs.language_code."
+        difference: null
+      - competitor: output_format
+        telnyx: "output_type / audio_format"
+        notes: "ElevenLabs codec_samplerate_bitrate strings (mp3_44100_128, pcm_16000, ulaw_8000). Telnyx REST returns binary_output (chunked bytes, format set by the provider), base64_output or audio_id; the TTS WebSocket takes audio_format (for ElevenLabs relays mp3, linear16, mulaw) and sample_rate."
+        difference: "Format strings must be translated; check the consumer's expected encoding."
+      - competitor: optimize_streaming_latency
+        telnyx: null
+        notes: "No Telnyx parameter. Telnyx REST streams chunks as they are synthesised."
+        difference: null
+      - competitor: pronunciation_dictionary_locators
+        telnyx: pronunciation_dict_id
+        notes: "Telnyx pronunciation dictionaries are Telnyx resources (/v2/pronunciation_dicts) applied before synthesis; re-create the ElevenLabs dictionaries there. One id per request versus up to three ElevenLabs locators."
+        difference: "Re-create dictionaries; single dictionary per request."
+      - competitor: "seed / previous_text / next_text / previous_request_ids / next_request_ids"
+        telnyx: null
+        notes: "No documented Telnyx equivalent for deterministic sampling or request stitching."
+        difference: null
+      - competitor: "apply_text_normalization / apply_language_text_normalization / audio_effects / use_pvc_as_ivc"
+        telnyx: null
+        notes: "Not documented on Telnyx; whether they pass through voice_settings to ElevenLabs is untested."
+        difference: null
+      - competitor: enable_logging
+        telnyx: null
+        notes: "No per-request zero-retention flag on Telnyx TTS; use disable_cache to avoid cached audio."
+        difference: null
+      # --- TTS WebSocket
+      - competitor: "stream-input text / flush"
+        telnyx: "text / flush"
+        notes: "Same handshake ({\"text\": \" \"} first, optional voice_settings) and the same end-of-input frame ({\"text\": \"\"}). Telnyx buffers to sentence boundaries; flush forces synthesis. Telnyx adds {\"force\": true} for barge-in."
+        difference: null
+      - competitor: "isFinal / audio"
+        telnyx: "isFinal / audio"
+        notes: "Same base64 audio frames and isFinal flag. Telnyx frames also carry text; errors arrive as {\"error\": ...} and close the socket."
+        difference: null
+      - competitor: "generation_config.chunk_length_schedule / try_trigger_generation / auto_mode / inactivity_timeout"
+        telnyx: null
+        notes: "No Telnyx chunking controls; use flush."
+        difference: null
+      - competitor: "sync_alignment / alignment / normalizedAlignment"
+        telnyx: null
+        notes: "Character timing is not documented on Telnyx TTS (REST or WebSocket). Apps that drive captions or lip-sync from alignment need another approach."
+        difference: null
+      # --- STT REST
+      - competitor: model_id
+        telnyx: model
+        notes: "scribe_v1 / scribe_v2 become a Telnyx model such as openai/whisper-large-v3-turbo or deepgram/nova-3. Telnyx has no ElevenLabs Scribe engine."
+        difference: "Different engine; re-validate accuracy on sample audio."
+      - competitor: file
+        telnyx: file
+        notes: "Multipart field name is the same. ElevenLabs allows up to 5.0 GB; Telnyx limits uploads and file_url to 100 MB."
+        difference: "Split or compress files over 100 MB."
+      - competitor: "source_url / cloud_storage_url"
+        telnyx: file_url
+        notes: null
+        difference: null
+      - competitor: language_code
+        telnyx: language
+        notes: "Language support depends on the Telnyx model."
+        difference: null
+      - competitor: "diarize / num_speakers"
+        telnyx: "model_config.diarize / model_config.max_speakers"
+        notes: "Only deepgram/* (diarize), reson8/prerecorded and fish/transcribe-2-pro (diarize, max_speakers) accept model_config."
+        difference: "Pick a model that supports diarization."
+      - competitor: timestamps_granularity
+        telnyx: "response_format / timestamp_granularities"
+        notes: "Telnyx verbose_json gives segment timestamps; word-level timing only with deepgram/* (via model_config), reson8/prerecorded and fish/transcribe-2-pro. No character-level timestamps."
+        difference: null
+      - competitor: use_multi_channel
+        telnyx: model_config.multichannel
+        notes: "Deepgram models only, billed per channel."
+        difference: null
+      - competitor: keyterms
+        telnyx: null
+        notes: "No key-term field on batch STT except through Deepgram model_config options (untested). The streaming endpoint has keyterm / keywords."
+        difference: null
+      - competitor: "webhook / webhook_id / webhook_metadata"
+        telnyx: null
+        notes: "Telnyx batch STT is synchronous only; there is no async webhook delivery."
+        difference: "Wait for the response or run transcription in a background job."
+      - competitor: "tag_audio_events / additional_formats / entity_detection / entity_redaction / transcript_edit / no_verbatim / detect_speaker_roles / infer_speaker_names"
+        telnyx: null
+        notes: "Telnyx batch STT has no audio event tagging, SRT/VTT export or entity redaction. Streaming STT documents a redaction parameter (see websocket-streaming/parameters/redaction) for some engines."
+        difference: null
+      - competitor: text
+        telnyx: text
+        notes: "Response {text} is the same top-level field per the Telnyx migration page."
+        difference: null
+      # --- STT realtime WebSocket
+      - competitor: "realtime model_id / language_code"
+        telnyx: "transcription_engine + model / language"
+        notes: "For example transcription_engine=Deepgram&model=nova-3&language=en, as query parameters fixed at connect time."
+        difference: null
+      - competitor: "audio_format (pcm_16000 / ulaw_8000 ...)"
+        telnyx: "input_format + sample_rate"
+        notes: "pcm_16000 -> input_format=linear16&sample_rate=16000; ulaw_8000 -> input_format=mulaw&sample_rate=8000."
+        difference: null
+      - competitor: "input_audio_chunk.audio_base_64 / input_audio_chunk.commit"
+        telnyx: null
+        notes: "ElevenLabs sends JSON messages with base64 audio and commit flags. Telnyx expects raw binary audio frames; Deepgram engines accept {\"type\": \"Finalize\"} / {\"type\": \"CloseStream\"} text frames to flush."
+        difference: "Rewrite the sender: decode base64 and send binary frames. The Telnyx migration page's 'same wire protocol' claim does not hold for the client messages."
+      - competitor: "partial_transcript / committed_transcript"
+        telnyx: "transcript + is_final"
+        notes: "partial_transcript -> is_final false; committed_transcript -> is_final true. Deepgram engines also send utterance_end."
+        difference: null
+      - competitor: "commit_strategy / vad_silence_threshold_secs / min_silence_duration_ms"
+        telnyx: endpointing
+        notes: "Telnyx endpointing (ms of silence) is supported by xAI, Deepgram, Google, Speechmatics standard and Soniox engines."
+        difference: null
+      - competitor: keyterms
+        telnyx: "keyterm / keywords"
+        notes: "keyterm (repeatable) for Nova-3 / Flux; keywords comma-separated for other engines."
+        difference: null
+      - competitor: "include_timestamps / diarize / include_language_detection"
+        telnyx: null
+        notes: "Engine-dependent on Telnyx streaming; not mapped field by field here."
+        difference: null
+      - competitor: token
+        telnyx: null
+        notes: "ElevenLabs single-use tokens let browsers connect directly. No Telnyx single-use token for the STT/TTS WebSockets was found; proxy browser audio through the server."
+        difference: "Browser clients need a server-side proxy."
+    gaps:
+      - feature: "ElevenLabs Scribe models"
+        severity: workaround
+        workaround: "Use a Telnyx STT model (Whisper, Deepgram, Parakeet and others) and compare accuracy on representative audio."
+      - feature: "Character alignment from with-timestamps endpoints and sync_alignment"
+        severity: blocker
+        workaround: "None documented on Telnyx; keep ElevenLabs for alignment-dependent features or derive timing from STT word timestamps on the synthesised audio."
+      - feature: "Async STT with webhooks, transcript retrieval, SRT/VTT export, audio event tagging, entity redaction on files"
+        severity: workaround
+        workaround: "Run synchronous transcription in a background worker and generate subtitles from verbose_json segments."
+      - feature: "Browser-direct WebSocket auth with single-use tokens"
+        severity: workaround
+        workaround: "Proxy audio through the application server, which holds the Telnyx API key."
+unmapped:
+  - name: "Text-to-dialogue, sound effects, voice changer, voice isolation, dubbing, music"
+    description: "Other ElevenLabs audio generation APIs with no Telnyx flow type."
+    suggested_flow: media.generation
+  - name: "Voice cloning and voice library management (/v1/voices/add, PVC)"
+    description: "Cloned voices stay in the ElevenLabs account and can be used through Telnyx only by relaying with the customer's ElevenLabs key."
+    suggested_flow: voice.tts.custom_voice
+open_questions:
+  - "Which ElevenLabs request fields beyond the documented voice settings and model_id pass through the Telnyx relay (for example apply_text_normalization, seed) was not tested."
+  - "Whether the customer's ElevenLabs key must be stored on the Telnyx account or can be sent per request (elevenlabs.api_key): the Telnyx provider page and SDK docstring disagree."

@@ -152,12 +152,6 @@ mappings:
         severity: workaround
         workaround: "Variables in instructions/greeting/voice id, or Call Control ai_assistant_start."
 unmapped:
-  - name: Text-to-speech API (POST /v1/text-to-speech/{voice_id}, /stream, /with-timestamps, wss .../stream-input)
-    description: "Used in custom telephony pipelines (for example Twilio Media Streams or a SIP bot) to synthesise agent speech. Telnyx options: keep ElevenLabs voices through Telnyx TTS (POST /v2/text-to-speech/speech or the WebSocket GET /v2/text-to-speech/speech, provider elevenlabs, voice elevenlabs.<model>.<voice_id>, elevenlabs.api_key / voice_settings {type: elevenlabs, api_key_ref}), or switch to a Telnyx voice. ElevenLabs-only request fields (seed, previous_text/next_text, request stitching, pronunciation_dictionary_locators, apply_text_normalization, audio_effects) have no documented Telnyx equivalent. Call audio itself maps to voice.media_stream."
-    suggested_flow: voice.tts
-  - name: Speech-to-text API (POST /v1/speech-to-text, Scribe realtime)
-    description: "Batch and realtime transcription. Telnyx options: POST /v2/ai/audio/transcriptions (batch) and the WebSocket GET /v2/speech-to-text/transcription (Deepgram, Azure, Google, Telnyx, xAI, Speechmatics, Soniox and others; no ElevenLabs Scribe). For call recordings, see voice.transcription."
-    suggested_flow: voice.stt
   - name: Voice cloning and voice design (/v1/voices/add, voice library, PVC)
     description: "Custom and cloned voices live in the ElevenLabs account. Telnyx can keep using them through the customer's ElevenLabs key (voice_settings.api_key_ref); there is no transfer of voice models to Telnyx-hosted TTS."
     suggested_flow: voice.tts.custom_voice

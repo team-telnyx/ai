@@ -334,6 +334,36 @@ flows:
     verification:
       - The campaign or verification shows as approved in the Telnyx portal.
 
+  - id: msg.whatsapp
+    name: WhatsApp Business messaging
+    category: messaging
+    description: Sending and receiving WhatsApp messages through a CPaaS (WhatsApp Business Platform / Cloud API), including approved templates, free-form session messages inside the 24-hour customer service window, media and interactive messages, inbound WhatsApp webhooks and delivery/read statuses, and the template and sender (WABA) setup behind them.
+    signals:
+      - Message sends with whatsapp:-prefixed addresses, channel whatsapp / WHATSAPP, or type whatsapp
+      - Template identifiers in send calls (content or template SIDs, template names with language and parameters)
+      - Template creation or approval-request API calls (categories MARKETING, UTILITY, AUTHENTICATION)
+      - Inbound webhook handlers reading WhatsApp-only fields (profile name, WhatsApp id, button payloads, read statuses)
+      - Sandbox endpoints or sandbox join instructions
+    parameters:
+      - name: message_kinds
+        description: Which WhatsApp message kinds are sent (template, text, media, interactive buttons or lists, location, contacts, reactions).
+      - name: templates
+        description: The approved templates in use, with category, language and parameter layout, and whether they are created from code or in a console.
+      - name: session_window
+        description: How the app handles the 24-hour customer service window (template fallback, window checks).
+      - name: inbound
+        description: Whether inbound WhatsApp messages, button replies and read receipts are handled, and by which webhook.
+      - name: sender_setup
+        description: How the WhatsApp Business Account and sender numbers are provisioned (embedded signup, BYO number, sandbox).
+    acceptance_criteria:
+      - Every WhatsApp send goes through the Telnyx WhatsApp endpoint from a number registered to a WhatsApp Business Account connected to Telnyx.
+      - Every template the app sends exists and is approved on the connected WABA with the same name, language, category and parameter order.
+      - Inbound WhatsApp messages, button replies and status updates reach the same application handlers from Telnyx webhooks.
+      - The app still sends templates, not free-form messages, outside the 24-hour window.
+    verification:
+      - A template message reaches a test handset, the handset replies, and a free-form reply inside the window is delivered.
+      - Delivery and read statuses for a test message arrive at the status handler.
+
   # ------------------------------------------------------------- identity etc
   - id: verify.otp
     name: One-time-code verification
@@ -362,3 +392,32 @@ flows:
       - The app receives the same lookup fields from Telnyx Number Lookup.
     verification:
       - A lookup of a known number returns the expected fields.
+
+  # ---------------------------------------------------------------------- ai
+  - id: ai.speech
+    name: Speech APIs (text-to-speech and speech-to-text)
+    category: ai
+    description: Calling text-to-speech or speech-to-text APIs directly as components of the application (not through a provider-hosted voice agent and not as a call-control verb), over HTTP or WebSocket, for example to synthesise prompts or agent replies, to stream speech for a custom telephony or browser pipeline, or to transcribe audio files and live audio.
+    signals:
+      - HTTP calls or SDK methods that convert text to audio (text-to-speech, convert, stream, with-timestamps) with a voice id and model id
+      - WebSocket clients that stream text in and receive base64 audio chunks
+      - Multipart uploads of audio files to a transcription endpoint, or WebSocket clients streaming audio and receiving partial and final transcripts
+      - Voice listing, voice settings (stability, similarity, speed) or output-format parameters
+    parameters:
+      - name: direction
+        description: text-to-speech, speech-to-text, or both.
+      - name: transport
+        description: Single HTTP request (batch or chunked streaming) or a persistent WebSocket.
+      - name: voices_models
+        description: Voice ids, model ids and any cloned or custom voices the app depends on.
+      - name: audio_format
+        description: Output format and sample rate for TTS, input encoding and sample rate for STT (for example mp3, PCM 16 kHz, mu-law 8 kHz).
+      - name: stt_features
+        description: Transcription features used (language, diarization, word timestamps, key terms, interim results, end-of-turn detection).
+    acceptance_criteria:
+      - Every TTS call produces audio from a Telnyx TTS endpoint in the format and sample rate the consumer expects, with a voice approved by the product owner.
+      - Every STT call transcribes through a Telnyx STT endpoint and the app reads transcripts, interim results and timestamps from the Telnyx response shape.
+      - No competitor speech API key or host remains, unless the app deliberately keeps a BYO-key provider voice through Telnyx.
+    verification:
+      - A sample sentence synthesised before and after migration plays correctly in the consuming pipeline (same encoding and sample rate).
+      - A recorded sample file and a live stream each produce a transcript with the expected text and finality flags.

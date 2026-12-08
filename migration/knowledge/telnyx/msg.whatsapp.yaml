@@ -1,0 +1,177 @@
+flow: msg.whatsapp
+verified_on: 2026-12-08
+recommended:
+  product: Telnyx WhatsApp Business API (POST /v2/messages/whatsapp, client.messages.whatsapp) with a WABA connected through Embedded Signup
+  why: "One endpoint sends every WhatsApp message kind (template, text, image, video, document, audio, sticker, location, contacts, interactive, reaction); the whatsapp_message object follows Meta's Cloud API shapes, so Vonage custom payloads and Plivo/Sinch template objects map almost field for field. Templates are managed through /v2/whatsapp/message_templates, and inbound messages and statuses arrive on the same messaging-profile webhooks as SMS."
+alternatives:
+  - product: Template by Telnyx id (whatsapp_message.template.template_id)
+    when: "The app referenced templates by an opaque id (Twilio ContentSid, SignalWire template_id); store the Telnyx template id instead of name + language."
+  - product: Template management API (client.whatsapp.templates.create / list, /v2/whatsapp_message_templates/{id})
+    when: "The app created or submitted templates from code (Twilio Content API ApprovalRequests, Plivo/Vonage template management)."
+  - product: Conversation window check (GET /v2/whatsapp/phone_numbers/{phone_number}/conversation_window?destination_number=...)
+    when: "The app decides between a free-form message and a template based on the 24-hour window."
+  - product: WhatsApp Coexistence
+    when: "The sender number is still in use in the WhatsApp Business app and must stay there."
+  - product: AI Assistant conversations over WhatsApp
+    when: "The WhatsApp flow was a chatbot; a Telnyx AI Assistant can answer WhatsApp conversations instead of custom code."
+docs:
+  - https://developers.telnyx.com/docs/messaging/whatsapp/quickstart
+  - https://developers.telnyx.com/docs/messaging/whatsapp/send-messages
+  - https://developers.telnyx.com/docs/messaging/whatsapp/manage-templates
+  - https://developers.telnyx.com/docs/messaging/whatsapp/embedded-signup
+  - https://developers.telnyx.com/docs/messaging/whatsapp/coexistence
+  - https://developers.telnyx.com/docs/messaging/whatsapp/ai-assistant-conversations
+  - https://developers.telnyx.com/api-reference/whatsapp-messaging/send-a-whatsapp-message
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+skills:
+  - telnyx-whatsapp-python
+  - telnyx-whatsapp-javascript
+  - telnyx-whatsapp-go
+  - telnyx-whatsapp-java
+  - telnyx-whatsapp-ruby
+  - telnyx-whatsapp-curl
+setup_steps:
+  - "Connect the WhatsApp Business Account in the Telnyx Portal (Messaging -> WhatsApp -> Connect WhatsApp Business Account, Meta Embedded Signup). Telnyx numbers need an active messaging profile; a bring-your-own number must already be in a WABA under the same Meta Business Manager. Use phone-call verification for landlines and virtual numbers."
+  - "A number registered on another BSP (Twilio, Vonage, Sinch, Plivo, SignalWire) must be migrated to the Telnyx-connected WABA through Meta; a number still active in the WhatsApp Business app needs the Coexistence flow instead."
+  - "Set an approved display name and complete the business profile before submitting templates, then re-create every template the app uses (same name, language, category, components with example values) with POST /v2/whatsapp/message_templates and wait for APPROVED. Meta blocks reuse of a deleted template name for 30 days."
+  - "Set the webhook URL (and failover URL) on the messaging profile that owns the WhatsApp number; inbound WhatsApp messages and status events arrive there."
+snippets:
+  python: |
+    msg = client.messages.whatsapp(
+        from_="+13125550100",           # WhatsApp-enabled sender, no "whatsapp:" prefix
+        to="+13125550199",
+        whatsapp_message={
+            "type": "template",          # outside the 24-hour window
+            "template": {
+                "name": "order_shipped",
+                "language": {"code": "en_US", "policy": "deterministic"},
+                "components": [{"type": "body", "parameters": [{"type": "text", "text": "A-1042"}]}],
+            },
+        },
+        webhook_url="https://example.com/webhooks/whatsapp",  # optional
+    )
+    print(msg.data.id)
+    # Inside the window: whatsapp_message={"type": "text", "text": {"body": "Thanks!"}}
+  javascript: |
+    const { data: msg } = await client.messages.whatsapp({
+      from: '+13125550100', // WhatsApp-enabled sender, no 'whatsapp:' prefix
+      to: '+13125550199',
+      whatsapp_message: {
+        type: 'template', // outside the 24-hour window
+        template: {
+          name: 'order_shipped',
+          language: { code: 'en_US', policy: 'deterministic' },
+          components: [{ type: 'body', parameters: [{ type: 'text', text: 'A-1042' }] }],
+        },
+      },
+      webhook_url: 'https://example.com/webhooks/whatsapp', // optional
+    });
+    console.log(msg?.id);
+    // Inside the window: whatsapp_message: { type: 'text', text: { body: 'Thanks!' } }
+  go: |
+    msg, err := client.Messages.Whatsapp(ctx, telnyx.MessageWhatsappParams{
+    	From: "+13125550100", // WhatsApp-enabled sender, no "whatsapp:" prefix
+    	To:   "+13125550199",
+    	WhatsappMessage: telnyx.MessageWhatsappParamsWhatsappMessage{
+    		Type: "template",
+    		Template: telnyx.MessageWhatsappParamsWhatsappMessageTemplate{
+    			Name:     telnyx.String("order_shipped"),
+    			Language: telnyx.MessageWhatsappParamsWhatsappMessageTemplateLanguage{Code: "en_US", Policy: telnyx.String("deterministic")},
+    			Components: []telnyx.MessageWhatsappParamsWhatsappMessageTemplateComponent{{
+    				Type:       "body",
+    				Parameters: []telnyx.MessageWhatsappParamsWhatsappMessageTemplateComponentsParameter{{Type: "text", Text: telnyx.String("A-1042")}},
+    			}},
+    		},
+    	},
+    })
+    if err != nil {
+    	return err
+    }
+    fmt.Println(msg.Data.ID)
+  java: |
+    import com.telnyx.sdk.models.messages.MessageWhatsappParams;
+    import com.telnyx.sdk.models.messages.MessageWhatsappParams.WhatsappMessage;
+    import com.telnyx.sdk.models.messages.MessageWhatsappParams.WhatsappMessage.Template;
+
+    var msg = client.messages().whatsapp(MessageWhatsappParams.builder()
+        .from("+13125550100") // WhatsApp-enabled sender, no "whatsapp:" prefix
+        .to("+13125550199")
+        .whatsappMessage(WhatsappMessage.builder()
+            .type(WhatsappMessage.Type.TEMPLATE)
+            .template(Template.builder()
+                .name("order_shipped")
+                .language(Template.Language.builder().code("en_US").policy("deterministic").build())
+                .addComponent(Template.Component.builder()
+                    .type(Template.Component.Type.BODY)
+                    .addParameter(Template.Component.Parameter.builder()
+                        .type(Template.Component.Parameter.Type.TEXT).text("A-1042").build())
+                    .build())
+                .build())
+            .build())
+        .build());
+    System.out.println(msg.data().orElseThrow().id().orElseThrow());
+  ruby: |
+    msg = client.messages.whatsapp(
+      from: "+13125550100", # WhatsApp-enabled sender, no "whatsapp:" prefix
+      to: "+13125550199",
+      whatsapp_message: {
+        type: :template, # outside the 24-hour window
+        template: {
+          name: "order_shipped",
+          language: {code: "en_US", policy: "deterministic"},
+          components: [{type: :body, parameters: [{type: :text, text: "A-1042"}]}]
+        }
+      }
+    )
+    puts msg.data.id
+  php: |
+    $msg = $client->messages->whatsapp(
+        from: '+13125550100', // WhatsApp-enabled sender, no 'whatsapp:' prefix
+        to: '+13125550199',
+        whatsappMessage: [
+            'type' => 'template', // outside the 24-hour window
+            'template' => [
+                'name' => 'order_shipped',
+                'language' => ['code' => 'en_US', 'policy' => 'deterministic'],
+                'components' => [['type' => 'body', 'parameters' => [['type' => 'text', 'text' => 'A-1042']]]],
+            ],
+        ],
+    );
+    echo $msg->data->id, PHP_EOL;
+  csharp: |
+    // Telnyx.net 2.9.x has no WhatsApp service: call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    var res = await http.PostAsJsonAsync("messages/whatsapp", new
+    {
+        from = "+13125550100", // WhatsApp-enabled sender, no "whatsapp:" prefix
+        to = "+13125550199",
+        whatsapp_message = new
+        {
+            type = "template",
+            template = new
+            {
+                name = "order_shipped",
+                language = new { code = "en_US", policy = "deterministic" },
+                components = new[] { new { type = "body", parameters = new[] { new { type = "text", text = "A-1042" } } } },
+            },
+        },
+    });
+    res.EnsureSuccessStatusCode();
+gotchas:
+  - "Addresses are plain E.164 (+13125550199) in from and to, with no whatsapp: prefix and no channel field; the endpoint itself selects WhatsApp. to may also be a business-scoped user id (BSUID, for example US.13491208655302741918) taken from body.from_user_id on inbound messages; authentication templates cannot be sent to a BSUID. Source: https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "The SDK method is messages.whatsapp (Python client.messages.whatsapp(from_=...), Node client.messages.whatsapp, Go client.Messages.Whatsapp, Java client.messages().whatsapp, Ruby client.messages.whatsapp, PHP $client->messages->whatsapp). Some Telnyx docs pages still show send_whatsapp / sendWhatsapp, which do not exist in the current SDKs (checked against telnyx-node 7.33, telnyx-python main, telnyx-go/java/ruby/php 2026-12-03)."
+  - "For a Telnyx number the messaging profile is resolved from from; for a number not on Telnyx pass messaging_profile_id or the send fails with 10004 'Invalid source number.' Source: https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "Text, media and interactive messages only work inside the 24-hour customer service window (opened by the user's last inbound message); outside it send an approved template. Window, template and delivery problems all surface as error 40008. Source: https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "Template parameters are Meta Cloud API components: [{type: header|body|button, sub_type (quick_reply|url|flow for buttons), index, parameters: [{type: text|image|video|document|currency|date_time, ...}]}], language {code, policy: deterministic}. Twilio ContentVariables {\"1\": ...}, Vonage template.parameters [..], Plivo/Sinch parameters must be rebuilt into this shape in placeholder order. Source: https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "Media is one object per message under its type ({type: image, image: {link, caption}}), never a bare URL string; captions max 1024 bytes, not allowed on audio or stickers; text body 1-4096 bytes. Source: https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "Reply context (whatsapp_message.context.message_id with the wamid) is documented but not typed in the generated SDK params (2026-12 builds); pass it as an extra body field (Python extra_body, Node cast) or via raw HTTP. Source: https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "biz_opaque_callback_data on whatsapp_message is echoed on delivery webhooks; it is the closest match to Twilio/SignalWire custom correlation fields, Vonage client_ref and Sinch correlation_id / message_metadata. Source: https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "Statuses arrive as messaging webhooks: message.sent (accepted by WhatsApp), message.finalized (to[].status delivered, delivery_failed and so on, with errors) and message.read when the recipient has read receipts enabled. Inbound messages are message.received with payload.type WHATSAPP and the content under payload.body (for example body.text.body; button and flow replies under body.interactive). Source: https://developers.telnyx.com/docs/messaging/whatsapp/quickstart, https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "Inbound media is normally pre-fetched to a Telnyx-hosted url in the webhook; otherwise only a Meta media id is present and the file is fetched with GET /v2/whatsapp/media/{phone_number}/{id}. The MMS /v2/media endpoints do not apply. Source: https://developers.telnyx.com/docs/messaging/whatsapp/send-messages."
+  - "Template header samples for IMAGE/VIDEO/DOCUMENT headers must be a media handle from POST /v2/whatsapp/media/upload, not a public URL (error subcode 2388273). Source: https://developers.telnyx.com/docs/messaging/whatsapp/manage-templates."
+  - "Opt-in is the business's responsibility under Meta policy (UTILITY and MARKETING templates require opt-in per the Telnyx template guide); Telnyx has no WhatsApp opt-in registry, so keep the app's existing consent store. Source: https://developers.telnyx.com/docs/messaging/whatsapp/manage-templates."
+  - "There is no Telnyx WhatsApp sandbox shared number documented: test with your own connected WABA number. Competitor sandbox endpoints and join keywords must be removed."
+  - "Known SDK bug: the public OpenAPI spec (team-telnyx/openapi, 1 Dec 2026) lists the WhatsApp business-account, template and phone-number endpoints as /v2/whatsapp/... under the server URL https://api.telnyx.com/v2, so generated SDKs request /v2/v2/whatsapp/... (confirmed: telnyx-node 7.33 buildURL gives https://api.telnyx.com/v2/v2/whatsapp/message_templates; Python and Go are generated the same way). Sending messages (POST /v2/messages/whatsapp) is not affected. For template and conversation-window calls, use raw HTTP to https://api.telnyx.com/v2/whatsapp/... until the spec is fixed."
+open_questions:
+  - "Whether Telnyx applies STOP/opt-out keyword blocking to WhatsApp traffic as it does for SMS is not documented."
+  - "message.read is documented only in the WhatsApp quickstart, not in the messaging webhook reference; confirm the event name with a test message before relying on it."

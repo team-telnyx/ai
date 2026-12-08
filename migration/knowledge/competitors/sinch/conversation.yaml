@@ -180,9 +180,6 @@ mappings:
         difference: null
     gaps: []
 unmapped:
-  - name: "WhatsApp channel (templates, interactive messages, 24 h window)"
-    description: "channel=WHATSAPP sends and inbound; Template Management API."
-    suggested_flow: msg.whatsapp
   - name: "RCS channel (cards, carousels, suggestions)"
     description: "channel=RCS with SMS fallback."
     suggested_flow: msg.rcs

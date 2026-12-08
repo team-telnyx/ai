@@ -186,6 +186,7 @@ api_hosts:
   - '\.sip-(us|eu|ap)(-[0-9]+)?\.vonage\.com'   # Programmable SIP / SIP trunk domains (sip-us-3 variant seen in a 2025 Vonage blog)
   - 'sip(-[a-z0-9]+)?\.nexmo\.com'    # Programmable SIP domains (name.sip-eu.nexmo.com in PSIP examples)
   - 'api\.opentok\.com'               # Video API (unmapped)
+  - 'messages-sandbox\.nexmo\.com'   # Messages API sandbox (WhatsApp, Viber, Messenger testing)
 env_vars:
   - '^VONAGE_'   # SDK READMEs and samples: VONAGE_API_KEY, VONAGE_API_SECRET, VONAGE_APPLICATION_ID, VONAGE_PRIVATE_KEY / VONAGE_APPLICATION_PRIVATE_KEY_PATH, VONAGE_SIGNATURE_SECRET
   - '^NEXMO_'    # legacy naming: NEXMO_API_KEY, NEXMO_API_SECRET, NEXMO_APPLICATION_ID, NEXMO_PRIVATE_KEY
