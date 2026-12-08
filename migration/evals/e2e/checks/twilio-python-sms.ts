@@ -39,6 +39,20 @@ function fillEnv(dir: string, base: Record<string, string>): Record<string, stri
   return { ...env, ...base };
 }
 
+function runPython(python: string, code: string, cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(python, ['-c', code], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let err = '';
+    child.stderr.on('data', (d) => (err += d));
+    const timer = setTimeout(() => child.kill(), 30_000);
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error(err.slice(-600) || `exit ${code}`));
+    });
+  });
+}
+
 interface Recorded {
   method: string;
   path: string;
@@ -165,7 +179,8 @@ export async function run(dir: string): Promise<CheckResult[]> {
     });
     await check('send_order_update sends an MMS with a status webhook', async () => {
       const before = sends().length;
-      execFileSync(python, ['-c', "from app.messaging import send_order_update; print(send_order_update('+15551112222', 'A1', 'https://example.com/i.png'))"], { cwd: dir, env, stdio: 'pipe', timeout: 30_000 });
+      // Async: the mock API runs in this process, so a blocking spawn would deadlock it.
+      await runPython(python, "from app.messaging import send_order_update; print(send_order_update('+15551112222', 'A1', 'https://example.com/i.png'))", dir, env);
       const sent = sends().slice(before).at(-1)?.body;
       if (!sent) return 'no API call';
       const problems = [

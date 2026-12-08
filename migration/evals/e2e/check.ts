@@ -61,7 +61,7 @@ for (const competitor of competitors) {
 
 // 2. The Telnyx SDK is a dependency.
 const manifests = ['package.json', 'requirements.txt', 'pyproject.toml', 'Gemfile', 'go.mod', 'composer.json'].filter((m) => existsSync(join(dir, m)));
-const hasTelnyx = manifests.some((m) => /(^|["'\s])telnyx(["'\s=<>~^@:]|$)/m.test(readFileSync(join(dir, m), 'utf8')));
+const hasTelnyx = manifests.some((m) => /(^|["'\s])telnyx(["'\s=<>~^@:[]|$)/m.test(readFileSync(join(dir, m), 'utf8')));
 results.push({ name: 'Telnyx SDK is a dependency', ok: hasTelnyx, detail: hasTelnyx ? undefined : `checked ${manifests.join(', ')}` });
 
 // 3. Source files parse.
