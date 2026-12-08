@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FlowsDoc } from '../src/flows.js';
 import type { Knowledge } from '../src/knowledge.js';
-import { buildPlan, parameterKeys } from '../src/plan.js';
+import { buildPlan, constructOwners, parameterKeys } from '../src/plan.js';
 import { fixtureKnowledge } from './helpers.js';
 
 test('parameterKeys understands the naming styles used in knowledge files', () => {
@@ -268,4 +268,16 @@ test('a named Twilio stream keeps the stop-by-name warning (shipped knowledge)',
     assert.equal(row.telnyx, '<Stop><Stream/>', `${name} maps to the dedicated entry`);
     assert.match(row.difference ?? '', /no stop-by-name/);
   }
+});
+
+test('compound markup constructs count each tag (shipped knowledge)', async () => {
+  assert.deepEqual([...constructOwners(['<Dial><Application>', '<Start><Stream name="x">', 'client.calls.create()'])], ['dial', 'application', 'start', 'stream', 'create']);
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const blockers = (constructs: string[]) =>
+    buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.forward', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], constructs, confidence: 'high' }] }, shipped)
+      .openItems.filter((i) => i.kind === 'blocker_gap' && i.text.includes('<Dial><Application>')).length;
+  assert.equal(blockers(['<Dial><Application>']), 1);
+  assert.equal(blockers(['<Dial>', '<Application>']), 1);
+  assert.equal(blockers(['<Dial><Number>']), 0);
 });
