@@ -1,0 +1,5862 @@
+{
+  "$comment": "Source of truth for the Telnyx agent toolkit tool catalog. After editing, run `python3 tools/catalog/generate.py` and commit the regenerated Python and TypeScript files with this one.",
+  "sections": [
+    {
+      "title": "Composed tools",
+      "tools": [
+        {
+          "name": "get_voice_clone",
+          "description": "Find a voice clone by exact id in paginated account voice clone listings. Returns the unchanged clone in data; exhaustion returns data null/status not_found, scan limit returns data null/status incomplete. Not a snapshot or direct GET-by-id.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Exact voice clone ID to find."
+              },
+              "page_size": {
+                "type": "integer",
+                "description": "Number of clones per page, from 1 to 250.",
+                "default": 100
+              },
+              "max_pages": {
+                "type": "integer",
+                "description": "Maximum pages to scan, from 1 to 100.",
+                "default": 20
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/voice_clones",
+          "category": "voice",
+          "execution": "get_voice_clone"
+        },
+        {
+          "name": "bulk_lookup_numbers",
+          "description": "Look up 1-100 phone numbers with bounded concurrency (1-10, default 5). Each GET lookup may incur charges. Returns ordered results with phone_number and response or error; duplicates are separate lookups and partial failures are retained.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_numbers": {
+                "type": "array",
+                "description": "Phone numbers in E.164 format; 1-100 entries, duplicates preserved.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "type": {
+                "type": "string",
+                "description": "Optional lookup type applied to every number.",
+                "enum": ["carrier", "caller-name"]
+              },
+              "concurrency": {
+                "type": "integer",
+                "description": "Maximum concurrent requests, from 1 to 10.",
+                "default": 5
+              }
+            },
+            "required": ["phone_numbers"]
+          },
+          "method": "GET",
+          "path": "/number_lookup/{phone_number}",
+          "category": "lookup",
+          "execution": "bulk_lookup_numbers"
+        }
+      ]
+    },
+    {
+      "title": "Tier 1: Messaging & Numbers",
+      "tools": [
+        {
+          "name": "send_sms",
+          "description": "Send an SMS or MMS message to a phone number.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "from_": {
+                "type": "string",
+                "description": "The Telnyx phone number or short code to send from (E.164 format, e.g. +18005551234)."
+              },
+              "to": {
+                "type": "string",
+                "description": "The destination phone number (E.164 format, e.g. +18005551234)."
+              },
+              "text": {
+                "type": "string",
+                "description": "The message body text."
+              },
+              "media_urls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Optional list of media URLs for MMS."
+              },
+              "messaging_profile_id": {
+                "type": "string",
+                "description": "Optional messaging profile ID to use."
+              }
+            },
+            "required": ["from_", "to", "text"]
+          },
+          "method": "POST",
+          "path": "/messages",
+          "category": "messaging"
+        },
+        {
+          "name": "list_messaging_profiles",
+          "description": "List messaging profiles on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page (max 250).",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/messaging_profiles",
+          "category": "messaging"
+        },
+        {
+          "name": "create_messaging_profile",
+          "description": "Create a new messaging profile.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "A user-friendly name for the messaging profile."
+              },
+              "whitelisted_destinations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "List of destination country ISO codes this profile can send to (e.g. ['US', 'CA']). Required.",
+                "default": ["US"]
+              },
+              "webhook_url": {
+                "type": "string",
+                "description": "URL to receive webhook events for this profile."
+              },
+              "webhook_api_version": {
+                "type": "string",
+                "description": "Webhook API version.",
+                "enum": ["1", "2"],
+                "default": "2"
+              }
+            },
+            "required": ["name", "whitelisted_destinations"]
+          },
+          "method": "POST",
+          "path": "/messaging_profiles",
+          "category": "messaging"
+        },
+        {
+          "name": "list_phone_numbers",
+          "description": "List phone numbers on the Telnyx account with optional filters.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page (max 250).",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "filter_tag": {
+                "type": "string",
+                "description": "Filter by tag."
+              },
+              "filter_phone_number": {
+                "type": "string",
+                "description": "Filter by phone number (partial match)."
+              },
+              "filter_status": {
+                "type": "string",
+                "description": "Filter by status.",
+                "enum": [
+                  "active",
+                  "purchase_pending",
+                  "port_pending",
+                  "emergency_only",
+                  "deleted"
+                ]
+              },
+              "filter_connection_id": {
+                "type": "string",
+                "description": "Filter by connection ID."
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/phone_numbers",
+          "category": "numbers"
+        },
+        {
+          "name": "search_phone_numbers",
+          "description": "Search for available phone numbers to purchase.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "filter_country_code": {
+                "type": "string",
+                "description": "ISO 3166-1 alpha-2 country code (e.g. 'US', 'GB').",
+                "default": "US"
+              },
+              "filter_area_code": {
+                "type": "string",
+                "description": "Area code to search within."
+              },
+              "filter_locality": {
+                "type": "string",
+                "description": "City or locality name."
+              },
+              "filter_national_destination_code": {
+                "type": "string",
+                "description": "National destination code filter."
+              },
+              "filter_phone_number_type": {
+                "type": "string",
+                "description": "Type of phone number.",
+                "enum": ["local", "toll_free", "national", "mobile"]
+              },
+              "filter_features": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Features the number must support (e.g. 'sms', 'voice', 'mms')."
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Maximum number of results to return (max 100).",
+                "default": 10
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/available_phone_numbers",
+          "category": "numbers"
+        },
+        {
+          "name": "buy_phone_number",
+          "description": "Purchase a phone number. This will charge your account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_numbers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "phone_number": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "List of phone numbers to purchase (E.164 format)."
+              },
+              "connection_id": {
+                "type": "string",
+                "description": "ID of the connection to assign the number to."
+              },
+              "messaging_profile_id": {
+                "type": "string",
+                "description": "ID of the messaging profile to assign."
+              }
+            },
+            "required": ["phone_numbers"]
+          },
+          "method": "POST",
+          "path": "/number_orders",
+          "category": "numbers"
+        },
+        {
+          "name": "get_balance",
+          "description": "Get the current account balance and credit information.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "method": "GET",
+          "path": "/balance",
+          "category": "account"
+        }
+      ]
+    },
+    {
+      "title": "Tier 2: Voice & AI",
+      "tools": [
+        {
+          "name": "make_call",
+          "description": "Initiate an outbound voice call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "type": "string",
+                "description": "Destination phone number or SIP URI."
+              },
+              "from_": {
+                "type": "string",
+                "description": "Caller ID phone number (E.164 format)."
+              },
+              "connection_id": {
+                "type": "string",
+                "description": "ID of the connection to use for the call."
+              },
+              "webhook_url": {
+                "type": "string",
+                "description": "URL to receive call events."
+              },
+              "answering_machine_detection": {
+                "type": "string",
+                "description": "AMD mode.",
+                "enum": ["disabled", "detect", "detect_beep", "detect_words", "greeting_end"]
+              }
+            },
+            "required": ["to", "from_", "connection_id"]
+          },
+          "method": "POST",
+          "path": "/calls",
+          "category": "voice"
+        },
+        {
+          "name": "list_connections",
+          "description": "List voice connections (credential connections, FQDN connections, and IP connections).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "filter_connection_name": {
+                "type": "string",
+                "description": "Filter by connection name (partial match)."
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/credential_connections",
+          "category": "voice"
+        },
+        {
+          "name": "ai_chat",
+          "description": "Generate a chat completion using Telnyx AI inference.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string",
+                "description": "Model ID to use (e.g. 'meta-llama/Meta-Llama-3.1-70B-Instruct')."
+              },
+              "messages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "type": "string",
+                      "enum": ["system", "user", "assistant"]
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "List of chat messages."
+              },
+              "max_tokens": {
+                "type": "integer",
+                "description": "Maximum tokens to generate.",
+                "default": 1024
+              },
+              "temperature": {
+                "type": "number",
+                "description": "Sampling temperature (0.0-2.0).",
+                "default": 0.7
+              },
+              "stream": {
+                "type": "boolean",
+                "description": "Whether to stream the response.",
+                "default": false
+              }
+            },
+            "required": ["model", "messages"]
+          },
+          "method": "POST",
+          "path": "/ai/chat/completions",
+          "category": "ai"
+        },
+        {
+          "name": "ai_embed",
+          "description": "Generate embeddings using Telnyx AI inference.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string",
+                "description": "Embedding model ID."
+              },
+              "input": {
+                "type": ["string", "array"],
+                "description": "Text or list of texts to embed."
+              }
+            },
+            "required": ["model", "input"]
+          },
+          "method": "POST",
+          "path": "/ai/embeddings",
+          "category": "ai"
+        },
+        {
+          "name": "list_ai_assistants",
+          "description": "List AI assistants on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/ai/assistants",
+          "category": "ai"
+        },
+        {
+          "name": "create_ai_assistant",
+          "description": "Create a new AI assistant with a custom personality and configuration.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the assistant."
+              },
+              "model": {
+                "type": "string",
+                "description": "Model to use for the assistant. Use GET /v2/ai/models to list available models. Note: not all inference models work for assistants (e.g. Meta-Llama-3.1-8B-Instruct does not)."
+              },
+              "instructions": {
+                "type": "string",
+                "description": "System instructions for the assistant."
+              },
+              "voice": {
+                "type": "string",
+                "description": "Voice ID for voice-enabled assistants."
+              }
+            },
+            "required": ["name", "model", "instructions"]
+          },
+          "method": "POST",
+          "path": "/ai/assistants",
+          "category": "ai"
+        }
+      ]
+    },
+    {
+      "title": "Tier 3: Extended",
+      "tools": [
+        {
+          "name": "send_fax",
+          "description": "Send a fax to a phone number.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "type": "string",
+                "description": "Destination fax number (E.164 format)."
+              },
+              "from_": {
+                "type": "string",
+                "description": "Sender fax number (E.164 format)."
+              },
+              "media_url": {
+                "type": "string",
+                "description": "URL of the document to fax (PDF recommended)."
+              },
+              "connection_id": {
+                "type": "string",
+                "description": "Connection ID to use."
+              }
+            },
+            "required": ["to", "from_", "media_url", "connection_id"]
+          },
+          "method": "POST",
+          "path": "/faxes",
+          "category": "fax"
+        },
+        {
+          "name": "lookup_number",
+          "description": "Look up information about a phone number (carrier, caller ID, type).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_number": {
+                "type": "string",
+                "description": "Phone number to look up (E.164 format)."
+              },
+              "type": {
+                "type": "string",
+                "description": "Type of lookup to perform.",
+                "enum": ["carrier", "caller-name"]
+              }
+            },
+            "required": ["phone_number"]
+          },
+          "method": "GET",
+          "path": "/number_lookup/{phone_number}",
+          "category": "lookup"
+        },
+        {
+          "name": "list_sim_cards",
+          "description": "List IoT SIM cards on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number.",
+                "default": 1
+              },
+              "filter_status": {
+                "type": "string",
+                "description": "Filter by SIM status.",
+                "enum": ["enabled", "disabled", "standby", "data_limit_reached"]
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/sim_cards",
+          "category": "iot"
+        },
+        {
+          "name": "verify_phone",
+          "description": "Start a phone number verification (send a verification code via SMS, call, or WhatsApp).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_number": {
+                "type": "string",
+                "description": "Phone number to verify (E.164 format)."
+              },
+              "verify_profile_id": {
+                "type": "string",
+                "description": "Verification profile ID."
+              },
+              "type": {
+                "type": "string",
+                "description": "Verification delivery method.",
+                "enum": ["sms", "call", "whatsapp"],
+                "default": "sms"
+              },
+              "timeout_secs": {
+                "type": "integer",
+                "description": "Seconds before verification code expires.",
+                "default": 300
+              }
+            },
+            "required": ["phone_number", "verify_profile_id"]
+          },
+          "method": "POST",
+          "path": "/verifications/{type}",
+          "category": "verify"
+        },
+        {
+          "name": "verify_code",
+          "description": "Check a verification code submitted by a user.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_number": {
+                "type": "string",
+                "description": "Phone number that was verified (E.164 format)."
+              },
+              "verify_profile_id": {
+                "type": "string",
+                "description": "Verification profile ID."
+              },
+              "code": {
+                "type": "string",
+                "description": "The verification code to check."
+              }
+            },
+            "required": ["phone_number", "verify_profile_id", "code"]
+          },
+          "method": "POST",
+          "path": "/verifications/by_phone_number/{phone_number}/actions/verify",
+          "category": "verify"
+        }
+      ]
+    },
+    {
+      "title": "Tier 5: Payments",
+      "tools": [
+        {
+          "name": "get_payment_quote",
+          "description": "Get a cryptocurrency payment quote to fund the Telnyx account with USDC on Base blockchain. Returns payment requirements for x402 protocol signing.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "amount_usd": {
+                "type": "string",
+                "description": "Amount in USD to fund (e.g. '50.00'). Minimum $5.00, maximum $10,000.00."
+              }
+            },
+            "required": ["amount_usd"]
+          },
+          "method": "POST",
+          "path": "/x402/credit_account/quote",
+          "category": "payments"
+        },
+        {
+          "name": "submit_payment",
+          "description": "Submit a signed x402 cryptocurrency payment to fund the Telnyx account. Requires a quote ID and a base64-encoded PaymentPayload containing the EIP-712 signature.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The quote ID from get_payment_quote (format: quote_xxx)."
+              },
+              "payment_signature": {
+                "type": "string",
+                "description": "Base64-encoded PaymentPayload v2 JSON containing the signed EIP-712 authorization."
+              }
+            },
+            "required": ["id", "payment_signature"]
+          },
+          "method": "POST",
+          "path": "/x402/credit_account",
+          "category": "payments"
+        }
+      ]
+    },
+    {
+      "title": "Connections",
+      "tools": [
+        {
+          "name": "create_credential_connection",
+          "description": "Create a new credential connection for SIP authentication.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "connection_name": {
+                "type": "string",
+                "description": "A user-friendly name for the connection."
+              },
+              "user_name": {
+                "type": "string",
+                "description": "SIP authentication username (alphanumeric only, no underscores or special characters)."
+              },
+              "password": {
+                "type": "string",
+                "description": "SIP authentication password."
+              },
+              "webhook_event_url": {
+                "type": "string",
+                "description": "Optional URL to receive webhook events."
+              }
+            },
+            "required": ["connection_name", "user_name", "password"]
+          },
+          "method": "POST",
+          "path": "/credential_connections",
+          "category": "connections"
+        },
+        {
+          "name": "get_connection",
+          "description": "Get details of a specific credential connection.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "connection_id": {
+                "type": "string",
+                "description": "The ID of the connection to retrieve."
+              }
+            },
+            "required": ["connection_id"]
+          },
+          "method": "GET",
+          "path": "/credential_connections/{connection_id}",
+          "category": "connections"
+        },
+        {
+          "name": "delete_connection",
+          "description": "Delete a credential connection.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "connection_id": {
+                "type": "string",
+                "description": "The ID of the connection to delete."
+              }
+            },
+            "required": ["connection_id"]
+          },
+          "method": "DELETE",
+          "path": "/credential_connections/{connection_id}",
+          "category": "connections"
+        },
+        {
+          "name": "update_connection",
+          "description": "Update an existing credential connection.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "connection_id": {
+                "type": "string",
+                "description": "The ID of the connection to update."
+              },
+              "connection_name": {
+                "type": "string",
+                "description": "New name for the connection."
+              },
+              "webhook_event_url": {
+                "type": "string",
+                "description": "New webhook event URL."
+              }
+            },
+            "required": ["connection_id"]
+          },
+          "method": "PATCH",
+          "path": "/credential_connections/{connection_id}",
+          "category": "connections"
+        }
+      ]
+    },
+    {
+      "title": "Outbound Voice Profiles",
+      "tools": [
+        {
+          "name": "list_voice_profiles",
+          "description": "List outbound voice profiles on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/outbound_voice_profiles",
+          "category": "voice_profiles"
+        },
+        {
+          "name": "create_voice_profile",
+          "description": "Create a new outbound voice profile.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name for the voice profile."
+              },
+              "traffic_type": {
+                "type": "string",
+                "description": "Type of traffic for the profile.",
+                "default": "conversational"
+              },
+              "service_plan": {
+                "type": "string",
+                "description": "Service plan for the profile.",
+                "default": "global"
+              }
+            },
+            "required": ["name"]
+          },
+          "method": "POST",
+          "path": "/outbound_voice_profiles",
+          "category": "voice_profiles"
+        },
+        {
+          "name": "get_voice_profile",
+          "description": "Get details of a specific outbound voice profile.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "voice_profile_id": {
+                "type": "string",
+                "description": "The ID of the voice profile to retrieve."
+              }
+            },
+            "required": ["voice_profile_id"]
+          },
+          "method": "GET",
+          "path": "/outbound_voice_profiles/{voice_profile_id}",
+          "category": "voice_profiles"
+        },
+        {
+          "name": "delete_voice_profile",
+          "description": "Delete an outbound voice profile.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "voice_profile_id": {
+                "type": "string",
+                "description": "The ID of the voice profile to delete."
+              }
+            },
+            "required": ["voice_profile_id"]
+          },
+          "method": "DELETE",
+          "path": "/outbound_voice_profiles/{voice_profile_id}",
+          "category": "voice_profiles"
+        }
+      ]
+    },
+    {
+      "title": "Phone Number Management",
+      "tools": [
+        {
+          "name": "update_phone_number",
+          "description": "Update settings on a phone number (tags, connection, billing group).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_number_id": {
+                "type": "string",
+                "description": "The ID of the phone number to update."
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Tags to assign to the phone number."
+              },
+              "connection_id": {
+                "type": "string",
+                "description": "Connection ID to assign."
+              },
+              "billing_group_id": {
+                "type": "string",
+                "description": "Billing group ID to assign."
+              }
+            },
+            "required": ["phone_number_id"]
+          },
+          "method": "PATCH",
+          "path": "/phone_numbers/{phone_number_id}",
+          "category": "numbers"
+        },
+        {
+          "name": "delete_phone_number",
+          "description": "Delete (release) a phone number from the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_number_id": {
+                "type": "string",
+                "description": "The ID of the phone number to delete."
+              }
+            },
+            "required": ["phone_number_id"]
+          },
+          "method": "DELETE",
+          "path": "/phone_numbers/{phone_number_id}",
+          "category": "numbers"
+        },
+        {
+          "name": "update_number_voice",
+          "description": "Update voice settings on a phone number.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_number_id": {
+                "type": "string",
+                "description": "The ID of the phone number to update."
+              },
+              "connection_id": {
+                "type": "string",
+                "description": "Voice connection ID to assign."
+              },
+              "tech_prefix": {
+                "type": "string",
+                "description": "Tech prefix for the number."
+              }
+            },
+            "required": ["phone_number_id"]
+          },
+          "method": "PATCH",
+          "path": "/phone_numbers/{phone_number_id}/voice",
+          "category": "numbers"
+        },
+        {
+          "name": "update_number_messaging",
+          "description": "Update messaging settings on a phone number.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_number_id": {
+                "type": "string",
+                "description": "The ID of the phone number to update."
+              },
+              "messaging_profile_id": {
+                "type": "string",
+                "description": "Messaging profile ID to assign."
+              }
+            },
+            "required": ["phone_number_id"]
+          },
+          "method": "PATCH",
+          "path": "/phone_numbers/{phone_number_id}/messaging",
+          "category": "numbers"
+        }
+      ]
+    },
+    {
+      "title": "Messaging Profile Management",
+      "tools": [
+        {
+          "name": "get_messaging_profile",
+          "description": "Get details of a specific messaging profile.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "messaging_profile_id": {
+                "type": "string",
+                "description": "The ID of the messaging profile to retrieve."
+              }
+            },
+            "required": ["messaging_profile_id"]
+          },
+          "method": "GET",
+          "path": "/messaging_profiles/{messaging_profile_id}",
+          "category": "messaging"
+        },
+        {
+          "name": "update_messaging_profile",
+          "description": "Update an existing messaging profile.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "messaging_profile_id": {
+                "type": "string",
+                "description": "The ID of the messaging profile to update."
+              },
+              "name": {
+                "type": "string",
+                "description": "New name for the messaging profile."
+              },
+              "whitelisted_destinations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "List of whitelisted destination country codes."
+              }
+            },
+            "required": ["messaging_profile_id"]
+          },
+          "method": "PATCH",
+          "path": "/messaging_profiles/{messaging_profile_id}",
+          "category": "messaging"
+        },
+        {
+          "name": "delete_messaging_profile",
+          "description": "Delete a messaging profile.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "messaging_profile_id": {
+                "type": "string",
+                "description": "The ID of the messaging profile to delete."
+              }
+            },
+            "required": ["messaging_profile_id"]
+          },
+          "method": "DELETE",
+          "path": "/messaging_profiles/{messaging_profile_id}",
+          "category": "messaging"
+        }
+      ]
+    },
+    {
+      "title": "AI Assistants (CRUD completion)",
+      "tools": [
+        {
+          "name": "get_assistant",
+          "description": "Get details of a specific AI assistant.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "assistant_id": {
+                "type": "string",
+                "description": "The ID of the assistant to retrieve."
+              }
+            },
+            "required": ["assistant_id"]
+          },
+          "method": "GET",
+          "path": "/ai/assistants/{assistant_id}",
+          "category": "ai"
+        },
+        {
+          "name": "update_assistant",
+          "description": "Update an existing AI assistant.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "assistant_id": {
+                "type": "string",
+                "description": "The ID of the assistant to update."
+              },
+              "name": {
+                "type": "string",
+                "description": "New name for the assistant."
+              },
+              "instructions": {
+                "type": "string",
+                "description": "New system instructions."
+              },
+              "model": {
+                "type": "string",
+                "description": "New model to use."
+              }
+            },
+            "required": ["assistant_id"]
+          },
+          "method": "PATCH",
+          "path": "/ai/assistants/{assistant_id}",
+          "category": "ai"
+        },
+        {
+          "name": "delete_assistant",
+          "description": "Delete an AI assistant.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "assistant_id": {
+                "type": "string",
+                "description": "The ID of the assistant to delete."
+              }
+            },
+            "required": ["assistant_id"]
+          },
+          "method": "DELETE",
+          "path": "/ai/assistants/{assistant_id}",
+          "category": "ai"
+        }
+      ]
+    },
+    {
+      "title": "AI Models",
+      "tools": [
+        {
+          "name": "list_ai_models",
+          "description": "List available AI models for inference.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "method": "GET",
+          "path": "/ai/models",
+          "category": "ai"
+        }
+      ]
+    },
+    {
+      "title": "10DLC Compliance",
+      "tools": [
+        {
+          "name": "list_10dlc_brands",
+          "description": "List 10DLC brands registered on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "description": "Page number.",
+                "default": 1
+              },
+              "recordsPerPage": {
+                "type": "integer",
+                "description": "Results per page.",
+                "default": 10
+              },
+              "displayName": {
+                "type": "string",
+                "description": "Filter by brand display name."
+              },
+              "entityType": {
+                "type": "string",
+                "description": "Filter by entity type.",
+                "enum": [
+                  "PRIVATE_PROFIT",
+                  "PUBLIC_PROFIT",
+                  "NON_PROFIT",
+                  "GOVERNMENT",
+                  "SOLE_PROPRIETOR"
+                ]
+              },
+              "state": {
+                "type": "string",
+                "description": "Filter by state."
+              },
+              "country": {
+                "type": "string",
+                "description": "Filter by ISO country code."
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/10dlc/brand",
+          "category": "10dlc",
+          "query_mode": "flat"
+        },
+        {
+          "name": "create_10dlc_brand",
+          "description": "Register a new 10DLC brand (the business sending A2P messages).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "entityType": {
+                "type": "string",
+                "description": "Legal entity type.",
+                "enum": [
+                  "PRIVATE_PROFIT",
+                  "PUBLIC_PROFIT",
+                  "NON_PROFIT",
+                  "GOVERNMENT",
+                  "SOLE_PROPRIETOR"
+                ]
+              },
+              "displayName": {
+                "type": "string",
+                "description": "Brand display name."
+              },
+              "country": {
+                "type": "string",
+                "description": "ISO country code, e.g. 'US'."
+              },
+              "email": {
+                "type": "string",
+                "description": "Brand contact email."
+              },
+              "vertical": {
+                "type": "string",
+                "description": "Industry vertical, e.g. 'TECHNOLOGY', 'RETAIL', 'HEALTHCARE'."
+              },
+              "companyName": {
+                "type": "string",
+                "description": "Legal company name (required for non-sole-proprietor brands)."
+              },
+              "ein": {
+                "type": "string",
+                "description": "Tax ID / EIN."
+              },
+              "phone": {
+                "type": "string",
+                "description": "Brand phone number in E.164."
+              },
+              "street": {
+                "type": "string",
+                "description": "Street address."
+              },
+              "city": {
+                "type": "string",
+                "description": "City."
+              },
+              "state": {
+                "type": "string",
+                "description": "State or region."
+              },
+              "postalCode": {
+                "type": "string",
+                "description": "Postal code."
+              },
+              "website": {
+                "type": "string",
+                "description": "Brand website URL."
+              },
+              "firstName": {
+                "type": "string",
+                "description": "Contact first name (sole proprietors)."
+              },
+              "lastName": {
+                "type": "string",
+                "description": "Contact last name (sole proprietors)."
+              },
+              "stockSymbol": {
+                "type": "string",
+                "description": "Stock symbol (public companies)."
+              },
+              "stockExchange": {
+                "type": "string",
+                "description": "Stock exchange (public companies)."
+              },
+              "isReseller": {
+                "type": "boolean",
+                "description": "Whether the brand is a reseller."
+              },
+              "webhookURL": {
+                "type": "string",
+                "description": "Webhook URL for brand status updates."
+              }
+            },
+            "required": ["entityType", "displayName", "country", "email", "vertical"]
+          },
+          "method": "POST",
+          "path": "/10dlc/brand",
+          "category": "10dlc"
+        },
+        {
+          "name": "get_10dlc_brand",
+          "description": "Get a 10DLC brand by ID.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "brand_id": {
+                "type": "string",
+                "description": "Brand ID."
+              }
+            },
+            "required": ["brand_id"]
+          },
+          "method": "GET",
+          "path": "/10dlc/brand/{brand_id}",
+          "category": "10dlc"
+        },
+        {
+          "name": "list_10dlc_campaigns",
+          "description": "List 10DLC campaigns for a brand.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "brandId": {
+                "type": "string",
+                "description": "Brand ID to list campaigns for."
+              },
+              "page": {
+                "type": "integer",
+                "description": "Page number.",
+                "default": 1
+              },
+              "recordsPerPage": {
+                "type": "integer",
+                "description": "Results per page.",
+                "default": 10
+              },
+              "sort": {
+                "type": "string",
+                "description": "Sort field; prefix with '-' for descending.",
+                "default": "-createdAt"
+              }
+            },
+            "required": ["brandId"]
+          },
+          "method": "GET",
+          "path": "/10dlc/campaign",
+          "category": "10dlc",
+          "query_mode": "flat"
+        },
+        {
+          "name": "create_10dlc_campaign",
+          "description": "Create a new 10DLC campaign for A2P messaging.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "brand_id": {
+                "type": "string",
+                "description": "Brand ID to associate the campaign with."
+              },
+              "use_case": {
+                "type": "string",
+                "description": "Campaign use case (e.g. 'MIXED', 'MARKETING', 'CUSTOMER_CARE')."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description of the campaign."
+              },
+              "sample_messages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Sample messages for the campaign."
+              },
+              "subscriber_optin": {
+                "type": "boolean",
+                "description": "Whether subscriber opt-in is supported."
+              },
+              "subscriber_optout": {
+                "type": "boolean",
+                "description": "Whether subscriber opt-out is supported."
+              },
+              "subscriber_help": {
+                "type": "boolean",
+                "description": "Whether subscriber help is supported."
+              },
+              "number_pool": {
+                "type": "boolean",
+                "description": "Whether the campaign uses a number pool."
+              }
+            },
+            "required": [
+              "brand_id",
+              "use_case",
+              "description",
+              "sample_messages",
+              "subscriber_optin",
+              "subscriber_optout",
+              "subscriber_help",
+              "number_pool"
+            ]
+          },
+          "method": "POST",
+          "path": "/10dlc/campaignBuilder",
+          "category": "10dlc"
+        },
+        {
+          "name": "get_10dlc_campaign",
+          "description": "Get a 10DLC campaign by ID.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "campaign_id": {
+                "type": "string",
+                "description": "Campaign ID."
+              }
+            },
+            "required": ["campaign_id"]
+          },
+          "method": "GET",
+          "path": "/10dlc/campaign/{campaign_id}",
+          "category": "10dlc"
+        },
+        {
+          "name": "assign_10dlc_campaign",
+          "description": "Assign a phone number to a 10DLC campaign.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phoneNumber": {
+                "type": "string",
+                "description": "Phone number in E.164 format."
+              },
+              "campaignId": {
+                "type": "string",
+                "description": "Campaign ID to assign the number to."
+              }
+            },
+            "required": ["phoneNumber", "campaignId"]
+          },
+          "method": "POST",
+          "path": "/10dlc/phone_number_campaigns",
+          "category": "10dlc"
+        }
+      ]
+    },
+    {
+      "title": "IoT / Wireless",
+      "tools": [
+        {
+          "name": "get_sim_card",
+          "description": "Get details of a specific SIM card.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "sim_card_id": {
+                "type": "string",
+                "description": "The ID of the SIM card to retrieve."
+              }
+            },
+            "required": ["sim_card_id"]
+          },
+          "method": "GET",
+          "path": "/sim_cards/{sim_card_id}",
+          "category": "iot"
+        },
+        {
+          "name": "enable_sim_card",
+          "description": "Activate (enable) a SIM card.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "sim_card_id": {
+                "type": "string",
+                "description": "The ID of the SIM card to enable."
+              }
+            },
+            "required": ["sim_card_id"]
+          },
+          "method": "POST",
+          "path": "/sim_cards/{sim_card_id}/actions/enable",
+          "category": "iot"
+        },
+        {
+          "name": "disable_sim_card",
+          "description": "Deactivate (disable) a SIM card.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "sim_card_id": {
+                "type": "string",
+                "description": "The ID of the SIM card to disable."
+              }
+            },
+            "required": ["sim_card_id"]
+          },
+          "method": "POST",
+          "path": "/sim_cards/{sim_card_id}/actions/disable",
+          "category": "iot"
+        },
+        {
+          "name": "list_sim_card_groups",
+          "description": "List SIM card groups on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/sim_card_groups",
+          "category": "iot"
+        },
+        {
+          "name": "create_sim_card_group",
+          "description": "Create a new SIM card group.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name for the SIM card group."
+              },
+              "data_limit": {
+                "type": "object",
+                "description": "Data limit configuration for the group."
+              }
+            },
+            "required": ["name"]
+          },
+          "method": "POST",
+          "path": "/sim_card_groups",
+          "category": "iot"
+        }
+      ]
+    },
+    {
+      "title": "Verify",
+      "tools": [
+        {
+          "name": "list_verify_profiles",
+          "description": "List Verify profiles.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "filter_name": {
+                "type": "string",
+                "description": "Filter by profile name."
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/verify_profiles",
+          "category": "verify"
+        },
+        {
+          "name": "create_verify_profile",
+          "description": "Create a Verify profile for sending verification codes.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Profile name."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code for verification messages, e.g. 'en-US'."
+              },
+              "webhook_url": {
+                "type": "string",
+                "description": "Webhook URL for verification events."
+              },
+              "webhook_failover_url": {
+                "type": "string",
+                "description": "Failover webhook URL."
+              },
+              "sms": {
+                "type": "object",
+                "description": "SMS channel settings: app_name, code_length, default_verification_timeout_secs, whitelisted_destinations, messaging_template_id, alpha_sender."
+              },
+              "call": {
+                "type": "object",
+                "description": "Voice call channel settings: app_name, code_length, default_verification_timeout_secs, whitelisted_destinations, messaging_template_id."
+              },
+              "flashcall": {
+                "type": "object",
+                "description": "Flashcall channel settings: app_name, default_verification_timeout_secs, whitelisted_destinations."
+              },
+              "whatsapp": {
+                "type": "object",
+                "description": "WhatsApp channel settings: waba_id, sender_phone_number, template_id, default_verification_timeout_secs, whitelisted_destinations."
+              },
+              "daily_spend_limit": {
+                "type": "number",
+                "description": "Daily spend limit in USD."
+              },
+              "daily_spend_limit_enabled": {
+                "type": "boolean",
+                "description": "Whether the daily spend limit is enforced."
+              }
+            },
+            "required": ["name"]
+          },
+          "method": "POST",
+          "path": "/verify_profiles",
+          "category": "verify"
+        },
+        {
+          "name": "get_verify_profile",
+          "description": "Get a Verify profile by ID.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "verify_profile_id": {
+                "type": "string",
+                "description": "Verify profile ID."
+              }
+            },
+            "required": ["verify_profile_id"]
+          },
+          "method": "GET",
+          "path": "/verify_profiles/{verify_profile_id}",
+          "category": "verify"
+        }
+      ]
+    },
+    {
+      "title": "Porting",
+      "tools": [
+        {
+          "name": "check_portability",
+          "description": "Check if phone numbers are portable to Telnyx.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_numbers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "List of phone numbers to check portability for (E.164 format)."
+              }
+            },
+            "required": ["phone_numbers"]
+          },
+          "method": "POST",
+          "path": "/portability_checks",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_orders",
+          "description": "List porting orders on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/porting_orders",
+          "category": "porting"
+        }
+      ]
+    },
+    {
+      "title": "E911",
+      "tools": [
+        {
+          "name": "list_e911_addresses",
+          "description": "List dynamic emergency (E911) addresses.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "filter_status": {
+                "type": "string",
+                "description": "Filter by status.",
+                "enum": ["pending", "activated", "rejected"]
+              },
+              "filter_country_code": {
+                "type": "string",
+                "description": "Filter by country code."
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/dynamic_emergency_addresses",
+          "category": "e911"
+        },
+        {
+          "name": "create_e911_address",
+          "description": "Create a dynamic emergency (E911) address.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "house_number": {
+                "type": "string",
+                "description": "House number."
+              },
+              "house_suffix": {
+                "type": "string",
+                "description": "House number suffix."
+              },
+              "street_pre_directional": {
+                "type": "string",
+                "description": "Directional prefix, e.g. 'N'."
+              },
+              "street_name": {
+                "type": "string",
+                "description": "Street name."
+              },
+              "street_suffix": {
+                "type": "string",
+                "description": "Street suffix, e.g. 'St', 'Ave'."
+              },
+              "street_post_directional": {
+                "type": "string",
+                "description": "Directional suffix."
+              },
+              "extended_address": {
+                "type": "string",
+                "description": "Apartment, suite, floor, etc."
+              },
+              "locality": {
+                "type": "string",
+                "description": "City."
+              },
+              "administrative_area": {
+                "type": "string",
+                "description": "State or province."
+              },
+              "postal_code": {
+                "type": "string",
+                "description": "Postal code."
+              },
+              "country_code": {
+                "type": "string",
+                "description": "Country code.",
+                "enum": ["US", "CA", "PR"]
+              }
+            },
+            "required": [
+              "house_number",
+              "street_name",
+              "locality",
+              "administrative_area",
+              "postal_code",
+              "country_code"
+            ]
+          },
+          "method": "POST",
+          "path": "/dynamic_emergency_addresses",
+          "category": "e911"
+        }
+      ]
+    },
+    {
+      "title": "Billing",
+      "tools": [
+        {
+          "name": "list_billing_groups",
+          "description": "List billing groups on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/billing_groups",
+          "category": "billing"
+        },
+        {
+          "name": "create_billing_group",
+          "description": "Create a new billing group.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name for the billing group."
+              }
+            },
+            "required": ["name"]
+          },
+          "method": "POST",
+          "path": "/billing_groups",
+          "category": "billing"
+        }
+      ]
+    },
+    {
+      "title": "Webhooks",
+      "tools": [
+        {
+          "name": "list_webhook_deliveries",
+          "description": "List webhook deliveries on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "filter_status_code": {
+                "type": "string",
+                "description": "Filter by HTTP status code."
+              },
+              "filter_webhook_url": {
+                "type": "string",
+                "description": "Filter by webhook URL."
+              },
+              "filter_attempt_status": {
+                "type": "string",
+                "description": "Filter by attempt status."
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/webhook_deliveries",
+          "category": "webhooks"
+        },
+        {
+          "name": "get_webhook_delivery",
+          "description": "Get details of a specific webhook delivery.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the webhook delivery to retrieve."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/webhook_deliveries/{id}",
+          "category": "webhooks"
+        }
+      ]
+    },
+    {
+      "title": "Networking",
+      "tools": [
+        {
+          "name": "list_networks",
+          "description": "List private networks on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/networks",
+          "category": "networking"
+        },
+        {
+          "name": "create_network",
+          "description": "Create a new private network.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name for the network."
+              },
+              "cidr_block": {
+                "type": "string",
+                "description": "CIDR block for the network (e.g. '10.0.0.0/16')."
+              },
+              "region": {
+                "type": "string",
+                "description": "Region for the network."
+              }
+            },
+            "required": ["name"]
+          },
+          "method": "POST",
+          "path": "/networks",
+          "category": "networking"
+        }
+      ]
+    },
+    {
+      "title": "Fax",
+      "tools": [
+        {
+          "name": "list_faxes",
+          "description": "List faxes on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/faxes",
+          "category": "fax"
+        },
+        {
+          "name": "get_fax",
+          "description": "Get details of a specific fax.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the fax to retrieve."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/faxes/{id}",
+          "category": "fax"
+        },
+        {
+          "name": "delete_fax",
+          "description": "Delete a fax.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the fax to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/faxes/{id}",
+          "category": "fax"
+        }
+      ]
+    },
+    {
+      "title": "Storage (presigned URL)",
+      "comment": [
+        "Bucket and object management is S3-compatible (https://<region>.telnyxcloudstorage.com);",
+        "the presigned-URL endpoint is the only bucket-scoped REST route the toolkit exposes."
+      ],
+      "tools": [
+        {
+          "name": "create_presigned_url",
+          "description": "Create a time-limited presigned URL for a Cloud Storage object. The URL can be used to download (GET) or upload (PUT) the object without further authentication.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "bucket_name": {
+                "type": "string",
+                "description": "Name of the storage bucket."
+              },
+              "key": {
+                "type": "string",
+                "description": "Object key (path) within the bucket."
+              },
+              "ttl": {
+                "type": "integer",
+                "description": "Time to live of the URL in seconds (1 to 604800).",
+                "default": 3600
+              }
+            },
+            "required": ["bucket_name", "key"]
+          },
+          "method": "POST",
+          "path": "/storage/buckets/{bucket_name}/{key}/presigned_url",
+          "category": "storage"
+        }
+      ]
+    },
+    {
+      "title": "Porting (create order)",
+      "tools": [
+        {
+          "name": "create_porting_order",
+          "description": "Create a new porting order to port phone numbers to Telnyx.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_numbers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "List of phone numbers to port (E.164 format)."
+              },
+              "customer_name": {
+                "type": "string",
+                "description": "Name of the customer requesting the port."
+              },
+              "authorized_person": {
+                "type": "string",
+                "description": "Person authorized to make the porting request."
+              },
+              "billing_phone_number": {
+                "type": "string",
+                "description": "Billing telephone number on the current account."
+              },
+              "old_service_provider": {
+                "type": "string",
+                "description": "Name of the current service provider."
+              }
+            },
+            "required": ["phone_numbers"]
+          },
+          "method": "POST",
+          "path": "/porting_orders",
+          "category": "porting"
+        }
+      ]
+    },
+    {
+      "title": "Porting (extended CRUD + actions)",
+      "tools": [
+        {
+          "name": "get_porting_order",
+          "description": "Retrieve details of a specific porting order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order to retrieve."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/porting_orders/{id}",
+          "category": "porting"
+        },
+        {
+          "name": "update_porting_order",
+          "description": "Update an existing porting order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order to update."
+              },
+              "customer_reference": {
+                "type": "string",
+                "description": "Customer reference for the porting order."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description of the porting order."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "PATCH",
+          "path": "/porting_orders/{id}",
+          "category": "porting"
+        },
+        {
+          "name": "delete_porting_order",
+          "description": "Delete a porting order. Only draft orders can be deleted.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/porting_orders/{id}",
+          "category": "porting"
+        },
+        {
+          "name": "submit_porting_order",
+          "description": "Confirm and submit a porting order for processing.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order to submit."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "POST",
+          "path": "/porting_orders/{id}/actions/confirm",
+          "category": "porting"
+        },
+        {
+          "name": "cancel_porting_order",
+          "description": "Cancel a porting order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order to cancel."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "POST",
+          "path": "/porting_orders/{id}/actions/cancel",
+          "category": "porting"
+        },
+        {
+          "name": "activate_porting_order",
+          "description": "Activate all numbers in a porting order asynchronously. Only for US FastPort orders.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order to activate."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "POST",
+          "path": "/porting_orders/{id}/actions/activate",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_phone_numbers",
+          "description": "List phone numbers associated with porting orders.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/porting_phone_numbers",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_comments",
+          "description": "List comments on a specific porting order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/porting_orders/{id}/comments",
+          "category": "porting"
+        },
+        {
+          "name": "create_porting_comment",
+          "description": "Add a comment to a porting order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              },
+              "body": {
+                "type": "string",
+                "description": "The comment text."
+              }
+            },
+            "required": ["id", "body"]
+          },
+          "method": "POST",
+          "path": "/porting_orders/{id}/comments",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_documents",
+          "description": "List additional documents for a porting order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/porting_orders/{id}/additional_documents",
+          "category": "porting"
+        },
+        {
+          "name": "upload_porting_document",
+          "description": "Upload an additional document to a porting order. Provide the porting order ID, document type, and base64-encoded file contents. Supported document types: loa, invoice, csr, other.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              },
+              "document_type": {
+                "type": "string",
+                "description": "Type of document (loa, invoice, csr, other).",
+                "enum": ["loa", "invoice", "csr", "other"]
+              },
+              "file_content": {
+                "type": "string",
+                "description": "Base64-encoded file contents to upload. For example, a PDF or PNG of the Letter of Authorization."
+              },
+              "filename": {
+                "type": "string",
+                "description": "Optional filename for the uploaded document (e.g. 'loa.pdf')."
+              }
+            },
+            "required": ["id", "document_type", "file_content"]
+          },
+          "method": "POST",
+          "path": "/porting_orders/{id}/additional_documents",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_events",
+          "description": "List all porting events.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/porting/events",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_exception_types",
+          "description": "List all possible exception types for porting orders.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "method": "GET",
+          "path": "/porting_orders/exception_types",
+          "category": "porting"
+        },
+        {
+          "name": "list_allowed_foc_windows",
+          "description": "List allowed FOC (Firm Order Commitment) dates for a porting order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/porting_orders/{id}/allowed_foc_windows",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_requirements",
+          "description": "List requirements for a porting order based on country and number type.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/porting_orders/{id}/requirements",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_activation_jobs",
+          "description": "List activation jobs for a porting order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/porting_orders/{id}/activation_jobs",
+          "category": "porting"
+        },
+        {
+          "name": "get_porting_activation_job",
+          "description": "Get details of a specific porting activation job.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              },
+              "activation_job_id": {
+                "type": "string",
+                "description": "The ID of the activation job."
+              }
+            },
+            "required": ["id", "activation_job_id"]
+          },
+          "method": "GET",
+          "path": "/porting_orders/{id}/activation_jobs/{activation_job_id}",
+          "category": "porting"
+        },
+        {
+          "name": "update_porting_activation_job",
+          "description": "Update the activation time of a porting activation job.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the porting order."
+              },
+              "activation_job_id": {
+                "type": "string",
+                "description": "The ID of the activation job."
+              }
+            },
+            "required": ["id", "activation_job_id"]
+          },
+          "method": "PATCH",
+          "path": "/porting_orders/{id}/activation_jobs/{activation_job_id}",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_loa_configurations",
+          "description": "List LOA (Letter of Authorization) configurations.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/porting/loa_configurations",
+          "category": "porting"
+        },
+        {
+          "name": "create_porting_loa_configuration",
+          "description": "Create a new LOA (Letter of Authorization) configuration.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name for the LOA configuration."
+              }
+            },
+            "required": ["name"]
+          },
+          "method": "POST",
+          "path": "/porting/loa_configurations",
+          "category": "porting"
+        },
+        {
+          "name": "get_porting_loa_configuration",
+          "description": "Retrieve a specific LOA configuration.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the LOA configuration."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/porting/loa_configurations/{id}",
+          "category": "porting"
+        },
+        {
+          "name": "list_porting_reports",
+          "description": "List porting-related reports.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/porting/reports",
+          "category": "porting"
+        },
+        {
+          "name": "create_porting_report",
+          "description": "Generate a porting-related report.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "report_type": {
+                "type": "string",
+                "description": "Type of report to generate.",
+                "enum": ["export_porting_orders_csv"]
+              }
+            },
+            "required": []
+          },
+          "method": "POST",
+          "path": "/porting/reports",
+          "category": "porting"
+        }
+      ]
+    },
+    {
+      "title": "Port-Out",
+      "tools": [
+        {
+          "name": "list_portout_orders",
+          "description": "List port-out requests (numbers leaving Telnyx).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "filter_status": {
+                "type": "string",
+                "description": "Filter by status.",
+                "enum": [
+                  "pending",
+                  "authorized",
+                  "ported",
+                  "rejected",
+                  "rejected-pending",
+                  "canceled"
+                ]
+              },
+              "filter_phone_number": {
+                "type": "string",
+                "description": "Filter by phone number."
+              },
+              "filter_carrier_name": {
+                "type": "string",
+                "description": "Filter by gaining carrier name."
+              },
+              "filter_support_key": {
+                "type": "string",
+                "description": "Filter by support key."
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/portouts",
+          "category": "portout"
+        },
+        {
+          "name": "get_portout_order",
+          "description": "Get a port-out request by ID.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Port-out request ID."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/portouts/{id}",
+          "category": "portout"
+        },
+        {
+          "name": "list_portout_comments",
+          "description": "List comments on a port-out request.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Port-out request ID."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/portouts/{id}/comments",
+          "category": "portout"
+        },
+        {
+          "name": "create_portout_comment",
+          "description": "Add a comment to a port-out request.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Port-out request ID."
+              },
+              "body": {
+                "type": "string",
+                "description": "Comment text."
+              }
+            },
+            "required": ["id", "body"]
+          },
+          "method": "POST",
+          "path": "/portouts/{id}/comments",
+          "category": "portout"
+        },
+        {
+          "name": "list_portout_documents",
+          "description": "List supporting documents attached to a port-out request.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Port-out request ID."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/portouts/{id}/supporting_documents",
+          "category": "portout"
+        },
+        {
+          "name": "upload_portout_document",
+          "description": "Attach previously uploaded documents (by document ID) to a port-out request.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Port-out request ID."
+              },
+              "documents": {
+                "type": "array",
+                "description": "Documents to attach.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["loa", "invoice"],
+                      "description": "Document type."
+                    },
+                    "document_id": {
+                      "type": "string",
+                      "description": "ID of an uploaded document."
+                    }
+                  },
+                  "required": ["type", "document_id"]
+                }
+              }
+            },
+            "required": ["id", "documents"]
+          },
+          "method": "POST",
+          "path": "/portouts/{id}/supporting_documents",
+          "category": "portout"
+        },
+        {
+          "name": "list_portout_rejection_codes",
+          "description": "List the rejection codes that can be applied to a specific port-out request.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "portout_id": {
+                "type": "string",
+                "description": "Port-out request ID."
+              },
+              "filter_code": {
+                "type": "string",
+                "description": "Filter to a specific rejection code."
+              }
+            },
+            "required": ["portout_id"]
+          },
+          "method": "GET",
+          "path": "/portouts/rejections/{portout_id}",
+          "category": "portout"
+        },
+        {
+          "name": "list_portout_events",
+          "description": "List all port-out events.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/portout/events",
+          "category": "portout"
+        }
+      ]
+    },
+    {
+      "title": "E911 (update/delete)",
+      "tools": [
+        {
+          "name": "delete_e911_address",
+          "description": "Delete a dynamic emergency (E911) address.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Dynamic emergency address ID."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/dynamic_emergency_addresses/{id}",
+          "category": "e911"
+        }
+      ]
+    },
+    {
+      "title": "Billing (update/delete)",
+      "tools": [
+        {
+          "name": "update_billing_group",
+          "description": "Update an existing billing group.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the billing group to update."
+              },
+              "name": {
+                "type": "string",
+                "description": "New name for the billing group."
+              },
+              "organization_id": {
+                "type": "string",
+                "description": "Organization ID to associate."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "PATCH",
+          "path": "/billing_groups/{id}",
+          "category": "billing"
+        },
+        {
+          "name": "delete_billing_group",
+          "description": "Delete a billing group.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the billing group to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/billing_groups/{id}",
+          "category": "billing"
+        }
+      ]
+    },
+    {
+      "title": "Networking (update/delete/interfaces)",
+      "tools": [
+        {
+          "name": "update_network",
+          "description": "Update an existing private network.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the network to update."
+              },
+              "name": {
+                "type": "string",
+                "description": "New name for the network."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "PATCH",
+          "path": "/networks/{id}",
+          "category": "networking"
+        },
+        {
+          "name": "delete_network",
+          "description": "Delete a private network.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the network to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/networks/{id}",
+          "category": "networking"
+        },
+        {
+          "name": "list_network_interfaces",
+          "description": "List interfaces attached to a network.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "network_id": {
+                "type": "string",
+                "description": "Network ID."
+              },
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "filter_name": {
+                "type": "string",
+                "description": "Filter by interface name."
+              },
+              "filter_type": {
+                "type": "string",
+                "description": "Filter by interface type."
+              },
+              "filter_status": {
+                "type": "string",
+                "description": "Filter by status."
+              }
+            },
+            "required": ["network_id"]
+          },
+          "method": "GET",
+          "path": "/networks/{network_id}/network_interfaces",
+          "category": "networking"
+        }
+      ]
+    },
+    {
+      "title": "Messages (get single)",
+      "tools": [
+        {
+          "name": "get_message",
+          "description": "Get details of a specific message.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the message to retrieve."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/messages/{id}",
+          "category": "messaging"
+        }
+      ]
+    },
+    {
+      "title": "AI Missions",
+      "tools": [
+        {
+          "name": "create_mission",
+          "description": "Create a new AI mission.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the mission."
+              },
+              "instructions": {
+                "type": "string",
+                "description": "Instructions for the mission."
+              }
+            },
+            "required": ["name", "instructions"]
+          },
+          "method": "POST",
+          "path": "/ai/missions",
+          "category": "missions"
+        },
+        {
+          "name": "get_mission",
+          "description": "Get details of a specific AI mission.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "mission_id": {
+                "type": "string",
+                "description": "The ID of the mission to retrieve."
+              }
+            },
+            "required": ["mission_id"]
+          },
+          "method": "GET",
+          "path": "/ai/missions/{mission_id}",
+          "category": "missions"
+        },
+        {
+          "name": "list_missions",
+          "description": "List AI missions on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/ai/missions",
+          "category": "missions"
+        },
+        {
+          "name": "create_mission_run",
+          "description": "Create a new run for an AI mission.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "mission_id": {
+                "type": "string",
+                "description": "The ID of the mission to create a run for."
+              },
+              "input": {
+                "type": "string",
+                "description": "Input data for the mission run."
+              }
+            },
+            "required": ["mission_id", "input"]
+          },
+          "method": "POST",
+          "path": "/ai/missions/{mission_id}/runs",
+          "category": "missions"
+        },
+        {
+          "name": "get_mission_run",
+          "description": "Get details of a specific mission run.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "mission_id": {
+                "type": "string",
+                "description": "The ID of the mission."
+              },
+              "run_id": {
+                "type": "string",
+                "description": "The ID of the run to retrieve."
+              }
+            },
+            "required": ["mission_id", "run_id"]
+          },
+          "method": "GET",
+          "path": "/ai/missions/{mission_id}/runs/{run_id}",
+          "category": "missions"
+        },
+        {
+          "name": "update_mission_run",
+          "description": "Update an existing mission run (e.g. status, result).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "mission_id": {
+                "type": "string",
+                "description": "The ID of the mission."
+              },
+              "run_id": {
+                "type": "string",
+                "description": "The ID of the run to update."
+              },
+              "status": {
+                "type": "string",
+                "description": "New status for the run."
+              },
+              "result_summary": {
+                "type": "string",
+                "description": "Summary of the run result."
+              },
+              "result_payload": {
+                "type": "object",
+                "description": "Structured result payload."
+              }
+            },
+            "required": ["mission_id", "run_id"]
+          },
+          "method": "PATCH",
+          "path": "/ai/missions/{mission_id}/runs/{run_id}",
+          "category": "missions"
+        },
+        {
+          "name": "create_mission_plan",
+          "description": "Create a plan with steps for a mission run.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "mission_id": {
+                "type": "string",
+                "description": "The ID of the mission."
+              },
+              "run_id": {
+                "type": "string",
+                "description": "The ID of the run to create a plan for."
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "step_id": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "sequence": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "description": "List of plan steps."
+              }
+            },
+            "required": ["mission_id", "run_id", "steps"]
+          },
+          "method": "POST",
+          "path": "/ai/missions/{mission_id}/runs/{run_id}/plan",
+          "category": "missions"
+        },
+        {
+          "name": "log_mission_event",
+          "description": "Log an event for a mission run.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "mission_id": {
+                "type": "string",
+                "description": "The ID of the mission."
+              },
+              "run_id": {
+                "type": "string",
+                "description": "The ID of the run."
+              },
+              "type": {
+                "type": "string",
+                "description": "Type of event."
+              },
+              "summary": {
+                "type": "string",
+                "description": "Summary of the event."
+              },
+              "step_id": {
+                "type": "string",
+                "description": "Optional step ID this event relates to."
+              },
+              "payload": {
+                "type": "object",
+                "description": "Optional structured event payload."
+              }
+            },
+            "required": ["mission_id", "run_id", "type", "summary"]
+          },
+          "method": "POST",
+          "path": "/ai/missions/{mission_id}/runs/{run_id}/events",
+          "category": "missions"
+        }
+      ]
+    },
+    {
+      "title": "AI Insights",
+      "tools": [
+        {
+          "name": "create_insight",
+          "description": "Create a new conversation insight definition.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the insight."
+              },
+              "instructions": {
+                "type": "string",
+                "description": "Instructions for extracting the insight."
+              },
+              "json_schema": {
+                "type": "object",
+                "description": "JSON schema for the insight output."
+              }
+            },
+            "required": ["name", "instructions"]
+          },
+          "method": "POST",
+          "path": "/ai/conversations/insights",
+          "category": "insights"
+        },
+        {
+          "name": "get_insight",
+          "description": "Get details of a specific conversation insight.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "insight_id": {
+                "type": "string",
+                "description": "The ID of the insight to retrieve."
+              }
+            },
+            "required": ["insight_id"]
+          },
+          "method": "GET",
+          "path": "/ai/conversations/insights/{insight_id}",
+          "category": "insights"
+        },
+        {
+          "name": "list_insights",
+          "description": "List conversation insight definitions.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/ai/conversations/insights",
+          "category": "insights"
+        },
+        {
+          "name": "update_insight",
+          "description": "Update an existing conversation insight definition.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "insight_id": {
+                "type": "string",
+                "description": "The ID of the insight to update."
+              },
+              "name": {
+                "type": "string",
+                "description": "New name for the insight."
+              },
+              "instructions": {
+                "type": "string",
+                "description": "New instructions for the insight."
+              }
+            },
+            "required": ["insight_id"]
+          },
+          "method": "PUT",
+          "path": "/ai/conversations/insights/{insight_id}",
+          "category": "insights"
+        },
+        {
+          "name": "create_insight_group",
+          "description": "Create a new insight group.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the insight group."
+              },
+              "description": {
+                "type": "string",
+                "description": "Description of the insight group."
+              }
+            },
+            "required": ["name"]
+          },
+          "method": "POST",
+          "path": "/ai/conversations/insight-groups",
+          "category": "insights"
+        },
+        {
+          "name": "get_insight_group",
+          "description": "Get details of a specific insight group.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "group_id": {
+                "type": "string",
+                "description": "The ID of the insight group to retrieve."
+              }
+            },
+            "required": ["group_id"]
+          },
+          "method": "GET",
+          "path": "/ai/conversations/insight-groups/{group_id}",
+          "category": "insights"
+        },
+        {
+          "name": "assign_insight_to_group",
+          "description": "Assign an insight to an insight group.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "group_id": {
+                "type": "string",
+                "description": "The ID of the insight group."
+              },
+              "insight_id": {
+                "type": "string",
+                "description": "The ID of the insight to assign."
+              }
+            },
+            "required": ["group_id", "insight_id"]
+          },
+          "method": "POST",
+          "path": "/ai/conversations/insight-groups/{group_id}/insights/{insight_id}/assign",
+          "category": "insights"
+        }
+      ]
+    },
+    {
+      "title": "Scheduled Events",
+      "tools": [
+        {
+          "name": "schedule_call",
+          "description": "Schedule an outbound call via an AI assistant.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "assistant_id": {
+                "type": "string",
+                "description": "The AI assistant ID to use for the call."
+              },
+              "to": {
+                "type": "string",
+                "description": "Destination phone number (E.164 format)."
+              },
+              "from_": {
+                "type": "string",
+                "description": "Caller ID phone number (E.164 format)."
+              },
+              "scheduled_at_fixed_datetime": {
+                "type": "string",
+                "description": "ISO 8601 datetime to schedule the call."
+              },
+              "mission_id": {
+                "type": "string",
+                "description": "Optional mission ID to associate."
+              },
+              "mission_run_id": {
+                "type": "string",
+                "description": "Optional mission run ID to associate."
+              },
+              "step_id": {
+                "type": "string",
+                "description": "Optional step ID to associate."
+              },
+              "dynamic_variables": {
+                "type": "object",
+                "description": "Dynamic variables to pass to the assistant."
+              }
+            },
+            "required": ["assistant_id", "to", "from_", "scheduled_at_fixed_datetime"]
+          },
+          "method": "POST",
+          "path": "/ai/assistants/{assistant_id}/scheduled_events",
+          "category": "scheduled_events"
+        },
+        {
+          "name": "schedule_sms",
+          "description": "Schedule an outbound SMS via an AI assistant.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "assistant_id": {
+                "type": "string",
+                "description": "The AI assistant ID to use."
+              },
+              "to": {
+                "type": "string",
+                "description": "Destination phone number (E.164 format)."
+              },
+              "from_": {
+                "type": "string",
+                "description": "Sender phone number (E.164 format)."
+              },
+              "scheduled_at_fixed_datetime": {
+                "type": "string",
+                "description": "ISO 8601 datetime to schedule the SMS."
+              },
+              "first_message_content": {
+                "type": "string",
+                "description": "The initial SMS message content."
+              },
+              "mission_id": {
+                "type": "string",
+                "description": "Optional mission ID to associate."
+              },
+              "mission_run_id": {
+                "type": "string",
+                "description": "Optional mission run ID to associate."
+              },
+              "step_id": {
+                "type": "string",
+                "description": "Optional step ID to associate."
+              }
+            },
+            "required": [
+              "assistant_id",
+              "to",
+              "from_",
+              "scheduled_at_fixed_datetime",
+              "first_message_content"
+            ]
+          },
+          "method": "POST",
+          "path": "/ai/assistants/{assistant_id}/scheduled_events",
+          "category": "scheduled_events"
+        },
+        {
+          "name": "get_scheduled_event",
+          "description": "Get details of a specific scheduled event.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "assistant_id": {
+                "type": "string",
+                "description": "The AI assistant ID."
+              },
+              "event_id": {
+                "type": "string",
+                "description": "The ID of the scheduled event to retrieve."
+              }
+            },
+            "required": ["assistant_id", "event_id"]
+          },
+          "method": "GET",
+          "path": "/ai/assistants/{assistant_id}/scheduled_events/{event_id}",
+          "category": "scheduled_events"
+        },
+        {
+          "name": "cancel_scheduled_event",
+          "description": "Cancel a scheduled event.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "assistant_id": {
+                "type": "string",
+                "description": "The AI assistant ID."
+              },
+              "event_id": {
+                "type": "string",
+                "description": "The ID of the scheduled event to cancel."
+              }
+            },
+            "required": ["assistant_id", "event_id"]
+          },
+          "method": "DELETE",
+          "path": "/ai/assistants/{assistant_id}/scheduled_events/{event_id}",
+          "category": "scheduled_events"
+        }
+      ]
+    },
+    {
+      "title": "Conversations",
+      "tools": [
+        {
+          "name": "list_conversations",
+          "description": "List AI conversations on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 25
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/ai/conversations",
+          "category": "conversations"
+        },
+        {
+          "name": "get_conversation",
+          "description": "Get details of a specific AI conversation.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "conversation_id": {
+                "type": "string",
+                "description": "The ID of the conversation to retrieve."
+              }
+            },
+            "required": ["conversation_id"]
+          },
+          "method": "GET",
+          "path": "/ai/conversations/{conversation_id}",
+          "category": "conversations"
+        },
+        {
+          "name": "get_conversation_messages",
+          "description": "Get messages from a specific AI conversation.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "conversation_id": {
+                "type": "string",
+                "description": "The ID of the conversation."
+              }
+            },
+            "required": ["conversation_id"]
+          },
+          "method": "GET",
+          "path": "/ai/conversations/{conversation_id}/messages",
+          "category": "conversations"
+        },
+        {
+          "name": "get_conversation_insights",
+          "description": "Get insights extracted from a specific AI conversation.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "conversation_id": {
+                "type": "string",
+                "description": "The ID of the conversation."
+              }
+            },
+            "required": ["conversation_id"]
+          },
+          "method": "GET",
+          "path": "/ai/conversations/{conversation_id}/conversations-insights",
+          "category": "conversations"
+        }
+      ]
+    },
+    {
+      "title": "STT / TTS / Embeddings",
+      "tools": [
+        {
+          "name": "transcribe_audio",
+          "description": "Transcribe audio to text using Telnyx AI speech-to-text. Note: file_url is used for URL-based transcription; direct file upload requires multipart/form-data handling.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "file_url": {
+                "type": "string",
+                "description": "URL of the audio file to transcribe."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code for transcription (e.g. 'en')."
+              }
+            },
+            "required": ["file_url"]
+          },
+          "method": "POST",
+          "path": "/ai/audio/transcriptions",
+          "category": "stt"
+        },
+        {
+          "name": "text_to_speech",
+          "description": "Generate speech audio from text.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "description": "Text to synthesize."
+              },
+              "voice": {
+                "type": "string",
+                "description": "Voice identifier as provider.model.voice_id or provider.voice_id, e.g. 'Telnyx.Bayan.Ahmed', 'azure.en-US-AvaMultilingualNeural'. Use the TTS voices endpoint to discover voices."
+              },
+              "provider": {
+                "type": "string",
+                "description": "TTS provider, e.g. 'telnyx', 'aws', 'azure', 'elevenlabs', 'minimax', 'resemble', 'xai', 'humain', 'soniox'. Usually inferred from the voice identifier."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code, e.g. 'en-US'."
+              },
+              "text_type": {
+                "type": "string",
+                "description": "Input format.",
+                "enum": ["text", "ssml"],
+                "default": "text"
+              },
+              "output_type": {
+                "type": "string",
+                "description": "Must be 'base64_output': the toolkit parses JSON responses, and the API's default (binary audio) cannot be returned through a tool call.",
+                "enum": ["base64_output"]
+              }
+            },
+            "required": ["text", "output_type"]
+          },
+          "method": "POST",
+          "path": "/text-to-speech/speech",
+          "category": "tts"
+        },
+        {
+          "name": "generate_embeddings",
+          "description": "Generate embeddings using the OpenAI-compatible endpoint.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": ["string", "array"],
+                "description": "Text or list of texts to embed."
+              },
+              "model": {
+                "type": "string",
+                "description": "Embedding model ID."
+              }
+            },
+            "required": ["input", "model"]
+          },
+          "method": "POST",
+          "path": "/ai/openai/embeddings",
+          "category": "embeddings"
+        }
+      ]
+    },
+    {
+      "title": "IoT / Wireless (expanded)",
+      "tools": [
+        {
+          "name": "get_sim_card_group",
+          "description": "Get details of a specific SIM card group.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the SIM card group to retrieve."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/sim_card_groups/{id}",
+          "category": "iot"
+        },
+        {
+          "name": "get_sim_card_data_usage",
+          "description": "Get daily network data usage for a SIM card.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "filter_sim_card_id": {
+                "type": "string",
+                "description": "The ID of the SIM card."
+              }
+            },
+            "required": ["filter_sim_card_id"]
+          },
+          "method": "GET",
+          "path": "/network_daily_data_usage",
+          "category": "iot"
+        }
+      ]
+    },
+    {
+      "title": "Billing (expanded)",
+      "tools": [
+        {
+          "name": "list_invoices",
+          "description": "List invoices on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/invoices",
+          "category": "billing"
+        },
+        {
+          "name": "get_invoice",
+          "description": "Get details of a specific invoice.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the invoice to retrieve."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/invoices/{id}",
+          "category": "billing"
+        }
+      ]
+    },
+    {
+      "title": "TeXML Applications",
+      "tools": [
+        {
+          "name": "list_texml_applications",
+          "description": "List TeXML applications on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/texml_applications",
+          "category": "texml"
+        },
+        {
+          "name": "create_texml_application",
+          "description": "Create a new TeXML application.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "friendly_name": {
+                "type": "string",
+                "description": "A friendly name for the TeXML application."
+              },
+              "voice_url": {
+                "type": "string",
+                "description": "The URL to request when a call is received."
+              },
+              "voice_method": {
+                "type": "string",
+                "description": "HTTP method for voice_url requests.",
+                "default": "POST"
+              },
+              "status_callback": {
+                "type": "string",
+                "description": "URL for status callback events."
+              },
+              "status_callback_method": {
+                "type": "string",
+                "description": "HTTP method for status callback requests."
+              },
+              "active": {
+                "type": "boolean",
+                "description": "Whether the application is active.",
+                "default": true
+              }
+            },
+            "required": ["friendly_name", "voice_url"]
+          },
+          "method": "POST",
+          "path": "/texml_applications",
+          "category": "texml"
+        },
+        {
+          "name": "get_texml_application",
+          "description": "Get details of a specific TeXML application.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the TeXML application."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/texml_applications/{id}",
+          "category": "texml"
+        },
+        {
+          "name": "update_texml_application",
+          "description": "Update a TeXML application.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the TeXML application to update."
+              },
+              "friendly_name": {
+                "type": "string",
+                "description": "A friendly name for the TeXML application."
+              },
+              "voice_url": {
+                "type": "string",
+                "description": "The URL to request when a call is received."
+              },
+              "active": {
+                "type": "boolean",
+                "description": "Whether the application is active."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "PATCH",
+          "path": "/texml_applications/{id}",
+          "category": "texml"
+        },
+        {
+          "name": "delete_texml_application",
+          "description": "Delete a TeXML application.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the TeXML application to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/texml_applications/{id}",
+          "category": "texml"
+        }
+      ]
+    },
+    {
+      "title": "Push Credentials",
+      "tools": [
+        {
+          "name": "list_push_credentials",
+          "description": "List mobile push credentials on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "Filter by credential type.",
+                "enum": ["ios", "android"]
+              },
+              "alias": {
+                "type": "string",
+                "description": "Filter by alias."
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/mobile_push_credentials",
+          "category": "push_credentials"
+        },
+        {
+          "name": "create_push_credential",
+          "description": "Create a new mobile push credential.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "The credential type (ios or android).",
+                "enum": ["ios", "android"]
+              },
+              "alias": {
+                "type": "string",
+                "description": "An alias for the credential."
+              },
+              "certificate": {
+                "type": "string",
+                "description": "The APNs certificate (iOS only)."
+              },
+              "private_key": {
+                "type": "string",
+                "description": "The APNs private key (iOS only)."
+              },
+              "server_key": {
+                "type": "string",
+                "description": "The FCM server key (Android only)."
+              },
+              "sandbox": {
+                "type": "boolean",
+                "description": "Whether to use the APNs sandbox environment (iOS only)."
+              }
+            },
+            "required": ["type"]
+          },
+          "method": "POST",
+          "path": "/mobile_push_credentials",
+          "category": "push_credentials"
+        },
+        {
+          "name": "get_push_credential",
+          "description": "Get details of a specific push credential.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the push credential."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/mobile_push_credentials/{id}",
+          "category": "push_credentials"
+        },
+        {
+          "name": "delete_push_credential",
+          "description": "Delete a push credential.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the push credential to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/mobile_push_credentials/{id}",
+          "category": "push_credentials"
+        }
+      ]
+    },
+    {
+      "title": "MCP Servers",
+      "tools": [
+        {
+          "name": "list_mcp_servers",
+          "description": "List MCP servers on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "Filter by server type."
+              },
+              "url": {
+                "type": "string",
+                "description": "Filter by server URL."
+              },
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/ai/mcp_servers",
+          "category": "mcp_servers"
+        },
+        {
+          "name": "create_mcp_server",
+          "description": "Create a new MCP server.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The name of the MCP server."
+              },
+              "url": {
+                "type": "string",
+                "description": "The URL of the MCP server."
+              },
+              "type": {
+                "type": "string",
+                "description": "The type of the MCP server."
+              },
+              "description": {
+                "type": "string",
+                "description": "A description of the MCP server."
+              }
+            },
+            "required": ["name", "url"]
+          },
+          "method": "POST",
+          "path": "/ai/mcp_servers",
+          "category": "mcp_servers"
+        },
+        {
+          "name": "get_mcp_server",
+          "description": "Get details of a specific MCP server.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the MCP server."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/ai/mcp_servers/{id}",
+          "category": "mcp_servers"
+        },
+        {
+          "name": "update_mcp_server",
+          "description": "Update an MCP server.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the MCP server to update."
+              },
+              "name": {
+                "type": "string",
+                "description": "The name of the MCP server."
+              },
+              "url": {
+                "type": "string",
+                "description": "The URL of the MCP server."
+              },
+              "type": {
+                "type": "string",
+                "description": "The type of the MCP server."
+              },
+              "description": {
+                "type": "string",
+                "description": "A description of the MCP server."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "PUT",
+          "path": "/ai/mcp_servers/{id}",
+          "category": "mcp_servers"
+        },
+        {
+          "name": "delete_mcp_server",
+          "description": "Delete an MCP server.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the MCP server to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/ai/mcp_servers/{id}",
+          "category": "mcp_servers"
+        }
+      ]
+    },
+    {
+      "title": "Call Control Applications",
+      "tools": [
+        {
+          "name": "list_call_control_applications",
+          "description": "List call control applications on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/call_control_applications",
+          "category": "call_control"
+        },
+        {
+          "name": "create_call_control_application",
+          "description": "Create a new call control application.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "application_name": {
+                "type": "string",
+                "description": "The name of the call control application."
+              },
+              "webhook_event_url": {
+                "type": "string",
+                "description": "The URL to send webhook events to."
+              },
+              "webhook_event_failover_url": {
+                "type": "string",
+                "description": "Failover URL for webhook events."
+              },
+              "active": {
+                "type": "boolean",
+                "description": "Whether the application is active.",
+                "default": true
+              }
+            },
+            "required": ["application_name", "webhook_event_url"]
+          },
+          "method": "POST",
+          "path": "/call_control_applications",
+          "category": "call_control"
+        },
+        {
+          "name": "get_call_control_application",
+          "description": "Get details of a specific call control application.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the call control application."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/call_control_applications/{id}",
+          "category": "call_control"
+        },
+        {
+          "name": "delete_call_control_application",
+          "description": "Delete a call control application.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the call control application to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/call_control_applications/{id}",
+          "category": "call_control"
+        }
+      ]
+    },
+    {
+      "title": "Call Recordings",
+      "tools": [
+        {
+          "name": "list_recordings",
+          "description": "List call recordings on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/recordings",
+          "category": "recordings"
+        },
+        {
+          "name": "get_recording",
+          "description": "Get details of a specific call recording.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the recording."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/recordings/{id}",
+          "category": "recordings"
+        }
+      ]
+    },
+    {
+      "title": "Usage Reports",
+      "tools": [
+        {
+          "name": "create_usage_report",
+          "description": "Create a batch MDR (Message Detail Record) usage report.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "start_date": {
+                "type": "string",
+                "description": "Start date for the report (ISO 8601 format)."
+              },
+              "end_date": {
+                "type": "string",
+                "description": "End date for the report (ISO 8601 format)."
+              },
+              "directions": {
+                "type": "array",
+                "description": "Filter by direction.",
+                "items": {
+                  "type": "string",
+                  "enum": ["inbound", "outbound"]
+                }
+              },
+              "record_types": {
+                "type": "array",
+                "description": "Filter by record type.",
+                "items": {
+                  "type": "string",
+                  "enum": ["incomplete", "completed", "errors"]
+                }
+              }
+            },
+            "required": ["start_date", "end_date"]
+          },
+          "method": "POST",
+          "path": "/reports/batch_mdr_reports",
+          "category": "reporting"
+        },
+        {
+          "name": "get_usage_report",
+          "description": "Get status and details of a usage report.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the usage report."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/reports/batch_mdr_reports/{id}",
+          "category": "reporting"
+        }
+      ]
+    },
+    {
+      "title": "Global IPs",
+      "tools": [
+        {
+          "name": "list_global_ips",
+          "description": "List global IPs on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/global_ips",
+          "category": "global_ips"
+        },
+        {
+          "name": "create_global_ip",
+          "description": "Create a new global IP.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "method": "POST",
+          "path": "/global_ips",
+          "category": "global_ips"
+        },
+        {
+          "name": "delete_global_ip",
+          "description": "Delete a global IP.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the global IP to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/global_ips/{id}",
+          "category": "global_ips"
+        }
+      ]
+    },
+    {
+      "title": "SIM Card Orders",
+      "tools": [
+        {
+          "name": "list_sim_card_orders",
+          "description": "List SIM card orders on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/sim_card_orders",
+          "category": "iot"
+        },
+        {
+          "name": "create_sim_card_order",
+          "description": "Create a new SIM card order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "sim_card_group_id": {
+                "type": "string",
+                "description": "The SIM card group ID to associate with the order."
+              },
+              "quantity": {
+                "type": "integer",
+                "description": "The number of SIM cards to order."
+              },
+              "address_id": {
+                "type": "string",
+                "description": "The address ID for shipping."
+              }
+            },
+            "required": ["sim_card_group_id", "quantity"]
+          },
+          "method": "POST",
+          "path": "/sim_card_orders",
+          "category": "iot"
+        }
+      ]
+    },
+    {
+      "title": "Private Wireless Gateways",
+      "tools": [
+        {
+          "name": "list_private_wireless_gateways",
+          "description": "List private wireless gateways on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/private_wireless_gateways",
+          "category": "iot"
+        },
+        {
+          "name": "create_private_wireless_gateway",
+          "description": "Create a new private wireless gateway.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The name of the private wireless gateway."
+              },
+              "network_id": {
+                "type": "string",
+                "description": "The network ID to associate with the gateway."
+              },
+              "region_code": {
+                "type": "string",
+                "description": "The region code for the gateway."
+              }
+            },
+            "required": ["name", "network_id"]
+          },
+          "method": "POST",
+          "path": "/private_wireless_gateways",
+          "category": "iot"
+        },
+        {
+          "name": "delete_private_wireless_gateway",
+          "description": "Delete a private wireless gateway.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the private wireless gateway to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/private_wireless_gateways/{id}",
+          "category": "iot"
+        }
+      ]
+    },
+    {
+      "title": "External Connections",
+      "tools": [
+        {
+          "name": "list_external_connections",
+          "description": "List external connections (BYOC) on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/external_connections",
+          "category": "external_connections"
+        },
+        {
+          "name": "create_external_connection",
+          "description": "Create a new external connection (BYOC).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "boolean",
+                "description": "Whether the connection is active.",
+                "default": true
+              },
+              "external_sip_connection": {
+                "type": "string",
+                "description": "The external SIP connection URI."
+              }
+            },
+            "required": ["external_sip_connection"]
+          },
+          "method": "POST",
+          "path": "/external_connections",
+          "category": "external_connections"
+        },
+        {
+          "name": "delete_external_connection",
+          "description": "Delete an external connection.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The ID of the external connection to delete."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "DELETE",
+          "path": "/external_connections/{id}",
+          "category": "external_connections"
+        }
+      ]
+    },
+    {
+      "title": "Voice Clones",
+      "tools": [
+        {
+          "name": "list_voice_clones",
+          "description": "List voice clones.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "filter_name": {
+                "type": "string",
+                "description": "Filter by name."
+              },
+              "filter_provider": {
+                "type": "string",
+                "description": "Filter by provider."
+              },
+              "filter_model_id": {
+                "type": "string",
+                "description": "Filter by model ID."
+              },
+              "sort": {
+                "type": "string",
+                "description": "Sort field; prefix with '-' for descending.",
+                "default": "-created_at"
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/voice_clones",
+          "category": "voice"
+        },
+        {
+          "name": "create_voice_clone",
+          "description": "Create a voice clone from an existing voice design.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name for the voice clone."
+              },
+              "voice_design_id": {
+                "type": "string",
+                "description": "Voice design to clone from."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code, e.g. 'en-US'."
+              },
+              "gender": {
+                "type": "string",
+                "description": "Voice gender.",
+                "enum": ["male", "female", "neutral"]
+              },
+              "provider": {
+                "type": "string",
+                "description": "Voice provider.",
+                "enum": ["telnyx", "minimax"],
+                "default": "telnyx"
+              }
+            },
+            "required": ["name", "voice_design_id", "language", "gender"]
+          },
+          "method": "POST",
+          "path": "/voice_clones",
+          "category": "voice"
+        }
+      ]
+    },
+    {
+      "title": "Voice Designs",
+      "tools": [
+        {
+          "name": "list_voice_designs",
+          "description": "List voice designs.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "filter_name": {
+                "type": "string",
+                "description": "Filter by name."
+              },
+              "sort": {
+                "type": "string",
+                "description": "Sort field; prefix with '-' for descending.",
+                "default": "-created_at"
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/voice_designs",
+          "category": "voice"
+        },
+        {
+          "name": "create_voice_design",
+          "description": "Create a voice design from a text prompt, or add a version to an existing design.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "description": "Sample text the designed voice will speak."
+              },
+              "prompt": {
+                "type": "string",
+                "description": "Natural-language description of the desired voice."
+              },
+              "name": {
+                "type": "string",
+                "description": "Name for a new voice design."
+              },
+              "voice_design_id": {
+                "type": "string",
+                "description": "Existing design ID to add a version to."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code, e.g. 'en-US'."
+              },
+              "provider": {
+                "type": "string",
+                "description": "Voice provider.",
+                "enum": ["telnyx", "minimax"]
+              },
+              "temperature": {
+                "type": "number",
+                "description": "Sampling temperature."
+              }
+            },
+            "required": ["text", "prompt"]
+          },
+          "method": "POST",
+          "path": "/voice_designs",
+          "category": "voice"
+        },
+        {
+          "name": "get_voice_design",
+          "description": "Get a voice design by ID.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Voice design ID."
+              },
+              "version": {
+                "type": "integer",
+                "description": "Specific version to retrieve (defaults to latest)."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/voice_designs/{id}",
+          "category": "voice"
+        }
+      ]
+    },
+    {
+      "title": "Toll-Free Verification",
+      "tools": [
+        {
+          "name": "list_toll_free_verifications",
+          "description": "List toll-free verification requests.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "description": "Page number (1-based).",
+                "default": 1
+              },
+              "page_size": {
+                "type": "integer",
+                "description": "Results per page.",
+                "default": 20
+              },
+              "status": {
+                "type": "string",
+                "description": "Filter by verification status."
+              },
+              "phone_number": {
+                "type": "string",
+                "description": "Filter by phone number."
+              },
+              "business_name": {
+                "type": "string",
+                "description": "Filter by business name."
+              },
+              "date_start": {
+                "type": "string",
+                "description": "Filter from date (ISO 8601)."
+              },
+              "date_end": {
+                "type": "string",
+                "description": "Filter to date (ISO 8601)."
+              }
+            },
+            "required": ["page", "page_size"]
+          },
+          "method": "GET",
+          "path": "/messaging_tollfree/verification/requests",
+          "category": "verify",
+          "query_mode": "flat"
+        },
+        {
+          "name": "create_toll_free_verification",
+          "description": "Submit a toll-free number verification request.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "businessName": {
+                "type": "string",
+                "description": "Legal business name."
+              },
+              "corporateWebsite": {
+                "type": "string",
+                "description": "Business website URL."
+              },
+              "businessAddr1": {
+                "type": "string",
+                "description": "Business address line 1."
+              },
+              "businessAddr2": {
+                "type": "string",
+                "description": "Business address line 2."
+              },
+              "businessCity": {
+                "type": "string",
+                "description": "City."
+              },
+              "businessState": {
+                "type": "string",
+                "description": "State."
+              },
+              "businessZip": {
+                "type": "string",
+                "description": "Postal code."
+              },
+              "businessContactFirstName": {
+                "type": "string",
+                "description": "Contact first name."
+              },
+              "businessContactLastName": {
+                "type": "string",
+                "description": "Contact last name."
+              },
+              "businessContactEmail": {
+                "type": "string",
+                "description": "Contact email."
+              },
+              "businessContactPhone": {
+                "type": "string",
+                "description": "Contact phone in E.164."
+              },
+              "messageVolume": {
+                "type": "string",
+                "description": "Expected monthly message volume.",
+                "enum": [
+                  "10",
+                  "100",
+                  "1,000",
+                  "10,000",
+                  "100,000",
+                  "250,000",
+                  "500,000",
+                  "750,000",
+                  "1,000,000",
+                  "5,000,000",
+                  "10,000,000+"
+                ]
+              },
+              "phoneNumbers": {
+                "type": "array",
+                "description": "Toll-free numbers to verify.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "phoneNumber": {
+                      "type": "string",
+                      "description": "E.164 number."
+                    }
+                  },
+                  "required": ["phoneNumber"]
+                }
+              },
+              "useCase": {
+                "type": "string",
+                "description": "Messaging use case, e.g. '2FA', 'App Notifications', 'Customer Care', 'General Marketing'."
+              },
+              "useCaseSummary": {
+                "type": "string",
+                "description": "Description of how messages are used."
+              },
+              "productionMessageContent": {
+                "type": "string",
+                "description": "Example production message."
+              },
+              "optInWorkflow": {
+                "type": "string",
+                "description": "How recipients opt in."
+              },
+              "optInWorkflowImageURLs": {
+                "type": "array",
+                "description": "Screenshots of the opt-in flow.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "Image URL."
+                    }
+                  },
+                  "required": ["url"]
+                }
+              },
+              "additionalInformation": {
+                "type": "string",
+                "description": "Any additional information for the reviewer."
+              },
+              "isvReseller": {
+                "type": "string",
+                "description": "ISV/reseller details, if applicable."
+              },
+              "webhookUrl": {
+                "type": "string",
+                "description": "Webhook URL for status updates."
+              }
+            },
+            "required": [
+              "businessName",
+              "corporateWebsite",
+              "businessAddr1",
+              "businessCity",
+              "businessState",
+              "businessZip",
+              "businessContactFirstName",
+              "businessContactLastName",
+              "businessContactEmail",
+              "businessContactPhone",
+              "messageVolume",
+              "phoneNumbers",
+              "useCase",
+              "useCaseSummary",
+              "productionMessageContent",
+              "optInWorkflow",
+              "optInWorkflowImageURLs",
+              "additionalInformation"
+            ]
+          },
+          "method": "POST",
+          "path": "/messaging_tollfree/verification/requests",
+          "category": "verify"
+        }
+      ]
+    },
+    {
+      "title": "Detail Records",
+      "tools": [
+        {
+          "name": "list_detail_records",
+          "description": "Search detail records (CDRs/MDRs and other usage records) for a record type and date range.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "filter_record_type": {
+                "type": "string",
+                "description": "Record type to search.",
+                "enum": [
+                  "ai-voice-assistant",
+                  "amd",
+                  "call-control",
+                  "conference",
+                  "conference-participant",
+                  "embedding",
+                  "fax",
+                  "inference",
+                  "inference-speech-to-text",
+                  "media_storage",
+                  "media-streaming",
+                  "messaging",
+                  "noise-suppression",
+                  "recording",
+                  "sip-trunking",
+                  "siprec-client",
+                  "stt",
+                  "tts",
+                  "verify",
+                  "webrtc",
+                  "wireless"
+                ]
+              },
+              "filter_date_range": {
+                "type": "string",
+                "description": "Relative date range, e.g. 'today', 'yesterday', 'last_week', 'this_month'."
+              },
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              },
+              "sort": {
+                "type": "string",
+                "description": "Sort field; prefix with '-' for descending."
+              }
+            },
+            "required": ["filter_record_type"]
+          },
+          "method": "GET",
+          "path": "/detail_records",
+          "category": "reporting"
+        }
+      ]
+    },
+    {
+      "title": "WhatsApp",
+      "tools": [
+        {
+          "name": "send_whatsapp_message",
+          "description": "Send a WhatsApp message (template or free-form text). Template messages can be sent anytime; free-form text requires an open 24-hour customer service window.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "from_": {
+                "type": "string",
+                "description": "WhatsApp-enabled phone number in E.164 format (e.g. +19452940762)."
+              },
+              "to": {
+                "type": "string",
+                "description": "Recipient phone number in E.164 format."
+              },
+              "whatsapp_message": {
+                "type": "object",
+                "description": "WhatsApp message object. For templates: {type: 'template', template: {name, language: {code}, components: [...]}}. For text: {type: 'text', text: {body: '...'}}. You can also use template_id instead of name+language."
+              },
+              "messaging_profile_id": {
+                "type": "string",
+                "description": "Optional messaging profile ID."
+              }
+            },
+            "required": ["from_", "to", "whatsapp_message"]
+          },
+          "method": "POST",
+          "path": "/messages/whatsapp",
+          "category": "whatsapp"
+        },
+        {
+          "name": "list_whatsapp_business_accounts",
+          "description": "List WhatsApp Business Accounts (WABAs) on the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/whatsapp/business_accounts",
+          "category": "whatsapp"
+        },
+        {
+          "name": "list_whatsapp_templates",
+          "description": "List WhatsApp message templates. Filter by WABA, category (AUTHENTICATION, MARKETING, UTILITY), or status (APPROVED, PENDING, REJECTED, DISABLED).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "waba_id": {
+                "type": "string",
+                "description": "Filter by Telnyx WABA UUID."
+              },
+              "category": {
+                "type": "string",
+                "description": "Filter by template category.",
+                "enum": ["AUTHENTICATION", "MARKETING", "UTILITY"]
+              },
+              "status": {
+                "type": "string",
+                "description": "Filter by template status.",
+                "enum": ["APPROVED", "PENDING", "REJECTED", "DISABLED"]
+              },
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/whatsapp/message_templates",
+          "category": "whatsapp"
+        },
+        {
+          "name": "create_whatsapp_template",
+          "description": "Create a new WhatsApp message template for Meta review. Use lowercase names with underscores only. Provide realistic sample values in the example field.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "waba_id": {
+                "type": "string",
+                "description": "Telnyx WABA UUID to create the template under."
+              },
+              "name": {
+                "type": "string",
+                "description": "Template name (lowercase, underscores only, e.g. order_confirmation)."
+              },
+              "category": {
+                "type": "string",
+                "description": "Template category. AUTHENTICATION for OTPs, UTILITY for transactional, MARKETING for promotional.",
+                "enum": ["AUTHENTICATION", "MARKETING", "UTILITY"]
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code (e.g. en_US)."
+              },
+              "components": {
+                "type": "array",
+                "description": "Template components (HEADER, BODY, FOOTER, BUTTONS). Use {{1}}, {{2}} for parameters."
+              }
+            },
+            "required": ["waba_id", "name", "category", "language", "components"]
+          },
+          "method": "POST",
+          "path": "/whatsapp/message_templates",
+          "category": "whatsapp"
+        },
+        {
+          "name": "get_whatsapp_template",
+          "description": "Get a WhatsApp message template by ID.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Message template ID."
+              }
+            },
+            "required": ["id"]
+          },
+          "method": "GET",
+          "path": "/whatsapp/message_templates/{id}",
+          "category": "whatsapp"
+        },
+        {
+          "name": "list_whatsapp_phone_numbers",
+          "description": "List WhatsApp-enabled phone numbers. Includes quality rating (GREEN/YELLOW/RED) and messaging limit tier.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "waba_id": {
+                "type": "string",
+                "description": "Filter by Telnyx WABA UUID."
+              },
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/whatsapp/phone_numbers",
+          "category": "whatsapp"
+        },
+        {
+          "name": "get_whatsapp_business_profile",
+          "description": "Get the WhatsApp business profile for a phone number, including display name, photo, description, and contact info.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "phone_number": {
+                "type": "string",
+                "description": "Phone number in E.164 format (e.g. +19452940762)."
+              }
+            },
+            "required": ["phone_number"]
+          },
+          "method": "GET",
+          "path": "/whatsapp/phone_numbers/{phone_number}/profile",
+          "category": "whatsapp"
+        }
+      ]
+    },
+    {
+      "title": "RCS & Live Call Control",
+      "tools": [
+        {
+          "name": "send_rcs_message",
+          "description": "Send an RCS message from an approved RCS agent.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "agent_id": {
+                "type": "string",
+                "description": "The RCS agent ID to send from."
+              },
+              "to": {
+                "type": "string",
+                "description": "The recipient phone number in E.164 format."
+              },
+              "messaging_profile_id": {
+                "type": "string",
+                "description": "The messaging profile associated with the RCS agent."
+              },
+              "agent_message": {
+                "type": "object",
+                "description": "The RCS agent message payload, including content_message and optional ttl."
+              },
+              "mms_fallback": {
+                "type": "object",
+                "description": "Optional MMS fallback payload."
+              },
+              "sms_fallback": {
+                "type": "object",
+                "description": "Optional SMS fallback payload."
+              },
+              "type": {
+                "type": "string",
+                "description": "The message type.",
+                "enum": ["RCS"]
+              },
+              "webhook_url": {
+                "type": "string",
+                "description": "Optional URL to receive message status webhooks."
+              }
+            },
+            "required": ["agent_id", "to", "messaging_profile_id", "agent_message", "type"]
+          },
+          "method": "POST",
+          "path": "/messages/rcs",
+          "category": "messaging"
+        },
+        {
+          "name": "check_rcs_capabilities",
+          "description": "Check the RCS capabilities available for a recipient.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "agent_id": {
+                "type": "string",
+                "description": "The RCS agent ID."
+              },
+              "phone_number": {
+                "type": "string",
+                "description": "The recipient phone number in E.164 format."
+              }
+            },
+            "required": ["agent_id", "phone_number"]
+          },
+          "method": "GET",
+          "path": "/messaging/rcs/capabilities/{agent_id}/{phone_number}",
+          "category": "messaging"
+        },
+        {
+          "name": "add_ai_assistant_messages",
+          "description": "Add messages to the AI assistant conversation on a live call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              },
+              "messages": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Messages to add to the AI assistant conversation."
+              }
+            },
+            "required": ["call_control_id"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/ai_assistant_add_messages",
+          "category": "voice"
+        },
+        {
+          "name": "gather_using_ai",
+          "description": "Gather structured information on a live call using a voice assistant.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "parameters": {
+                "type": "object",
+                "description": "A JSON Schema describing the information to gather."
+              },
+              "assistant": {
+                "type": "object",
+                "description": "Optional assistant configuration."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              },
+              "gather_ended_speech": {
+                "type": "string",
+                "description": "Speech to play when gathering ends."
+              },
+              "greeting": {
+                "type": "string",
+                "description": "Initial greeting spoken by the assistant."
+              },
+              "interruption_settings": {
+                "type": "object",
+                "description": "Interruption behavior for the assistant."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language to use for speech recognition.",
+                "enum": [
+                  "af",
+                  "sq",
+                  "am",
+                  "ar",
+                  "hy",
+                  "az",
+                  "eu",
+                  "bn",
+                  "bs",
+                  "bg",
+                  "my",
+                  "ca",
+                  "yue",
+                  "zh",
+                  "hr",
+                  "cs",
+                  "da",
+                  "nl",
+                  "en",
+                  "et",
+                  "fil",
+                  "fi",
+                  "fr",
+                  "gl",
+                  "ka",
+                  "de",
+                  "el",
+                  "gu",
+                  "iw",
+                  "hi",
+                  "hu",
+                  "is",
+                  "id",
+                  "it",
+                  "ja",
+                  "jv",
+                  "kn",
+                  "kk",
+                  "km",
+                  "ko",
+                  "lo",
+                  "lv",
+                  "lt",
+                  "mk",
+                  "ms",
+                  "ml",
+                  "mr",
+                  "mn",
+                  "ne",
+                  "no",
+                  "fa",
+                  "pl",
+                  "pt",
+                  "pa",
+                  "ro",
+                  "ru",
+                  "rw",
+                  "sr",
+                  "si",
+                  "sk",
+                  "sl",
+                  "ss",
+                  "st",
+                  "es",
+                  "su",
+                  "sw",
+                  "sv",
+                  "ta",
+                  "te",
+                  "th",
+                  "tn",
+                  "tr",
+                  "ts",
+                  "uk",
+                  "ur",
+                  "uz",
+                  "ve",
+                  "vi",
+                  "xh",
+                  "zu"
+                ]
+              },
+              "message_history": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Prior assistant conversation messages."
+              },
+              "send_message_history_updates": {
+                "type": "boolean",
+                "description": "Whether to send message history update webhooks."
+              },
+              "send_partial_results": {
+                "type": "boolean",
+                "description": "Whether to send partial result webhooks."
+              },
+              "transcription": {
+                "type": "object",
+                "description": "Transcription configuration."
+              },
+              "user_response_timeout_ms": {
+                "type": "integer",
+                "description": "Time in milliseconds to wait for the user's response."
+              },
+              "voice": {
+                "type": "string",
+                "description": "Voice used by the assistant."
+              },
+              "voice_settings": {
+                "type": "object",
+                "description": "Voice synthesis settings."
+              }
+            },
+            "required": ["call_control_id", "parameters"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/gather_using_ai",
+          "category": "voice"
+        },
+        {
+          "name": "gather_using_audio",
+          "description": "Play audio and gather DTMF input on a live call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "audio_url": {
+                "type": "string",
+                "description": "URL of audio to play while gathering input."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              },
+              "inter_digit_timeout_millis": {
+                "type": "integer",
+                "description": "Maximum time between digits in milliseconds."
+              },
+              "invalid_audio_url": {
+                "type": "string",
+                "description": "Audio URL to play after invalid input."
+              },
+              "invalid_media_name": {
+                "type": "string",
+                "description": "Uploaded media to play after invalid input."
+              },
+              "maximum_digits": {
+                "type": "integer",
+                "description": "Maximum number of digits to gather."
+              },
+              "maximum_tries": {
+                "type": "integer",
+                "description": "Maximum number of gather attempts."
+              },
+              "media_name": {
+                "type": "string",
+                "description": "Uploaded media to play while gathering input."
+              },
+              "minimum_digits": {
+                "type": "integer",
+                "description": "Minimum number of digits to gather."
+              },
+              "terminating_digit": {
+                "type": "string",
+                "description": "Digit that terminates gathering."
+              },
+              "timeout_millis": {
+                "type": "integer",
+                "description": "Overall gather timeout in milliseconds."
+              },
+              "valid_digits": {
+                "type": "string",
+                "description": "Digits accepted by the gather action."
+              }
+            },
+            "required": ["call_control_id"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/gather_using_audio",
+          "category": "voice"
+        },
+        {
+          "name": "gather_using_speak",
+          "description": "Speak text and gather DTMF input on a live call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "payload": {
+                "type": "string",
+                "description": "Text or SSML to speak while gathering input."
+              },
+              "voice": {
+                "type": "string",
+                "description": "Voice used to synthesize the payload."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              },
+              "inter_digit_timeout_millis": {
+                "type": "integer",
+                "description": "Maximum time between digits in milliseconds."
+              },
+              "invalid_payload": {
+                "type": "string",
+                "description": "Text or SSML to speak after invalid input."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language used for speech synthesis.",
+                "enum": [
+                  "arb",
+                  "cmn-CN",
+                  "cy-GB",
+                  "da-DK",
+                  "de-DE",
+                  "en-AU",
+                  "en-GB",
+                  "en-GB-WLS",
+                  "en-IN",
+                  "en-US",
+                  "es-ES",
+                  "es-MX",
+                  "es-US",
+                  "fr-CA",
+                  "fr-FR",
+                  "hi-IN",
+                  "is-IS",
+                  "it-IT",
+                  "ja-JP",
+                  "ko-KR",
+                  "nb-NO",
+                  "nl-NL",
+                  "pl-PL",
+                  "pt-BR",
+                  "pt-PT",
+                  "ro-RO",
+                  "ru-RU",
+                  "sv-SE",
+                  "tr-TR"
+                ]
+              },
+              "maximum_digits": {
+                "type": "integer",
+                "description": "Maximum number of digits to gather."
+              },
+              "maximum_tries": {
+                "type": "integer",
+                "description": "Maximum number of gather attempts."
+              },
+              "minimum_digits": {
+                "type": "integer",
+                "description": "Minimum number of digits to gather."
+              },
+              "payload_type": {
+                "type": "string",
+                "description": "Whether the payload is plain text or SSML.",
+                "enum": ["text", "ssml"]
+              },
+              "service_level": {
+                "type": "string",
+                "description": "Text-to-speech service level.",
+                "enum": ["basic", "premium"]
+              },
+              "terminating_digit": {
+                "type": "string",
+                "description": "Digit that terminates gathering."
+              },
+              "timeout_millis": {
+                "type": "integer",
+                "description": "Overall gather timeout in milliseconds."
+              },
+              "valid_digits": {
+                "type": "string",
+                "description": "Digits accepted by the gather action."
+              },
+              "voice_settings": {
+                "type": "object",
+                "description": "Voice synthesis settings."
+              }
+            },
+            "required": ["call_control_id", "payload", "voice"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/gather_using_speak",
+          "category": "voice"
+        },
+        {
+          "name": "join_ai_assistant",
+          "description": "Join a live call to an existing AI assistant conversation.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "conversation_id": {
+                "type": "string",
+                "description": "The existing AI assistant conversation ID."
+              },
+              "participant": {
+                "type": "object",
+                "description": "The participant to add to the conversation."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              }
+            },
+            "required": ["call_control_id", "conversation_id", "participant"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/ai_assistant_join",
+          "category": "voice"
+        },
+        {
+          "name": "start_ai_assistant",
+          "description": "Start an AI assistant on a live call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "assistant": {
+                "type": "object",
+                "description": "Assistant identity or inline assistant configuration."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              },
+              "greeting": {
+                "type": "string",
+                "description": "Initial greeting spoken by the assistant."
+              },
+              "interruption_settings": {
+                "type": "object",
+                "description": "Interruption behavior for the assistant."
+              },
+              "message_history": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Prior assistant conversation messages."
+              },
+              "participants": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Participants in the assistant conversation."
+              },
+              "send_message_history_updates": {
+                "type": "boolean",
+                "description": "Whether to send message history update webhooks."
+              },
+              "transcription": {
+                "type": "object",
+                "description": "Transcription configuration."
+              },
+              "voice": {
+                "type": "string",
+                "description": "Voice used by the assistant."
+              },
+              "voice_settings": {
+                "type": "object",
+                "description": "Voice synthesis settings."
+              }
+            },
+            "required": ["call_control_id"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/ai_assistant_start",
+          "category": "voice"
+        },
+        {
+          "name": "stop_ai_assistant",
+          "description": "Stop the AI assistant on a live call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              }
+            },
+            "required": ["call_control_id"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/ai_assistant_stop",
+          "category": "voice"
+        },
+        {
+          "name": "start_conversation_relay",
+          "description": "Start Conversation Relay on a live call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "assistant": {
+                "type": "object",
+                "description": "Optional assistant configuration."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              },
+              "conversation_relay_dtmf_detection": {
+                "type": "boolean",
+                "description": "Whether Conversation Relay detects DTMF input."
+              },
+              "conversation_relay_settings": {
+                "type": "object",
+                "description": "Nested Conversation Relay settings."
+              },
+              "conversation_relay_url": {
+                "type": "string",
+                "description": "Conversation Relay WebSocket URL."
+              },
+              "custom_parameters": {
+                "type": "object",
+                "description": "Custom parameters sent to the relay connection."
+              },
+              "dtmf_detection": {
+                "type": "boolean",
+                "description": "Whether to detect DTMF input."
+              },
+              "greeting": {
+                "type": "string",
+                "description": "Initial greeting spoken to the caller."
+              },
+              "interruptible": {
+                "type": "string",
+                "description": "Controls which caller input interrupts speech.",
+                "enum": ["none", "any", "speech", "dtmf"]
+              },
+              "interruptible_greeting": {
+                "type": "string",
+                "description": "Controls which caller input interrupts the greeting.",
+                "enum": ["none", "any", "speech", "dtmf"]
+              },
+              "interruption_settings": {
+                "type": "object",
+                "description": "Interruption behavior for Conversation Relay."
+              },
+              "language": {
+                "type": "string",
+                "description": "Default language for speech and transcription."
+              },
+              "languages": {
+                "type": "array",
+                "description": "Per-language TTS and transcription settings.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "language": {
+                      "type": "string",
+                      "description": "BCP 47 language tag."
+                    },
+                    "tts_provider": {
+                      "type": "string",
+                      "description": "Text-to-speech provider."
+                    },
+                    "voice": {
+                      "type": "string",
+                      "description": "Voice identifier."
+                    },
+                    "voice_settings": {
+                      "type": "object",
+                      "description": "Voice settings for this language."
+                    },
+                    "transcription_engine": {
+                      "type": "string",
+                      "description": "Speech recognition engine.",
+                      "enum": [
+                        "Google",
+                        "Telnyx",
+                        "Deepgram",
+                        "Azure",
+                        "xAI",
+                        "AssemblyAI",
+                        "Speechmatics",
+                        "Soniox",
+                        "A",
+                        "B"
+                      ]
+                    },
+                    "transcription_engine_config": {
+                      "type": "object",
+                      "description": "Speech recognition settings."
+                    },
+                    "transcription_provider": {
+                      "type": "string",
+                      "description": "Legacy transcription provider."
+                    },
+                    "speech_model": {
+                      "type": "string",
+                      "description": "Legacy speech recognition model."
+                    }
+                  },
+                  "required": ["language"]
+                }
+              },
+              "provider": {
+                "type": "string",
+                "description": "Conversation Relay provider."
+              },
+              "structured_provider": {
+                "type": "object",
+                "description": "Structured provider configuration."
+              },
+              "transcription": {
+                "type": "object",
+                "description": "Transcription configuration."
+              },
+              "transcription_engine": {
+                "type": "string",
+                "description": "Transcription engine to use.",
+                "enum": [
+                  "Google",
+                  "Telnyx",
+                  "Deepgram",
+                  "Azure",
+                  "xAI",
+                  "AssemblyAI",
+                  "Speechmatics",
+                  "Soniox",
+                  "A",
+                  "B"
+                ]
+              },
+              "transcription_engine_config": {
+                "type": "object",
+                "description": "Transcription engine configuration."
+              },
+              "tts_provider": {
+                "type": "string",
+                "description": "Text-to-speech provider."
+              },
+              "url": {
+                "type": "string",
+                "description": "WebSocket URL for the relay connection."
+              },
+              "voice": {
+                "type": "string",
+                "description": "Voice used for relay speech."
+              },
+              "voice_settings": {
+                "type": "object",
+                "description": "Voice synthesis settings."
+              }
+            },
+            "required": ["call_control_id"],
+            "anyOf": [
+              {
+                "required": ["url"]
+              },
+              {
+                "required": ["conversation_relay_url"]
+              },
+              {
+                "required": ["conversation_relay_settings"]
+              }
+            ]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/conversation_relay_start",
+          "category": "voice"
+        },
+        {
+          "name": "stop_conversation_relay",
+          "description": "Stop Conversation Relay on a live call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "client_state": {
+                "type": "string",
+                "description": "Optional opaque client state."
+              },
+              "command_id": {
+                "type": "string",
+                "description": "Optional command ID for idempotency."
+              }
+            },
+            "required": ["call_control_id"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/conversation_relay_stop",
+          "category": "voice"
+        },
+        {
+          "name": "switch_supervisor_role",
+          "description": "Switch the supervisor role for a bridged live call.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "call_control_id": {
+                "type": "string",
+                "description": "The Call Control ID of the live call."
+              },
+              "role": {
+                "type": "string",
+                "description": "The supervisor role to apply.",
+                "enum": ["barge", "whisper", "monitor"]
+              }
+            },
+            "required": ["call_control_id", "role"]
+          },
+          "method": "POST",
+          "path": "/calls/{call_control_id}/actions/switch_supervisor_role",
+          "category": "voice"
+        }
+      ]
+    },
+    {
+      "title": "Audit Logs",
+      "tools": [
+        {
+          "name": "list_audit_events",
+          "description": "List audit events for the account.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_size": {
+                "type": "integer",
+                "description": "Number of results per page.",
+                "default": 20
+              },
+              "page_number": {
+                "type": "integer",
+                "description": "Page number to retrieve.",
+                "default": 1
+              }
+            },
+            "required": []
+          },
+          "method": "GET",
+          "path": "/audit_events",
+          "category": "account"
+        }
+      ]
+    }
+  ]
+}
