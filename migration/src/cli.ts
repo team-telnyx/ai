@@ -89,10 +89,10 @@ const defaultIo: Io = {
   tty: { out: Boolean(process.stdout.isTTY), err: Boolean(process.stderr.isTTY) },
 };
 
-/** "TeXML outbound call (POST /texml/calls/{id})" → "TeXML outbound call"; long names are cut at 56 characters. */
+/** "TeXML outbound call (POST /texml/calls/{id})" → "TeXML outbound call"; long names are cut at 44 characters. */
 function shortProductName(name: string): string {
   const base = name.replace(/\s*\(.*\)\s*$/, '');
-  return base.length > 56 ? `${base.slice(0, 55)}…` : base;
+  return base.length > 44 ? `${base.slice(0, 43)}…` : base;
 }
 
 const TAGLINE = 'Plan your move to Telnyx. Runs locally; your code never leaves this machine.';

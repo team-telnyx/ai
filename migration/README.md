@@ -43,7 +43,13 @@ npx @telnyx/migrate plan
 
 `plan` always writes `MIGRATION_REPORT.html`. It uses a fixed template (`templates/report.html` and `report.css`), so every report looks the same. Code computes every number in it.
 
-To estimate savings, add `telnyx-migration/usage.json` (or pass `--usage <file>`) with monthly volumes per provider, using the rate keys in [`knowledge/pricing/README.md`](knowledge/pricing/README.md):
+To estimate savings from real volumes on Twilio, export your usage records (Console > Monitor > Usage, or the Usage Records API as `.json` or `.csv`) and import them; the export stays on your machine:
+
+```bash
+npx @telnyx/migrate usage --from twilio usage-records.csv   # writes telnyx-migration/usage.json
+```
+
+It sums each usage category, skips totals that would double count, scales the export to one month and lists every category it didn't use. For other providers, or to adjust the numbers, add `telnyx-migration/usage.json` (or pass `--usage <file>`) with monthly volumes per provider, using the rate keys in [`knowledge/pricing/README.md`](knowledge/pricing/README.md):
 
 ```json
 {
@@ -67,6 +73,8 @@ npx @telnyx/migrate report --ai --print-request      # show exactly what --ai wo
 With `--ai`, the CLI makes one chat completions call to Telnyx Inference (`zai-org/GLM-5.3-Flash` by default; change it with `--model`) using your Telnyx API key. It sends only the computed facts (flow types, counts, prices, open items), never code or file paths. The model returns text for each section as JSON; the CLI escapes it into the template and keeps the template wording for any section that is missing, too long, or mentions a number that isn't in the facts. Costs use published list prices with the dates shown in the report.
 
 ### Terminal output
+
+![telnyx-migrate scan and plan in a terminal](docs/cli.png)
 
 In an interactive terminal the CLI shows a Telnyx-branded banner, progress while scanning, and summaries of providers, tasks and estimated savings with next steps. Output is plain text when piped, in CI, with `NO_COLOR` or `TERM=dumb`, or with `--no-color`; `FORCE_COLOR=1` turns colour on.
 
