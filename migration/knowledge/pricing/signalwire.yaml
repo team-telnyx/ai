@@ -1,10 +1,11 @@
 vendor: signalwire
 currency: USD
 region: US
-verified_on: 2026-12-07
+verified_on: 2026-12-08
 sources:
   - https://signalwire.com/pricing/voice
   - https://signalwire.com/pricing
+  - https://signalwire.com/pricing/messaging
 notes:
   - "All rates except webrtc_client_per_min are from the SignalWire pricing page (https://signalwire.com/pricing); webrtc_client_per_min is from https://signalwire.com/pricing/voice (checked 2026-12-08). It does not state a voice billing increment. Several features are billed in 15-second units, noted per rate."
   - "sip_trunk_outbound_per_min / sip_trunk_inbound_per_min omitted: the page's 'SIP API' rate ($0.003/min in and out) covers SIP-endpoint legs, not PSTN termination or origination. PSTN legs are billed at the PSTN API rates already recorded under voice_*."
@@ -80,3 +81,7 @@ rates:
     price: 0.003
     source: https://signalwire.com/pricing/voice
     notes: "US Programmable Voice 'WebRTC', $0.00300/min (one rate for inbound and outbound). PSTN legs are billed at the PSTN API rates. Optional Opus transcoding is extra and 'additive to the standard SIP or WebRTC rate'. Billing increment not stated."
+  whatsapp_per_message:
+    price: 0.005
+    source: https://signalwire.com/pricing/messaging
+    notes: "WhatsApp Business Messaging, $0.005/msg inbound and outbound: 'We charge a flat fee of 0.005 per message ... both inbound and outbound. Meta's messaging fees billed separately by Meta.' (also on https://signalwire.com/pricing). Meta fees excluded. WhatsApp Business Voice is $0.005/min."

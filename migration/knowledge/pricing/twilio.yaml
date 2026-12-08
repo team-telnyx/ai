@@ -1,7 +1,7 @@
 vendor: twilio
 currency: USD
 region: US
-verified_on: 2026-12-07
+verified_on: 2026-12-08
 sources:
   - https://www.twilio.com/en-us/voice/pricing/us
   - https://www.twilio.com/en-us/sms/pricing/us
@@ -10,6 +10,7 @@ sources:
   - https://www.twilio.com/en-us/voice/conference/pricing
   - https://www.twilio.com/en-us/verify/pricing
   - https://www.twilio.com/en-us/user-authentication-identity/pricing/lookup
+  - https://www.twilio.com/en-us/whatsapp/pricing
 notes:
   - "None of the fetched Twilio pricing pages states the voice billing increment (per second vs per minute)."
   - "Twilio offers volume discounts and committed-use pricing. All figures here are the base pay-as-you-go tier."
@@ -91,3 +92,7 @@ rates:
     price: 0.004
     source: https://www.twilio.com/en-us/voice/pricing/us
     notes: "'Browser/app' row, $0.0040/min to make calls and $0.0040/min to receive calls (Voice JavaScript, iOS, Android and React Native SDK legs). The client leg only: a call from an app user to a phone number also pays the PSTN leg. Billing increment not stated."
+  whatsapp_per_message:
+    price: 0.005
+    source: https://www.twilio.com/en-us/whatsapp/pricing
+    notes: "'Twilio's per-message fee for WhatsApp is $0.005, inbound or outbound' (same for template and session messages). Meta's per-template fees are passed through and excluded (US utility/authentication from $0.0034). Failed messages incur a $0.001 processing fee."

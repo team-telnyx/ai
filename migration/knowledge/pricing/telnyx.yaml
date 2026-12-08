@@ -1,7 +1,7 @@
 vendor: telnyx
 currency: USD
 region: US
-verified_on: 2026-12-07
+verified_on: 2026-12-08
 sources:
   - https://telnyx.com/pricing.md
   - https://telnyx.com/llms.txt
@@ -13,6 +13,7 @@ sources:
   - https://telnyx.com/pricing/voice-ai-agents
   - https://telnyx.com/pricing/verify-api
   - https://telnyx.com/pricing/number-lookup
+  - https://telnyx.com/pricing/whatsapp
 notes:
   - "Primary source is https://telnyx.com/pricing.md, the canonical rate table that https://telnyx.com/llms.txt points agents to. Where it lists several options for one service, the Telnyx team confirmed (2026-12-07) that comparisons use the cheaper published option."
   - "Rates are published pay-as-you-go prices before volume tiers. Carrier passthrough and taxes vary by destination and are excluded."
@@ -100,3 +101,11 @@ rates:
     price: 0.002
     source: https://telnyx.com/pricing.md
     notes: "'WebRTC origination usage in minutes $0.002' and 'WebRTC termination usage in minutes $0.002' (pricing.md). The client leg only: a call from an app user to a phone number also pays the PSTN leg (voice_outbound_local_per_min). The WebRTC migration guide (https://developers.telnyx.com/docs/voice/webrtc/migration-from-twilio) shows the same $0.002 against Twilio's $0.004."
+  whatsapp_per_message:
+    price: 0.004
+    source: https://telnyx.com/pricing.md
+    notes: "'WhatsApp platform usage fee - charge is per message' $0.004 (pricing.md); https://telnyx.com/pricing/whatsapp says Meta's pricing is 'passed through unchanged, plus a $0.004 platform fee per message'. Direction (inbound vs outbound) is not stated, so assume the same fee both ways. Meta's per-message category fees (rate deck) are excluded. WhatsApp Business Calling is separate ($0.0025 per call platform fee plus Meta per-minute passthrough)."
+  tts_per_1k_chars:
+    price: 0.001
+    source: https://telnyx.com/pricing.md
+    notes: "'Community text-to-speech (standalone)' $0.000001/char = $0.001 per 1,000 characters (cheapest published standalone engine; $0 when used with AI orchestration). Alternatives on pricing.md: In-House TTS $0.000003/char, Basic $0.000004, the summary table's 'Telnyx' $0.000006 (same as Amazon Polly Standard), Inworld Mini $0.0000055; premium voices cost more (Telnyx HD $0.000048, Neural/Azure Neural HD $0.000024, MiniMax $0.00004). The BYOC TTS fee ($0.0000007/char) is excluded because the third-party engine is billed on top. Billed per character."

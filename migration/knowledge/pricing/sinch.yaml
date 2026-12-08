@@ -8,6 +8,7 @@ sources:
 notes:
   - "Sinch pages load prices with JavaScript after page interaction; the raw HTML shows $0.00 placeholders. Figures were read in a browser with Country = United States, Currency = USD. Sinch says 'Sinch aims to update prices at midnight UTC.'"
   - "Voice API pricing is 'the sum of all utilized call legs'. No billing increment is stated on the page."
+  - "whatsapp_per_message omitted (checked 2026-12-08): https://sinch.com/pricing/ links no WhatsApp or Conversation API pricing page (only SMS, voice and RCS), and /pricing/whatsapp/ redirects to an image. Sinch's help centre says each message carries a Sinch fee plus Meta's fee, but no self-serve Sinch per-message amount is published. Sinch Engage plan pricing is subscription-based, not the Conversation API."
   - "Not shown for the US on the pricing pages, so omitted: toll-free inbound voice, toll-free number rental, MMS, Elastic SIP Trunking (a separate product), verification, number lookup and AI agent per-minute pricing."
 rates:
   voice_outbound_local_per_min:

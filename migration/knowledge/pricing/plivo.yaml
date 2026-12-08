@@ -1,13 +1,14 @@
 vendor: plivo
 currency: USD
 region: US
-verified_on: 2026-12-07
+verified_on: 2026-12-08
 sources:
   - https://www.plivo.com/voice/pricing/us/
   - https://www.plivo.com/sip-trunking/pricing/us/
   - https://www.plivo.com/sms/pricing/us/
   - https://www.plivo.com/verify/pricing/
   - https://plivo.com/docs/lookup
+  - https://www.plivo.com/whatsapp/pricing/
 notes:
   - "The Voice API page lists AMD, call recording, conference calls and multilingual TTS at '$0.0000/min', and audio streaming as 'Included'. These are recorded as 0 because that is the published figure. They were read from the page's server-rendered HTML and should be rechecked before quoting, because they materially narrow Telnyx's add-on advantage."
   - "The SIP trunking page states 'Billing interval for the US and Canada is 6/6'. The Voice API page does not state a billing interval."
@@ -86,3 +87,7 @@ rates:
     price: 0.0033
     source: https://www.plivo.com/voice/pricing/us/
     notes: "'Browser SDK and SIP Calls', $0.0033/min outbound and inbound; audio streaming and noise cancellation listed as included. The page has no separate mobile SDK row, so assume the same rate for iOS/Android SDK legs (unconfirmed). PSTN legs are billed separately. Billing interval not stated."
+  whatsapp_per_message:
+    price: 0.001
+    source: https://www.plivo.com/whatsapp/pricing/
+    notes: "Platform fee '$0.0010 per message for both inbound and outbound WhatsApp messages' (country selector: United States), same for template and session messages. Also '$10 per month for each WhatsApp Business Account' (excluded). Meta's per-message fees shown on the page (US Marketing $0.0250, Utility/Authentication/Service $0.0034) are excluded."

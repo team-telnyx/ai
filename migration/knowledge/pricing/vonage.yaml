@@ -1,11 +1,13 @@
 vendor: vonage
 currency: USD
 region: US
-verified_on: 2026-12-07
+verified_on: 2026-12-08
 sources:
   - https://www.vonage.com/communications-apis/voice/pricing/
   - https://www.vonage.com/communications-apis/sms/pricing/
   - https://www.vonage.com/communications-apis/verify/pricing/
+  - https://www.vonage.com/communications-apis/messages/features/whatsapp/pricing/
+  - https://api.support.vonage.com/hc/en-us/articles/20773952146460-WhatsApp-Pricing-Vonage-Platform-Fees
 notes:
   - "Pages are JavaScript-rendered behind a Cloudflare check. They were read in a real browser with Country/Region set to United States. Vonage says 'Pricing is updated periodically. Refer to your customer dashboard at the time of purchase for the most accurate pricing.'"
   - "Voice billing: the voice page says 'Billing down to the second'."
@@ -54,3 +56,7 @@ rates:
     price: 0.00492
     source: https://www.vonage.com/communications-apis/voice/pricing/
     notes: "Internet Calling, 'Make/receive a call to App (WebRTC)', $0.00492/min (Client SDK legs; read in a browser with Country/Region = United States). Same rate as a SIP endpoint or WebSocket leg. PSTN legs are billed separately. Per-second billing ('Billing down to the second'). The $0.004/min 'Vonage platform fee' on the same block applies to WhatsApp Business Calling only."
+  whatsapp_per_message:
+    price: 0.00219
+    source: https://api.support.vonage.com/hc/en-us/articles/20773952146460-WhatsApp-Pricing-Vonage-Platform-Fees
+    notes: "Vonage platform fee per delivered outbound message, North America, effective Oct 1, 2026 (USD rate card linked as 'this pricing table' from the Messages API WhatsApp pricing page): Utility, Authentication and Service $0.00219; Marketing is $0.01615 and Referral $0.00232. The price uses the Service/Utility rate; marketing-heavy traffic costs more. Meta's per-message fees are charged on top and excluded. The headline 'as low as 0.0001 Euros (0.00016 USD)' applies to other regions/volumes. Inbound user messages are free of Meta fees; the page does not state a Vonage inbound fee. WhatsApp Business Calling is $0.004/min platform fee. Read in a browser."
