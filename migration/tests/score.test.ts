@@ -95,3 +95,9 @@ test('maxWeightAssignment finds the best assignment on small rectangular matrice
     assert.equal(got.reduce((sum: number, j, i) => sum + (j === undefined ? 0 : w[i][j]), 0), best(w, 0, new Set()));
   }
 });
+
+test('scoring a large document does not overflow the call stack', () => {
+  const flows = Array.from({ length: 400 }, (_, i) => ({ id: `f${i}`, flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: `f${i}.js` }], confidence: 'high' as const }));
+  const doc: FlowsDoc = { schema_version: 1, flows };
+  assert.equal(scoreClassification(doc, doc).f1, 1);
+});

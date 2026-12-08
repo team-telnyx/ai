@@ -69,10 +69,11 @@ function paramsFound(g: FlowInstance, c: FlowInstance): number {
  */
 export function maxWeightAssignment(weights: number[][]): (number | undefined)[] {
   const rows = weights.length;
-  const cols = rows === 0 ? 0 : Math.max(0, ...weights.map((r) => r.length));
+  const cols = weights.reduce((m, r) => Math.max(m, r.length), 0);
   const n = Math.max(rows, cols);
   if (n === 0) return [];
-  const max = Math.max(0, ...weights.flat());
+  // Reduce rather than spread: a 400 x 400 matrix exceeds the engine's argument limit.
+  const max = weights.reduce((m, r) => r.reduce((a, x) => Math.max(a, x), m), 0);
   // Minimize cost = max - weight on a square matrix padded with zero-weight cells.
   const cost = (i: number, j: number) => max - (i < rows && j < weights[i].length ? weights[i][j] : 0);
   const u = new Array<number>(n + 1).fill(0);
