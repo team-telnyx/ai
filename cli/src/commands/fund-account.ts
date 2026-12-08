@@ -32,6 +32,84 @@ const USDC_TYPES = {
   ],
 };
 
+export const WALLET_KEY_ENV = "TELNYX_WALLET_PRIVATE_KEY";
+
+export type WalletKeySource = "stdin" | "env" | "flag";
+
+export interface WalletKeyResolution {
+  /** The private key to sign with, or undefined for quote-only mode. Never print this value. */
+  key?: string;
+  source?: WalletKeySource;
+  /** Usage error to report and exit on. */
+  error?: string;
+  /** Warnings to print to stderr. They never contain the key. */
+  warnings: string[];
+}
+
+async function readAllStdin(): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/**
+ * Decide where the signing key comes from. Signing is always opt-in:
+ *   --wallet-key-stdin  read the key from stdin (e.g. from a password manager pipe)
+ *   --sign              read the key from TELNYX_WALLET_PRIVATE_KEY
+ *   --wallet-key <0x>   inline (still works, but warns: it leaks into shell history and `ps`)
+ * With none of these the command only fetches a quote, even if the env var is set.
+ */
+export async function resolveWalletKey(
+  flags: Record<string, string | boolean>,
+  env: NodeJS.ProcessEnv = process.env,
+  readStdin: () => Promise<string> = readAllStdin,
+): Promise<WalletKeyResolution> {
+  const warnings: string[] = [];
+  const inline = flags["wallet-key"];
+  const fromStdin = flags["wallet-key-stdin"] === true;
+  const fromEnv = flags.sign === true;
+
+  if (inline === true || inline === "") {
+    return { error: "--wallet-key needs a value. Prefer --wallet-key-stdin or --sign with " + WALLET_KEY_ENV + ".", warnings };
+  }
+  if (flags["wallet-key-stdin"] !== undefined && !fromStdin) {
+    return { error: "--wallet-key-stdin takes no value; pipe the key on stdin.", warnings };
+  }
+  if (flags.sign !== undefined && !fromEnv) {
+    return { error: "--sign takes no value; set the key in " + WALLET_KEY_ENV + ".", warnings };
+  }
+
+  const chosen = [typeof inline === "string" ? "--wallet-key" : null, fromStdin ? "--wallet-key-stdin" : null, fromEnv ? "--sign" : null]
+    .filter((name): name is string => name !== null);
+  if (chosen.length > 1) {
+    return { error: `Use only one of --wallet-key, --wallet-key-stdin and --sign (got ${chosen.join(", ")}).`, warnings };
+  }
+
+  if (fromStdin) {
+    const key = (await readStdin()).trim();
+    if (!key) return { error: "--wallet-key-stdin was set but nothing was read from stdin.", warnings };
+    return { key, source: "stdin", warnings };
+  }
+
+  if (fromEnv) {
+    const key = env[WALLET_KEY_ENV]?.trim();
+    if (!key) return { error: `--sign was set but ${WALLET_KEY_ENV} is empty or unset.`, warnings };
+    return { key, source: "env", warnings };
+  }
+
+  if (typeof inline === "string") {
+    warnings.push(
+      `--wallet-key puts your private key in shell history and the process list. Prefer ${WALLET_KEY_ENV} with --sign, or --wallet-key-stdin.`,
+    );
+    return { key: inline, source: "flag", warnings };
+  }
+
+  if (env[WALLET_KEY_ENV]) {
+    warnings.push(`${WALLET_KEY_ENV} is set but not used. Pass --sign to sign and submit with it; fetching a quote only.`);
+  }
+  return { warnings };
+}
+
 interface FundAccountResult {
   previous_balance: string;
   funded_amount: string;
@@ -47,7 +125,6 @@ export async function fundAccountCommand(flags: Record<string, string | boolean>
   const client = new TelnyxClient();
   const jsonOutput = flags.json === true;
   const amount = flags.amount as string;
-  const walletKey = flags["wallet-key"] as string | undefined;
 
   if (!amount) {
     printError("--amount is required (e.g., --amount 50.00)");
@@ -59,6 +136,15 @@ export async function fundAccountCommand(flags: Record<string, string | boolean>
     printError("Invalid amount. Must be a positive number (e.g., 50.00)");
     process.exit(1);
   }
+
+  const keyResolution = await resolveWalletKey(flags);
+  if (keyResolution.error) {
+    if (jsonOutput) outputJson({ error: keyResolution.error });
+    else printError(keyResolution.error);
+    process.exit(1);
+  }
+  for (const warning of keyResolution.warnings) printWarning(warning);
+  const walletKey = keyResolution.key;
 
   try {
     // Step 1: Get current balance
@@ -129,8 +215,9 @@ export async function fundAccountCommand(flags: Record<string, string | boolean>
         console.log("  3. Base64-encode the payload");
         console.log(`  4. POST to /v2/x402/credit_account with id: ${quoteId}`);
         console.log();
-        console.log("  Or re-run with --wallet-key to sign automatically:");
-        console.log(`  telnyx-agent fund-account --amount ${amount} --wallet-key 0x...`);
+        console.log("  Or re-run with a signing key to sign automatically:");
+        console.log(`  ${WALLET_KEY_ENV}=0x... telnyx-agent fund-account --amount ${amount} --sign`);
+        console.log(`  <your-secret-store> | telnyx-agent fund-account --amount ${amount} --wallet-key-stdin`);
         console.log();
       }
       return;
@@ -146,7 +233,9 @@ export async function fundAccountCommand(flags: Record<string, string | boolean>
     try {
       wallet = new ethers.Wallet(walletKey);
     } catch (err) {
-      printError("Invalid wallet key. Must be a valid private key (0x...)");
+      // Never echo the key or the parser's message, which can include the input.
+      const where = keyResolution.source === "env" ? WALLET_KEY_ENV : keyResolution.source === "stdin" ? "stdin" : "--wallet-key";
+      printError(`Invalid wallet key from ${where}. Must be a valid private key (0x...)`);
       process.exit(1);
     }
 

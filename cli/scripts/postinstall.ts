@@ -3,21 +3,52 @@
  * Postinstall script — downloads the telnyx CLI (Go binary) for the current platform.
  * Same pattern as esbuild, prisma, turbo.
  */
-import { execFileSync, execSync } from "node:child_process";
-import { existsSync, mkdirSync, chmodSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compareSemanticVersions, parseTelnyxGoCliVersion } from "../src/semantic-version.ts";
 import {
   getTelnyxCliRelease,
+  TELNYX_CLI_CHECKSUMS_SHA256,
   TELNYX_CLI_VERSION,
+  telnyxCliChecksumsUrl,
   telnyxCliReleaseUrl,
   vendoredTelnyxCliPath,
 } from "../src/platform-release.ts";
+import { extractFileFromArchive, IntegrityError, verifyReleaseArchive } from "../src/release-archive.ts";
 
 const VERSION = TELNYX_CLI_VERSION; // Includes messages whatsapp and the advanced messaging sender actions
 
+const SKIP_ENV = "TELNYX_AGENT_CLI_SKIP_DOWNLOAD";
+const DOWNLOAD_TIMEOUT_MS = 120_000;
+
+/**
+ * Download `url` to `dest`. Uses curl (no shell; ships with macOS, Linux and Windows 10+) because it honours
+ * HTTPS_PROXY and friends, and falls back to Node's fetch when curl is not installed.
+ */
+async function download(url: string, dest: string): Promise<Buffer> {
+  try {
+    execFileSync("curl", ["-fsSL", "--retry", "2", "-o", dest, url], {
+      stdio: ["ignore", "ignore", "inherit"],
+      timeout: DOWNLOAD_TIMEOUT_MS,
+    });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    const response = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`GET ${url} returned HTTP ${response.status}`);
+    writeFileSync(dest, new Uint8Array(await response.arrayBuffer()));
+  }
+  return readFileSync(dest);
+}
+
 async function main() {
+  const skip = process.env[SKIP_ENV];
+  if (skip && skip !== "0" && skip.toLowerCase() !== "false") {
+    console.log(`${SKIP_ENV} is set; skipping the telnyx CLI download. Put telnyx on PATH or set TELNYX_CLI_PATH.`);
+    return;
+  }
+
   const binDir = join(dirname(fileURLToPath(import.meta.url)), "..", "vendor");
   const binaryPath = vendoredTelnyxCliPath(binDir, process.platform);
   const vendorExists = existsSync(binaryPath);
@@ -60,37 +91,47 @@ async function main() {
   }
 
   mkdirSync(binDir, { recursive: true });
-
   const url = telnyxCliReleaseUrl(release);
   const archivePath = join(binDir, release.archiveName);
+  const checksumsPath = join(binDir, `${release.archiveName}.checksums.txt`);
+  const tmpBinaryPath = `${binaryPath}.download-${process.pid}`;
 
   console.log(`Downloading telnyx CLI v${VERSION} for ${key}...`);
-
-  // Download
-  execSync(`curl -fsSL -o "${archivePath}" "${url}"`);
-
-  // Extract
-  if (release.archiveName.endsWith(".tar.gz")) {
-    execSync(`tar -xzf "${archivePath}" -C "${binDir}" "${release.executableName}"`, {
-      stdio: "inherit",
+  try {
+    const checksumsText = await download(telnyxCliChecksumsUrl(), checksumsPath);
+    const archive = await download(url, archivePath);
+    verifyReleaseArchive({
+      checksumsText,
+      checksumsSha256: TELNYX_CLI_CHECKSUMS_SHA256,
+      archive,
+      archiveName: release.archiveName,
     });
-  } else if (release.archiveName.endsWith(".zip")) {
-    execSync(`unzip -o "${archivePath}" "${release.executableName}" -d "${binDir}"`, {
-      stdio: "inherit",
-    });
-  }
+    const executable = extractFileFromArchive(release.archiveName, archive, release.executableName);
 
-  // Cleanup archive
-  execSync(`rm -f "${archivePath}"`);
-
-  // Make executable
-  if (existsSync(binaryPath)) {
-    chmodSync(binaryPath, 0o755);
-    console.log(`✓ telnyx CLI v${VERSION} installed to ${binaryPath}`);
+    // Write to a temporary sibling, then rename over the old binary so an interrupted install never leaves a
+    // half-written executable at the path the runtime prefers.
+    writeFileSync(tmpBinaryPath, executable, { mode: 0o755 });
+    chmodSync(tmpBinaryPath, 0o755);
+    renameSync(tmpBinaryPath, binaryPath);
+  } finally {
+    // The archive and checksums file are always removed, including after a checksum mismatch.
+    for (const path of [archivePath, checksumsPath, tmpBinaryPath]) rmSync(path, { force: true });
   }
+  console.log(`✓ telnyx CLI v${VERSION} verified (SHA-256) and installed to ${binaryPath}`);
 }
 
 main().catch((err) => {
+  if (err instanceof IntegrityError) {
+    // A checksum failure means the bytes we received are not the published release. Fail the install loudly
+    // instead of falling back, and never write the unverified binary.
+    console.error(`✖ telnyx CLI v${VERSION} failed integrity verification: ${err.message}`);
+    console.error("  The downloaded files were deleted and nothing was installed.");
+    console.error(
+      `  Retry the install. If it keeps failing, report it at https://github.com/team-telnyx/ai/issues, or set ${SKIP_ENV}=1 and install the telnyx CLI yourself.`,
+    );
+    process.exitCode = 1;
+    return;
+  }
   console.warn(`⚠ Failed to install telnyx CLI: ${err.message}`);
   console.warn(
     "Install manually: go install github.com/team-telnyx/telnyx-cli/cmd/telnyx@latest",

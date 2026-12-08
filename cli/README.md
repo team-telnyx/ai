@@ -5,6 +5,19 @@ Agent-friendly CLI for Telnyx API v2 — composite setup commands that reduce mu
 The package pins Telnyx Go CLI v0.32.0. On supported platforms, installation
 downloads that binary unless a compatible copy is already available.
 
+The download is verified before anything is installed: the release's
+`checksums.txt` must match a SHA-256 digest pinned in the package, and the
+archive must match its line in that file. A mismatch fails `npm install` with an
+error and deletes the downloaded files. A network failure only prints a warning;
+the CLI then uses a compatible `telnyx` on `PATH` or `TELNYX_CLI_PATH`.
+
+To skip the download (offline installs, or when you manage the Telnyx CLI
+yourself), set `TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1` before installing:
+
+```bash
+TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1 npm install -g @telnyx/agent-cli
+```
+
 ## Quick Start
 
 ```bash
@@ -688,18 +701,26 @@ What they do:
 Requests a payment quote, signs EIP-712 typed data (transferWithAuthorization / EIP-3009), and submits the payment. Without a wallet key, outputs payment requirements for external signing.
 
 ```bash
-telnyx-agent fund-account --amount 50.00                      # Get quote + payment requirements
-telnyx-agent fund-account --amount 50.00 --wallet-key 0x...   # Sign and submit (see warning below)
-telnyx-agent fund-account --amount 50.00 --json              # JSON output
+telnyx-agent fund-account --amount 50.00                       # Get quote + payment requirements
+telnyx-agent fund-account --amount 50.00 --sign                # Sign and submit with TELNYX_WALLET_PRIVATE_KEY
+my-secret-store get base-wallet | telnyx-agent fund-account --amount 50.00 --wallet-key-stdin
+telnyx-agent fund-account --amount 50.00 --json                # JSON output
 ```
 
 **Flags:**
 | Flag | Description |
 |------|-------------|
 | `--amount <usd>` | Amount to fund in USD (required) |
-| `--wallet-key <0x>` | Private key for EIP-712 signing (optional) |
+| `--sign` | Sign and submit with the private key in `TELNYX_WALLET_PRIVATE_KEY` (recommended) |
+| `--wallet-key-stdin` | Sign and submit with a private key read from stdin |
+| `--wallet-key <0x>` | Inline private key. Still supported, but prints a warning: the key ends up in shell history and the process list |
 
-**Output (with --wallet-key):**
+Signing is opt-in. Without `--sign`, `--wallet-key-stdin` or `--wallet-key`, the
+command only fetches a quote, even when `TELNYX_WALLET_PRIVATE_KEY` is set. Use
+only one signing flag at a time. The CLI never prints the private key; it shows
+only the shortened wallet address.
+
+**Output (when signing):**
 ```json
 {
   "previous_balance": "-1.59",
@@ -712,12 +733,12 @@ telnyx-agent fund-account --amount 50.00 --json              # JSON output
 }
 ```
 
-**Output (without --wallet-key):**
+**Output (without a signing flag):**
 Returns `payment_requirements` JSON for external signing by agents or wallets.
-External signing is safer because `--wallet-key` places the private key in
-process arguments and commonly in shell history. Prefer an external wallet or
-signer; if you accept that exposure for automation, keep the environment and
-history private and short-lived.
+External signing with your own wallet or signer is the safest option, because
+the private key never reaches this CLI. If you do sign here, prefer `--sign` or
+`--wallet-key-stdin` over `--wallet-key`, and keep the environment private and
+short-lived.
 
 ### `telnyx-agent tts`
 

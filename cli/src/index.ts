@@ -458,7 +458,11 @@ Port-Out Action Flags:
 
 Fund-account Flags:
   --amount <usd>    Amount to fund in USD (required, e.g., 50.00)
-  --wallet-key <0x> Private key for signing (optional, outputs payment requirements if omitted)
+  --sign            Sign and submit with the key in TELNYX_WALLET_PRIVATE_KEY (recommended)
+  --wallet-key-stdin
+                    Sign and submit with a key read from stdin
+  --wallet-key <0x> Inline private key (discouraged: visible in shell history and ps; prints a warning)
+                    Without a signing flag the command only fetches a quote and payment requirements
 
 TTS Flags:
   --text            Text to synthesize (required)
@@ -1030,7 +1034,7 @@ Examples:
   telnyx-agent setup-edge-mcp --name my-mcp-server
   telnyx-agent setup-edge-webhook --name my-webhook
   telnyx-agent fund-account --amount 50.00
-  telnyx-agent fund-account --amount 50.00 --wallet-key 0x... --json
+  TELNYX_WALLET_PRIVATE_KEY=0x... telnyx-agent fund-account --amount 50.00 --sign --json
   telnyx-agent tts --text "Hello world"
   telnyx-agent tts --text "Hello world" --voice en-US-Standard-A --provider aws --json
   telnyx-agent tts --text "<speak>Hello</speak>" --text-type ssml --output-type base64
@@ -1404,7 +1408,7 @@ const KNOWN_FLAGS = new Set<string>([
   "role", "room-id", "room-participant-id", "room-session-id", "route-to-mobile", "run-id", "rx",
   "safesearch", "sample-message", "sample-message-2", "sample1", "sample2", "sandbox-mode", "scheduled-at-fixed-datetime", "sent-at",
   "scheduled-at", "send-at", "service-level", "service-tier", "service-type",
-  "should-create-conversation", "sim-card-group-id", "sim-card-id", "sip-address", "sip-call-id", "slug",
+  "should-create-conversation", "sign", "sim-card-group-id", "sim-card-id", "sip-address", "sip-call-id", "slug",
   "smart-encoding", "sole-prop", "sort", "source", "sources", "spid", "speak-on-enter", "sql",
   "start-conference-on-create", "start-message", "start-time", "starts-with", "status", "status-in", "sticker", "stop",
   "stop-message", "stop-sequence", "store-media", "store-preview", "stream", "stream-type",
@@ -1415,7 +1419,7 @@ const KNOWN_FLAGS = new Set<string>([
   "top-p", "tool-call", "tool-call-id", "tracking-settings", "transaction-type", "transcription", "transcription-language",
   "transcription-model", "trigger-response", "ttl", "tx", "type", "url", "url-shortener-settings",
   "support-key", "usecase", "user", "v1-secret", "verification-id", "verify-profile-id", "version",
-  "version-name", "vertical", "video", "voice", "waba-id", "wait-seconds", "wallet-key", "webhook",
+  "version-name", "vertical", "video", "voice", "waba-id", "wait-seconds", "wallet-key", "wallet-key-stdin", "webhook",
   "webhook-api-version", "webhook-failover-url", "webhook-url", "webhook-url-method",
   "webhook-urls", "website", "whatsapp-message", "whispering", "whitelisted-destination",
   "whitelisted-destinations",
