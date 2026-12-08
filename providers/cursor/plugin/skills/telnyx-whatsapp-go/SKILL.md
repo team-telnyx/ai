@@ -22,7 +22,9 @@ go get github.com/team-telnyx/telnyx-go/v4
 ```go
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"os"
 
 	"github.com/team-telnyx/telnyx-go/v4"
@@ -243,7 +245,7 @@ Primary response fields:
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `FilterWabaID` | `param.Opt[string]` (UUID) | No | Telnyx WABA UUID |
-| `FilterCategory` | string | No | Filter: `AUTHENTICATION`, `MARKETING`, `UTILITY` |
+| `FilterCategory` | `WhatsappTemplateListParamsFilterCategory` | No | Filter: `AUTHENTICATION`, `MARKETING`, `UTILITY` |
 | `FilterStatus` | `param.Opt[string]` | No | Filter: `APPROVED`, `PENDING`, `REJECTED`, `DISABLED` |
 
 ```go
@@ -385,9 +387,9 @@ These webhook payload fields are inline because they are part of the primary int
 |-----------|-----------|----------|-----------------|
 | Send WhatsApp message | `client.Messages.Whatsapp()` | `POST /messages/whatsapp` | `From`, `To`, `WhatsappMessage` |
 | List WABAs | `client.Whatsapp.BusinessAccounts.List()` | `GET /v2/whatsapp/business_accounts` | — |
-| Get WABA | `client.Whatsapp.BusinessAccounts.Get()` | `GET /v2/whatsapp/business_accounts/:id` | `WabaID` |
+| Get WABA | `client.Whatsapp.BusinessAccounts.Get()` | `GET /v2/whatsapp/business_accounts/:id` | `id` (positional) |
 | List templates | `client.Whatsapp.Templates.List()` | `GET /v2/whatsapp/message_templates` | — (filter with `FilterWabaID`) |
-| Get template | `client.WhatsappMessageTemplates.Get()` | `GET /v2/whatsapp_message_templates/:id` | `TemplateID` |
+| Get template | `client.WhatsappMessageTemplates.Get()` | `GET /v2/whatsapp_message_templates/:id` | `id` (positional) |
 | Create template | `client.Whatsapp.Templates.New()` | `POST /v2/whatsapp/message_templates` | `WabaID`, `Name`, `Category`, `Language`, `Components` |
 | List phone numbers | `client.Whatsapp.PhoneNumbers.List()` | `GET /v2/whatsapp/phone_numbers` | — |
-| Configure webhooks | `client.Whatsapp.BusinessAccounts.Settings.Update()` | `PATCH /v2/whatsapp/business_accounts/:id/settings` | `WabaID` |
+| Configure webhooks | `client.Whatsapp.BusinessAccounts.Settings.Update()` | `PATCH /v2/whatsapp/business_accounts/:id/settings` | `id` (positional) |

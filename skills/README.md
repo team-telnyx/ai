@@ -290,7 +290,7 @@ The canonical artifact format is:
 - `SKILL.md`
 - `references/api-details.md` when overflow API detail is needed
 
-**Note:** Most skills are generated automatically from the Telnyx OpenAPI spec, so pull requests that edit generated skills directly are overwritten; please open an issue instead. If you discover an error, please open an issue on this repo describing the problem.
+**Note:** Most skills are generated automatically from the Telnyx OpenAPI spec, so pull requests that edit generated skills directly are overwritten. If you discover an error, please open an issue on this repo describing the problem.
 
 #### Alternative (manual) skill installation - clone and copy specific skills
 
