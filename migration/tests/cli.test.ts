@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { main } from '../src/cli.js';
@@ -117,4 +118,15 @@ test('interactive terminals get the branded output; NO_COLOR, --no-color and pip
   const forced = capture();
   assert.equal(await main(['--help'], forced.io, { env: { FORCE_COLOR: '1' } }), 0);
   assert.ok(forced.out.join('\n').includes(ESC), 'FORCE_COLOR turns colour on');
+});
+
+test('prompts tell the agent the command that actually runs this CLI', async () => {
+  const { selfCommand } = await import('../src/cli.js');
+  assert.equal(selfCommand({}, '/Users/x/.npm/_npx/abc/node_modules/@telnyx/migrate/bin/telnyx-migrate.mjs'), 'npx @telnyx/migrate');
+  assert.equal(selfCommand({ PATH: '' }, '/work/ai/migration/bin/telnyx-migrate.mjs'), 'node /work/ai/migration/bin/telnyx-migrate.mjs');
+  const binDir = mkdtempSync(join(tmpdir(), 'telnyx-migrate-bin-'));
+  const script = join(binDir, 'real.mjs');
+  writeFileSync(script, '');
+  symlinkSync(script, join(binDir, 'telnyx-migrate'));
+  assert.equal(selfCommand({ PATH: binDir }, script), 'telnyx-migrate');
 });

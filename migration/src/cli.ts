@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { renderClassifyPrompt } from './classify-prompt.js';
@@ -93,6 +93,24 @@ const defaultIo: Io = {
 function shortProductName(name: string): string {
   const base = name.replace(/\s*\(.*\)\s*$/, '');
   return base.length > 44 ? `${base.slice(0, 43)}…` : base;
+}
+
+/**
+ * How to run this CLI again, as the user (or their agent) should type it: the
+ * npx form when launched through npx, the bare name when it is on PATH, or
+ * node plus the absolute script path (a checkout or a local install).
+ */
+export function selfCommand(env: Record<string, string | undefined>, script = process.argv[1] ?? ''): string {
+  if (/[\\/]_npx[\\/]/.test(script) || env.npm_command === 'exec') return 'npx @telnyx/migrate';
+  for (const dir of (env.PATH ?? '').split(delimiter)) {
+    if (!dir) continue;
+    try {
+      if (realpathSync(join(dir, 'telnyx-migrate')) === realpathSync(script)) return 'telnyx-migrate';
+    } catch {
+      // not on this PATH entry
+    }
+  }
+  return script ? `node ${script}` : 'telnyx-migrate';
 }
 
 const TAGLINE = 'Plan your move to Telnyx. Runs locally; your code never leaves this machine.';
@@ -194,6 +212,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
   const { values, positionals } = parsed;
   const env = deps.env ?? process.env;
   const ui = Ui.detect(env, { noColor: values['no-color'] }, io.out, io.tty?.out ?? false, io.tty?.err ?? false);
+  const self = selfCommand(env);
   if (values.version) {
     io.out(packageVersion());
     return 0;
@@ -281,10 +300,10 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     }
     ui.heading('Wrote');
     ui.files([display(usagePath)]);
-    ui.line(ui.rich ? '' : `Next: run \`telnyx-migrate report\` (or \`plan\`) to include these volumes in the cost comparison.`);
+    ui.line(ui.rich ? '' : `Next: run \`${self} report\` (or \`plan\`) to include these volumes in the cost comparison.`);
     if (ui.rich) {
       ui.heading('Next');
-      ui.steps([`Run ${ui.code('telnyx-migrate report')} to include these volumes in the cost comparison`]);
+      ui.steps([`Run ${ui.code(`${self} report`)} to include these volumes in the cost comparison`]);
       ui.line();
     }
     return 0;
@@ -313,7 +332,8 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     const inventoryPath = join(outDir, 'inventory.json');
     const promptPath = join(outDir, 'CLASSIFY_PROMPT.md');
     writeFileSync(inventoryPath, `${JSON.stringify(inventory, null, 2)}\n`);
-    writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, display(outDir)));
+    const where = `${values.root ? ` --root ${display(root)}` : ''}${values.out ? ` --out ${display(outDir)}` : ''}`;
+    writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, display(outDir), `${self} plan${where}`));
     if (ui.rich) {
       spinner.succeed(`Scanned ${plural(inventory.stats.files_scanned, 'file')} in ${seconds(Date.now() - started)}`);
       if (inventory.providers.length === 0) {
@@ -334,7 +354,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       ui.heading('Next');
       ui.steps([
         `Ask your coding agent: ${ui.code(`Follow ${display(promptPath)}`)}`,
-        `Run ${ui.code('telnyx-migrate plan')}`,
+        `Run ${ui.code(`${self} plan${where}`)}`,
       ]);
       ui.line();
       return 0;
@@ -346,7 +366,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       io.out(`Found ${inventory.providers.map((p) => `${p.display_name} (${p.files} file${p.files === 1 ? '' : 's'})`).join(', ')} in ${inventory.stats.files_scanned} files scanned.`);
     }
     io.out(`Wrote ${display(inventoryPath)} and ${display(promptPath)}.`);
-    io.out(`Next: ask your coding agent to follow ${display(promptPath)}, then run \`telnyx-migrate plan\`.`);
+    io.out(`Next: ask your coding agent to follow ${display(promptPath)}, then run \`${self} plan${where}\`.`);
     return 0;
   }
 
@@ -448,14 +468,14 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       ui.steps([
         `Ask your coding agent: ${ui.code(`Follow ${display(join(outDir, 'AGENT_PROMPT.md'))}`)}`,
         `Share ${display(reportPath)} with your team`,
-        `Optional: ${ui.code('telnyx-migrate report --ai')} for written summaries`,
+        `Optional: ${ui.code(`${self} report --ai`)} for written summaries`,
       ]);
       ui.line();
       return 0;
     }
     io.out(`Planned ${plan.tasks.length} tasks with ${plan.openItems.length} open item(s).`);
     io.out(`Wrote ${[...written.map(([name]) => display(join(outDir, name))), display(reportPath)].join(', ')}.`);
-    io.out(`Next: ask your coding agent to follow ${display(join(outDir, 'AGENT_PROMPT.md'))}. Share MIGRATION_REPORT.html with your team; \`telnyx-migrate report --ai\` adds written summaries.`);
+    io.out(`Next: ask your coding agent to follow ${display(join(outDir, 'AGENT_PROMPT.md'))}. Share MIGRATION_REPORT.html with your team; \`${self} report --ai\` adds written summaries.`);
     return 0;
   }
 

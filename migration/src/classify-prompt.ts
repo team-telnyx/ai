@@ -38,7 +38,7 @@ function parameterNamesFor(knowledge: Knowledge, competitor: string, flow: strin
  * flows in their codebase. Deterministic: the same inventory and knowledge base
  * always give the same prompt.
  */
-export function renderClassifyPrompt(inventory: Inventory, knowledge: Knowledge, outDir: string): string {
+export function renderClassifyPrompt(inventory: Inventory, knowledge: Knowledge, outDir: string, planCommand = 'telnyx-migrate plan'): string {
   const competitorIds = inventory.providers.map((p) => p.competitor);
   const lines: string[] = [];
   const push = (...text: string[]) => lines.push(...text);
@@ -60,7 +60,7 @@ export function renderClassifyPrompt(inventory: Inventory, knowledge: Knowledge,
     '6. Set `confidence` to `low` when you are guessing; the plan will flag those flows for a human.',
     '7. Never copy credentials, tokens or phone numbers of real people into the output.',
     '',
-    `When you are done, write \`${outDir}/flows.json\` and run \`telnyx-migrate plan\`. Fix any validation errors it reports.`,
+    `When you are done, write \`${outDir}/flows.json\` and run \`${planCommand}\` from the repository root. Fix any validation errors it reports.`,
     '',
     '## Providers found',
     '',
