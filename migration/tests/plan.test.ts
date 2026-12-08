@@ -141,3 +141,21 @@ test('low-confidence platform flows raise no decision, since every plan has thos
   const lowConfidence = buildPlan(doc, knowledge).openItems.filter((i) => i.kind === 'low_confidence');
   assert.deepEqual(lowConfidence.map((i) => i.text.match(/Flow (\w+)/)?.[1]), ['f1']);
 });
+
+test('an unmapped parameter used by several flows becomes one open item', () => {
+  const doc: FlowsDoc = {
+    schema_version: 1,
+    flows: ['a', 'b', 'c'].map((id, i) => ({
+      id,
+      flow: 'msg.outbound.sms',
+      competitor: 'twilio',
+      summary: 'Sends alerts.',
+      locations: [{ path: `sms${i}.py` }],
+      parameters: { madeUpOption: i === 2 ? null : `v${i}` },
+    })),
+  };
+  const items = buildPlan(doc, knowledge).openItems.filter((i) => i.kind === 'unmapped_parameter');
+  assert.equal(items.length, 1);
+  assert.match(items[0].text, /`madeUpOption` \(values "v0", "v1"\) in flows a .*, b .*, c /);
+  assert.deepEqual(items[0].locations?.map((l) => l.path), ['sms0.py', 'sms1.py', 'sms2.py']);
+});

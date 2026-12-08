@@ -212,6 +212,7 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
   ]);
   const providers = [...providerIds].sort().map((id) => ({ id, name: competitorName(id) }));
   const openItems: OpenItem[] = [];
+  const unmapped = new Map<string, { competitor: string; name: string; values: Set<string>; flows: string[]; locations: Location[] }>();
 
   const byFlow = new Map<string, PlanInstance[]>();
   for (const instance of flowsDoc.flows) {
@@ -224,11 +225,13 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
           findParameter(parameterMappings, name, instance.constructs ?? []) ??
           findParameter(otherFlowParameters(knowledge, instance.competitor, instance.flow), name, instance.constructs ?? []);
         if (!mapping) {
-          openItems.push({
-            kind: 'unmapped_parameter',
-            text: `${competitorName(instance.competitor)} parameter \`${name}\` (value ${JSON.stringify(value)}) in flow ${instance.id} (\`${instance.flow}\`) has no entry in the knowledge base. Check the Telnyx docs for an equivalent before migrating it.`,
-            locations: instance.locations,
-          });
+          // One item per provider parameter, however many flows use it.
+          const key = `${instance.competitor}|${name}`;
+          const entry = unmapped.get(key) ?? { competitor: instance.competitor, name, values: new Set<string>(), flows: [], locations: [] };
+          if (value !== null && value !== undefined) entry.values.add(JSON.stringify(value));
+          entry.flows.push(`${instance.id} (\`${instance.flow}\`)`);
+          entry.locations.push(...instance.locations);
+          unmapped.set(key, entry);
         }
         return {
           name,
@@ -362,6 +365,21 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
     for (const product of entry.products) {
       if (product.verified_on) knowledgeDates.push({ file: product.file, verified_on: String(product.verified_on) });
     }
+  }
+
+  for (const entry of unmapped.values()) {
+    const values = [...entry.values];
+    const shown = values.length === 0 ? 'value computed at runtime' : `value${values.length > 1 ? 's' : ''} ${values.slice(0, 3).join(', ')}${values.length > 3 ? ', …' : ''}`;
+    const flows = entry.flows.length === 1 ? `flow ${entry.flows[0]}` : `flows ${entry.flows.join(', ')}`;
+    const seen = new Set<string>();
+    openItems.push({
+      kind: 'unmapped_parameter',
+      text: `${competitorName(entry.competitor)} parameter \`${entry.name}\` (${shown}) in ${flows} has no entry in the knowledge base. Check the Telnyx docs for an equivalent before migrating it.`,
+      locations: entry.locations.filter((l) => {
+        const k = `${l.path}:${l.start_line ?? ''}-${l.end_line ?? ''}`;
+        return seen.has(k) ? false : (seen.add(k), true);
+      }),
+    });
   }
 
   const kindOrder: OpenItemKind[] = ['blocker_gap', 'unclassified', 'low_confidence', 'unmapped_parameter', 'missing_mapping', 'missing_target'];
