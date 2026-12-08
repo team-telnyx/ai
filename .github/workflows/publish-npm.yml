@@ -8,6 +8,7 @@
 #      - @telnyx/agent-cli
 #      - @telnyx/mcp
 #      - @telnyx/opencode
+#      - @telnyx/migrate
 #   2. For each package, go to Settings → Provenance and link:
 #      - Repository: https://github.com/team-telnyx/ai
 #      - Workflow: publish-npm.yml
@@ -27,6 +28,7 @@ on:
           - cli
           - mcp
           - opencode
+          - migrate
   release:
     types: [published]
 
@@ -148,6 +150,34 @@ jobs:
 
       - name: Publish @telnyx/opencode
         run: bash ./.github/bin/publish-npm plugins/opencode
+
+  publish-migrate:
+    name: publish @telnyx/migrate
+    runs-on: ubuntu-latest
+    needs: resolve
+    if: needs.resolve.outputs.package == 'all' || needs.resolve.outputs.package == 'migrate'
+    permissions:
+      contents: write  # push per-package release tags
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        working-directory: migration
+        run: npm ci
+
+      # Tests, knowledge base validation and evals; no network.
+      - name: Check
+        working-directory: migration
+        run: npm run -s check
+
+      - name: Publish @telnyx/migrate
+        run: bash ./.github/bin/publish-npm migration
 
   publish-mcp-registry:
     name: publish to MCP Registry

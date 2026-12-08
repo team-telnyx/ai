@@ -6,6 +6,7 @@
 #   agent-cli-vX.Y.Z      -> cli         (npm @telnyx/agent-cli)
 #   mcp-vX.Y.Z            -> mcp         (npm @telnyx/mcp + MCP Registry)
 #   opencode-vX.Y.Z       -> opencode    (npm @telnyx/opencode)
+#   migrate-vX.Y.Z        -> migrate     (npm @telnyx/migrate)
 #
 # Any other tag is an error, so a release can never publish packages it
 # doesn't name. Usage: release-target <tag>   (run from the repo root)
@@ -21,8 +22,8 @@ py_version() {
   python3 -c "import sys, tomllib; print(tomllib.load(open(sys.argv[1], 'rb'))['project']['version'])" "$1/pyproject.toml"
 }
 
-if [[ ! "$TAG" =~ ^(agent-toolkit|agent-cli|mcp|opencode)-v([0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z][0-9A-Za-z.]*)?)$ ]]; then
-  fail "Release tag '$TAG' does not name a package. Use agent-toolkit-vX.Y.Z, agent-cli-vX.Y.Z, mcp-vX.Y.Z or opencode-vX.Y.Z."
+if [[ ! "$TAG" =~ ^(agent-toolkit|agent-cli|mcp|opencode|migrate)-v([0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z][0-9A-Za-z.]*)?)$ ]]; then
+  fail "Release tag '$TAG' does not name a package. Use agent-toolkit-vX.Y.Z, agent-cli-vX.Y.Z, mcp-vX.Y.Z, opencode-vX.Y.Z or migrate-vX.Y.Z."
 fi
 NAME="${BASH_REMATCH[1]}"
 VERSION="${BASH_REMATCH[2]}"
@@ -39,4 +40,5 @@ case "$NAME" in
   agent-cli) check "$(npm_version cli)" "cli/package.json"; echo cli ;;
   mcp)       check "$(npm_version tools/mcp)" "tools/mcp/package.json"; echo mcp ;;
   opencode)  check "$(npm_version plugins/opencode)" "plugins/opencode/package.json"; echo opencode ;;
+  migrate)   check "$(npm_version migration)" "migration/package.json"; echo migrate ;;
 esac

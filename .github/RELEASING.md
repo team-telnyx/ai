@@ -9,6 +9,7 @@ Release publishes **only** the package named by its tag.
 | `agent-cli-vX.Y.Z` | npm `@telnyx/agent-cli` | `cli/package.json` |
 | `mcp-vX.Y.Z` | npm `@telnyx/mcp`, then the MCP Registry | `tools/mcp/package.json` |
 | `opencode-vX.Y.Z` | npm `@telnyx/opencode` | `plugins/opencode/package.json` |
+| `migrate-vX.Y.Z` | npm `@telnyx/migrate` | `migration/package.json` |
 
 Any other tag fails the publish workflows without publishing anything, as does a
 tag whose version doesn't match the manifest. The mapping lives in
