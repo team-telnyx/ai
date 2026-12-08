@@ -3,8 +3,10 @@ name: telnyx-migration
 description: >-
   Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire,
   Vonage, Sinch, Vapi, ElevenLabs or a mix of them.
-  Scans the codebase locally, has you classify each communications flow
-  (IVRs, forwarding, queues, SMS, verification, voice AI agents and more),
+  Scans the codebase locally (server code in any language, web and mobile
+  apps), has you classify each communications flow (IVRs, forwarding, queues,
+  SMS, WhatsApp, verification, voice AI agents, browser and app calling,
+  speech APIs and more),
   then generates a tailored agent prompt, a migration guide and a shareable
   cost and effort report.
   Use when someone wants to move off another CPaaS or voice AI provider.
@@ -29,7 +31,9 @@ From the root of the codebase, run:
 npx @telnyx/migrate scan
 ```
 
-This writes `telnyx-migration/inventory.json` (where each provider is used) and `telnyx-migration/CLASSIFY_PROMPT.md` (your instructions for step 2). Scanning is mechanical; it tells you where to look, not what the code does.
+This writes `telnyx-migration/inventory.json` (where each provider is used) and `telnyx-migration/CLASSIFY_PROMPT.md` (your instructions for step 2). Scanning is mechanical; it tells you where to look, not what the code does. Files marked `mention` only name the provider (wrappers, handlers, settings): read them to decide whether they implement a flow.
+
+The scan covers JavaScript/TypeScript, Python, Ruby, Java, Kotlin, Go, C#, PHP, Swift, Objective-C and Dart, and the matching manifests (including CocoaPods, Swift Package Manager, Gradle version catalogs and pub), so web and mobile client SDKs are found too.
 
 If `npx` cannot reach the package registry, run the CLI from a checkout of `team-telnyx/ai` instead: `node <path-to-ai>/migration/bin/telnyx-migrate.mjs scan` after `npm ci && npm run build` in `migration/`.
 
@@ -54,7 +58,7 @@ If it reports validation errors in `flows.json`, fix them and run it again. It w
 - `telnyx-migration/MIGRATION_GUIDE.md`: the guide for the humans who own the migration.
 - `telnyx-migration/MIGRATION_REPORT.html`: a shareable report for developers and executives, with estimated savings, complexity and a phased plan. Point the user to it.
 
-To include savings, ask the user for rough monthly volumes (minutes, messages, numbers) and write them to `telnyx-migration/usage.json` using the rate keys in the CLI's `knowledge/pricing/README.md`, then run `npx @telnyx/migrate report`. If the user wants written summaries, they can run `npx @telnyx/migrate report --ai` with `TELNYX_API_KEY` set in their own environment; only computed facts are sent, never code.
+To include savings with real volumes, Twilio users can export their usage records (Console > Monitor > Usage, or the Usage Records API) and run `npx @telnyx/migrate usage --from twilio <export.csv|.json>`, which writes `telnyx-migration/usage.json` locally. Otherwise ask the user for rough monthly volumes (minutes, messages, numbers) and write `telnyx-migration/usage.json` using the rate keys in the CLI's `knowledge/pricing/README.md`. Then run `npx @telnyx/migrate report`. If the user wants written summaries, they can run `npx @telnyx/migrate report --ai` with `TELNYX_API_KEY` set in their own environment; only computed facts are sent, never code.
 
 ### 4. Review with the user, then migrate
 
@@ -68,4 +72,4 @@ Before editing code, show the user the "Decisions needed" section of the guide a
 
 ## Related skills
 
-Load the product skills that `AGENT_PROMPT.md` names (for example `telnyx-texml-*`, `telnyx-messaging-*`, `telnyx-verify-*`, `telnyx-ai-assistants-*`) for API details beyond the plan's snippets. For Vapi, Retell and ElevenLabs assistants, the plan may point to the `telnyx-import-vapi`, `telnyx-import-retell` and `telnyx-import-elevenlabs` skills, which import assistant configuration directly.
+Load the product skills that `AGENT_PROMPT.md` names (for example `telnyx-texml-*`, `telnyx-messaging-*`, `telnyx-whatsapp-*`, `telnyx-verify-*`, `telnyx-ai-assistants-*`, `telnyx-webrtc-client-*`) for API details beyond the plan's snippets. For Vapi, Retell and ElevenLabs assistants, the plan may point to the `telnyx-import-vapi`, `telnyx-import-retell` and `telnyx-import-elevenlabs` skills, which import assistant configuration directly.

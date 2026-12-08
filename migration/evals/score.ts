@@ -98,10 +98,9 @@ export function scoreClassification(golden: FlowsDoc, candidate: FlowsDoc): Clas
  * "competitor:flow" pairs.
  */
 export function scoreFlowTypes(golden: FlowsDoc, candidate: FlowsDoc): SetScore & { f1: number } {
-  const score = scoreSet(
-    golden.flows.map((f) => `${f.competitor}:${f.flow}`),
-    candidate.flows.map((f) => `${f.competitor}:${f.flow}`),
-  );
+  // Every plan gets a numbers task, and labels disagree on whether a configured sender number counts, so leave it out.
+  const key = (flows: FlowsDoc['flows']) => flows.filter((f) => f.flow !== 'platform.numbers').map((f) => `${f.competitor}:${f.flow}`);
+  const score = scoreSet(key(golden.flows), key(candidate.flows));
   const f1 = score.precision + score.recall === 0 ? 0 : (2 * score.precision * score.recall) / (score.precision + score.recall);
   return { ...score, f1 };
 }

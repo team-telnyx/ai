@@ -129,3 +129,15 @@ test('agent prompt keeps only snippets for languages found in the scan', () => {
   assert.ok(prompt.includes('```python'));
   assert.ok(!prompt.includes('```javascript'));
 });
+
+test('low-confidence platform flows raise no decision, since every plan has those tasks', () => {
+  const doc: FlowsDoc = {
+    schema_version: 1,
+    flows: [
+      { id: 'p1', flow: 'platform.numbers', competitor: 'twilio', summary: 'Sender number from an env var.', locations: [{ path: 'config.py' }], confidence: 'low' },
+      { id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'Sends alerts.', locations: [{ path: 'sms.py' }], confidence: 'low' },
+    ],
+  };
+  const lowConfidence = buildPlan(doc, knowledge).openItems.filter((i) => i.kind === 'low_confidence');
+  assert.deepEqual(lowConfidence.map((i) => i.text.match(/Flow (\w+)/)?.[1]), ['f1']);
+});

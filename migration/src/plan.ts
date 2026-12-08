@@ -238,7 +238,8 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
           difference: mapping?.difference ?? null,
         };
       });
-    if (instance.confidence === 'low') {
+    // Platform tasks are in every plan anyway, so a shaky platform classification needs no decision.
+    if (instance.confidence === 'low' && !instance.flow.startsWith('platform.')) {
       openItems.push({
         kind: 'low_confidence',
         text: `Flow ${instance.id} was classified as \`${instance.flow}\` with low confidence: "${instance.summary}". Confirm what it does before migrating it.`,
