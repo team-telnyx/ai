@@ -1,6 +1,12 @@
 # Changelog — @telnyx/agent-cli
 
-## Unreleased
+## 0.6.0 - 2026-12-08
+
+### Upgrading from 0.5.x
+
+- No commands were removed or renamed, and JSON output fields are unchanged. `fund-account` gains `--sign` and `--wallet-key-stdin`; its help text, quote output and error messages changed. The `send-group-mms` note text no longer ends with an internal reference.
+- **Install fails if the Telnyx CLI download doesn't match its pinned checksum.** Before, the archive wasn't verified. An existing bundled binary is kept unchanged. If you install behind a proxy that rewrites downloads, or mirror the release yourself, set `TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1` and put a compatible `telnyx` on your `PATH`.
+- **`fund-account`:** prefer `--sign` with `TELNYX_WALLET_PRIVATE_KEY`, or `--wallet-key-stdin`. `--wallet-key` still works and now prints a warning.
 
 ### Security
 
@@ -10,7 +16,9 @@
 
 ### Added
 
+- `fund-account --sign` (signs with `TELNYX_WALLET_PRIVATE_KEY`) and `fund-account --wallet-key-stdin`.
 - `TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1` skips the Telnyx CLI download during install.
+- The Telnyx CLI download retries twice and times out after 120 seconds.
 
 ## 0.5.0 - 2026-12-08
 
