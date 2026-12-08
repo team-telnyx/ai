@@ -930,7 +930,7 @@ mappings:
       - competitor: "media.timestamp"
         telnyx: "media.timestamp"
         notes: "Twilio: presentation timestamp in milliseconds from the start of the stream. Telnyx: RTP timestamp in the codec's RTP clock units, not wall-clock time. Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
-        difference: "Unit change: compute elapsed time from the difference to the first frame's timestamp divided by the codec clock rate, not as milliseconds."
+        difference: "Telnyx media.timestamp is in RTP clock units (8000 per second for PCMU), not milliseconds. Divide by sample_rate/1000 from start.media_format before using it as elapsed time (for example OpenAI Realtime truncate audio_end_ms)."
       - competitor: "stop / stop.callSid"
         telnyx: "stop / stop.call_control_id"
         notes: "Twilio stop: {accountSid, callSid}; Telnyx stop: {user_id, call_control_id}, plus stream_id and sequence_number. Telnyx may not deliver stop when the connection is already failing, and the streaming.stopped webhook can arrive before the socket closes. Sources: https://www.twilio.com/docs/voice/media-streams/websocket-messages, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."

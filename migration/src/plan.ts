@@ -226,7 +226,26 @@ function formatLocation(location: Location): string {
 
 export { formatLocation };
 
-export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: Inventory): Plan {
+export interface PlanOptions {
+  /** Reads a repo file by its flows.json path; lets the plan check which fields the code actually reads. */
+  readSource?: (path: string) => string | undefined;
+}
+
+/** Splits code into identifiers normalized like parameter names: "msg.media.timestamp" → media, timestamp; "stream_id" → streamid. */
+function identifierWords(text: string): Set<string> {
+  return new Set((text.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []).map(normalizeParameterName));
+}
+
+export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: Inventory, options: PlanOptions = {}): Plan {
+  const sourceWords = new Map<string, Set<string>>();
+  const wordsOf = (path: string): Set<string> => {
+    let words = sourceWords.get(path);
+    if (!words) {
+      words = identifierWords(options.readSource?.(path) ?? '');
+      sourceWords.set(path, words);
+    }
+    return words;
+  };
   const competitorName = (id: string) => knowledge.competitorById.get(id)?.detection.display_name ?? id;
   const providerIds = new Set<string>([
     ...flowsDoc.flows.map((f) => f.competitor),
@@ -340,12 +359,17 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
       }
     }
     const usedOwners = constructOwners(instances.flatMap((i) => i.constructs));
+    // Words in this flow's own files: a field the code reads (msg.media.timestamp) is evidence even
+    // when the classifier named the construct differently ("Media Streams WebSocket messages").
+    const flowWords = new Set(instances.flatMap((i) => i.locations.flatMap((l) => [...wordsOf(l.path)])));
+    const inCode = (k: ParameterKey) =>
+      k.attribute.length >= 4 && flowWords.has(k.attribute) && (k.owner === '' || flowWords.has(k.ownerLast ?? k.owner));
     const setKeys = instances.flatMap((i) => i.parameters.flatMap((p) => parameterKeys(p.name)));
     const seenDifferences = new Set<string>();
     const unsetDifferences = knownDifferences.filter((difference) => {
       const keys = parameterKeys(difference.competitor);
       if (keys.some((have) => setKeys.some((want) => have.attribute === want.attribute))) return false;
-      if (usedOwners.size > 0 && keys.length > 0 && !keys.some((k) => k.owner === '' || usedOwners.has(k.owner))) return false;
+      if (usedOwners.size > 0 && keys.length > 0 && !keys.some((k) => k.owner === '' || usedOwners.has(k.owner) || inCode(k))) return false;
       const signature = `${difference.provider}|${difference.competitor}|${difference.difference}`;
       if (seenDifferences.has(signature)) return false;
       seenDifferences.add(signature);

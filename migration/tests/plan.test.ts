@@ -170,3 +170,17 @@ test('structured provider parameters keep their JSON value; huge payloads are re
   assert.deepEqual(validateFlows(doc(['a', 'b']), knowledge), []);
   assert.match(validateFlows(doc('x'.repeat(5000)), knowledge)[0], /too long/);
 });
+
+test('a known difference counts when the flow\'s own code reads the field, even if the construct is named differently', async () => {
+  const { loadKnowledge } = await import('../src/knowledge.js');
+  const real = loadKnowledge();
+  const doc: FlowsDoc = {
+    schema_version: 1,
+    flows: [{ id: 's1', flow: 'voice.media_stream', competitor: 'twilio', summary: 'Streams call audio to a model.', locations: [{ path: 'src/session.ts' }], constructs: ['Media Streams WebSocket messages'], confidence: 'high' }],
+  };
+  const unset = (plan: ReturnType<typeof buildPlan>) =>
+    plan.tasks.find((t) => t.flow.id === 'voice.media_stream')!.unsetDifferences.map((d) => d.competitor);
+  assert.ok(!unset(buildPlan(doc, real)).includes('media.timestamp'));
+  const withCode = buildPlan(doc, real, undefined, { readSource: (p) => (p === 'src/session.ts' ? 'last = msg.media.timestamp;' : undefined) });
+  assert.ok(unset(withCode).includes('media.timestamp'));
+});

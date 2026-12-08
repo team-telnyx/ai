@@ -121,8 +121,8 @@ export function buildAgentPrompt(plan: Plan): Doc {
     }
     const unsetDifferences = task.unsetDifferences;
     if (unsetDifferences.length > 0) {
-      doc.heading(3, 'Defaults that differ');
-      doc.paragraph('The code does not set these explicitly, but the default behaviour differs. Set them explicitly on Telnyx if the current behaviour matters.');
+      doc.heading(3, 'Other differences that apply');
+      doc.paragraph('The code does not set these as parameters, but it uses the construct or reads the field, and Telnyx behaves differently. Check each one against the code; set defaults explicitly on Telnyx where the current behaviour matters.');
       doc.list(unsetDifferences.map((d) => `\`${d.competitor}\`${d.telnyx ? ` → \`${d.telnyx}\`` : ''}: ${d.difference}`));
     }
 

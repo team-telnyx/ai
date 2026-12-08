@@ -145,6 +145,7 @@ function loadInputs(
   outDir: string,
   flowsOption: string | undefined,
   usageOption: string | undefined,
+  root?: string,
 ): Loaded | number {
   const flowsPath = resolve(flowsOption ?? join(outDir, 'flows.json'));
   if (!existsSync(flowsPath)) {
@@ -193,7 +194,19 @@ function loadInputs(
     return 1;
   }
   const doc = flowsDoc as FlowsDoc;
-  return { plan: buildPlan(doc, knowledge, inventory), flowIds: [...new Set(doc.flows.map((f) => f.flow))], usage };
+  const readSource = root
+    ? (path: string) => {
+        const file = resolve(root, path);
+        // Only files inside the repo, and nothing huge.
+        if (relative(root, file).startsWith('..') || !existsSync(file)) return undefined;
+        try {
+          return statSync(file).size <= 2_000_000 ? readFileSync(file, 'utf8') : undefined;
+        } catch {
+          return undefined;
+        }
+      }
+    : undefined;
+  return { plan: buildPlan(doc, knowledge, inventory, { readSource }), flowIds: [...new Set(doc.flows.map((f) => f.flow))], usage };
 }
 
 export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}): Promise<number> {
@@ -453,7 +466,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
   }
 
   if (command === 'plan' || command === 'report') {
-    const loaded = loadInputs(io, knowledge, outDir, values.flows, values.usage);
+    const loaded = loadInputs(io, knowledge, outDir, values.flows, values.usage, root);
     if (typeof loaded === 'number') return loaded;
     const { plan, flowIds, usage } = loaded;
     ui.banner(packageVersion(), TAGLINE);
