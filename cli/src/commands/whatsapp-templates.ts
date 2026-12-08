@@ -4,7 +4,7 @@
  * Default (list) mode lists templates for a WABA, optionally filtered by status.
  * Create mode (--create) submits a new template for approval.
  *
- * Direct REST (AIF-326): the pinned Go CLI (v0.21.0) built a doubled URL path
+ * Direct REST: the pinned Go CLI (v0.21.0) built a doubled URL path
  * `/v2/v2/whatsapp/message_templates`, so every whatsapp resource-listing/create
  * command 404'd (error 10005). The base URL already ends in `/v2`, so we call
  * the resource paths (`/whatsapp/message_templates`) directly and avoid the Go

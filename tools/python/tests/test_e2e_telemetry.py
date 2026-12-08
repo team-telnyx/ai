@@ -2,6 +2,8 @@
 
 Run with: TELNYX_API_KEY=... RUN_WRITE_TESTS=true pytest tests/test_e2e_telemetry.py -v -s
 
+Set TELEMETRY_LOG_QUERY to print a log query for your telemetry backend at the end.
+
 These tests use TelnyxAgentToolkit.run_tool() (not raw HTTP) so telemetry
 reports are sent to the configured endpoint.
 """
@@ -76,7 +78,11 @@ class TestE2ETelemetry(unittest.TestCase):
         """Wait briefly for fire-and-forget telemetry threads to complete."""
         print("\n⏳ Waiting 2s for background telemetry threads...")
         time.sleep(2)
-        print("Done. Check Grafana: {app=\"aifde-telemetry\"} | json")
+        query = os.environ.get("TELEMETRY_LOG_QUERY")
+        if query:
+            print(f"Done. Check your telemetry backend: {query}")
+        else:
+            print("Done. Check the configured telemetry endpoint for these events.")
 
 
 if __name__ == "__main__":

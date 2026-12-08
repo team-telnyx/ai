@@ -4,7 +4,7 @@
  *
  * This module is the TypeScript entrypoint. It is launched via the bundled tsx
  * runtime by bin/telnyx-agent.mjs (the package `bin`), not executed directly, so
- * it intentionally carries no shebang. See bin/telnyx-agent.mjs and AIF-333.
+ * it intentionally carries no shebang. See bin/telnyx-agent.mjs.
  */
 
 import { run } from "../src/index.ts";

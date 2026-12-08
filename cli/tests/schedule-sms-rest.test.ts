@@ -1,5 +1,5 @@
 /**
- * Regression tests for schedule-sms REST path (AIF-332).
+ * Regression tests for schedule-sms REST path.
  *
  * schedule-sms was REST-swapped from the Go CLI `messages schedule`
  * subcommand (which hit a nonexistent /v2/messages/schedule endpoint → 404)
@@ -82,7 +82,7 @@ function stopMockServer(): Promise<void> {
   });
 }
 
-describe("schedule-sms REST (AIF-332)", () => {
+describe("schedule-sms REST", () => {
   before(async () => {
     await startMockServer();
   });

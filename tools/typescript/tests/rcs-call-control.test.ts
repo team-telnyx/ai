@@ -389,7 +389,7 @@ async function assertExecution(): Promise<void> {
 }
 
 async function assertRetiredFineTuningJobs(): Promise<void> {
-  // AI-4102 removes retired job management, not serving/inference surfaces.
+  // Retired job management is removed; serving/inference surfaces stay.
   const retired = ["list_fine_tuning_jobs", "create_fine_tuning_job", "get_fine_tuning_job"];
   const client = new MockClient();
   const core = new ToolkitCore(client as unknown as TelnyxAPIClient);

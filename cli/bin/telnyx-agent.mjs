@@ -8,7 +8,7 @@
  *
  * The previous entrypoint used `#!/usr/bin/env npx tsx`. That is a multi-argument
  * shebang, which Linux `env` rejects without `-S` ("env: 'npx tsx': No such file
- * or directory"), leaving the CLI unusable out of the box (AIF-333). Even the
+ * or directory"), leaving the CLI unusable out of the box. Even the
  * `-S` form (`#!/usr/bin/env -S npx tsx`) requires coreutils >= 8.30 and pays an
  * `npx` resolution cost on every invocation.
  *

@@ -1,5 +1,5 @@
 /**
- * Regression tests for the package bin launcher (AIF-333).
+ * Regression tests for the package bin launcher.
  *
  * The CLI must be usable out of the box on Linux, macOS, and Windows. The
  * previous entrypoint shebang was `#!/usr/bin/env npx tsx` — a multi-argument
@@ -22,7 +22,7 @@ const cliRoot = join(__dirname, "..");
 const launcher = join(cliRoot, "bin", "telnyx-agent.mjs");
 const entrypoint = join(cliRoot, "bin", "telnyx-agent.ts");
 
-describe("bin launcher shebang portability (AIF-333)", () => {
+describe("bin launcher shebang portability", () => {
   it("package.json bin points at the .mjs launcher, not the .ts entrypoint", () => {
     const pkg = JSON.parse(readFileSync(join(cliRoot, "package.json"), "utf8"));
     assert.equal(pkg.bin["telnyx-agent"], "./bin/telnyx-agent.mjs");
