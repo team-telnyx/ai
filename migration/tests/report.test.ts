@@ -147,7 +147,11 @@ test('open items that quote the codebase reach the AI pass only as counts', () =
   };
   const plan = buildPlan(doc, knowledge);
   const f = buildFacts(plan, estimateCosts(pricing, ['twilio'], ['msg.outbound.sms']));
-  assert.ok(f.risks.some((r) => r.includes('SECRET-PROMPT-TEXT')), 'the local report keeps the detail');
+  assert.ok(f.risks.some((r) => r.includes('Proprietary fraud')), 'the local report keeps the detail');
+  assert.ok(!f.risks.some((r) => r.includes('SECRET-PROMPT-TEXT')), 'parameter lookups are counted, not listed, in the executive report');
+  assert.ok(f.risks.some((r) => /1 provider parameter has no entry/.test(r)));
+  assert.equal(f.openItemCount, plan.openItems.length - 1, 'the parameter lookup is not a decision');
+  assert.equal(f.parameterCheckCount, 1);
   const body = JSON.stringify(buildChatRequest(f).body);
   for (const leaked of ['SECRET-PROMPT-TEXT', 'internalPromptXyz', 'Proprietary fraud', 'shareableRisks']) {
     assert.ok(!body.includes(leaked), `${leaked} is not sent`);
@@ -262,7 +266,8 @@ test('usage units are pluralized from explicit forms', () => {
 test('AI numbers are checked against the facts as sent, not the local open item text', () => {
   const doc: FlowsDoc = {
     schema_version: 1,
-    flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'Order texts.', locations: [{ path: 'src/sms.js' }], confidence: 'high', parameters: { internalRetryLimit: 987654 } }],
+    flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'Order texts.', locations: [{ path: 'src/sms.js' }], confidence: 'high' }],
+    unclassified: [{ competitor: 'twilio', description: 'Retry wrapper with a limit of 987654', locations: [{ path: 'src/retry.js' }] }],
   };
   const f = buildFacts(buildPlan(doc, knowledge), estimateCosts(pricing, ['twilio'], ['msg.outbound.sms']));
   assert.ok(f.risks.some((r) => r.includes('987654')));

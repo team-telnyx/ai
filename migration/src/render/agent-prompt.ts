@@ -1,4 +1,4 @@
-import { formatLocation, type Plan, type PlanTask } from '../plan.js';
+import { decisionItems, formatLocation, parameterChecks, type OpenItem, type Plan, type PlanTask } from '../plan.js';
 import { compareText } from '../order.js';
 import { Doc } from './document.js';
 
@@ -76,14 +76,17 @@ export function buildAgentPrompt(plan: Plan): Doc {
     doc.list(skills.map((s) => `\`${s}\``));
   }
 
-  if (plan.openItems.length > 0) {
+  const located = (item: OpenItem) =>
+    `${item.text}${item.locations && item.locations.length > 0 ? ` (${item.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')})` : ''}`;
+  if (decisionItems(plan).length > 0) {
     doc.heading(2, 'Open items');
     doc.paragraph('Ask the human about these before working on the task they affect.');
-    doc.list(
-      plan.openItems.map((item) =>
-        `${item.text}${item.locations && item.locations.length > 0 ? ` (${item.locations.map((l) => `\`${formatLocation(l)}\``).join(', ')})` : ''}`,
-      ),
-    );
+    doc.list(decisionItems(plan).map(located));
+  }
+  if (parameterChecks(plan).length > 0) {
+    doc.heading(2, 'Parameters to look up');
+    doc.paragraph('The knowledge base has no entry for these provider parameters. Look each one up in the Telnyx docs when you reach the task that uses it; ask the human only if you find no equivalent.');
+    doc.list(parameterChecks(plan).map(located));
   }
 
   for (const task of plan.tasks) {

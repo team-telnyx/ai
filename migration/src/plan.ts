@@ -74,6 +74,19 @@ export interface OpenItem {
   locations?: Location[];
 }
 
+/**
+ * Open items a person must decide. Parameters the knowledge base doesn't list are developer
+ * lookups, not decisions, so they stay out of the executive count.
+ */
+export function decisionItems(plan: Pick<Plan, 'openItems'>): OpenItem[] {
+  return plan.openItems.filter((i) => i.kind !== 'unmapped_parameter');
+}
+
+/** Provider parameters with no knowledge-base entry: a developer checks the Telnyx docs for each. */
+export function parameterChecks(plan: Pick<Plan, 'openItems'>): OpenItem[] {
+  return plan.openItems.filter((i) => i.kind === 'unmapped_parameter');
+}
+
 export interface Plan {
   providers: { id: string; name: string }[];
   languages: string[];

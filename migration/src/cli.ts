@@ -6,7 +6,7 @@ import { renderClassifyPrompt } from './classify-prompt.js';
 import { validateFlows, type FlowsDoc } from './flows.js';
 import { defaultKnowledgeRoot, loadKnowledge, type Knowledge } from './knowledge.js';
 import { lintKnowledge } from './lint.js';
-import { buildPlan, type Plan } from './plan.js';
+import { buildPlan, decisionItems, parameterChecks, type Plan } from './plan.js';
 import { estimateCosts, loadPricing, validateUsage, type Usage } from './pricing.js';
 import { buildAgentPrompt } from './render/agent-prompt.js';
 import { toMarkdown } from './render/document.js';
@@ -581,7 +581,9 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     ] as const;
     for (const [name, content] of written) writeFileSync(join(outDir, name), content);
     if (ui.rich) {
-      ui.success(`Planned ${plural(plan.tasks.length, 'task')} with ${plural(plan.openItems.length, 'open item')}`);
+      const decisions = decisionItems(plan);
+      const checks = parameterChecks(plan).length;
+      ui.success(`Planned ${plural(plan.tasks.length, 'task')} with ${plural(decisions.length, 'decision')}${checks > 0 ? ` and ${plural(checks, 'parameter')} to check` : ''}`);
       ui.heading('Tasks');
       ui.table(
         plan.tasks.map((task) => [
@@ -591,10 +593,10 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
           ui.green(shortProductName(task.target?.recommended.product ?? 'no Telnyx target yet')),
         ]),
       );
-      if (plan.openItems.length > 0) {
+      if (decisions.length > 0) {
         ui.heading('Needs a decision');
-        for (const item of plan.openItems.slice(0, 5)) ui.warn(item.text.length > 140 ? `${item.text.slice(0, 139)}…` : item.text);
-        if (plan.openItems.length > 5) ui.line(ui.dim(`  …and ${plan.openItems.length - 5} more in MIGRATION_GUIDE.md`));
+        for (const item of decisions.slice(0, 5)) ui.warn(item.text.length > 140 ? `${item.text.slice(0, 139)}…` : item.text);
+        if (decisions.length > 5) ui.line(ui.dim(`  …and ${decisions.length - 5} more in MIGRATION_GUIDE.md`));
       }
       savingsLine();
       ui.heading('Wrote');
@@ -608,7 +610,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       ui.line();
       return 0;
     }
-    io.out(`Planned ${plan.tasks.length} tasks with ${plan.openItems.length} open item(s).`);
+    io.out(`Planned ${plan.tasks.length} tasks with ${decisionItems(plan).length} decision(s) and ${parameterChecks(plan).length} parameter(s) to check.`);
     io.out(`Wrote ${[...written.map(([name]) => display(join(outDir, name))), display(reportPath)].join(', ')}.`);
     io.out(`Next: ask your coding agent to follow ${display(join(outDir, 'AGENT_PROMPT.md'))}. Share MIGRATION_REPORT.html with your team; \`${self} report --ai\` adds written summaries.`);
     return 0;
