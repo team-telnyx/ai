@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Map a GitHub Release tag to the ONE package it publishes, and check that the
+# tag's version matches that package's manifest. Prints the package key.
+#
+#   agent-toolkit-vX.Y.Z  -> typescript  (npm @telnyx/agent-toolkit + PyPI telnyx-agent-toolkit)
+#   agent-cli-vX.Y.Z      -> cli         (npm @telnyx/agent-cli)
+#   mcp-vX.Y.Z            -> mcp         (npm @telnyx/mcp + MCP Registry)
+#   opencode-vX.Y.Z       -> opencode    (npm @telnyx/opencode)
+#
+# Any other tag is an error, so a release can never publish packages it
+# doesn't name. Usage: release-target <tag>   (run from the repo root)
+
+set -euo pipefail
+
+TAG="${1:?usage: release-target <tag>}"
+
+fail() { echo "::error::$*" >&2; exit 1; }
+
+npm_version() { jq -r -e '.version' "$1/package.json"; }
+py_version() {
+  python3 -c "import sys, tomllib; print(tomllib.load(open(sys.argv[1], 'rb'))['project']['version'])" "$1/pyproject.toml"
+}
+
+if [[ ! "$TAG" =~ ^(agent-toolkit|agent-cli|mcp|opencode)-v([0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z][0-9A-Za-z.]*)?)$ ]]; then
+  fail "Release tag '$TAG' does not name a package. Use agent-toolkit-vX.Y.Z, agent-cli-vX.Y.Z, mcp-vX.Y.Z or opencode-vX.Y.Z."
+fi
+NAME="${BASH_REMATCH[1]}"
+VERSION="${BASH_REMATCH[2]}"
+
+check() { # <manifest version> <where>
+  [[ "$1" == "$VERSION" ]] || fail "Tag '$TAG' says $VERSION but $2 is $1. Bump the version on main first."
+}
+
+case "$NAME" in
+  agent-toolkit)
+    check "$(npm_version tools/typescript)" "tools/typescript/package.json"
+    check "$(py_version tools/python)" "tools/python/pyproject.toml"
+    echo typescript ;;
+  agent-cli) check "$(npm_version cli)" "cli/package.json"; echo cli ;;
+  mcp)       check "$(npm_version tools/mcp)" "tools/mcp/package.json"; echo mcp ;;
+  opencode)  check "$(npm_version plugins/opencode)" "plugins/opencode/package.json"; echo opencode ;;
+esac
