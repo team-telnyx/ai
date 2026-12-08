@@ -217,8 +217,10 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
   // Value-qualified entries ("Channel=sms / call" vs "Channel=email / sna"): one covering the recorded
   // value first, then entries with no values, then entries for other values.
   const recorded = typeof value === 'string' ? normalizeParameterName(value) : undefined;
+  // Only the key naming this parameter counts: "SendAt + ScheduleType=fixed" qualifies ScheduleType, not SendAt.
+  const attributes = new Set(wanted.map((k) => k.attribute));
   const rank = (keys: ParameterKey[]) => {
-    const valued = keys.filter((k) => k.values);
+    const valued = keys.filter((k) => k.values && attributes.has(k.attribute));
     if (valued.length === 0 || recorded === undefined) return 1;
     return valued.some((k) => k.values!.includes(recorded)) ? 0 : 2;
   };

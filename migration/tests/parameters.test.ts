@@ -188,3 +188,13 @@ test('a comma-separated or list value resolves each value-qualified entry (shipp
   assert.deepEqual(rows('line_type_intelligence,made_up_package'), [['line_type_intelligence', 'type=carrier'], ['made_up_package', undefined]]);
   assert.ok(plan('made_up_package').openItems.some((i) => i.kind === 'unmapped_parameter' && i.text.includes('made_up_package')));
 });
+
+test('a value qualification on one key does not restrict another key of the same entry (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const rows = buildPlan(
+    { schema_version: 1, flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], parameters: { SendAt: '2026-12-09T10:00:00Z', ScheduleType: 'fixed' }, confidence: 'high' }] },
+    shipped,
+  ).tasks.find((t) => t.flow.id === 'msg.outbound.sms')!.instances[0].parameters;
+  for (const row of rows) assert.ok(row.telnyx !== undefined, `${row.name} is mapped`);
+});
