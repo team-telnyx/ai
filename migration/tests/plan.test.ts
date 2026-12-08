@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validateFlows, type FlowsDoc } from '../src/flows.js';
+import { loadKnowledge } from '../src/knowledge.js';
 import { buildPlan } from '../src/plan.js';
 import { buildAgentPrompt } from '../src/render/agent-prompt.js';
 import { toMarkdown } from '../src/render/document.js';
@@ -183,4 +184,32 @@ test('a known difference counts when the flow\'s own code reads the field, even 
   assert.ok(!unset(buildPlan(doc, real)).includes('media.timestamp'));
   const withCode = buildPlan(doc, real, undefined, { readSource: (p) => (p === 'src/session.ts' ? 'last = msg.media.timestamp;' : undefined) });
   assert.ok(unset(withCode).includes('media.timestamp'));
+});
+
+test('value-qualified mappings follow the recorded value, and a supported value proves no blocker', () => {
+  const real = loadKnowledge();
+  const verify = (channel: string): FlowsDoc => ({
+    schema_version: 1,
+    flows: [{ id: 'v1', flow: 'verify.otp', competitor: 'twilio', summary: 'One-time codes.', locations: [{ path: 'auth/otp.py' }], parameters: { channel }, confidence: 'high' }],
+  });
+  const row = (plan: ReturnType<typeof buildPlan>) => plan.tasks.flatMap((t) => t.instances).flatMap((i) => i.parameters).find((p) => p.name === 'channel')!;
+  const blockers = (plan: ReturnType<typeof buildPlan>) => plan.openItems.filter((i) => i.kind === 'blocker_gap');
+
+  const sms = buildPlan(verify('sms'), real);
+  assert.match(String(row(sms).telnyx), /verifications\/sms/);
+  assert.equal(blockers(sms).length, 0, 'an SMS-only flow does not rely on email, TOTP or Push');
+
+  const email = buildPlan(verify('email'), real);
+  assert.equal(row(email).telnyx, null, 'email has no Telnyx equivalent');
+  assert.equal(blockers(email).length, 1);
+});
+
+test('classifier notes reach the agent prompt and the guide', () => {
+  const doc: FlowsDoc = {
+    schema_version: 1,
+    flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'Order texts.', locations: [{ path: 'src/sms.js' }], confidence: 'high', notes: 'Must stay under 1 message per second per number.' }],
+  };
+  const plan = buildPlan(doc, knowledge);
+  assert.match(toMarkdown(buildAgentPrompt(plan)), /Notes: Must stay under 1 message per second/);
+  assert.match(toMarkdown(buildGuide(plan)), /Notes: Must stay under 1 message per second/);
 });
