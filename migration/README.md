@@ -1,9 +1,10 @@
 # @telnyx/migrate
 
-Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` runs on your machine and never sends your code anywhere. It produces three things:
+Plan a migration to Telnyx from Twilio, Bandwidth, Plivo, SignalWire, Vonage, Sinch, Vapi or ElevenLabs, or a mix of them. `telnyx-migrate` runs on your machine and never sends your code anywhere. It produces these files:
 
 - **`AGENT_PROMPT.md`**: a task-by-task migration plan your own coding agent follows.
 - **`MIGRATION_GUIDE.md`**: a guide for the people who own the migration, covering scope, decisions needed, steps outside the code, and cutover.
+- **`SETUP.md`**: `telnyx` CLI commands that create the free Telnyx configuration the flows need (Outbound Voice Profile, TeXML or Call Control application, Credential Connection and a test credential for WebRTC, messaging and Verify profiles), print the `.env` values, and undo it all. Numbers, porting and registrations stay with a person.
 - **`MIGRATION_REPORT.html`**: a shareable, Telnyx-styled report for developers and executives: estimated savings, what changes, complexity, a phased plan, and decisions needed.
 
 Telnyx doesn't edit your code. The value here is the knowledge base: reviewed mappings from each competitor's products to Telnyx, down to parameter defaults and behaviour differences.
@@ -13,7 +14,7 @@ Telnyx doesn't edit your code. The value here is the knowledge base: reviewed ma
 ```
 scan       →  classify             →  plan
 (this CLI)    (your coding agent)     (this CLI)
-inventory.json  flows.json            AGENT_PROMPT.md, MIGRATION_GUIDE.md, MIGRATION_REPORT.html
+inventory.json  flows.json            AGENT_PROMPT.md, MIGRATION_GUIDE.md, MIGRATION_REPORT.html, SETUP.md
 ```
 
 1. **`telnyx-migrate scan`** finds where each provider is used: SDK packages, imports, API hosts, environment variable names (never values), markup such as TwiML or BXML, and webhook signature headers. It writes `telnyx-migration/inventory.json` and `telnyx-migration/CLASSIFY_PROMPT.md`.

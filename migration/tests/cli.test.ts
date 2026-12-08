@@ -42,7 +42,7 @@ test('scan then plan produces all output files', async () => {
   );
   const planRun = capture();
   assert.equal(await main(['plan', '--root', root, '--knowledge', FIXTURE_KNOWLEDGE], planRun.io), 0, planRun.err.join('\n'));
-  for (const name of ['MIGRATION_GUIDE.md', 'MIGRATION_REPORT.html', 'AGENT_PROMPT.md']) {
+  for (const name of ['MIGRATION_GUIDE.md', 'MIGRATION_REPORT.html', 'AGENT_PROMPT.md', 'SETUP.md']) {
     assert.ok(existsSync(join(outDir, name)), `${name} missing`);
   }
   const prompt = readFileSync(join(outDir, 'AGENT_PROMPT.md'), 'utf8');
