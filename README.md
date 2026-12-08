@@ -2,14 +2,11 @@
 
 This repo is the one-stop shop for AI Agents and AI-first developers building with Telnyx — everything an agent needs to build production-grade applications and manage its account, from signup to funding.
 
-> [!NOTE]
-> This repository is a work in progress under active development. We are continuously improving based on testing and feedback. Contributions and feedback encouraged!
-
 ## Table of contents
 
 - [Telnyx Plugins](#plugins-and-extensions) - Set up your coding assistant: Telnyx Agent Skills plugins for Claude Code and Cursor, the hosted Telnyx MCP server via the Gemini CLI extension, and a Telnyx model-provider plugin for OpenCode.
 
-- [Agent Toolkit](#agent-toolkit) - integrate Telnyx APIs with popular agent frameworks including OpenAI's Agent SDK, LangChain, CrewAI, and Vercel's AI SDK through function calling — available in [Python](#python) and [TypeScript](#typescript).
+- [Agent Toolkit](#agent-toolkit) - integrate Telnyx APIs with popular agent frameworks including OpenAI (function calling), LangChain, CrewAI, and Vercel's AI SDK — available in [Python](#python) and [TypeScript](#typescript).
   
 - [Agent Skills](#agent-skills) - give AI agents accurate, up-to-date context about Telnyx APIs and SDKs, plus account-management skills for signup and payments (ACP, MPP, and x402 account funding).
   
@@ -138,7 +135,7 @@ pip install telnyx-agent-toolkit
 ```
 
 ```python
-from telnyx_agent_toolkit.openai.toolkit import TelnyxAgentToolkit
+from telnyx_agent_toolkit import TelnyxAgentToolkit
 
 toolkit = TelnyxAgentToolkit(
     api_key="KEY_...",
@@ -153,7 +150,7 @@ toolkit = TelnyxAgentToolkit(
 tools = toolkit.get_openai_tools()
 ```
 
-Works with OpenAI's Agent SDK, LangChain, and CrewAI. See [Python docs](/tools/python) for full usage and [examples](/tools/python/examples).
+Works with OpenAI function calling, LangChain, and CrewAI. See [Python docs](/tools/python) for full usage and [examples](/tools/python/examples).
 
 ### TypeScript
 
@@ -162,7 +159,7 @@ npm install @telnyx/agent-toolkit
 ```
 
 ```typescript
-import { TelnyxAgentToolkit } from "@telnyx/agent-toolkit/langchain";
+import { TelnyxAgentToolkit } from "@telnyx/agent-toolkit";
 
 const toolkit = new TelnyxAgentToolkit(process.env.TELNYX_API_KEY!, {
   configuration: {
@@ -259,7 +256,7 @@ top-level tree contains review-only material:
 
 ## Maintainers
 
-Maintained by the Telnyx AI‑FDE team: [@aisling404](https://github.com/aisling404), [@Oliver-Zimmerman](https://github.com/Oliver-Zimmerman), [@aaronjo-Telnyx](https://github.com/aaronjo-Telnyx), and [@gbattistel](https://github.com/gbattistel) (see [CODEOWNERS](/.github/CODEOWNERS)). The fastest way to reach us is an [issue](https://github.com/team-telnyx/ai/issues); for security reports, see [SECURITY.md](/.github/SECURITY.md).
+Maintained by Telnyx: [@aisling404](https://github.com/aisling404), [@Oliver-Zimmerman](https://github.com/Oliver-Zimmerman), [@aaronjo-Telnyx](https://github.com/aaronjo-Telnyx), and [@gbattistel](https://github.com/gbattistel) (see [CODEOWNERS](/.github/CODEOWNERS)). The fastest way to reach us is an [issue](https://github.com/team-telnyx/ai/issues); for security reports, see [SECURITY.md](/.github/SECURITY.md).
 
 ## License
 

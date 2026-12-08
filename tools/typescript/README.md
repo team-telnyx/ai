@@ -1,15 +1,15 @@
 # @telnyx/agent-toolkit (TypeScript)
 
 Read-only composed tools `bulk_lookup_numbers` and `get_voice_clone` are available.
-See [removed-tool decisions and limits](../removed-tool-decisions.md) for exact result
-semantics, charging/bounds, and the three tools not restored in this slice.
+See [tool notes](../removed-tool-decisions.md) for exact result semantics,
+charging/bounds, and the three tools that remain unavailable.
 
-TypeScript toolkit for integrating Telnyx APIs with AI agent frameworks. Provides 18 pre-built tools for messaging, voice, AI, numbers, fax, IoT, and more.
+TypeScript toolkit for integrating Telnyx APIs with AI agent frameworks. Provides pre-built tools for messaging, voice, AI, numbers, fax, IoT, and more.
 
 ## Features
 
 - **Zero runtime dependencies** — core uses native `fetch()` (Node 20.20.2+)
-- **18 Telnyx API tools** — messaging, voice, numbers, AI, fax, IoT, verification, lookup
+- **Telnyx API tools** — messaging, voice, numbers, AI, fax, IoT, verification, lookup
 - **Framework adapters** — OpenAI, Vercel AI SDK, LangChain.js
 - **Permission filtering** — restrict which tools are available to the agent
 - **TypeScript strict mode** — full type safety throughout
@@ -18,8 +18,7 @@ TypeScript toolkit for integrating Telnyx APIs with AI agent frameworks. Provide
 
 **Requires Node.js 20.20.2 or newer**, including REST-only consumers. This minimum
 satisfies the optional S3 SDK requirement and is the patched baseline exercised
-by runtime CI. Users on Node 18/19 or older Node 20 patches must upgrade before
-adopting this unreleased change.
+by runtime CI. Users on Node 18/19 or older Node 20 patches must upgrade.
 
 ```bash
 npm install @telnyx/agent-toolkit
@@ -103,10 +102,8 @@ Delete never empties a bucket or removes objects. Without an actions map,
 `storage: true` advertises all five. Actions filter tool exposure, not direct
 core authority; scope credentials and require agent approval for mutations.
 
-The storage tests are **offline SDK/local contracts**, not authenticated
-Telnyx lifecycle acceptance. Live create/list/upload/read/empty/delete validation,
-regional/checksum compatibility and toolkit-owner sign-off remain separate gates
-requiring explicit scoped authorization. These tests never touch production buckets.
+The storage tests run offline against local SDK contracts; they never touch
+real buckets.
 
 ### OpenAI
 
