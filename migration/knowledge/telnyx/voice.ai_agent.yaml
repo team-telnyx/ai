@@ -159,6 +159,7 @@ snippets:
     var assistant = await res.Content.ReadFromJsonAsync<JsonElement>();
     Console.WriteLine(assistant.GetProperty("id").GetString());
 gotchas:
+  - "TeXML <Connect><ConversationRelay> WebSocket: Telnyx documents handshake signing only for media streams ('{timestamp}|{stream_url}'); signing of the ConversationRelay handshake is not documented. Accept the upgrade when either a valid telnyx-signature-ed25519 over the exact relay URL verifies or a secret token in the relay URL's query string matches (constant-time), and reject everything else, so the endpoint stays closed without depending on undocumented signing. Source: https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
   - "Import overwrites any assistant already imported from the same source with its latest version."
   - "Vapi import carries instructions, greeting, voice, dynamic variables, hangup/transfer/webhook tools, MCP integrations, analysis settings and Vapi-hosted knowledge bases. A Vapi custom knowledge base served from your own retrieval endpoint is not migrated."
   - "Imported assistants default to Telnyx's hosted LLM unless a third-party LLM key is stored; check the model after import if the competitor used a specific provider model."
