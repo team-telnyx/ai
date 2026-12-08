@@ -152,6 +152,7 @@ test('an unmapped parameter used by several flows becomes one open item', () => 
       summary: 'Sends alerts.',
       locations: [{ path: `sms${i}.py` }],
       parameters: { madeUpOption: i === 2 ? null : `v${i}` },
+      confidence: 'high',
     })),
   };
   const items = buildPlan(doc, knowledge).openItems.filter((i) => i.kind === 'unmapped_parameter');
