@@ -176,6 +176,10 @@ mappings:
         telnyx: "messaging_profile_id (pool only)"
         notes: null
         difference: null
+      - competitor: "VONAGE_SMS_FROM / NEXMO_SMS_FROM / sms_from"
+        telnyx: "from (TELNYX_FROM_NUMBER, app-defined)"
+        notes: "Default sender read from config by laravel/vonage-notification-channel and similar wrappers (https://laravel.com/docs/notifications#sms-notifications); it becomes the SMS from. On Telnyx set it to a +E.164 number on a messaging profile, a short code, or an alphanumeric sender ID (alphanumeric senders also need messaging_profile_id)."
+        difference: "Vonage numbers are stored without '+'; prefix '+' and make sure the number is assigned to a Telnyx messaging profile."
       - competitor: "sms sig / timestamp (signed requests)"
         telnyx: null
         notes: "Request signing with the signature secret instead of api_secret."
@@ -194,7 +198,7 @@ mappings:
       - feature: "Message TTL / validity period"
         severity: workaround
         workaround: "Not available on the send request; accept carrier defaults."
-      - feature: "Binary / flash SMS (type binary, udh, message-class)"
+      - feature: "Binary / flash SMS (udh, message-class, binary body)"
         severity: blocker
         workaround: "No Telnyx equivalent found; confirm with Telnyx support if the app depends on it."
       - feature: "India DLT entity_id / content_id per message"

@@ -1,5 +1,5 @@
 competitor: vonage
-display_name: Vonage (formerly Nexmo)
+display_name: Vonage                    # formerly Nexmo
 docs: https://developer.vonage.com
 verified_on: 2026-12-07
 sources:

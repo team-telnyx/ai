@@ -1,5 +1,5 @@
 competitor: elevenlabs
-display_name: ElevenLabs (ElevenAgents / Agents Platform, TTS and STT APIs)
+display_name: ElevenLabs                # Agents Platform (ElevenAgents), TTS and STT APIs
 docs: https://elevenlabs.io/docs/agents-platform/overview
 verified_on: 2026-12-07
 # Sources for every entry below:

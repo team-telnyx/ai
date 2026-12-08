@@ -16,6 +16,7 @@ import { buildFacts, defaultProse } from './report/model.js';
 import { renderReport } from './report/render.js';
 import { scan, type Inventory } from './scan.js';
 import { Ui, plural, seconds } from './ui.js';
+import { USAGE_IMPORTERS, parseUsageRecords } from './usage-import.js';
 
 export const DEFAULT_OUT_DIR = 'telnyx-migration';
 
@@ -35,6 +36,11 @@ Usage:
       risks. With --ai, summary text is written by a model on Telnyx Inference
       using the TELNYX_API_KEY environment variable. Only computed facts are
       sent, never code; --print-request shows exactly what would be sent.
+
+  telnyx-migrate usage --from twilio <export> [--out <dir>]
+      Turn a provider usage export into usage.json for the cost comparison.
+      Twilio: the Usage Records export (console CSV, or the API as .json or
+      .csv). Runs locally; scaled to one month from the export's dates.
 
   telnyx-migrate validate-knowledge [--knowledge <dir>] [--strict]
       Check the knowledge base for errors (for contributors). --strict also
@@ -176,6 +182,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
         'print-request': { type: 'boolean' },
         'no-color': { type: 'boolean' },
         strict: { type: 'boolean' },
+        from: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -220,6 +227,65 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       io.out(`${warnings.length} warning(s):`);
       for (const warning of warnings) io.out(`  - ${warning}`);
       if (values.strict) return 1;
+    }
+    return 0;
+  }
+
+  if (command === 'usage') {
+    const provider = values.from;
+    const file = positionals[1];
+    if (!provider || !USAGE_IMPORTERS[provider] || !file) {
+      io.err(`Usage: telnyx-migrate usage --from <${Object.keys(USAGE_IMPORTERS).join('|')}> <export file>`);
+      return 1;
+    }
+    let records;
+    try {
+      records = parseUsageRecords(readFileSync(resolve(file), 'utf8'));
+    } catch (error) {
+      io.err(`Could not read ${file}: ${(error as Error).message}`);
+      return 1;
+    }
+    const result = USAGE_IMPORTERS[provider](records);
+    if (result.imported.length === 0) {
+      io.err(`No usable ${provider} usage categories in ${file}. Skipped: ${result.skipped.map((s) => s.category).join(', ') || 'none'}.`);
+      return 1;
+    }
+    const usagePath = values.usage ? resolve(values.usage) : join(outDir, 'usage.json');
+    let existing: Record<string, unknown> = {};
+    if (existsSync(usagePath)) {
+      try {
+        existing = JSON.parse(readFileSync(usagePath, 'utf8'));
+      } catch {
+        io.err(`${display(usagePath)} is not valid JSON; not overwriting it.`);
+        return 1;
+      }
+    }
+    const merged = { ...existing, [provider]: result.quantities };
+    const check = validateUsage(merged);
+    if (check.errors.length > 0) {
+      for (const error of check.errors) io.err(`  - ${error}`);
+      return 1;
+    }
+    mkdirSync(dirname(usagePath), { recursive: true });
+    writeFileSync(usagePath, `${JSON.stringify(merged, null, 2)}\n`);
+    const period = result.days === null
+      ? 'no dates in the export; quantities used as monthly'
+      : result.scale === 1 ? `${result.days} days, used as one month` : `${result.days} days, scaled to one month (x${result.scale.toFixed(3)})`;
+    ui.banner(packageVersion(), TAGLINE);
+    ui.success(`Imported ${plural(result.imported.length, 'usage category', 'usage categories')} from ${display(resolve(file))} (${period})`);
+    ui.heading('Monthly quantities');
+    ui.table(result.imported.map((i) => [i.category, ui.dim('→'), i.key, i.quantity.toLocaleString('en-US')]));
+    if (result.skipped.length > 0) {
+      ui.heading('Not used');
+      ui.table(result.skipped.map((s) => [ui.dim(s.category), ui.dim(s.reason)]));
+    }
+    ui.heading('Wrote');
+    ui.files([display(usagePath)]);
+    ui.line(ui.rich ? '' : `Next: run \`telnyx-migrate report\` (or \`plan\`) to include these volumes in the cost comparison.`);
+    if (ui.rich) {
+      ui.heading('Next');
+      ui.steps([`Run ${ui.code('telnyx-migrate report')} to include these volumes in the cost comparison`]);
+      ui.line();
     }
     return 0;
   }

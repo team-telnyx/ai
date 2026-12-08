@@ -7,10 +7,14 @@ sources:
   - https://www.twilio.com/docs/lookup/v2-api
   - https://www.twilio.com/docs/lookup/v2-api/line-type-intelligence
   - https://www.twilio.com/docs/lookup/v2-api/caller-name
+  - https://www.twilio.com/docs/lookup/v1-api
   - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
 mappings:
   - flow: lookup.number
     constructs:
+      - kind: rest
+        name: "GET lookups.twilio.com/v1/PhoneNumbers/{PhoneNumber}?Type=carrier|caller-name (Lookup v1)"
+        docs: https://www.twilio.com/docs/lookup/v1-api
       - kind: rest
         name: "GET lookups.twilio.com/v2/PhoneNumbers/{PhoneNumber}?Fields=..."
         docs: https://www.twilio.com/docs/lookup/v2-api
@@ -77,6 +81,27 @@ mappings:
         telnyx: "carrier.type"
         notes: "mobile->mobile, landline->'fixed line', fixedVoip and nonFixedVoip->voip, tollFree->'toll free', premium->'premium rate', sharedCost->'shared cost', personal->'personal number', pager, uan, voicemail, unknown unchanged. Telnyx adds 'fixed line or mobile'."
         difference: "Telnyx does not distinguish fixed from non-fixed VoIP; value strings contain spaces."
+      # Lookup v1 (maintenance mode; Twilio recommends v2) returns a carrier object for Type=carrier.
+      - competitor: "Type=carrier (v1)"
+        telnyx: "type=carrier"
+        notes: "Lookup v1 Type=carrier; Type=caller-name maps to Telnyx type=caller-name."
+        difference: null
+      - competitor: "carrier.name"
+        telnyx: "carrier.name"
+        notes: "Lookup v1 carrier name. Telnyx also has carrier.normalized_carrier."
+        difference: null
+      - competitor: "carrier.type"
+        telnyx: "carrier.type"
+        notes: "Lookup v1 values landline, mobile, voip (US only) or null. Telnyx values include mobile, 'fixed line', voip, 'toll free', 'fixed line or mobile'."
+        difference: "Map landline to 'fixed line'; Telnyx strings contain spaces and add 'fixed line or mobile'."
+      - competitor: "carrier.mobile_country_code / carrier.mobile_network_code"
+        telnyx: "carrier.mobile_country_code / carrier.mobile_network_code"
+        notes: "Lookup v1 returns them only for mobile numbers."
+        difference: null
+      - competitor: "carrier.error_code"
+        telnyx: null
+        notes: "Twilio v1 carrier lookup error code. The Telnyx carrier object has an error_code field, but the API reference describes it as 'Unused'."
+        difference: "Detect lookup failures from the HTTP status and missing carrier fields instead."
       - competitor: "caller_name.caller_name"
         telnyx: "caller_name.caller_name"
         notes: null

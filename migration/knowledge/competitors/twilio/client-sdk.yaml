@@ -36,6 +36,10 @@ sources:
   - https://developers.telnyx.com/docs/voice/webrtc/auth/jwt
   - https://developers.telnyx.com/docs/development/webrtc/js-sdk
   - https://developers.telnyx.com/docs/voice/webrtc/push-notifications
+  - https://www.twilio.com/docs/voice/sdks/client-call-notification-webhook
+  - https://developers.telnyx.com/docs/development/webrtc/ios-sdk/push-notification/troubleshooting
+  - https://developers.telnyx.com/docs/development/webrtc/flutter-sdk/method-objects/push-metadata
+  - https://github.com/team-telnyx/telnyx-webrtc-ios/blob/main/docs-markdown/classes/TxClient.md
   - https://github.com/team-telnyx/webrtc
   - https://github.com/team-telnyx/telnyx-webrtc-ios
   - https://github.com/team-telnyx/telnyx-webrtc-android
@@ -384,6 +388,49 @@ mappings:
         telnyx: "processVoIPNotification / txPushMetaData / handlePushNotification"
         notes: "iOS txClient.processVoIPNotification(txConfig:serverConfiguration:pushMetaData:) with payload.dictionaryPayload['metadata']; Android pass the FCM data 'metadata' string as txPushMetaData to connect(); Flutter client.handlePushNotification(pushMetaData, credentialConfig, tokenConfig); React Native commons handles push inside TelnyxVoiceApp."
         difference: "The SDK logs in from the push and then receives the INVITE over the socket; there is no CallInvite object built from the push payload alone."
+      # Push payload keys. Twilio sends twi_* keys in the APNs/FCM push and, with a Client
+      # Notification URL, as JSON to the app's own webhook
+      # (https://www.twilio.com/docs/voice/sdks/client-call-notification-webhook). Telnyx sends
+      # a 'metadata' object in the APNs VoIP / FCM data push
+      # (https://developers.telnyx.com/docs/development/webrtc/ios-sdk/push-notification/troubleshooting,
+      # https://developers.telnyx.com/docs/development/webrtc/flutter-sdk/method-objects/push-metadata).
+      - competitor: twi_call_sid
+        telnyx: metadata.call_id
+        notes: "Twilio Call SID. Telnyx call_id is a UUID identifying the incoming call."
+        difference: "Id format differs (CA... vs UUID)."
+      - competitor: twi_from
+        telnyx: "metadata.caller_number / metadata.caller_name"
+        notes: "Twilio caller ID (client:alice or a phone number). Telnyx sends the caller number and caller name separately."
+        difference: "No client: prefix; app users appear as their SIP user name or caller ID."
+      - competitor: twi_to
+        telnyx: null
+        notes: "Twilio callee (client:bob). Telnyx delivers the push to the devices registered for the dialled credential, so the payload has no callee field."
+        difference: "Route by the device's own credential, not by a field in the payload."
+      - competitor: twi_account_sid
+        telnyx: null
+        notes: "Twilio account SID. The Telnyx push metadata has no account field."
+        difference: null
+      - competitor: twi_bridge_token
+        telnyx: "metadata (whole object, passed to processVoIPNotification / txPushMetaData / handlePushNotification)"
+        notes: "Twilio's encrypted token lets the SDK connect back to the caller. On Telnyx the SDK uses the metadata (voice_sdk_id, call_id) to log in and receive the INVITE; metadata.voice_sdk_id routes the login to the right server."
+        difference: "Pass the whole metadata object to the SDK; there is no token to forward."
+      - competitor: twi_message_id
+        telnyx: null
+        notes: "Unique id per Twilio notification webhook request. Use metadata.call_id to deduplicate on Telnyx (inference)."
+        difference: null
+      - competitor: twi_message_type
+        telnyx: null
+        notes: "Always twilio.voice.call (incoming-call notification). The Telnyx push metadata has no message-type field."
+        difference: null
+      - competitor: twi_params
+        telnyx: null
+        notes: "URL-encoded <Client><Parameter> values. No equivalent in the Telnyx push metadata; custom data reaches the client as SIP X- headers on the INVITE (call.options.customHeaders in JS)."
+        difference: "Read custom data from the call after the SDK connects, not from the push."
+      # ---------------------------------------------------- iOS audio device
+      - competitor: "TwilioVoiceSDK.audioDevice / DefaultAudioDevice / AudioDevice"
+        telnyx: null
+        notes: "Twilio iOS lets the app replace the audio device (TVOAudioDevice protocol, for example a custom device that taps call audio for on-device transcription) and toggle DefaultAudioDevice.isEnabled from CallKit. Telnyx iOS has no pluggable audio device: it uses the WebRTC audio session. Use txClient.isAudioDeviceEnabled or enableAudioSession(audioSession:) / disableAudioSession(audioSession:) from the CXProviderDelegate didActivate/didDeactivate callbacks. Source: https://github.com/team-telnyx/telnyx-webrtc-ios/blob/main/docs-markdown/classes/TxClient.md."
+        difference: "A custom audio device (capture, render or audio tap) cannot be ported; take call audio server-side with media streaming or transcription instead."
       # ---------------------------------------------------- Access token / VoiceGrant
       - competitor: "AccessToken.identity / identity"
         telnyx: sip_username
@@ -469,6 +516,9 @@ mappings:
       - feature: "<Client><Parameter> custom parameters delivered to the callee SDK"
         severity: workaround
         workaround: "Send X- SIP headers on the INVITE (read as call.options.customHeaders in JS); confirm how to set them from TeXML."
+      - feature: "Client Notification URL (incoming-call notifications delivered to the app's own webhook instead of APNs/FCM)"
+        severity: workaround
+        workaround: "Telnyx sends incoming-call pushes only through the APNs/FCM push credentials attached to the credential connection. Register the device's push token at login and handle the push in the app; an app-side WebSocket relay like the Twilio quickstart's /callNotificationWebhook has no Telnyx equivalent in the docs reviewed."
       - feature: "Per-event sound customisation (sounds option: dtmf, disconnect, outgoing)"
         severity: cosmetic
         workaround: "Use ringtoneFile and ringbackFile; play other sounds from the app."

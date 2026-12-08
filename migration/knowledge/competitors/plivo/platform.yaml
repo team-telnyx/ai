@@ -189,6 +189,10 @@ mappings:
         name: "Applications (POST|GET /Application/)"
         docs: https://plivo.com/docs/account/api/application
     parameters:
+      - competitor: "PLIVO_PHONE_NUMBER / PLIVO_NUMBER / PLIVO_FROM_NUMBER / PLIVO_CALLER_ID"
+        telnyx: "TELNYX_PHONE_NUMBER (app-defined; a +E.164 number on the Telnyx account)"
+        notes: "App-defined environment variable for the sender or caller-ID number, not a Plivo SDK setting. Port the number to Telnyx (POST /v2/porting_orders) or buy one (POST /v2/number_orders), assign it to the TeXML/Call Control application (connection_id) and messaging profile, then point the variable at it. Plivo numbers are often stored without '+'; Telnyx requires +E.164."
+        difference: "Prefix '+'; the number must be on the Telnyx account and assigned before use."
       - competitor: "Search country_iso / type / pattern / npanxx / region / city / services / lata / rate_center"
         telnyx: "GET /v2/available_phone_numbers filter[country_code] / filter[phone_number_type] / filter[phone_number][starts_with] / filter[national_destination_code] / filter[locality] / filter[features] / filter[rate_center]"
         notes: "Telnyx filter names follow its number-search docs; LATA filtering was not confirmed."

@@ -66,6 +66,14 @@ mappings:
         telnyx: null
         notes: "Delete the key file from the deployment once migrated."
         difference: null
+      - competitor: "signature_secret / signatureSecret / SignatureSecret credentials"
+        telnyx: null
+        notes: "Vonage SignatureSecret credentials (api_key + signature secret) sign outbound SMS API requests with a sig parameter instead of sending api_secret (https://developer.vonage.com/en/getting-started/concepts/signing-messages). The same secret verifies signed inbound webhooks; that use is mapped under platform.webhook_security (VONAGE_SIGNATURE_SECRET)."
+        difference: "Telnyx authenticates every request with the bearer API key only; drop request signing."
+      - competitor: "signature_method / signatureMethod"
+        telnyx: null
+        notes: "Vonage signing algorithm: md5hash (default), md5, sha1, sha256, sha512 (HMAC variants). Telnyx has no outbound request signing; inbound webhooks are signed with Ed25519 (telnyx-signature-ed25519)."
+        difference: "Remove the setting; verify inbound webhooks with TELNYX_PUBLIC_KEY instead."
       - competitor: "apiHost / api_host / region"
         telnyx: "api.telnyx.com (api.telnyx.eu for EU)"
         notes: null

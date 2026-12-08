@@ -50,3 +50,7 @@ rates:
     price: 0.005
     source: https://sinch.com/voice/pricing/
     notes: "Answering Machine Detection, $0.005 per call."
+  webrtc_client_per_min:
+    price: 0.003
+    source: https://sinch.com/voice/pricing/
+    notes: "'In-app calls' (web browser and mobile in-app calling SDKs), make calls $0.003/min and receive calls $0.003/min, read in a browser with Country = United States. Pricing is the sum of all call legs, so an app-to-phone call also pays the PSTN leg. No billing increment stated."

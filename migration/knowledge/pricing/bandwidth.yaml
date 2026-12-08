@@ -44,3 +44,7 @@ rates:
     price: 0.006
     source: https://www.bandwidth.com/pricing/
     notes: "Answering Machine Detection, $0.0060 per call."
+  webrtc_client_per_min:
+    price: 0.0025
+    source: https://www.bandwidth.com/pricing/
+    notes: "Voice API 'In-App calling', $0.0025 per minute, 6-second billing increments. The page does not name WebRTC or say whether the PSTN leg is included; assume it is billed separately."

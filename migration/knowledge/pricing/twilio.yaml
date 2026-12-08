@@ -87,3 +87,7 @@ rates:
     price: 0.008
     source: https://www.twilio.com/en-us/user-authentication-identity/pricing/lookup
     notes: "Line Type Intelligence, $0.008 per request."
+  webrtc_client_per_min:
+    price: 0.004
+    source: https://www.twilio.com/en-us/voice/pricing/us
+    notes: "'Browser/app' row, $0.0040/min to make calls and $0.0040/min to receive calls (Voice JavaScript, iOS, Android and React Native SDK legs). The client leg only: a call from an app user to a phone number also pays the PSTN leg. Billing increment not stated."

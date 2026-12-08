@@ -63,6 +63,10 @@ mappings:
         telnyx: "api.telnyx.eu host"
         notes: "Twilio regional hosts need region-specific credentials. No Telnyx edge concept was found."
         difference: null
+      - competitor: "limit / PageSize (list call used as a credential check, e.g. messages.list(limit: 1))"
+        telnyx: "GET /v2/balance (credential check); page[size] on list endpoints"
+        notes: "Apps often validate Twilio credentials by listing one resource. Telnyx documents GET /v2/balance as the read-only first request to validate an API key (401 on a bad key). Telnyx list endpoints paginate with page[number] and page[size]. Sources: https://developers.telnyx.com/docs/development/api-fundamentals/first-api-request, https://developers.telnyx.com/docs/development/api-fundamentals/pagination-filtering-sorting."
+        difference: "Replace the probe call with GET /v2/balance; a 403 there can mean the key lacks billing access rather than being invalid."
       - competitor: "Request encoding application/x-www-form-urlencoded, PascalCase params"
         telnyx: "application/json, snake_case fields (TeXML REST keeps PascalCase names in JSON)"
         notes: null
@@ -136,6 +140,10 @@ mappings:
         telnyx: null
         notes: "Not documented in TeXML instruction fetches."
         difference: null
+      - competitor: "SipResponseCode"
+        telnyx: "SipHangupCause (TeXML status callback)"
+        notes: "Twilio status callbacks carry SipResponseCode on terminal events (https://www.twilio.com/docs/voice/api/call-resource). Telnyx TeXML callbacks carry SipHangupCause ('The SIP hangup cause code', for example '200', on hangup events) and HangupCause (for example normal_clearing). Source: https://developers.telnyx.com/api-reference/callbacks/texml-call-completed."
+        difference: "Renamed. Check that SipHangupCause carries the same code for unanswered or unreachable calls (for example 480) before relying on it."
       - competitor: "I-Twilio-Idempotency-Token"
         telnyx: data.id
         notes: "Use the event id to deduplicate; equivalence is an inference."
@@ -168,6 +176,10 @@ mappings:
                 voice_url="https://app.example.com/voice",
                 sms_url="https://app.example.com/sms")
     parameters:
+      - competitor: "TWILIO_PHONE_NUMBER / TWILIO_NUMBER / TWILIO_FROM_NUMBER / TWILIO_CALLER_ID"
+        telnyx: "TELNYX_PHONE_NUMBER (app-defined; a +E.164 number on the Telnyx account)"
+        notes: "App-defined environment variable for the sender or caller-ID number, not a Twilio SDK setting. Port the number to Telnyx (POST /v2/porting_orders) or buy one (POST /v2/number_orders), assign it to the TeXML/Call Control application (connection_id) and the messaging profile, then point the variable at it. Telnyx requires +E.164 for from and callerId."
+        difference: "The number must be on the Telnyx account and assigned to the right connection and messaging profile before calls or messages from it work."
       - competitor: "availablePhoneNumbers"
         telnyx: "GET /v2/available_phone_numbers filter[country_code], filter[phone_number_type]=local|toll_free|mobile|national|shared_cost"
         notes: "Twilio path AvailablePhoneNumbers/{CC}/Local|TollFree|Mobile."

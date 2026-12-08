@@ -3,9 +3,10 @@ currency: USD
 region: US
 verified_on: 2026-12-07
 sources:
+  - https://signalwire.com/pricing/voice
   - https://signalwire.com/pricing
 notes:
-  - "All rates are from the single SignalWire pricing page (https://signalwire.com/pricing). It does not state a voice billing increment. Several features are billed in 15-second units, noted per rate."
+  - "All rates except webrtc_client_per_min are from the SignalWire pricing page (https://signalwire.com/pricing); webrtc_client_per_min is from https://signalwire.com/pricing/voice (checked 2026-12-08). It does not state a voice billing increment. Several features are billed in 15-second units, noted per rate."
   - "sip_trunk_outbound_per_min / sip_trunk_inbound_per_min omitted: the page's 'SIP API' rate ($0.003/min in and out) covers SIP-endpoint legs, not PSTN termination or origination. PSTN legs are billed at the PSTN API rates already recorded under voice_*."
   - "lookup_line_type_per_request omitted: the page lists 'Number Lookup $0.00500' without saying whether it returns line type."
   - "The page shows two different one-time short code setup fees ($750 and $850). Short codes are not a rate key here, but the inconsistency is worth knowing."
@@ -75,3 +76,7 @@ rates:
     price: 0.16
     source: https://signalwire.com/pricing
     notes: "SignalWire AI Agent Runtime, $0.16/min. Includes real-time STT, LLM and standard TTS. Premium TTS costs extra per character. Voice transport (SIP/PSTN/WebRTC) is 'billed at standard rates' on top; the page cites an all-in of about $0.163-$0.168/min."
+  webrtc_client_per_min:
+    price: 0.003
+    source: https://signalwire.com/pricing/voice
+    notes: "US Programmable Voice 'WebRTC', $0.00300/min (one rate for inbound and outbound). PSTN legs are billed at the PSTN API rates. Optional Opus transcoding is extra and 'additive to the standard SIP or WebRTC rate'. Billing increment not stated."

@@ -96,3 +96,7 @@ rates:
     price: 0.0015
     source: https://telnyx.com/pricing.md
     notes: "LRN dip, $0.0015 per query (cheapest lookup; confirmed by the Telnyx team as the line-type comparison rate). Carrier (MCC-MNC) is $0.0025 and CNAM $0.003 per query if those fields are needed."
+  webrtc_client_per_min:
+    price: 0.002
+    source: https://telnyx.com/pricing.md
+    notes: "'WebRTC origination usage in minutes $0.002' and 'WebRTC termination usage in minutes $0.002' (pricing.md). The client leg only: a call from an app user to a phone number also pays the PSTN leg (voice_outbound_local_per_min). The WebRTC migration guide (https://developers.telnyx.com/docs/voice/webrtc/migration-from-twilio) shows the same $0.002 against Twilio's $0.004."

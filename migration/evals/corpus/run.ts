@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import type { FlowsDoc } from '../../src/flows.js';
 import { loadKnowledge, mappingsFor } from '../../src/knowledge.js';
 import { scan } from '../../src/scan.js';
-import { scoreClassification, scoreSet } from '../score.js';
+import { scoreClassification, scoreFlowTypes, scoreSet } from '../score.js';
 
 interface LabelledFlow {
   competitor: string;
@@ -101,7 +101,11 @@ for (const repo of corpus) {
     for (const file of readdirSync(candidateDir).filter((f) => f.endsWith('.json')).sort()) {
       const candidate = JSON.parse(readFileSync(join(candidateDir, file), 'utf8')) as FlowsDoc;
       const score = scoreClassification(goldenFlows(repo), candidate);
-      classification[file.replace(/\.json$/, '')] = { precision: score.precision, recall: score.recall, f1: score.f1, parameterRecall: score.parameterRecall, missing: score.missing };
+      const types = scoreFlowTypes(goldenFlows(repo), candidate);
+      classification[file.replace(/\.json$/, '')] = {
+        precision: score.precision, recall: score.recall, f1: score.f1, parameterRecall: score.parameterRecall, missing: score.missing,
+        typeF1: types.f1, typeRecall: types.recall, typeMissing: types.missing, typeExtra: types.extra,
+      };
     }
   }
 
@@ -124,20 +128,25 @@ writeFileSync(join(outDir, 'corpus.json'), `${JSON.stringify({ totals, rows }, n
 if (process.argv.includes('--json')) {
   process.stdout.write(`${JSON.stringify({ totals, rows }, null, 2)}\n`);
 } else {
-  const lines = ['| Repo | Languages | Providers (recall / precision) | Labelled files flagged | Knowledge (target / mapping) | Classification (F1, param recall) |', '| --- | --- | --- | --- | --- | --- |'];
+  const lines = ['| Repo | Languages | Providers (recall / precision) | Labelled files flagged | Knowledge (target / mapping) | Classification: flow types F1 / instances F1 |', '| --- | --- | --- | --- | --- | --- |'];
   for (const row of rows) {
     if (row.skipped) {
       lines.push(`| ${row.id} | | ${row.skipped} | | | |`);
       continue;
     }
     const r = row as any;
-    const cls = Object.entries(r.classification as Record<string, any>).map(([k, v]) => `${k}: ${pct(v.f1)}, ${pct(v.parameterRecall)}`).join('<br>');
+    const cls = Object.entries(r.classification as Record<string, any>).map(([k, v]) => `${k}: ${pct(v.typeF1)} / ${pct(v.f1)}${v.typeMissing.length ? ` (missed ${v.typeMissing.join(', ')})` : ''}`).join('<br>');
     const extra = r.providers.extra.length ? ` (+${r.providers.extra.join(', ')})` : '';
     const missing = r.providers.missing.length ? ` (missing ${r.providers.missing.join(', ')})` : '';
     lines.push(`| ${r.id} | ${r.languages.join(', ')} | ${pct(r.providers.recall)} / ${pct(r.providers.precision)}${missing}${extra} | ${r.files.matched}/${r.files.expected} | ${r.knowledge.targets}/${r.knowledge.mappings} of ${r.knowledge.flows} | ${cls} |`);
   }
   lines.push('');
   lines.push(`Repos scanned: ${totals.repos}/${corpus.length}. Provider recall ${pct(totals.providerHits / Math.max(1, totals.providerExpected))}, precision ${pct(totals.providerHits / Math.max(1, totals.providerFound))}. Labelled files flagged ${pct(totals.fileHits / Math.max(1, totals.fileExpected))}. Knowledge: ${totals.targets}/${totals.flows} flows have a Telnyx target, ${totals.mappings}/${totals.flows} a competitor mapping.`);
+  const scored = rows.flatMap((r: any) => Object.values(r.classification ?? {}) as any[]);
+  if (scored.length > 0) {
+    const mean = (k: string) => pct(scored.reduce((sum, v) => sum + v[k], 0) / scored.length);
+    lines.push(`Classification over ${scored.length} run(s): flow-type F1 ${mean('typeF1')} (recall ${mean('typeRecall')}), instance F1 ${mean('f1')}. Parameter recall is not shown: corpus labels list config names as well as call parameters.`);
+  }
   if (knowledgeMisses.size > 0) {
     lines.push('', 'Knowledge gaps:');
     for (const [miss, count] of [...knowledgeMisses].sort((a, b) => b[1] - a[1])) lines.push(`- ${miss} (${count})`);

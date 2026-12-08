@@ -82,3 +82,7 @@ rates:
     price: 0.004
     source: https://plivo.com/docs/lookup
     notes: "From Plivo's official Lookup API docs ('Pricing: USD 0.004 per request'), not a pricing page; no Lookup pricing page was found. The response includes carrier type (fixed, mobile, voip, toll-free)."
+  webrtc_client_per_min:
+    price: 0.0033
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "'Browser SDK and SIP Calls', $0.0033/min outbound and inbound; audio streaming and noise cancellation listed as included. The page has no separate mobile SDK row, so assume the same rate for iOS/Android SDK legs (unconfirmed). PSTN legs are billed separately. Billing interval not stated."

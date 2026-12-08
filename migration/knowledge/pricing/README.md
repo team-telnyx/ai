@@ -57,3 +57,4 @@ The customer's usage file uses the same keys, with monthly quantities in the uni
 | `verify_sms_per_verification` | SMS verifications |
 | `lookup_line_type_per_request` | Line-type lookups |
 | `ai_agent_per_min` | Voice AI agent minutes |
+| `webrtc_client_per_min` | Minutes on calls placed or received by browser and app (WebRTC client SDK) users, per leg |

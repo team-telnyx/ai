@@ -91,3 +91,17 @@ export function scoreClassification(golden: FlowsDoc, candidate: FlowsDoc): Clas
     extra: unused.map(label).sort(),
   };
 }
+
+/**
+ * Flow-type agreement: the plan has one task per flow type, so splitting one
+ * flow into several instances costs nothing here. Scores the set of
+ * "competitor:flow" pairs.
+ */
+export function scoreFlowTypes(golden: FlowsDoc, candidate: FlowsDoc): SetScore & { f1: number } {
+  const score = scoreSet(
+    golden.flows.map((f) => `${f.competitor}:${f.flow}`),
+    candidate.flows.map((f) => `${f.competitor}:${f.flow}`),
+  );
+  const f1 = score.precision + score.recall === 0 ? 0 : (2 * score.precision * score.recall) / (score.precision + score.recall);
+  return { ...score, f1 };
+}

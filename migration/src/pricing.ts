@@ -22,6 +22,7 @@ export const RATE_KEYS = [
   'verify_sms_per_verification',
   'lookup_line_type_per_request',
   'ai_agent_per_min',
+  'webrtc_client_per_min',
 ] as const;
 
 export type RateKey = (typeof RATE_KEYS)[number];
@@ -46,6 +47,7 @@ export const RATE_LABELS: Record<RateKey, { label: string; unit: string }> = {
   verify_sms_per_verification: { label: 'SMS verification', unit: 'verification' },
   lookup_line_type_per_request: { label: 'Line-type lookup', unit: 'request' },
   ai_agent_per_min: { label: 'Voice AI agent', unit: 'minute' },
+  webrtc_client_per_min: { label: 'Browser and app calling', unit: 'minute' },
 };
 
 /** Which rates matter for each flow type, so the report compares only what the customer uses. */
@@ -65,6 +67,7 @@ export const FLOW_RATES: Record<string, RateKey[]> = {
   'msg.inbound.sms': ['sms_inbound_per_segment', 'mms_inbound_per_message'],
   'verify.otp': ['verify_sms_per_verification'],
   'lookup.number': ['lookup_line_type_per_request'],
+  'voice.webrtc_client': ['webrtc_client_per_min'],
 };
 
 /**

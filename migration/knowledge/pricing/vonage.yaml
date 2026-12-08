@@ -50,3 +50,7 @@ rates:
     price: 0.0
     source: https://www.vonage.com/communications-apis/voice/pricing/
     notes: "Standard Machine Detection, $0.00000 per call. Advanced Machine Detection is $0.00843 per call."
+  webrtc_client_per_min:
+    price: 0.00492
+    source: https://www.vonage.com/communications-apis/voice/pricing/
+    notes: "Internet Calling, 'Make/receive a call to App (WebRTC)', $0.00492/min (Client SDK legs; read in a browser with Country/Region = United States). Same rate as a SIP endpoint or WebSocket leg. PSTN legs are billed separately. Per-second billing ('Billing down to the second'). The $0.004/min 'Vonage platform fee' on the same block applies to WhatsApp Business Calling only."
