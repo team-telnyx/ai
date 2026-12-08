@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { delimiter, dirname, join, relative, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { renderClassifyPrompt } from './classify-prompt.js';
@@ -196,11 +196,13 @@ function loadInputs(
   const doc = flowsDoc as FlowsDoc;
   const readSource = root
     ? (path: string) => {
-        const file = resolve(root, path);
-        // Only files inside the repo, and nothing huge.
-        if (relative(root, file).startsWith('..') || !existsSync(file)) return undefined;
+        // Only regular files inside the repo (after resolving symlinks), and nothing huge.
         try {
-          return statSync(file).size <= 2_000_000 ? readFileSync(file, 'utf8') : undefined;
+          const file = realpathSync(resolve(root, path));
+          const rel = relative(realpathSync(root), file);
+          if (rel.startsWith('..') || isAbsolute(rel)) return undefined;
+          const stat = statSync(file);
+          return stat.isFile() && stat.size <= 2_000_000 ? readFileSync(file, 'utf8') : undefined;
         } catch {
           return undefined;
         }
