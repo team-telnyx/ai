@@ -101,11 +101,12 @@ jobs:
         with:
           node-version: '24'
       - uses: oven-sh/setup-bun@v2
-      - name: Install, typecheck and build
+      - name: Install, typecheck, unit-test and build
         working-directory: plugins/opencode
         run: |
           npm ci --legacy-peer-deps
           npm run typecheck
+          npm run test:unit
           npm run build
 
   unit-tests:
