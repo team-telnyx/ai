@@ -12,6 +12,7 @@ import { buildAgentPrompt } from './render/agent-prompt.js';
 import { toMarkdown } from './render/document.js';
 import { buildGuide } from './render/guide.js';
 import { buildSetup } from './render/setup.js';
+import { runSetup } from './setup-apply.js';
 import { DEFAULT_MODEL, buildChatRequest, requestAiProse, type Fetch } from './report/ai.js';
 import { buildFacts, defaultProse } from './report/model.js';
 import { renderReport } from './report/render.js';
@@ -34,6 +35,13 @@ Usage:
       Build the migration plan from the flows.json your coding agent wrote.
       Writes AGENT_PROMPT.md, MIGRATION_GUIDE.md and MIGRATION_REPORT.html, plus
       SETUP.md with telnyx CLI commands for the free Telnyx configuration.
+
+  telnyx-migrate setup [--apply]
+      Create the free Telnyx configuration from SETUP.md (profiles, applications,
+      connections) with the standard telnyx CLI. Lists what it would create;
+      --apply creates it, writes the IDs to <out>/telnyx.env and an undo script.
+      Reads PREFIX, COUNTRY and the webhook URLs SETUP.md names from the
+      environment, and TELNYX_API_KEY. Never buys numbers.
 
   telnyx-migrate report [--usage <file>] [--ai] [--model <id>] [--print-request]
       Rebuild MIGRATION_REPORT.html, the shareable report with costs, effort and
@@ -250,6 +258,7 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
         ai: { type: 'boolean' },
         model: { type: 'string' },
         'print-request': { type: 'boolean' },
+        apply: { type: 'boolean' },
         'no-color': { type: 'boolean' },
         strict: { type: 'boolean' },
         from: { type: 'string' },
@@ -515,6 +524,12 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     io.out(`Wrote ${display(inventoryPath)} and ${display(promptPath)}.`);
     io.out(`Next: ask your coding agent to follow ${display(promptPath)}; it writes flows.json. Then run \`${self} plan${where}\` to write MIGRATION_REPORT.html, MIGRATION_GUIDE.md and AGENT_PROMPT.md.`);
     return 0;
+  }
+
+  if (command === 'setup') {
+    const loaded = loadInputs(io, knowledge, outDir, values.flows, values.usage, root, self);
+    if (typeof loaded === 'number') return loaded;
+    return runSetup(loaded.plan, { apply: Boolean(values.apply), outDir, env, out: io.out, err: io.err, self });
   }
 
   if (command === 'plan' || command === 'report') {
