@@ -193,3 +193,30 @@ test('"bandwidth" as an ordinary word is not a Bandwidth mention (shipped knowle
   const flagged = inventory.files.filter((f) => f.competitors.includes('bandwidth')).map((f) => f.path).sort();
   assert.deepEqual(flagged, ['sms.js']);
 });
+
+test('signals keep the matched import or name, not the source line (shipped knowledge)', async () => {
+  const { loadKnowledge, defaultKnowledgeRoot } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const root = mkdtempSync(join(tmpdir(), 'telnyx-migrate-secret-line-'));
+  writeFileSync(join(root, 'client.js'), "const client = require('twilio')('ACtest', 'super-secret-auth-token');\n");
+  writeFileSync(join(root, 'notes.py'), "TOKEN = 'another-secret'  # twilio sends form data here\n");
+  const inventory = scan({ root, knowledge: shipped, toolVersion: 'test' });
+  const text = JSON.stringify(inventory);
+  assert.ok(!text.includes('super-secret-auth-token'), 'import line credentials are not copied');
+  assert.ok(!text.includes('another-secret'), 'mention line credentials are not copied');
+  const signals = inventory.files.flatMap((f) => f.signals.map((s) => [f.path, s.kind, s.match]));
+  assert.ok(signals.some(([path, kind, match]) => path === 'client.js' && kind === 'import' && match === "require('twilio')"));
+  assert.ok(signals.some(([path, kind, match]) => path === 'notes.py' && kind === 'mention' && match === 'twilio'));
+});
+
+test('extensions named by a markup entry are scanned (SignalWire .cxml and .laml)', async () => {
+  const { loadKnowledge, defaultKnowledgeRoot } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const root = mkdtempSync(join(tmpdir(), 'telnyx-migrate-cxml-'));
+  const markup = '<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n  <Dial><Verto>user@example.signalwire.com</Verto></Dial>\n</Response>\n';
+  for (const name of ['flow.xml', 'flow.cxml', 'flow.laml']) writeFileSync(join(root, name), markup);
+  writeFileSync(join(root, 'notes.unknown'), markup);
+  const inventory = scan({ root, knowledge: shipped, toolVersion: 'test' });
+  const flagged = inventory.files.filter((f) => f.competitors.includes('signalwire')).map((f) => f.path).sort();
+  assert.deepEqual(flagged, ['flow.cxml', 'flow.laml', 'flow.xml']);
+});

@@ -323,6 +323,9 @@ export function scan(options: ScanOptions): Inventory {
   const packages = new Map<string, PackageEvidence[]>();
   let scanned = 0;
   let skipped = 0;
+  // Extensions a knowledge base markup entry names explicitly (SignalWire .cxml/.laml) are read too.
+  const markupPatterns = competitors.flatMap((c) => c.markup.flatMap((m) => m.files));
+  const markupFile = (path: string) => markupPatterns.some((re) => re.test(path));
 
   walk(
     root,
@@ -334,7 +337,7 @@ export function scan(options: ScanOptions): Inventory {
       const envFile = isEnvFile(name);
       const manifest = isManifest(name);
       if (LOCKFILES.has(name)) return;
-      if (!language && !envFile && !manifest && !DATA_EXTENSIONS.has(ext)) return;
+      if (!language && !envFile && !manifest && !DATA_EXTENSIONS.has(ext) && !markupFile(toPosix(relative(root, absolute)))) return;
       // Real .env files hold secrets (.env, .env.production, .env.staging, ...); only templates are read.
       if (envFile && !ENV_TEMPLATE.test(name)) {
         skipped += 1;
@@ -414,7 +417,8 @@ export function scan(options: ScanOptions): Inventory {
           if (possible[i] && language) {
             for (const re of (IMPORT_FALLBACK[language] ?? [language]).flatMap((l) => competitor.imports.get(l) ?? [])) {
               const match = re.exec(line);
-              if (match) add({ competitor: competitor.id, kind: 'import', line: lineNumber, match: truncate(line) });
+              // Only the import expression: the rest of the line can hold credentials (require('twilio')(sid, token)).
+              if (match) add({ competitor: competitor.id, kind: 'import', line: lineNumber, match: truncate(match[0]) });
             }
           }
           if (possible[i] && !envFile) {
@@ -445,8 +449,16 @@ export function scan(options: ScanOptions): Inventory {
       if (language) {
         for (const competitor of competitors) {
           if (signals.some((s) => s.competitor === competitor.id) || !competitor.mentions.some((re) => re.test(text))) continue;
-          const index = lines.findIndex((l) => !NOT_A_MENTION.test(l) && competitor.mentions.some((re) => re.test(l.length > MAX_LINE ? l.slice(0, MAX_LINE) : l)));
-          if (index >= 0) add({ competitor: competitor.id, kind: 'mention', line: index + 1, match: truncate(lines[index]) });
+          for (let index = 0; index < lines.length; index += 1) {
+            const l = lines[index].length > MAX_LINE ? lines[index].slice(0, MAX_LINE) : lines[index];
+            if (NOT_A_MENTION.test(l)) continue;
+            // Record the mentioned name, not the source line, which can hold credentials.
+            const match = competitor.mentions.map((re) => re.exec(l)).find((m) => m !== null);
+            if (match) {
+              add({ competitor: competitor.id, kind: 'mention', line: index + 1, match: truncate(match[0]) });
+              break;
+            }
+          }
         }
       }
 
