@@ -1,8 +1,13 @@
 blank_issues_enabled: false
 contact_links:
   - name: Telnyx support
-    url: https://support.telnyx.com/
+    url: https://support.telnyx.com
     about: |
-      Please only file issues here that you believe represent actual bugs or feature requests for the Telnyx AI tools.
-
-      If you're having general trouble with your Telnyx integration, please reach out to support.
+      For help with your Telnyx account or integration, contact Telnyx support.
+      Please file issues here only for bugs or feature requests in the Telnyx AI tools.
+  - name: Telnyx developer docs
+    url: https://developers.telnyx.com
+    about: API reference, guides, and SDK documentation.
+  - name: Report a security vulnerability
+    url: https://github.com/team-telnyx/ai/security/advisories/new
+    about: Please report security issues privately, not as a public issue.
