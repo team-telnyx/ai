@@ -1,10 +1,10 @@
 # Telnyx Agent Toolkit
 
-Read-only composed tools `bulk_lookup_numbers` and `get_voice_clone` are available.
-See [removed-tool decisions and limits](../removed-tool-decisions.md) for exact result
-semantics, charging/bounds, and the three tools not restored in this slice.
-
 Python SDK for building AI agents with [Telnyx](https://telnyx.com) APIs. Works with **OpenAI**, **LangChain**, and **CrewAI**.
+
+Read-only composed tools `bulk_lookup_numbers` and `get_voice_clone` are available.
+See the [tool notes](https://github.com/team-telnyx/ai/blob/main/tools/removed-tool-decisions.md) for exact result semantics,
+charging/bounds, and the three tools that remain unavailable.
 
 ## Installation
 
@@ -85,11 +85,8 @@ configuration advertises all five; actions filter the advertised tools, not
 the authority of direct core calls. Use appropriately scoped credentials and
 explicit agent approval for writes/deletes.
 
-Tests `test_s3_storage.py` and optional `test_s3_sdk.py` are **offline SDK/local
-contracts**, not authenticated Telnyx acceptance. Live create/list/upload/read/
-empty/delete lifecycle validation, region/checksum compatibility, and toolkit-owner
-sign-off remain required under separately scoped authorization. No production
-bucket lifecycle is run by these tests.
+Tests `test_s3_storage.py` and optional `test_s3_sdk.py` run offline against
+local SDK contracts; they never touch real buckets.
 
 ### OpenAI
 
@@ -217,6 +214,8 @@ toolkit = TelnyxAgentToolkit(
 > **No configuration = all tools enabled.** Use configuration to restrict which tools the agent can access.
 
 ## Available Tools
+
+The toolkit exposes 200 tools. A selection of common ones:
 
 | Tool | Category | Description |
 |------|----------|-------------|

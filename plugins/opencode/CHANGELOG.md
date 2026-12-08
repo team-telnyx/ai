@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-08
+
+### Security
+
+- `@opencode-ai/plugin` is no longer a runtime dependency. The plugin only uses its types, and opencode provides it at runtime, so it is now an optional peer dependency. Installing `@telnyx/opencode` no longer pulls in the plugin's pinned `zod`, `effect` (→ `toml`) and `@opencode-ai/sdk` (→ `cross-spawn`) versions, which have known critical and high advisories.
+
+### Fixed
+
+- The `/telnyx` command registration no longer fails type-checking against current `@opencode-ai/plugin` types, where the legacy `api.command` API is optional. On hosts that provide it, behaviour is unchanged. This also fixes the package build, which blocked publishing.
+
 ## [0.1.5] - 2026-06-25
 
 ### Added

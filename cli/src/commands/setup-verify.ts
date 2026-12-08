@@ -89,7 +89,7 @@ export async function setupVerifyCommand(flags: Record<string, string | boolean>
     profileName = customName || `${AGENT_VERIFY_PROFILE_PREFIX}${ts}`;
     if (!jsonOutput) console.log("\n🚀 Setting up Phone Verification...\n");
 
-    // Step 1: Create verify profile via REST API (AIF-330: Go CLI sends no
+    // Step 1: Create verify profile via REST API (Go CLI sends no
     // channel settings → 400 "No channel setting provided: sms, call, etc")
     const step1Start = Date.now();
     try {

@@ -1,9 +1,16 @@
 # Dependabot configuration.
 #
 # Goal: as few PRs as possible. Each ecosystem is ONE entry covering every
-# directory, with a single group that spans directories and all update
-# types, so a weekly sweep is at most one PR for npm, one for uv and one for
-# GitHub Actions (plus one grouped security PR per ecosystem if needed).
+# directory, with a single group that spans directories for minor and patch
+# updates, so a weekly sweep is one grouped minor/patch PR each for npm, uv and
+# GitHub Actions (plus a grouped security PR and any majors when needed).
+# Majors arrive as their own PRs so they never hold back the grouped one, and
+# so the grouped PR can qualify for dependabot-automerge.yml. The open-PR limit
+# is 5 per ecosystem so a few pending majors can't use up every slot and block
+# the grouped minor/patch PR.
+#
+# cooldown: a new upstream release must be 7 days old before Dependabot
+# proposes it (version updates only; security updates are not delayed).
 #
 # Majors of typescript / @types/node are ignored: bump those deliberately in
 # one hand-made PR when the repo is ready, not whenever upstream tags one.
@@ -20,11 +27,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
     groups:
       npm-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -39,11 +49,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
     groups:
       uv-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       uv-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -53,11 +66,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
     groups:
       actions-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       actions-security:
         applies-to: security-updates
         patterns: ["*"]

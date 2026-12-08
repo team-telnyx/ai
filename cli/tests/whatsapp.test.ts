@@ -6,7 +6,7 @@
  * those tests use the fake `telnyx` binary and assert exact flag passing.
  *
  * whatsapp-templates and setup-whatsapp now call the Telnyx REST API directly
- * (AIF-326: the pinned Go CLI built a doubled `/v2/v2/whatsapp/...` path that
+ * (the pinned Go CLI built a doubled `/v2/v2/whatsapp/...` path that
  * 404'd every whatsapp:* resource command). Those tests stand up a throwaway
  * local HTTP server as the API and assert on the requests it receives.
  */
@@ -214,7 +214,7 @@ type RouteResponder = (req: RecordedRequest) => { status?: number; json: unknown
  * Every request is recorded (method, path, query, parsed JSON body) and the
  * responder decides the reply. An unmatched route returns 404 with a
  * Telnyx-shaped error envelope so a regression to the doubled `/v2/v2` path or
- * a wrong endpoint fails loudly (this is exactly the AIF-326 symptom).
+ * a wrong endpoint fails loudly (this is exactly the doubled-path symptom).
  */
 function startMockApi(responder: RouteResponder): Promise<MockApi> {
   const requests: RecordedRequest[] = [];
@@ -498,7 +498,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("whatsapp-templates list GETs /v2/whatsapp/message_templates WITHOUT the broken filter[waba_id] (AIF-326)", async () => {
+  it("whatsapp-templates list GETs /v2/whatsapp/message_templates WITHOUT the broken filter[waba_id]", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "GET" && req.path === "/whatsapp/message_templates") {
         // Live API returns waba_id: null on records — the server-side filter would
@@ -513,7 +513,7 @@ describe("WhatsApp commands", () => {
       const data = JSON.parse(stdout);
       assert.equal(data.waba_id, "waba_abc");
       assert.ok(data.templates.length > 0, "should still return templates whose waba_id is null");
-      // The single request must hit the un-doubled resource path (the AIF-326 bug
+      // The single request must hit the un-doubled resource path (the old bug
       // was a doubled `/v2/v2/...`; the mock base URL already carries the /v2).
       assert.equal(mock.requests.length, 1);
       assert.equal(mock.requests[0].path, "/whatsapp/message_templates");
@@ -563,7 +563,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("whatsapp-templates list forwards filter[status] when --status is provided (AIF-326)", async () => {
+  it("whatsapp-templates list forwards filter[status] when --status is provided", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "GET" && req.path === "/whatsapp/message_templates") {
         return { json: { data: [] } };
@@ -581,7 +581,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("whatsapp-templates create POSTs /v2/whatsapp/message_templates with the components array (AIF-326)", async () => {
+  it("whatsapp-templates create POSTs /v2/whatsapp/message_templates with the components array", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "POST" && req.path === "/whatsapp/message_templates") {
         return { json: { data: { id: "tpl_new", name: (req.body?.name as string) ?? "", status: "PENDING" } } };
@@ -615,7 +615,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("setup-whatsapp GETs the un-doubled WABA + phone-number REST paths and picks the first WABA (AIF-326)", async () => {
+  it("setup-whatsapp GETs the un-doubled WABA + phone-number REST paths and picks the first WABA", async () => {
     const mock = await startMockApi(setupWhatsappResponder("connected"));
     try {
       const { status, stdout } = await runCliAsync(["setup-whatsapp", "--json"], restEnv(mock));
@@ -636,7 +636,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("setup-whatsapp with --code POSTs the verify endpoint with the code (AIF-326)", async () => {
+  it("setup-whatsapp with --code POSTs the verify endpoint with the code", async () => {
     const mock = await startMockApi(setupWhatsappResponder("pending"));
     try {
       const { status } = await runCliAsync(["setup-whatsapp", "--code", "123456", "--json"], restEnv(mock));
@@ -649,7 +649,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("setup-whatsapp with --display-name and --category PATCHes the profile (AIF-326)", async () => {
+  it("setup-whatsapp with --display-name and --category PATCHes the profile", async () => {
     const mock = await startMockApi(setupWhatsappResponder("connected"));
     try {
       const { status } = await runCliAsync(["setup-whatsapp", "--display-name", "Acme", "--category", "RETAIL", "--json"], restEnv(mock));
@@ -712,7 +712,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("whatsapp-templates list parses the full data envelope (AIF-326)", async () => {
+  it("whatsapp-templates list parses the full data envelope", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "GET" && req.path === "/whatsapp/message_templates") {
         return {

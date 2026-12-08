@@ -3,8 +3,8 @@
 # packaged bin (bin/telnyx-agent.mjs) against a local mock Telnyx API — the way
 # a zero-knowledge developer / blind agent would run it after `npm i -g`.
 #
-# Exercises AIF-326 (whatsapp), 327 (call-dial +E.164), 334 (call-status),
-# 335 (group-mms unverifiable id), 336 (setup-* idempotency).
+# Exercises whatsapp, call-dial (+E.164), call-status,
+# group-mms (unverifiable id) and setup-* idempotency.
 set -u
 CLI_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$CLI_DIR/bin/telnyx-agent.mjs"
@@ -31,38 +31,38 @@ run(){ node "$BIN" "$@" 2>&1; }
 echo "Mock API on $BASE ; bin=$BIN"
 echo
 
-# --- AIF-327: call-dial accepts a valid +E.164 --to ---
-echo "AIF-327 call-dial +E.164:"
+# --- call-dial accepts a valid +E.164 --to ---
+echo "call-dial +E.164:"
 OUT="$(run call-dial --connection-id conn_1 --from +13125550000 --to +94771280314 --json)"
 echo "$OUT" | grep -q '"call_control_id": *"cc_e2e_1"' && ok "call-dial returned a call-control-id" || { bad "call-dial failed: $OUT"; }
 grep -q '"to":"+94771280314"' "$LOG" && ok "+E.164 to reached POST /calls body verbatim" || bad "to not found verbatim in request body"
 echo
 
-# --- AIF-334: call-status derives ended from is_alive:false ---
-echo "AIF-334 call-status:"
+# --- call-status derives ended from is_alive:false ---
+echo "call-status:"
 OUT="$(run call-status --call-control-id cc_e2e_1 --json)"
 echo "$OUT" | grep -qiE '"(call_status|status)": *"ended"' && ok "call-status derived 'ended'" || bad "call-status not ended: $OUT"
 grep -q '"path":"/calls/cc_e2e_1"' "$LOG" && ok "used GET /calls/{id}" || bad "did not GET /calls/{id}"
 echo
 
-# --- AIF-335: send-group-mms honest unverifiable id ---
-echo "AIF-335 send-group-mms:"
+# --- send-group-mms honest unverifiable id ---
+echo "send-group-mms:"
 OUT="$(run send-group-mms --from +13125550000 --to "+13125550001,+13125550002" --text "hi" --json)"
 echo "$OUT" | grep -q '"id_queryable": *false' && ok "flags id as non-queryable" || bad "missing id_queryable=false: $OUT"
 echo "$OUT" | grep -qi 'not resolvable' && ok "warns id not resolvable" || bad "missing warning"
 grep -q '"path":"/messages/group_mms"' "$LOG" && ok "used POST /messages/group_mms" || bad "wrong endpoint"
 echo
 
-# --- AIF-326: whatsapp commands hit un-doubled paths ---
-echo "AIF-326 whatsapp:"
+# --- whatsapp commands hit un-doubled paths ---
+echo "whatsapp:"
 OUT="$(run whatsapp-templates --waba-id waba_e2e --json)"
 echo "$OUT" | grep -q 'order_ready' && ok "whatsapp-templates listed templates" || bad "templates list failed: $OUT"
 grep -q '"path":"/whatsapp/message_templates"' "$LOG" && ok "hit /whatsapp/message_templates (not /v2/v2)" || bad "wrong templates path"
 if grep -qE '"path":"/v2/whatsapp' "$LOG"; then bad "a doubled /v2 path leaked"; else ok "no doubled /v2 path in any request"; fi
 echo
 
-# --- AIF-336: setup-sms reuse (seeded) ---
-echo "AIF-336 setup-sms idempotency (reuse):"
+# --- setup-sms reuse (seeded) ---
+echo "setup-sms idempotency (reuse):"
 kill "$MOCK_PID" 2>/dev/null; sleep 0.2
 : > "$LOG"; MOCK_OUT2="$(mktemp)"
 E2E_SEED='{"messagingProfiles":[{"id":"mp_seed","name":"Agent SMS Profile - 2026-07-24 02:29:55"}],"phoneNumbers":[{"id":"pn_seed","phone_number":"+13125557777","messaging_profile_id":"mp_seed"}]}' \

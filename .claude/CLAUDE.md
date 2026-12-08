@@ -83,7 +83,6 @@ out of sync. CI will catch drift.
 - `tools/mcp/` — MCP proxy server
 - `cli/` — agent CLI for provisioning Telnyx infrastructure
 - `migration/` — migration planner (`@telnyx/migrate`): local scan, classify prompt, plan and report generator, competitor knowledge base and evals
-- `inference/` — Telnyx inference docs
 - `guides/` — operational guides
 - `agent.json` — top-level agent manifest
 - `plugin.json` / `mcp.json` — Agent Plugins (agent-plugins.org) manifest: bundles `skills/` + hosted MCP

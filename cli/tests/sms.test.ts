@@ -111,7 +111,7 @@ function assertFlagValue(args: string[], flag: string, value: string): void {
 }
 
 // --- REST-path test infra (send-group-mms now calls POST /messages/group_mms
-// directly, AIF-335). The mock API runs in-process, so the CLI must be spawned
+// directly). The mock API runs in-process, so the CLI must be spawned
 // asynchronously to keep the event loop free to serve it. ---
 
 function runAgentAsync(args: string[], env: NodeJS.ProcessEnv): Promise<{ status: number | null; stdout: string; stderr: string }> {
@@ -360,7 +360,7 @@ describe("SMS action commands", () => {
     assert.deepEqual(readLoggedArgs(fake.logPath), []);
   });
 
-  it("send-group-mms POSTs /v2/messages/group_mms with a JSON to[] array (AIF-335)", async () => {
+  it("send-group-mms POSTs /v2/messages/group_mms with a JSON to[] array", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "POST" && req.path === "/messages/group_mms") {
         const recipients = (req.body?.to as string[]) ?? [];
@@ -395,7 +395,7 @@ describe("SMS action commands", () => {
       assert.equal(data.status, "queued");
       assert.equal(data.type, "MMS");
       assert.deepEqual(data.to, ["+131****0001", "+131****0002", "+131****0003"]);
-      // AIF-335: the CLI must flag that the group id is not queryable.
+      // The CLI must flag that the group id is not queryable.
       assert.equal(data.id_queryable, false);
       assert.match(data.note, /not resolvable/i);
       assert.equal(data.recipient_statuses.length, 3);
@@ -416,7 +416,7 @@ describe("SMS action commands", () => {
     }
   });
 
-  it("send-group-mms sends media_urls[] when --media-url is provided (AIF-335)", async () => {
+  it("send-group-mms sends media_urls[] when --media-url is provided", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "POST" && req.path === "/messages/group_mms") {
         const recipients = (req.body?.to as string[]) ?? [];
