@@ -60,6 +60,17 @@ const LANGUAGE_BY_EXTENSION: Record<string, string> = {
   '.swift': 'swift', '.m': 'objc', '.mm': 'objc', '.dart': 'dart',
 };
 
+const MULTILINE = new WeakMap<RegExp, RegExp>();
+/** The same pattern with ^ and $ matching at line breaks, for whole-file prechecks. */
+function multiline(re: RegExp): RegExp {
+  let copy = MULTILINE.get(re);
+  if (!copy) {
+    copy = new RegExp(re.source, re.flags.includes('m') ? re.flags.replace('g', '') : `${re.flags.replace('g', '')}m`);
+    MULTILINE.set(re, copy);
+  }
+  return copy;
+}
+
 /** Copyright and licence headers name vendors without using them. */
 const NOT_A_MENTION = /copyright|\u00a9|\(c\)\s*\d{4}|all rights reserved|licen[cs]ed? under/i;
 
@@ -352,6 +363,14 @@ export function scan(options: ScanOptions): Inventory {
         platformXml ? [] : c.markup.filter((m) => m.files.length === 0 || m.files.some((re) => re.test(path))),
       );
 
+      // Most files mention no provider: test each provider's patterns against the whole text once and
+      // only walk the lines for providers that can match.
+      const possible = competitors.map((c, i) =>
+        (language ? (IMPORT_FALLBACK[language] ?? [language]).flatMap((l) => c.imports.get(l) ?? []) : [])
+          .concat(envFile ? [] : [...c.apiHosts, ...markupApplies[i].flatMap((m) => m.content), ...c.webhookHeaders])
+          .some((re) => multiline(re).test(text)),
+      );
+
       lines.forEach((rawLine, index) => {
         const line = rawLine.length > MAX_LINE ? rawLine.slice(0, MAX_LINE) : rawLine;
         const lineNumber = index + 1;
@@ -367,13 +386,13 @@ export function scan(options: ScanOptions): Inventory {
         }
 
         competitors.forEach((competitor, i) => {
-          if (language) {
+          if (possible[i] && language) {
             for (const re of (IMPORT_FALLBACK[language] ?? [language]).flatMap((l) => competitor.imports.get(l) ?? [])) {
               const match = re.exec(line);
               if (match) add({ competitor: competitor.id, kind: 'import', line: lineNumber, match: truncate(line) });
             }
           }
-          if (!envFile) {
+          if (possible[i] && !envFile) {
             for (const re of competitor.apiHosts) {
               const match = re.exec(line);
               if (match) add({ competitor: competitor.id, kind: 'api_host', line: lineNumber, match: truncate(match[0]) });
@@ -400,7 +419,7 @@ export function scan(options: ScanOptions): Inventory {
       // Weak evidence: a code file that names a provider but matched nothing else for it.
       if (language) {
         for (const competitor of competitors) {
-          if (signals.some((s) => s.competitor === competitor.id)) continue;
+          if (signals.some((s) => s.competitor === competitor.id) || !competitor.mentions.some((re) => re.test(text))) continue;
           const index = lines.findIndex((l) => !NOT_A_MENTION.test(l) && competitor.mentions.some((re) => re.test(l.length > MAX_LINE ? l.slice(0, MAX_LINE) : l)));
           if (index >= 0) add({ competitor: competitor.id, kind: 'mention', line: index + 1, match: truncate(lines[index]) });
         }
