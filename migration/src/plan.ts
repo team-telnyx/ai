@@ -199,9 +199,9 @@ export function parameterKeys(name: string): ParameterKey[] {
 
 /**
  * Finds the mapping for a parameter the classifier recorded. Preference order:
- * exact name, then an attribute on a construct this flow uses (so "timeout"
- * on a flow using <Dial> picks Dial@timeout over Gather@timeout), then any
- * attribute with that name.
+ * exact qualified name, then an attribute on a construct this flow uses (so
+ * "timeout" on a flow using <Dial> picks Dial@timeout over Gather@timeout),
+ * then an exact bare name, then any attribute with that name.
  */
 /** A knowledge-base value, normalized: notes in parentheses ("blind-transfer (default)") dropped, a prefix marked with "*". */
 function normalizeValue(value: string, prefix: boolean): string {
@@ -262,10 +262,14 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
   const matches = (test: (have: ParameterKey, want: ParameterKey) => boolean) =>
     keyed.find(({ keys, rank }) => (!strict || rank < 2) && keys.some((have) => wanted.some((want) => test(have, want))))?.mapping;
   return (
-    matches((have, want) => have.full === want.full) ??
+    // A qualified name ("Dial@trim") matches its own entry first.
+    matches((have, want) => want.owner !== '' && have.full === want.full) ??
     // Wildcards match the whole owner path, or its last segment ("customParameters.x" for "start.customParameters.*").
     matches((have, want) => have.prefixes !== undefined && want.owner !== '' && (want.owner === have.owner || want.ownerLast === have.ownerLast)) ??
+    // A bare name ("trim") takes the entry of a construct the flow uses (Dial@trim for a <Dial> flow)
+    // before a bare entry written for another API (the Calls API's Trim).
     matches((have, want) => have.attribute === want.attribute && have.owner !== '' && owners.has(have.owner) && (want.owner === '' || want.owner === have.owner)) ??
+    matches((have, want) => have.full === want.full) ??
     matches((have, want) => have.attribute === want.attribute && (want.owner === '' || have.owner === want.owner))
   );
 }

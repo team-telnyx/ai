@@ -292,3 +292,15 @@ test('a gap\'s explicit evidence proves it only for the listed value (shipped kn
   assert.equal(hipaa('true'), 1);
   assert.equal(hipaa(false), 0);
 });
+
+test('a bare name prefers the entry of a construct the flow uses over an unrelated bare entry (shipped knowledge)', async () => {
+  const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
+  const shipped = loadKnowledge(defaultKnowledgeRoot());
+  const row = (flow: string, constructs: string[]) =>
+    buildPlan({ schema_version: 1, flows: [{ id: 'f1', flow, competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], constructs, parameters: { trim: 'trim-silence' }, confidence: 'high' }] }, shipped)
+      .tasks.find((t) => t.flow.id === flow)!.instances[0].parameters[0];
+  const ivr = row('voice.inbound.ivr', ['<Gather>', '<Dial>']);
+  assert.equal(ivr.telnyx, null);
+  assert.match(ivr.difference ?? '', /not supported/);
+  assert.equal(row('voice.outbound.call', ['client.calls.create']).telnyx, 'Trim', 'the REST entry still applies to REST calls');
+});
