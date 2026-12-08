@@ -349,6 +349,7 @@ mappings:
         workaround: "After import, rewrite {{customer.number}}, {{phoneNumber.number}}, {{call.id}} and {{now}} to Telnyx system variables, and flatten {% if %} blocks."
       - feature: "HIPAA mode flag"
         severity: blocker
+        evidence: ["compliancePlan.hipaaEnabled=true"]
         workaround: "Confirm Telnyx BAA coverage for AI Assistants before cutover. Until confirmed, treat PHI workloads as blocked."
       - feature: "Per-assistant temperature and maxTokens"
         severity: cosmetic

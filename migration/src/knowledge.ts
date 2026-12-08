@@ -70,6 +70,11 @@ export interface Gap {
   feature: string;
   severity: 'blocker' | 'workaround' | 'cosmetic' | string;
   workaround?: string | null;
+  /**
+   * Parameters that prove the gap applies, in the parameter-entry syntax ("compliancePlan.hipaaEnabled=true").
+   * For gaps whose wording names no construct or parameter the classifier records.
+   */
+  evidence?: string[];
 }
 
 export interface Mapping {

@@ -277,8 +277,18 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
  * gap's description. Unproven gaps still reach the agent prompt, but don't
  * become decisions for the customer.
  */
-function gapApplies(feature: string, instances: PlanInstance[]): boolean {
+function gapApplies(gap: Gap, instances: PlanInstance[]): boolean {
   if (instances.length === 0) return false;
+  const feature = gap.feature;
+  // Explicit evidence: a recorded parameter named by an evidence entry, with one of its values when it lists any.
+  const evidence = (gap.evidence ?? []).flatMap((entry) => parameterKeys(entry));
+  const proves = (p: ParameterRow) => {
+    const recorded = typeof p.value === 'string' || typeof p.value === 'number' || typeof p.value === 'boolean' ? normalizeParameterName(String(p.value)) : undefined;
+    return parameterKeys(p.name).some((have) => evidence.some((want) =>
+      have.attribute === want.attribute && (have.owner === '' || have.owner === want.owner) &&
+      (!want.values || (recorded !== undefined && valueMatches(want.values, recorded)))));
+  };
+  if (evidence.length > 0 && instances.some((i) => i.parameters.some(proves))) return true;
   const used = constructOwners(instances.flatMap((i) => i.constructs));
   // "<Dial><Application> and <Dial><WhatsApp>" lists alternatives: the gap applies when the flow uses every tag of any one.
   const tagsOf = (text: string) => [...text.matchAll(/<\s*([A-Za-z][\w-]*)/g)].map((m) => normalizeParameterName(m[1]));
@@ -476,7 +486,7 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
       for (const mapping of mappings) {
         for (const gap of mapping.gaps ?? []) {
           gaps.push({ ...gap, competitor });
-          if (gap.severity === 'blocker' && gapApplies(gap.feature, instances.filter((i) => i.competitor === competitor))) {
+          if (gap.severity === 'blocker' && gapApplies(gap, instances.filter((i) => i.competitor === competitor))) {
             openItems.push({
               kind: 'blocker_gap',
               text: `${competitorName(competitor)} feature "${gap.feature}" (\`${flowId}\`) has no direct Telnyx equivalent.${gap.workaround ? ` Suggested workaround: ${gap.workaround}` : ''} Confirm whether this codebase relies on it.`,
