@@ -215,15 +215,17 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
 /**
  * Whether a gap is evidenced by what the classifier recorded. A gap naming
  * markup elements ("<Dial><Client>") applies only when the flow uses all of
- * them; otherwise a construct or parameter of the flow must appear in the
+ * them (or all of any one alternative, in "<Dial><Application> and <Dial><WhatsApp>"); otherwise a construct or parameter of the flow must appear in the
  * gap's description. Unproven gaps still reach the agent prompt, but don't
  * become decisions for the customer.
  */
 function gapApplies(feature: string, instances: PlanInstance[]): boolean {
   if (instances.length === 0) return false;
   const used = constructOwners(instances.flatMap((i) => i.constructs));
-  const tags = [...feature.matchAll(/<\s*([A-Za-z][\w-]*)/g)].map((m) => normalizeParameterName(m[1]));
-  if (tags.length > 0) return tags.every((tag) => used.has(tag));
+  // "<Dial><Application> and <Dial><WhatsApp>" lists alternatives: the gap applies when the flow uses every tag of any one.
+  const tagsOf = (text: string) => [...text.matchAll(/<\s*([A-Za-z][\w-]*)/g)].map((m) => normalizeParameterName(m[1]));
+  const alternatives = feature.split(/\s+(?:and|or)\s+|,\s*/).map(tagsOf).filter((tags) => tags.length > 0);
+  if (alternatives.length > 0) return alternatives.some((tags) => tags.every((tag) => used.has(tag)));
   const words = new Set(feature.split(/[^A-Za-z0-9_]+/).map(normalizeParameterName).filter((w) => w.length > 2));
   const squashed = normalizeParameterName(feature);
   // A parameter is evidence only when its mapping isn't a supported value ("channel: sms" doesn't
