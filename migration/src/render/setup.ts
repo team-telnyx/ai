@@ -49,7 +49,7 @@ const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]
       '  --voice-url "$WEBHOOK_BASE_URL/voice" --status-callback "$WEBHOOK_BASE_URL/voice/status" \\',
       '  --outbound "{outbound_voice_profile_id: $OVP_ID}" --transform data.id -r)',
     ],
-    env: ['TELNYX_CONNECTION_ID=$TEXML_APP_ID'],
+    env: ['TELNYX_TEXML_APP_ID=$TEXML_APP_ID'],
     undo: 'telnyx texml-applications delete --id "$TEXML_APP_ID"',
   },
   call_control: {
@@ -70,7 +70,7 @@ const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]
       '  --user-name "$SIP_USER" --password "$(openssl rand -hex 16)" --sip-uri-calling-preference internal \\',
       '  --outbound "{outbound_voice_profile_id: $OVP_ID}" --transform data.id -r)',
     ],
-    env: ['TELNYX_CREDENTIAL_CONNECTION_ID=$CREDENTIAL_CONNECTION_ID'],
+    env: [],
     undo: 'telnyx credential-connections delete --id "$CREDENTIAL_CONNECTION_ID"',
   },
   telephony_credential: {
@@ -139,8 +139,15 @@ export function buildSetup(plan: Plan): Doc | undefined {
   for (const resource of resources) {
     script.push(`# ${STEPS[resource].title}`, ...STEPS[resource].command, '');
   }
-  script.push('# Paste these into your .env (never commit it)');
+  script.push('# Paste these into your .env (never commit it). Names match the snippets in AGENT_PROMPT.md.');
   for (const resource of resources) for (const line of STEPS[resource].env ?? []) script.push(`echo "${line}"`);
+  // The snippets read TELNYX_CONNECTION_ID for the WebRTC credential connection and for number routing.
+  const connection = resources.includes('credential_connection') ? '$CREDENTIAL_CONNECTION_ID'
+    : resources.includes('texml') ? '$TEXML_APP_ID' : resources.includes('call_control') ? '$CALL_CONTROL_APP_ID' : undefined;
+  if (connection) script.push(`echo "TELNYX_CONNECTION_ID=${connection}"`);
+  if (connection === '$CREDENTIAL_CONNECTION_ID' && (resources.includes('texml') || resources.includes('call_control'))) {
+    script.push('# TELNYX_CONNECTION_ID is the WebRTC credential connection. Route inbound numbers to the application', '# (TELNYX_TEXML_APP_ID or TELNYX_CALL_CONTROL_APP_ID), which dials clients at sip:<sip_username>@sip.telnyx.com.');
+  }
   doc.code('bash', script.join('\n'));
 
   doc.heading(2, 'Needs a person');

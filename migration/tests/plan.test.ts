@@ -269,6 +269,12 @@ test('SETUP.md lists free configuration commands for the flows found, and nothin
   assert.ok(!/number-orders|porting-orders|10dlc/i.test(setup.split('## Needs a person')[0]), 'no paid or regulatory commands');
   assert.match(setup, /## Needs a person[\s\S]*Buy or port[\s\S]*10DLC/);
   assert.match(setup, /## Undo[\s\S]*telnyx messaging-profiles delete --messaging-profile-id/);
+  assert.match(setup, /echo "TELNYX_TEXML_APP_ID=\$TEXML_APP_ID"/, 'the name the TeXML snippets read');
+  assert.match(setup, /echo "TELNYX_CONNECTION_ID=\$TEXML_APP_ID"/, 'number routing goes to the TeXML app');
+  const webrtc = { ...buildPlan(flows(), knowledge), tasks: ['voice.inbound.ivr', 'voice.webrtc_client'].map((id) => ({ flow: { id }, implicit: false })) } as unknown as Parameters<typeof buildSetup>[0];
+  const both = toMarkdown(buildSetup(webrtc)!);
+  assert.match(both, /echo "TELNYX_CONNECTION_ID=\$CREDENTIAL_CONNECTION_ID"/, 'the WebRTC snippets read TELNYX_CONNECTION_ID');
+  assert.match(both, /Route inbound numbers to the application/);
   const lookupOnly = { ...buildPlan(flows(), knowledge), tasks: [{ flow: { id: 'lookup.number' }, implicit: false }] } as unknown as Parameters<typeof buildSetup>[0];
   assert.equal(buildSetup(lookupOnly), undefined, 'no SETUP.md when no flow needs configuration');
 });
