@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -316,6 +316,8 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       return 1;
     }
     const dir = join(outDir, 'provider-config', provider);
+    // A fresh snapshot: files from an earlier export of a since-deleted resource would be classified as live.
+    rmSync(dir, { recursive: true, force: true });
     for (const file of result.files) {
       const path = join(dir, ...file.name.split('/').map((part) => part.replace(/[^\w.-]/g, '_')));
       mkdirSync(dirname(path), { recursive: true });
@@ -362,7 +364,11 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
         return 1;
       }
     }
-    const merged = { ...existing, [provider]: result.quantities };
+    // The usage file may wrap vendors in { "usage": { ... } }; validateUsage and report read that envelope first.
+    const envelope = existing.usage;
+    const merged = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+      ? { ...existing, usage: { ...(envelope as Record<string, unknown>), [provider]: result.quantities } }
+      : { ...existing, [provider]: result.quantities };
     const check = validateUsage(merged);
     if (check.errors.length > 0) {
       for (const error of check.errors) io.err(`  - ${error}`);

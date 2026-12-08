@@ -142,6 +142,20 @@ export async function exportElevenLabs(env: Env, fetchImpl: Fetch): Promise<Expo
     files.push({ name: `agents/${id}.json`, data: await getJson(fetchImpl, `https://api.elevenlabs.io/v1/convai/agents/${encodeURIComponent(id)}`, headers) });
   }
   summary.push(`Agents: ${agents.length}`);
+  // Agents reference workspace tools by id only (prompt.tool_ids); the list carries each tool_config.
+  try {
+    const tools: Record<string, unknown>[] = [];
+    let toolCursor: string | undefined;
+    do {
+      const page = await getJson(fetchImpl, `https://api.elevenlabs.io/v1/convai/tools?page_size=100${toolCursor ? `&cursor=${encodeURIComponent(toolCursor)}` : ''}`, headers);
+      tools.push(...((page.tools as Record<string, unknown>[] | undefined) ?? []));
+      toolCursor = page.has_more ? (page.next_cursor as string | undefined) : undefined;
+    } while (toolCursor && tools.length < 1000);
+    for (const tool of tools) files.push({ name: `tools/${String(tool.id)}.json`, data: tool });
+    summary.push(`Tools: ${tools.length}`);
+  } catch (error) {
+    warnings.push(`Workspace tools not exported, so agents' tool_ids can't be resolved: ${(error as Error).message}`);
+  }
   try {
     const numbers = (await getJson(fetchImpl, 'https://api.elevenlabs.io/v1/convai/phone-numbers', headers)) as unknown;
     files.push({ name: 'phone-numbers.json', data: numbers });
