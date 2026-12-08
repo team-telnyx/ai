@@ -1,0 +1,72 @@
+# Changelog — @telnyx/agent-cli
+
+## 0.5.0 - 2026-12-08
+
+### Upgrading from 0.4.x
+
+- **No commands or flags were removed or renamed.** Every 0.4.2 command and flag still works. The binary is still `telnyx-agent`.
+- **Bundled Telnyx CLI moves from v0.24.0 to v0.32.0.** It downloads on install. If you point `TELNYX_CLI_PATH` at your own `telnyx` binary, some new flags need a newer version. In that case the command stops with an error that names the minimum version.
+- **`telnyx-agent setup-ai` no longer picks a model.** New assistants get the API's default model instead of `Qwen/Qwen3-235B-A22B`. To choose a model, create the assistant with `telnyx-agent create-ai-assistant --model ...` and pass it to `setup-ai --assistant-id`.
+- **`telnyx-agent whatsapp-send` payload flags are now mutually exclusive.** Passing both `--text` and `--template-name` used to send the text message. It now fails with an error.
+- **JSON output is additive only.** No existing fields were removed. New fields include `sender_mode` and `messaging_profile_id` (`send-sms`), `texml_app_id` (`setup-ai`), and new `*_supported` fields (`edge-doctor`). `send-sms` omits `from` when it sends from a number pool.
+- **Environment variables:** `TELNYX_FRICTION_ENDPOINT` and `TELNYX_FRICTION_ENABLED` are no longer read (see Removed). All other variables are unchanged.
+
+### Added
+
+81 new commands. Run `telnyx-agent <command> --help` for the flags of each one.
+
+- **AI assistants (11):** `chat-ai-assistant`, `send-ai-assistant-sms`, `enhance-ai-assistant-instructions`, `test-ai-assistant-tool`, `trigger-ai-assistant-test-run`, `get-ai-assistant-test-run`, `list-ai-assistant-test-runs`, `create-ai-assistant-scheduled-event`, `get-ai-assistant-scheduled-event`, `list-ai-assistant-scheduled-events`, `cancel-ai-assistant-scheduled-event`
+- **AI conversations (6):** `create-ai-conversation`, `get-ai-conversation`, `list-ai-conversations`, `update-ai-conversation`, `add-ai-conversation-message`, `delete-ai-conversation`
+- **AI collections (1):** `search-ai-collection` (rank RAG chunks from a collection)
+- **Web search and research (4):** `web-search`, `web-contents`, `web-research`, `web-research-status`
+- **Voice (16):**
+  - Call payments: `call-pay`
+  - Call queues: `create-call-queue`, `list-call-queues`, `get-call-queue`, `list-queued-calls`, `get-queued-call`, `remove-queued-call`
+  - Conferences: `create-conference`, `list-conferences`, `get-conference`, `list-conference-participants`, `conference-control`
+  - Recordings: `list-call-recordings`, `get-call-recording`, `list-recording-transcriptions`, `get-recording-transcription`
+- **Video rooms (8):** `list-room-sessions`, `get-room-session`, `end-room-session`, `list-room-participants`, `get-room-participant`, `kick-room-participants`, `mute-room-participants`, `unmute-room-participants`
+- **Meeting Bot (12):** `create-meeting-session`, `list-meeting-sessions`, `get-meeting-session`, `end-meeting-session`, `send-meeting-chat`, `speak-in-meeting`, `stop-meeting-speaking`, `get-meeting-transcript`, `get-meeting-recordings`, `create-meeting-artifact`, `list-meeting-artifacts`, `get-meeting-artifact`
+- **Email (4):** `email-send` (send now or schedule), `email-forward`, `email-reply`, `email-reply-all`
+- **Fax (4):** `list-faxes`, `fax-status`, `fax-cancel`, `fax-refresh`
+- **Porting and documents (10):**
+  - Port-in: `activate-porting-order` (irreversible; needs `--confirm`)
+  - Documents: `list-documents`, `get-document`, `upload-document`
+  - Port-out: `list-portout-orders`, `get-portout-order`, `list-portout-rejection-codes`, `update-portout-status`, `create-portout-comment`, `list-portout-comments`
+- **IoT (2):** `retrieve-sim-card-action`, `list-sim-card-actions`
+- **Networking and credentials (3):**
+  - `get-wireguard-peer-config` and `create-telephony-credential-token`. Both return secrets, so they print them only with `--json`.
+  - `storage-sql-query` runs parameterized SQL against a Telnyx Storage SQL database.
+
+New flags on existing commands:
+
+- `send-sms`: send from a number pool (leave out `--from` and pass `--messaging-profile-id`) or from an alphanumeric sender ID. Short codes are accepted as `--from`.
+- `whatsapp-send`: new payload flags `--image`, `--video`, `--audio`, `--document`, `--sticker`, `--location`, `--reaction`, `--interactive` (each takes a JSON object) and `--contacts` (a JSON array). Also `--webhook-url` and `--biz-opaque-callback-data`.
+- `create-ai-assistant` / `update-ai-assistant`: repeatable `--a2a-agent`, `--clear-a2a-agents`, and `--fallback-destination`.
+- `ai-chat` / `ai-anthropic-message`: data-locality controls `--region` and `--mode preferred|strict`.
+- `create-messaging-profile` / `update-messaging-profile`: `--ai-opt-out-detection-enabled`.
+- `call-dial`, and `call-control --action transfer`: `--route-to-mobile`.
+- `call-control`: new `--action pay`. `--trigger-response` on `add-ai-assistant-messages`.
+- `setup-ai`: `--assistant-id`, `--phone-number-id` (ID or E.164), and `--texml-app-id` reuse existing resources, so you can resume a partial setup.
+
+### Changed
+
+- `telnyx-agent capabilities` now covers the new command areas: Email, Rooms, Meeting Bot, Web Intelligence, Storage, Call Queues, Conferences, and Telephony Credentials.
+- `telnyx-agent edge-doctor` now detects newer `telnyx-edge` features. These include ship-failure status, runtime and invocation logs, live log tail, OTLP log export, function and actor metrics, deployment history, bound SQL parameters, SQL export and stdin import, and custom domains. Readiness criteria are unchanged.
+- `telnyx-agent setup-ai` checks resources before it creates or buys anything. It won't reassign a number that is already attached to another connection. On failure, it prints every resource ID it created, plus recovery steps.
+- When a command needs a newer Telnyx CLI than the one installed, the error now names the version you need.
+
+### Fixed
+
+- `telnyx-agent setup-ai`: phone numbers are now routed to the assistant's own TeXML app (`default_texml_app_id`). Previously they pointed at a non-existent `/v2/ai/assistants/{id}/call` URL, so inbound calls never reached the assistant. The CLI also checks that the app is active and routes to the assistant before it assigns the number. Thanks to @guillaumegay13 for diagnosing and fixing this in #512.
+- `telnyx-agent tts`: namespaced voice IDs (for example `Telnyx.Bayan.Amanda`) no longer fail with a 422 error. The provider is now sent only for bare voice names.
+- `telnyx-agent whatsapp-send` now works with every Telnyx CLI version. It detects whether the installed CLI uses `messages whatsapp` or the older `messages send-whatsapp`.
+- Validation errors in `send-sms` now follow `--json` output.
+- Installation on Node.js 18 and early Node.js 20 now downloads the bundled Telnyx CLI. Previously the postinstall step needed Node.js 20.11, so on older versions Go-backed commands needed a separately installed `telnyx` on your `PATH`.
+
+### Security
+
+- `ethers` pins `ws` 8.21.0, which has a memory-exhaustion advisory. The CLI uses `ethers` only for offline signing in `fund-account` and never opens a WebSocket, so the advisory is not reachable. The repository's own lockfile overrides `ws` to 8.23.1 (#706); npm does not apply that override to installed packages, so a global install still resolves `ws` 8.21.0 until `ethers` updates it.
+
+### Removed
+
+- The opt-in friction-reporting hook has been removed. In 0.4.2 it sent a report only when `TELNYX_FRICTION_ENDPOINT` was set, because the default endpoint was empty. The CLI now ignores `TELNYX_FRICTION_ENDPOINT` and `TELNYX_FRICTION_ENABLED`, and nothing else changes.
