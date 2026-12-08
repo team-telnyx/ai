@@ -132,6 +132,16 @@ test('export and usage keep provider-config and usage.json out of git', async ()
   const ignore = readFileSync(join(root, 'telnyx-migration', '.gitignore'), 'utf8');
   assert.match(ignore, /^provider-config\/$/m);
   assert.match(ignore, /^usage\.json$/m);
+
+  // An earlier setup --apply already wrote a .gitignore: export still adds its entries and keeps setup's.
+  const after = prepareApp('twilio-node');
+  mkdirSync(join(after, 'telnyx-migration'), { recursive: true });
+  writeFileSync(join(after, 'telnyx-migration', '.gitignore'), 'telnyx.env\n');
+  assert.equal(await main(['export', '--from', 'twilio', '--root', after, '--knowledge', FIXTURE_KNOWLEDGE], io, { env: { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'secret' }, fetch: fakeTwilio([]) }), 0);
+  const merged = readFileSync(join(after, 'telnyx-migration', '.gitignore'), 'utf8');
+  assert.match(merged, /^telnyx\.env$/m);
+  assert.match(merged, /^provider-config\/$/m);
+  assert.match(merged, /^usage\.json$/m);
 });
 
 test('a refresh keeps the earlier export of a resource type whose request failed', async () => {

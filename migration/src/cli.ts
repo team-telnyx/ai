@@ -13,6 +13,7 @@ import { toMarkdown } from './render/document.js';
 import { buildGuide } from './render/guide.js';
 import { buildSetup } from './render/setup.js';
 import { runSetup } from './setup-apply.js';
+import { ignoreInGit } from './gitignore.js';
 import { DEFAULT_MODEL, buildChatRequest, requestAiProse, type Fetch } from './report/ai.js';
 import { buildFacts, defaultProse } from './report/model.js';
 import { renderReport } from './report/render.js';
@@ -139,10 +140,7 @@ export function shellQuote(value: string): string {
 
 /** Exported dashboard config and usage hold phone numbers, webhook URLs and volumes: keep them out of git. */
 function ignoreSensitiveOutput(outDir: string): void {
-  const path = join(outDir, '.gitignore');
-  if (existsSync(path)) return;
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(path, '# Written by telnyx-migrate: exported provider configuration and usage stay out of git.\nprovider-config/\nusage.json\n');
+  ignoreInGit(outDir, ['provider-config/', 'usage.json']);
 }
 
 function flowsByCompetitor(doc: FlowsDoc): Record<string, string[]> {
