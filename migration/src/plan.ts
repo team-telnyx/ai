@@ -263,11 +263,17 @@ function gapApplies(feature: string, instances: PlanInstance[]): boolean {
   const words = new Set(feature.split(/[^A-Za-z0-9_]+/).map(normalizeParameterName).filter((w) => w.length > 2));
   const squashed = normalizeParameterName(feature);
   // A parameter is evidence only when its mapping isn't a supported value ("channel: sms" doesn't
-  // prove the email/TOTP/Push gap; "channel: email" does).
+  // prove the email/TOTP/Push gap; "channel: email" does). Its selected values count too, so
+  // "fields: sim_swap" proves the "SIM swap, ..." gap that the name "fields" alone never names.
+  const valueTokens = (value: ParameterValue) =>
+    (Array.isArray(value) ? value : [value])
+      .filter((v): v is string => typeof v === 'string')
+      .flatMap((v) => v.split(','))
+      .map(normalizeParameterName);
   const params = instances.flatMap((i) =>
     i.parameters
       .filter((p) => !(p.telnyx && p.matchedValue))
-      .flatMap((p) => parameterKeys(p.name).map((k) => k.attribute)),
+      .flatMap((p) => [...parameterKeys(p.name).map((k) => k.attribute), ...valueTokens(p.value)]),
   );
   return [...used, ...params].some((token) => (token.length > 2 && words.has(token)) || (token.length > 5 && squashed.includes(token)));
 }

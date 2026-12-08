@@ -187,6 +187,12 @@ test('a comma-separated or list value resolves each value-qualified entry (shipp
   // A package no entry covers is unmapped, not presented as another package's translation.
   assert.deepEqual(rows('line_type_intelligence,made_up_package'), [['line_type_intelligence', 'type=carrier'], ['made_up_package', undefined]]);
   assert.ok(plan('line_type_intelligence,made_up_package').openItems.some((i) => i.kind === 'unmapped_parameter' && i.text.includes('made_up_package')));
+  // A selected unsupported package proves the blocker gap; supported packages alone don't.
+  const blockers = (fields: string | string[]) => plan(fields).openItems.filter((i) => i.kind === 'blocker_gap').length;
+  assert.equal(blockers('sim_swap'), 1);
+  assert.equal(blockers('reassigned_number'), 1);
+  assert.equal(blockers(['caller_name', 'sim_swap']), 1);
+  assert.equal(blockers('line_type_intelligence,caller_name'), 0);
 });
 
 test('a value qualification on one key does not restrict another key of the same entry (shipped knowledge)', async () => {
