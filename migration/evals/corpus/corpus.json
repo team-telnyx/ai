@@ -1020,7 +1020,7 @@
             "VONAGE_PRIVATE_KEY",
             "VONAGE_SIGNATURE_SECRET"
           ],
-          "notes": "Builds Vonage\\Client from env-backed config; supports key/secret, key+signature secret (signed requests, outbound only), and application id + private key (JWT)."
+          "notes": "Builds Vonage\\Client from env-backed config; supports API key auth, request signing with a separate signing value (outbound only), and application id plus private key (JWT)."
         },
         {
           "competitor": "vonage",
