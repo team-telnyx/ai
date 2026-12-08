@@ -99,8 +99,8 @@ mappings:
         difference: Use call.hangup() in JS or endConversation() in React ai-agent-lib; Vapi's end() also sent an end-call control message first.
       - competitor: "setMuted / isMuted"
         telnyx: "call.muteAudio / call.unmuteAudio"
-        notes: "The JS SDK has no isMuted(); track mute state in the app (the Telnyx widget toggles with muteAudio/unmuteAudio)."
-        difference: Track mute state in the app, since the Telnyx JS SDK has no isMuted(); use call.muteAudio/unmuteAudio.
+        notes: "The JS SDK exposes mute state as the call.isAudioMuted getter (BaseCall.ts), not an isMuted() method."
+        difference: Replace isMuted() with the call.isAudioMuted getter; use call.muteAudio/unmuteAudio.
       - competitor: "send / add-message"
         telnyx: "sendConversationMessage / sendAIAssistantMessage"
         notes: "JS call.sendConversationMessage(text) and React useClient().sendConversationMessage(text); iOS TxClient.sendAIAssistantMessage(_:); Android TelnyxClient.sendAIAssistantMessage(message). These send a user text turn."
@@ -168,7 +168,7 @@ mappings:
       - competitor: "useVapi / VapiProvider"
         telnyx: "@telnyx/react-voice-commons-sdk"
         notes: "No Telnyx React Native AI widget was found; use the React Native voice SDK and a call to the assistant (anonymous login support in React Native not confirmed, see open_questions)."
-        difference: No Telnyx React Native AI widget was found; use @telnyx/react-voice-commons-sdk and place a call to the assistant (anonymous login in React Native is unconfirmed).
+        difference: No Telnyx React Native AI widget was found; use @telnyx/react-voice-commons-sdk and place a call to the assistant with a credential login token minted by your server (the commons SDK source has no anonymous login).
     gaps:
       - feature: "Per-session assistantOverrides (model, voice, firstMessage, transcriber, tools)"
         severity: workaround
@@ -195,6 +195,6 @@ unmapped: []
 open_questions:
   - "Does Telnyx restrict which web origins may place unauthenticated AI-assistant web calls (an allowlist like Vapi key restrictions)? Not found in the widget or SDK repos."
   - "Are userVariables on anonymous_login / anonymousLogin(userVariables:) exposed to the assistant as dynamic variables? The SDKs send them on the login message; only X- custom headers are documented as dynamic variables."
-  - "Does the React Native Telnyx SDK (@telnyx/react-voice-commons-sdk / @telnyx/react-native-voice-sdk) support anonymous AI-assistant login? Not checked."
+  - "Does the React Native Telnyx SDK (@telnyx/react-voice-commons-sdk / @telnyx/react-native-voice-sdk) support anonymous AI-assistant login? The react-voice-commons source (Dec 2026) has none; the underlying @telnyx/react-native-voice-sdk was not checked."
   - "How the Vapi web SDK returns results for client-handled function tools (tool-calls message to the client) is not documented on docs.vapi.ai/sdk/web; confirm before mapping handler code."
   - "Vapi iOS SDK CocoaPods pod name is not stated in the README; only SwiftPM (https://github.com/VapiAI/ios, product Vapi) was confirmed."

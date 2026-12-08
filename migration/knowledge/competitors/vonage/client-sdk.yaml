@@ -236,7 +236,7 @@ mappings:
       - competitor: mute / unmute
         telnyx: "JS call.muteAudio() / call.unmuteAudio(); iOS call.muteAudio() / call.unmuteAudio(); Android call.onMuteUnmutePressed(); RN call.mute() / call.unmute()"
         notes: "Android is a toggle; track state in the app."
-        difference: On Android, mute is a toggle (onMuteUnmutePressed), so track mute state in the app.
+        difference: "Android and Flutter: use setMuteState(bool) (onMuteUnmutePressed() only toggles); Android reads state with getIsMuteStatus()."
       - competitor: enableEarmuff / disableEarmuff
         telnyx: "JS call.deaf() / call.undeaf()"
         notes: "Vonage earmuff stops the user hearing the call (also callable via PUT /v1/calls/{uuid} action earmuff). Telnyx JS deaf() disables the remote audio tracks locally. No equivalent was found in the iOS or Android SDKs."

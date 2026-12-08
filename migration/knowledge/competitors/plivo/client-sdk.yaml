@@ -267,8 +267,8 @@ mappings:
         difference: Telnyx hangup acts on a Call object (JS/iOS call.hangup(), Android endCall(callId), Flutter call.endCall()), not on the current call as in Plivo's browser hangup().
       - competitor: mute / unmute
         telnyx: "JS call.muteAudio() / call.unmuteAudio(); iOS call.muteAudio() / call.unmuteAudio(); Android call.onMuteUnmutePressed()"
-        notes: "Android is a toggle."
-        difference: Use call.muteAudio() / call.unmuteAudio() on JS and iOS; Android has a single toggle, call.onMuteUnmutePressed().
+        notes: "Android and Flutter have setMuteState(bool) as well as the onMuteUnmutePressed() toggle."
+        difference: "Use call.muteAudio() / call.unmuteAudio() on JS and iOS; Android and Flutter: use setMuteState(bool) (onMuteUnmutePressed() only toggles)."
       - competitor: hold / unhold
         telnyx: "JS call.hold() / call.unhold(); iOS call.hold() / call.unhold(); Android call.onHoldUnholdPressed(callId)"
         notes: "Plivo hold/unhold exist on the mobile SDKs (PlivoIncoming, PlivoOutgoing, Android IO)."

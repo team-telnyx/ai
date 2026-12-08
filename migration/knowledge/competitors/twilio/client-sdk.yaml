@@ -317,7 +317,7 @@ mappings:
       - competitor: "mute / isMuted"
         telnyx: "muteAudio / unmuteAudio / isAudioMuted"
         notes: "Twilio mute(bool) and isMuted(). Telnyx JS muteAudio()/unmuteAudio()/toggleAudioMute() and the isAudioMuted getter; iOS muteAudio()/unmuteAudio() and isMuted; Android onMuteUnmutePressed() toggle with getIsMuteStatus() LiveData; Flutter onMuteUnmutePressed(); React Native commons mute()/unmute() and isMuted$."
-        difference: "Android and Flutter only toggle; keep the desired state in the app before calling."
+        difference: "Android and Flutter: use setMuteState(bool) (onMuteUnmutePressed() only toggles); Android reads state with getIsMuteStatus() (LiveData)."
       - competitor: "hold / isOnHold"
         telnyx: "hold / unhold / toggleHold / onHoldUnholdPressed"
         notes: "Twilio JS has no hold; iOS isOnHold property, Android and React Native hold(bool)/isOnHold(). Telnyx JS hold()/unhold()/toggleHold(); iOS hold()/unhold() (state via callState HELD); Android onHoldUnholdPressed(callId) with getIsOnHoldStatus(); Flutter onHoldUnholdPressed() with onHold; React Native commons hold()/resume() and isHeld$."
@@ -495,9 +495,9 @@ mappings:
       - feature: "Call.ignore() (stop ringing locally while other devices keep ringing)"
         severity: cosmetic
         workaround: "Silence the local ringtone and leave the call unanswered; never call hangup."
-      - feature: "Separate mute/hold setters with read-back on Android and Flutter (mute(bool), isMuted())"
+      - feature: "Separate hold setter on Android and Flutter (isOnHold = true)"
         severity: cosmetic
-        workaround: "Use the toggle methods and track desired state in the app (Android also exposes getIsMuteStatus() and getIsOnHoldStatus() LiveData)."
+        workaround: "Hold is a toggle (onHoldUnholdPressed); read the state first (Android getIsOnHoldStatus() LiveData, Flutter call.onHold). Mute has an explicit setMuteState(bool) on both."
       - feature: "Device edge selection with ordered fallback list"
         severity: cosmetic
         workaround: "Use region (single value) or automatic routing; Android has fallbackOnRegionFailure."
@@ -527,7 +527,6 @@ unmapped:
     description: "Client UI for Twilio ConversationRelay voice AI; the AI agent side belongs to voice.ai_agent and the Telnyx client is the AI agent widget or anonymous_login."
     suggested_flow: "voice.ai_agent"
 open_questions:
-  - "The Telnyx target gotcha says there is no isMuted(); the JS SDK source exposes an isAudioMuted getter on BaseCall and iOS has Call.isMuted. Update the target gotcha after confirming against the published SDK version."
   - "Android Twilio Voice SDK API reference (twilio.github.io javadoc) returned 404 for latest and several versioned paths; Voice.connect, Voice.register(..., Voice.RegistrationChannel.FCM, ...), Voice.handleMessage and CallInvite.accept/reject are confirmed from the Telnyx coexistence demo source (twilio_logic) and Twilio's get-started page, not from the javadoc."
   - "Whether Twilio's ConnectOptions on iOS exposes builder.params in current 6.x Swift naming (confirmed only in the Telnyx coexistence demo)."
   - "How to attach X- SIP headers to a TeXML <Sip> dial so they reach the WebRTC client as customHeaders (replacement for <Client><Parameter>)."

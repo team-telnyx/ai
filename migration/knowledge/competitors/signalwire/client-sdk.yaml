@@ -180,8 +180,8 @@ mappings:
         difference: null
       - competitor: "signalwire.notification"
         telnyx: "telnyx.notification"
-        notes: "Same callUpdate shape; call.state values (new, trying, requesting, recovering, ringing, answering, early, active, held, hangup, destroy) match."
-        difference: "SignalWire v2 also has purge; Telnyx does not."
+        notes: "Same callUpdate shape; call.state values (new, trying, requesting, recovering, ringing, answering, early, active, held, hangup, destroy, purge) match."
+        difference: null
       - competitor: "signalwire.error / errors$"
         telnyx: "telnyx.error"
         notes: null
@@ -238,8 +238,8 @@ mappings:
         difference: Use hangup(); on Android call endCall(callId) and on Flutter call.endCall().
       - competitor: "audioMute / muteAudio / self.mute"
         telnyx: "muteAudio"
-        notes: "Android and Flutter only have the toggle onMuteUnmutePressed."
-        difference: Use muteAudio on JS/iOS; Android and Flutter only have the toggle onMuteUnmutePressed.
+        notes: "Android and Flutter have setMuteState(bool) plus the onMuteUnmutePressed() toggle (telnyx-webrtc-android Call.kt, flutter-voice-sdk call.dart)."
+        difference: "Use muteAudio on JS/iOS; Android and Flutter: use setMuteState(bool) (onMuteUnmutePressed() only toggles)."
       - competitor: "audioUnmute / unmuteAudio / self.unmute"
         telnyx: "unmuteAudio"
         notes: null
@@ -247,7 +247,7 @@ mappings:
       - competitor: "toggleMute / toggleAudioMute / self.toggleMute"
         telnyx: "toggleAudioMute"
         notes: "v4 exposes mute state via audioMuted$; Telnyx JS has no mute-state observable, so track it in the app."
-        difference: Use toggleAudioMute; Telnyx JS has no mute-state observable (SignalWire v4's audioMuted$), so track mute state in the app.
+        difference: "Telnyx JS has no mute-state observable like SignalWire v4's audioMuted$; read the call.isAudioMuted getter after muteAudio/unmuteAudio/toggleAudioMute."
       - competitor: "hold / unhold / toggleHold"
         telnyx: "hold / unhold / toggleHold"
         notes: "Same names on Telnyx JS; iOS hold()/unhold(); Android onHoldUnholdPressed(callId); Flutter onHoldUnholdPressed()."

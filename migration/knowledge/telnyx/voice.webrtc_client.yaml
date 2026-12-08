@@ -7,7 +7,7 @@ alternatives:
   - product: "Telnyx AI agent widgets: web <telnyx-ai-agent> (@telnyx/ai-agent-widget), React @telnyx/ai-agent-lib, iOS TelnyxVoiceAIWidget, Android android-telnyx-voice-ai-widget, Flutter flutter-telnyx-voice-ai-widget"
     when: "The client only talks to a voice AI agent (Vapi web calls, ElevenLabs widget or @elevenlabs/client, Twilio ConversationRelay front ends). The widget takes an assistant id and connects anonymously; the assistant needs telephony_settings.supports_unauthenticated_web_calls = true. Build the assistant itself under voice.ai_agent."
   - product: "Anonymous login in the WebRTC SDKs (JS anonymous_login {target_type: 'ai_assistant', target_id}, iOS anonymousLogin(targetId:), Android anonymousLogin, Flutter anonymousLogin)"
-    when: "A custom (non-widget) UI talks to a Telnyx AI assistant without a SIP credential. Transcripts arrive as ai_conversation messages (JS event telnyx.ai.conversation); text can be sent with sendAIAssistantMessage on iOS and Android."
+    when: "A custom (non-widget) UI talks to a Telnyx AI assistant without a SIP credential. Transcripts arrive as ai_conversation messages (JS event telnyx.ai.conversation); text can be sent with sendAIAssistantMessage on iOS and Android, call.sendConversationMessage (or sendAIConversationMessage) in JS, and call.sendConversationMessage in Flutter."
   - product: "Staged coexistence (team-telnyx/telnyx-voice-demo-ios, team-telnyx/telnyx-voice-demo-android)"
     when: "The mobile app must keep the competitor SDK during a staged rollout. The demos run the Twilio Voice SDK and the Telnyx SDK side by side, register both for VoIP push, and route each incoming push to the SDK that owns it."
   - product: "@telnyx/react-client (TelnyxRTCProvider, useNotification, useCallbacks)"
@@ -66,7 +66,11 @@ snippets:
     import { TelnyxRTC, SwEvent, TELNYX_WARNING_CODES } from '@telnyx/webrtc';
     const client = new TelnyxRTC({ login_token: await fetchToken() });
     client.remoteElement = 'remoteMedia'; // <audio id="remoteMedia" autoplay>
-    client.on('telnyx.ready', () => console.log('registered'));
+    client.on('telnyx.ready', () => {
+      // Place calls only after login completes; newCall sends the INVITE immediately.
+      const call = client.newCall({ destinationNumber: '+15551234567', callerNumber: '+15557654321' });
+      call.muteAudio(); call.hold(); call.dtmf('1'); call.hangup(); // call.isAudioMuted reads the state
+    });
     client.on('telnyx.notification', ({ type, call }) => {
       if (type === 'callUpdate' && call.state === 'ringing' && call.direction === 'inbound') call.answer();
     });
@@ -75,8 +79,6 @@ snippets:
         fetchToken().then((t) => client.login({ creds: { login_token: t } }));
     });
     client.connect();
-    const call = client.newCall({ destinationNumber: '+15551234567', callerNumber: '+15557654321' });
-    call.muteAudio(); call.hold(); call.dtmf('1'); call.hangup();
   python: |
     # Server token endpoint (pip install telnyx). Credential created once per user.
     import os
@@ -96,6 +98,7 @@ snippets:
     txClient.delegate = self
     let config = TxConfig(token: jwtFromServer, pushDeviceToken: voipPushToken)
     try txClient.connect(txConfig: config)
+    // TxClientDelegate.onClientReady(): only now can calls be placed (newCall throws before login).
     let call = try txClient.newCall(callerName: "Alice", callerNumber: "+15557654321",
                                     destinationNumber: "+15551234567", callId: UUID())
     // PKPushRegistryDelegate didReceiveIncomingPushWith:
@@ -115,22 +118,29 @@ snippets:
         if (r.status == SocketStatus.MESSAGERECEIVED && r.data?.method == SocketMethod.INVITE.methodName) {
             val invite = r.data!!.result as InviteResponse
             telnyxClient.acceptCall(invite.callId, invite.callerIdNumber)
+        } else if (r.status == SocketStatus.MESSAGERECEIVED && r.data?.method == SocketMethod.CLIENT_READY.methodName) {
+            // Logged in: place calls from here.
+            val call = telnyxClient.newInvite("Alice", "+15557654321", "+15551234567", "state")
+            call.setMuteState(true); call.onHoldUnholdPressed(call.callId); call.dtmf(call.callId, "1")
+            // State: call.getIsMuteStatus() / call.getIsOnHoldStatus() (LiveData<Boolean>)
         } } }
-    val call = telnyxClient.newInvite("Alice", "+15557654321", "+15551234567", "state")
-    call.onMuteUnmutePressed(); call.onHoldUnholdPressed(call.callId); call.dtmf(call.callId, "1")
   dart: |
     // Flutter (pub telnyx_webrtc)
     final client = TelnyxClient();
+    Call? call;
     client.onSocketMessageReceived = (TelnyxMessage message) {
       if (message.socketMethod == SocketMethod.invite) {
         call = client.acceptCall(message.message.inviteParams!, 'Alice', '+15557654321', 'state');
+      } else if (message.socketMethod == SocketMethod.clientReady) {
+        // Logged in: place calls from here.
+        call = client.newInvite('Alice', '+15557654321', '+15551234567', 'state');
+        call!.setMuteState(true); call!.onHoldUnholdPressed(); call!.dtmf('1'); call!.endCall();
+        // Hold state: call!.onHold
       }
     };
     client.connectWithToken(TokenConfig(sipToken: jwt, sipCallerIDName: 'Alice',
         sipCallerIDNumber: '+15557654321', notificationToken: pushToken,
         logLevel: LogLevel.info, debug: false));
-    final call = client.newInvite('Alice', '+15557654321', '+15551234567', 'state');
-    call.onMuteUnmutePressed(); call.onHoldUnholdPressed(); call.dtmf('1'); call.endCall();
     // From a push: client.handlePushNotification(pushMetaData, null, tokenConfig);
   typescript: |
     // React Native (npm @telnyx/react-voice-commons-sdk, wraps @telnyx/react-native-voice-sdk)
@@ -257,11 +267,11 @@ snippets:
 gotchas:
   - "Identity routing: Twilio <Client>alice</Client>, Vonage type app users and Plivo endpoint usernames are names you chose. On Telnyx the routable identity is the server-assigned sip_username (an opaque gencred... string), not the credential name. Keep an identity -> sip_username table and dial sip:<sip_username>@sip.telnyx.com."
   - "Create one telephony credential per user and mint many tokens from it. Creating a credential per login changes the user's SIP identity and leaves stale credentials behind. There is no limit on tokens per credential."
-  - "Login tokens last 24 hours (or until the credential expires), not the 1 hour typical of Twilio access tokens. The JS SDK (and, per the Twilio mapping research, Android and Flutter) warns with TOKEN_EXPIRING_SOON about 120 s before expiry; the iOS SDK has no such warning, so schedule refresh from the token's exp claim there. In JS refresh with client.login({ creds: { login_token } }) so active calls survive."
+  - "Login tokens last 24 hours (or until the credential expires), not the 1 hour typical of Twilio access tokens. The JS SDK Android (TOKEN_EXPIRING_SOON) and Flutter (TelnyxWarningCodes.tokenExpiringSoon, 34001) warn about 120 s before expiry; the iOS SDK has no such warning, so schedule refresh from the token's exp claim there. In JS refresh with client.login({ creds: { login_token } }) so active calls survive."
   - "Never call /v2/telephony_credentials/{id}/token from the browser or app: it needs the account API key. Mint tokens on the server."
   - "Remote audio in the browser needs client.remoteElement (or remoteElement on newCall) pointing at an <audio autoplay> element; without it calls connect silently."
-  - "Twilio-style per-call events (accept, disconnect, cancel, reconnecting) are one telnyx.notification event of type callUpdate in JS; switch on call.state (new, trying, requesting, recovering, ringing, answering, early, active, held, hangup, destroy)."
-  - "There is no reject method: hangup() on a ringing inbound call rejects it. Mute state is a getter, not a method: JS call.isAudioMuted (property) and iOS call.isMuted; on Android and Flutter track the toggle state in the app."
+  - "Twilio-style per-call events (accept, disconnect, cancel, reconnecting) are one telnyx.notification event of type callUpdate in JS; switch on call.state (new, trying, requesting, recovering, ringing, answering, early, active, held, hangup, destroy, purge)."
+  - "There is no reject method: hangup() on a ringing inbound call rejects it. Mute state is a getter, not a method: JS call.isAudioMuted (property) and iOS call.isMuted. Android and Flutter have setMuteState(bool) besides the onMuteUnmutePressed() toggle; Android exposes getIsMuteStatus() / getIsOnHoldStatus() as LiveData, and Flutter exposes call.onHold."
   - "clientState set on newCall is not delivered to Call Control webhooks; pass data to the server as customHeaders (X- prefixed SIP headers), which arrive in the webhook payload's sip_headers."
   - "Calls from a credential connection go straight to PSTN or SIP URIs. If the competitor app relied on a server webhook for every client call (TwiML App voiceUrl, Vonage answer_url, Plivo application answer_url), either move that logic into the client, have the client dial a number attached to a TeXML/Call Control app, or configure the connection's webhook_event_url so the server can control the call (see open_questions)."
   - "Push is configured once per connection (ios_push_credential_id / android_push_credential_id), not per access token. A push credential that is created but not attached delivers nothing. iOS needs a VoIP Services certificate (.p12 converted to PEM); a .p8 token key does not work. Android needs the full Firebase service-account JSON, not a legacy server key."
@@ -269,7 +279,7 @@ gotchas:
   - "Android: pass the FCM data 'metadata' string as txPushMetaData to connect(); the backend also sends 'Missed call!' and 'Answered Elsewhere' cleanup pushes that must dismiss the ringing notification."
   - "Flutter's SocketMethod constants are lower camel case in code (SocketMethod.invite, SocketMethod.bye) even though some README samples show upper case."
   - "A user can register at most 5 push tokens across iOS and Android devices."
-  - "Android call controls are toggles (onMuteUnmutePressed, onHoldUnholdPressed); there are no separate mute/unmute methods. React Native commons has mute/unmute/hold/resume."
+  - "Android and Flutter hold is a toggle (onHoldUnholdPressed); mute has both the onMuteUnmutePressed() toggle and an explicit setMuteState(bool). React Native commons has mute/unmute/hold/resume."
   - "Anonymous AI-assistant logins and the voice AI widgets require telephony_settings.supports_unauthenticated_web_calls = true on the assistant; destinationNumber is ignored on that session."
 open_questions:
   - "Can a Credential Connection deliver every client-originated call to a server webhook before it is routed (the TwiML App voiceUrl pattern)? The API schema has webhook_event_url and webhook_api_version (1, 2, texml on create), and the telnyx-twilio-migration skill describes outbound.call_parking_enabled for parking client calls into Call Control; confirm the behaviour and field names against the credential connection docs before relying on them."

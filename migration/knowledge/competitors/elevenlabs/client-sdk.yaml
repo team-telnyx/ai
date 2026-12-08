@@ -142,7 +142,7 @@ mappings:
       - competitor: "setMicMuted / toggleMute / setMuted / micMuted"
         telnyx: "call.muteAudio / call.unmuteAudio"
         notes: "No isMuted in the JS SDK; track state in the app."
-        difference: Use call.muteAudio/unmuteAudio and track mute state in the app, as the JS SDK has no isMuted.
+        difference: Use call.muteAudio/unmuteAudio and read the call.isAudioMuted getter instead of isMuted().
       - competitor: "setVolume / getInputVolume / getOutputVolume / getInputByteFrequencyData / getOutputByteFrequencyData"
         telnyx: null
         notes: "Set volume on the remote audio element; compute levels with Web Audio."
@@ -229,7 +229,7 @@ open_questions:
   - "Does Telnyx offer an origin allowlist or per-session token for unauthenticated AI-assistant web calls? Not found in the widget or SDK repos."
   - "Are anonymous_login userVariables exposed to the assistant as dynamic variables? Only X- custom headers are documented."
   - "Does @telnyx/ai-agent-lib accept a text-only flag outside the widget? The widget has text-only; the lib flag was not confirmed."
-  - "Does the React Native Telnyx SDK support anonymous AI-assistant login, and is there a Telnyx React Native AI widget? Not checked."
+  - "Does the React Native Telnyx SDK support anonymous AI-assistant login, and is there a Telnyx React Native AI widget? The react-voice-commons source (Dec 2026) has no anonymous login; the underlying @telnyx/react-native-voice-sdk and any widget were not checked."
   - "ElevenLabs React Native startSession options (conversationToken, dynamicVariables, overrides, clientTools) are documented only by reference to the React SDK; Kotlin docs do not show dynamicVariables or overrides."
   - "The Flutter package elevenlabs_agents (pub.dev, repo github.com/elevenlabs/elevenlabs-flutter) API surface was not reviewed in detail."
   - "Whether ElevenLabs publishes a CocoaPods pod for the Swift SDK: docs show SwiftPM only."
