@@ -1,6 +1,19 @@
 # Changelog — @telnyx/agent-toolkit (npm)
 
-## 0.4.0 (unreleased)
+## 0.4.0 - 2026-12-09
+
+### Upgrading from 0.3.x
+
+Breaking changes at a glance (details in the sections below and in [migration notes](../MIGRATION.md)):
+
+- **Node.js 20.20.2 or later is required** (was 18).
+- **Object parameters:** pass objects, not JSON strings, for `result_payload`, mission-event `payload`, insight `json_schema` and scheduled-call `dynamic_variables`.
+- **41 tools that always returned 404 were removed or re-pointed** to real routes. Some re-pointed tools take different parameters (notably `create_10dlc_brand`, `create_e911_address`, `create_toll_free_verification`, `create_voice_clone`, `create_presigned_url`).
+- **Fine-tuning job tools removed:** `list_fine_tuning_jobs`, `create_fine_tuning_job`, `get_fine_tuning_job` (the public API was retired). The catalog is now 198 tools.
+- **`get_sim_card_data_usage`:** pass `filter_sim_card_id` instead of `sim_card_id`.
+- **`create_usage_report`:** `directions` and `record_types` are arrays, e.g. `["inbound"]`.
+
+Agents that read tool schemas at runtime pick up the new shapes automatically; saved tool-call plans and hard-coded arguments need updating.
 
 ### Fixed — Python/TypeScript definition parity
 
