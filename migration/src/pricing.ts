@@ -23,6 +23,8 @@ export const RATE_KEYS = [
   'lookup_line_type_per_request',
   'ai_agent_per_min',
   'webrtc_client_per_min',
+  'whatsapp_per_message',
+  'tts_per_1k_chars',
 ] as const;
 
 export type RateKey = (typeof RATE_KEYS)[number];
@@ -48,6 +50,8 @@ export const RATE_LABELS: Record<RateKey, { label: string; unit: string }> = {
   lookup_line_type_per_request: { label: 'Line-type lookup', unit: 'request' },
   ai_agent_per_min: { label: 'Voice AI agent', unit: 'minute' },
   webrtc_client_per_min: { label: 'Browser and app calling', unit: 'minute' },
+  whatsapp_per_message: { label: 'WhatsApp messages (provider fee)', unit: 'message' },
+  tts_per_1k_chars: { label: 'Text-to-speech', unit: '1,000 characters' },
 };
 
 /** Which rates matter for each flow type, so the report compares only what the customer uses. */
@@ -68,6 +72,8 @@ export const FLOW_RATES: Record<string, RateKey[]> = {
   'verify.otp': ['verify_sms_per_verification'],
   'lookup.number': ['lookup_line_type_per_request'],
   'voice.webrtc_client': ['webrtc_client_per_min'],
+  'msg.whatsapp': ['whatsapp_per_message'],
+  'ai.speech': ['tts_per_1k_chars', 'transcription_per_min'],
 };
 
 /**

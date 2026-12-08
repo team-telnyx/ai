@@ -58,3 +58,5 @@ The customer's usage file uses the same keys, with monthly quantities in the uni
 | `lookup_line_type_per_request` | Line-type lookups |
 | `ai_agent_per_min` | Voice AI agent minutes |
 | `webrtc_client_per_min` | Minutes on calls placed or received by browser and app (WebRTC client SDK) users, per leg |
+| `whatsapp_per_message` | WhatsApp messages sent or received through the provider. The provider's own per-message fee only: Meta's conversation or template charges are billed on top by every provider and are excluded, like SMS carrier fees |
+| `tts_per_1k_chars` | Text-to-speech characters, in thousands (direct TTS API use; `transcription_per_min` covers speech-to-text minutes) |
