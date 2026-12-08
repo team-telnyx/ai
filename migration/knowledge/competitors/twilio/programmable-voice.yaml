@@ -437,15 +437,15 @@ mappings:
         difference: "Not an AC... SID."
       - competitor: ApplicationSid
         telnyx: ApplicationSid
-        notes: "Optional on Twilio (AP...). Required on Telnyx TeXML create; it is the numeric TeXML application id."
-        difference: "Required on Telnyx."
+        notes: "Optional on Twilio (AP...). Required on the account-scoped Telnyx endpoint POST /v2/texml/Accounts/{account_sid}/Calls, where it is the TeXML application id. The connection-scoped POST /v2/texml/calls/{connection_id} takes the application id in the path instead."
+        difference: "Required on Telnyx (body or path, depending on the endpoint)."
       - competitor: Url
         telnyx: Url
         notes: "Call Control has no URL; it uses webhook_url plus commands."
         difference: null
       - competitor: Method
         telnyx: UrlMethod
-        notes: "Renamed."
+        notes: "UrlMethod on the account-scoped endpoint POST /v2/texml/Accounts/{account_sid}/Calls (Python texml.accounts.calls.calls, Node client.texml.accounts.calls.calls). The connection-scoped POST /v2/texml/calls/{connection_id} names it Method and accepts only From, To, Url, Method and Texml (telnyx-python types/texml/call_create_params.py)."
         difference: null
       - competitor: Twiml
         telnyx: Texml
@@ -465,7 +465,7 @@ mappings:
         difference: "Join values with spaces."
       - competitor: Timeout
         telnyx: Timeout
-        notes: "Twilio default 60, max 600. Telnyx TeXML 5-120, default 30. Call Control timeout_secs 5-600, default 30."
+        notes: "Twilio default 60, max 600. Telnyx TeXML 5-120, default 30. Call Control timeout_secs 5-600, default 30. Only the account-scoped endpoint (POST /v2/texml/Accounts/{account_sid}/Calls) accepts Timeout; the connection-scoped endpoint ignores Twilio options other than From, To, Url, Method and Texml."
         difference: "Default drops from 60 to 30; set it explicitly and clamp to 120 on TeXML."
       - competitor: TimeLimit
         telnyx: TimeLimit
