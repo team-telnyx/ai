@@ -18,6 +18,22 @@ yourself), set `TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1` before installing:
 TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1 npm install -g @telnyx/agent-cli
 ```
 
+**npm 12 and later** block dependency install scripts by default, so the Telnyx
+CLI download does not run unless you allow it:
+
+```bash
+# Global install: allow the script for this install
+npm install -g --allow-scripts=@telnyx/agent-cli @telnyx/agent-cli
+
+# Project install: approve the script, then run it
+npm install @telnyx/agent-cli
+npm install-scripts approve @telnyx/agent-cli
+npm rebuild @telnyx/agent-cli
+```
+
+Or skip the download and put a compatible `telnyx` on `PATH` (or set
+`TELNYX_CLI_PATH`); the CLI falls back to it.
+
 ## Quick Start
 
 ```bash

@@ -5,6 +5,7 @@
 ### Changed
 
 - Installs no longer download TypeScript tooling; the CLI ships compiled JavaScript.
+- The README explains how to allow the Telnyx CLI download on npm 12 and later, which blocks dependency install scripts by default.
 
 ## 0.6.0 - 2026-12-08
 
