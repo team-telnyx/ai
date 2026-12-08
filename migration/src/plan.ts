@@ -1,4 +1,4 @@
-import type { FlowsDoc, Location } from './flows.js';
+import type { FlowsDoc, Location, ParameterValue } from './flows.js';
 import {
   mappingsFor,
   normalizeParameterName,
@@ -15,7 +15,7 @@ import { compareText } from './order.js';
 
 export interface ParameterRow {
   name: string;
-  value: string | number | boolean | null;
+  value: ParameterValue;
   /** Telnyx parameter name; null = no equivalent; undefined = the knowledge base has no entry. */
   telnyx: string | null | undefined;
   notes?: string | null;

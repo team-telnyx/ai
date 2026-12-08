@@ -48,7 +48,7 @@ test('validateFlows reports precise errors', () => {
       schema_version: 2,
       flows: [
         { id: 'a', flow: 'voice.unknown', competitor: 'nobody', summary: '', locations: [], confidence: 'sure' },
-        { id: 'a', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'a', start_line: 0 }], confidence: 'high', parameters: { x: { nested: true } } },
+        { id: 'a', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'a', start_line: 0 }], confidence: 'high', parameters: { x: 'y'.repeat(5000) } },
       ],
     },
     knowledge,
@@ -159,4 +159,14 @@ test('an unmapped parameter used by several flows becomes one open item', () => 
   assert.equal(items.length, 1);
   assert.match(items[0].text, /`madeUpOption` \(values "v0", "v1"\) in flows a .*, b .*, c /);
   assert.deepEqual(items[0].locations?.map((l) => l.path), ['sms0.py', 'sms1.py', 'sms2.py']);
+});
+
+test('structured provider parameters keep their JSON value; huge payloads are refused', () => {
+  const doc = (value: unknown): unknown => ({
+    schema_version: 1,
+    flows: [{ id: 'f1', flow: 'msg.outbound.sms', competitor: 'twilio', summary: 'x', locations: [{ path: 'a.js' }], confidence: 'high', parameters: { assistantOverrides: value } }],
+  });
+  assert.deepEqual(validateFlows(doc({ variableValues: { name: null }, firstMessage: 'Hi' }), knowledge), []);
+  assert.deepEqual(validateFlows(doc(['a', 'b']), knowledge), []);
+  assert.match(validateFlows(doc('x'.repeat(5000)), knowledge)[0], /too long/);
 });

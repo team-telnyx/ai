@@ -8,6 +8,9 @@ export interface Location {
   end_line?: number;
 }
 
+/** A literal parameter value: scalars, or JSON for structured provider options. */
+export type ParameterValue = string | number | boolean | null | ParameterValue[] | { [key: string]: ParameterValue };
+
 export interface FlowInstance {
   /** Short unique id chosen by the classifier, e.g. "f1". */
   id: string;
@@ -21,7 +24,7 @@ export interface FlowInstance {
   /** Competitor constructs in use, e.g. "<Gather>", "client.messages.create". */
   constructs?: string[];
   /** Competitor parameter name to the value used, e.g. { "speechTimeout": "auto" }. */
-  parameters?: Record<string, string | number | boolean | null>;
+  parameters?: Record<string, ParameterValue>;
   confidence: 'high' | 'medium' | 'low';
   notes?: string;
 }
@@ -103,8 +106,11 @@ export function validateFlows(doc: unknown, knowledge: Knowledge): string[] {
       if (!isRecord(flow.parameters)) errors.push(`${label}.parameters: expected an object`);
       else {
         for (const [key, value] of Object.entries(flow.parameters)) {
-          if (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) {
-            errors.push(`${label}.parameters.${key}: expected a string, number, boolean or null`);
+          // Structured provider parameters (assistantOverrides, tags, params) keep their JSON value.
+          if (value === undefined || typeof value === 'function') {
+            errors.push(`${label}.parameters.${key}: expected a JSON value`);
+          } else if (JSON.stringify(value).length > 4000) {
+            errors.push(`${label}.parameters.${key}: value too long; record the shape, not the whole payload`);
           }
         }
       }

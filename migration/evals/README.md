@@ -56,6 +56,8 @@ evals/corpus/fetch.sh        # clones each repo at its commit into evals/.corpus
 npm run eval:corpus          # providers, labelled files flagged, knowledge coverage
 ```
 
+Benchmark on 2026-12-08 (32 repos, Claude Sonnet as the customer's agent, one run each, file reads only): every `flows.json` validated and planned; flow-type recall 96%, F1 91%; instance F1 83%; 27 open items across the 32 plans. Provider detection 48 of 48 with no false providers; 86% of hand-labelled flow files flagged by the scan.
+
 The repos are third-party code: they are read locally and never committed. To score an agent's classification, save its `flows.json` as `evals/.out/corpus-candidates/<id>/<label>.json`; golden flows are built from the labels, and labelled parameters match by name only.
 
 ## End to end: does the plan produce working code?
