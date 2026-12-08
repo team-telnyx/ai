@@ -112,6 +112,18 @@ test('setup --apply reports what a failed run already created, with a script to 
   assert.match(readFileSync(join(outDir, 'telnyx-undo.sh'), 'utf8'), /outbound-voice-profiles-id/);
 });
 
+test('setup --apply creates a new --out folder before creating anything, so the IDs are always saved', async () => {
+  const { root, outDir } = plannedApp();
+  const { bin, log } = fakeTelnyx();
+  const freshOut = join(mkdtempSync(join(tmpdir(), 'setup-out-')), 'nested', 'out');
+  const env = { PATH: `${bin}:/usr/bin:/bin`, TELNYX_LOG: log, TELNYX_API_KEY: 'KEY', ...URLS };
+  const run = capture();
+  const args = ['setup', '--apply', '--root', root, '--flows', join(outDir, 'flows.json'), '--out', freshOut, '--knowledge', FIXTURE_KNOWLEDGE];
+  assert.equal(await main(args, run.io, { env }), 0, run.err.join('\n'));
+  assert.match(readFileSync(join(freshOut, 'telnyx.env'), 'utf8'), /TELNYX_TEXML_APP_ID=texml-applications-id/);
+  assert.ok(existsSync(join(freshOut, 'telnyx-undo.sh')));
+});
+
 test('the apply script records each undo right after its create, before any follow-up call', async () => {
   const { setupScript } = await import('../src/render/setup.js');
   const script = setupScript(['ovp', 'credential_connection', 'telephony_credential'], 'apply');

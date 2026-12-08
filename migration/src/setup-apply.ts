@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plan } from './plan.js';
 import { resourcesFor, setupFlowIds, setupScript, setupTitle, setupUrls } from './render/setup.js';
@@ -54,6 +54,15 @@ export function runSetup(plan: Plan, options: SetupOptions): number {
     return 0;
   }
 
+  // The IDs and undo script must be writable before anything is created, or a run could leave
+  // resources with no record of them (e.g. --out naming a folder that doesn't exist yet).
+  try {
+    mkdirSync(outDir, { recursive: true });
+    accessSync(outDir, constants.W_OK);
+  } catch (error) {
+    err(`Can't write to ${outDir}: ${(error as Error).message}. Nothing was created.`);
+    return 1;
+  }
   // A second run would create a second set and overwrite the IDs and undo script of the first.
   const earlier = ['telnyx.env', 'telnyx-undo.sh'].filter((name) => existsSync(join(outDir, name)));
   if (earlier.length > 0) {
