@@ -330,5 +330,5 @@ billing increments. Standalone TTS per-character prices are not the bundled voic
 ## Resources
 
 - [AI Assistants API Reference](https://developers.telnyx.com/docs/api/v2/ai-assistants)
-- [AI Assistants Documentation](https://developers.telnyx.com/docs/ai/assistants)
+- [AI Assistants Documentation](https://developers.telnyx.com/docs/inference/ai-assistants)
 - [Voice Call Control Guide](/guides/voice-call-control.md)

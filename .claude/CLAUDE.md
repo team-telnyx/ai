@@ -80,7 +80,6 @@ out of sync. CI will catch drift.
 - `tools/typescript/` — TypeScript agent toolkit (npm)
 - `tools/mcp/` — MCP proxy server
 - `cli/` — agent CLI for provisioning Telnyx infrastructure
-- `inference/` — Telnyx inference docs
 - `guides/` — operational guides
 - `agent.json` — top-level agent manifest
 - `plugin.json` / `mcp.json` — Agent Plugins (agent-plugins.org) manifest: bundles `skills/` + hosted MCP

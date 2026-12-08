@@ -8,7 +8,7 @@ Telnyx supports x402 two ways. This guide covers **authenticated account funding
 
 - Telnyx API key ([get one free](https://telnyx.com/agent-signup.md))
 - Crypto wallet with USDC on Base network (chain ID: 8453)
-- Feature flag enabled: `X402_PAYMENTS_ENABLED`
+- x402 enabled on your account; otherwise the API returns `403 Forbidden`
 
 **USDC contract on Base:** `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`
 

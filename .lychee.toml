@@ -1,0 +1,31 @@
+# lychee link checker config, used by .github/workflows/link-check.yml.
+# https://lychee.cli.rs/usage/config/
+
+# Treat these as success. 429 = rate limited, which says nothing about
+# whether the link is broken.
+accept = ["200..=299", "403", "429"]
+
+max_concurrency = 8
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+
+# Skip mailto: links; they can't be checked without sending mail.
+include_mail = false
+
+exclude = [
+  # Local and placeholder hosts used in examples.
+  '^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0)',
+  '^https?://([a-z0-9-]+\.)*example\.(com|org|net)',
+  # Templated URLs in examples (e.g. https://<region>.telnyxcloudstorage.com).
+  '%3C|<|\{|\$',
+  # API endpoints: they need auth or a POST body, so a GET is meaningless.
+  '^https://api\.telnyx\.com/',
+  '^https://x402\.telnyx\.com/',
+  # Sites that block or rate-limit automated checks.
+  '^https://(www\.)?linkedin\.com/',
+  '^https://(www\.)?npmjs\.com/',
+  '^https://(www\.)?twitter\.com/',
+  '^https://(www\.)?x\.com/',
+  '^https://portal\.telnyx\.com/',
+]

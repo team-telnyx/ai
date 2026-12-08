@@ -59,6 +59,8 @@ Empowers agents to generate correct, production-ready code — and to manage the
   gemini extensions install https://github.com/team-telnyx/ai
 ```
 
+The installer asks for your Telnyx API key, stores it as a sensitive extension setting, and sends it as a Bearer token to the Telnyx MCP server.
+
 ### OpenCode
 
 Install the Telnyx plugin for [OpenCode](https://opencode.ai) to add Telnyx as a model provider with automatic auth and a TUI for managing hosted models.
@@ -73,23 +75,24 @@ opencode plugin -g @telnyx/opencode
 
 See [`plugins/opencode/README.md`](/plugins/opencode/README.md) for full setup and configuration.
 
-### Cursor                                                
+### Cursor
 
-> [!NOTE]
-> Note: Our Cursor Marketplace listing is pending. 
+This repo ships a Cursor plugin manifest ([`.cursor-plugin/marketplace.json`](/.cursor-plugin/marketplace.json)), but the Telnyx plugin is not listed in the Cursor Marketplace yet. Until it is, install skills via the [Skills CLI](#agent-skills).
 
-In the meantime, install skills via the [Skills CLI](#agent-skills).
+Add the Telnyx MCP server to your project's `.cursor/mcp.json`. Set `TELNYX_API_KEY` in your environment; Cursor substitutes `${env:TELNYX_API_KEY}` when it connects:
 
-Add the Telnyx MCP server to your project's `.cursor/mcp.json`:                                                                                                
-```json       
-  {                                                         
-    "mcpServers": {
-      "telnyx": {
-        "type": "http",
-        "url": "https://api.telnyx.com/v2/mcp"
+```json
+{
+  "mcpServers": {
+    "telnyx": {
+      "type": "http",
+      "url": "https://api.telnyx.com/v2/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:TELNYX_API_KEY}"
       }
     }
   }
+}
 ```
 
 ### Agent Plugins manifest (any compatible client)
@@ -210,7 +213,7 @@ See [Agent CLI](/cli)
 
 ## Model Context Protocol (MCP)
 
-Telnyx hosts a remote MCP server at `https://api.telnyx.com/v2/mcp`.
+Telnyx hosts two remote MCP endpoints. `https://api.telnyx.com/v2/mcp` is the general Telnyx API server: listing tools works without credentials, and `tools/call` needs `Authorization: Bearer <TELNYX_API_KEY>`. `https://api.telnyx.com/v2/ai/mcp` is the hosted connector that the Claude Code `telnyx-developer-kit` and `telnyx-ai` plugins declare. It signs in with OAuth and offers a curated set of tools: docs search, account reads, and write tools that need the user's approval.
 
 To run a local Telnyx MCP server using npx:
 
