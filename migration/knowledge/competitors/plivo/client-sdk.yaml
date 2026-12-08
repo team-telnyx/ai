@@ -88,9 +88,9 @@ mappings:
         example:
           language: python
           code: |
-            import plivo
+            import os, plivo
             client = plivo.RestClient(auth_id, auth_token)
-            ep = client.endpoints.create(username="alice", password="s3cretpw",
+            ep =client.endpoints.create(username="alice", password=os.environ["ENDPOINT_PASSWORD"],
                                          alias="Alice", app_id=APP_ID)
             # ep.username is "alice" plus a 12-digit suffix; dial it as sip:<username>@phone.plivo.com
       - kind: markup
