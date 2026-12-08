@@ -32,7 +32,16 @@ export function resourcesFor(flowIds: string[]): Resource[] {
   return order.filter((r) => needed.has(r));
 }
 
-const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]; undo: string }> = {
+/** Webhook URLs, each set in full by the person to the route their migrated app serves. */
+const URLS: Record<string, string> = {
+  VOICE_URL: 'answers inbound calls (the route your old voice webhook used)',
+  VOICE_STATUS_URL: 'call status callbacks',
+  CALL_EVENTS_URL: 'Call Control events',
+  MESSAGING_WEBHOOK_URL: 'inbound messages and delivery status',
+  VERIFY_WEBHOOK_URL: 'Verify events',
+};
+
+const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]; urls?: string[]; undo: string }> = {
   ovp: {
     title: 'Outbound Voice Profile (which countries outbound calls may reach)',
     command: [
@@ -46,20 +55,22 @@ const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]
     title: 'TeXML application (receives your call webhooks; numbers are assigned to it later)',
     command: [
       'TEXML_APP_ID=$(telnyx texml-applications create --friendly-name "$PREFIX-texml" \\',
-      '  --voice-url "$WEBHOOK_BASE_URL/voice" --status-callback "$WEBHOOK_BASE_URL/voice/status" \\',
+      '  --voice-url "$VOICE_URL" --status-callback "$VOICE_STATUS_URL" \\',
       '  --outbound "{outbound_voice_profile_id: $OVP_ID}" --transform data.id -r)',
     ],
     env: ['TELNYX_TEXML_APP_ID=$TEXML_APP_ID'],
+    urls: ['VOICE_URL', 'VOICE_STATUS_URL'],
     undo: 'telnyx texml-applications delete --id "$TEXML_APP_ID"',
   },
   call_control: {
     title: 'Call Control application (for media streaming)',
     command: [
       'CALL_CONTROL_APP_ID=$(telnyx call-control-applications create --application-name "$PREFIX-call-control" \\',
-      '  --webhook-event-url "$WEBHOOK_BASE_URL/call-events" \\',
+      '  --webhook-event-url "$CALL_EVENTS_URL" \\',
       '  --outbound "{outbound_voice_profile_id: $OVP_ID}" --transform data.id -r)',
     ],
     env: ['TELNYX_CALL_CONTROL_APP_ID=$CALL_CONTROL_APP_ID'],
+    urls: ['CALL_EVENTS_URL'],
     undo: 'telnyx call-control-applications delete --id "$CALL_CONTROL_APP_ID"',
   },
   credential_connection: {
@@ -87,18 +98,20 @@ const STEPS: Record<Resource, { title: string; command: string[]; env?: string[]
     title: 'Messaging profile (sending rules and the webhook for inbound messages and delivery status)',
     command: [
       'MESSAGING_PROFILE_ID=$(telnyx messaging-profiles create --name "$PREFIX-messaging" \\',
-      '  --whitelisted-destination "$COUNTRY" --webhook-url "$WEBHOOK_BASE_URL/messaging" --transform data.id -r)',
+      '  --whitelisted-destination "$COUNTRY" --webhook-url "$MESSAGING_WEBHOOK_URL" --transform data.id -r)',
     ],
     env: ['TELNYX_MESSAGING_PROFILE_ID=$MESSAGING_PROFILE_ID'],
+    urls: ['MESSAGING_WEBHOOK_URL'],
     undo: 'telnyx messaging-profiles delete --messaging-profile-id "$MESSAGING_PROFILE_ID"',
   },
   verify_profile: {
     title: 'Verify profile (SMS one-time codes; add call or WhatsApp settings if your flow uses them)',
     command: [
       'VERIFY_PROFILE_ID=$(telnyx verify-profiles create --name "$PREFIX-verify" --sms "{}" \\',
-      '  --webhook-url "$WEBHOOK_BASE_URL/verify" --transform data.id -r)',
+      '  --webhook-url "$VERIFY_WEBHOOK_URL" --transform data.id -r)',
     ],
     env: ['TELNYX_VERIFY_PROFILE_ID=$VERIFY_PROFILE_ID'],
+    urls: ['VERIFY_WEBHOOK_URL'],
     undo: 'telnyx verify-profiles delete --verify-profile-id "$VERIFY_PROFILE_ID"',
   },
 };
@@ -126,16 +139,21 @@ export function buildSetup(plan: Plan): Doc | undefined {
       'Each one is free and can be deleted again. Nothing here buys numbers, starts porting or registers campaigns: those are listed under "Needs a person".',
   );
   doc.paragraph(
-    'Requires the `telnyx` CLI (a release binary from https://github.com/team-telnyx/telnyx-cli, or `go install github.com/team-telnyx/telnyx-cli/cmd/telnyx@latest`), `openssl`, and a Telnyx API key in `TELNYX_API_KEY`. Review the values at the top first; nothing runs until you paste it.',
+    'Requires the `telnyx` CLI (a release binary from https://github.com/team-telnyx/telnyx-cli, or `go install github.com/team-telnyx/telnyx-cli/cmd/telnyx@latest`), `openssl`, and a Telnyx API key in `TELNYX_API_KEY`. Set the values at the top first, including each webhook URL to the route your migrated code serves; the script stops if one is left as CHANGE-ME.',
   );
   const script = [
     'set -euo pipefail',
     ': "${TELNYX_API_KEY:?Set TELNYX_API_KEY first}"',
     'PREFIX="migration"                               # name prefix for the new resources',
     'COUNTRY="US"                                     # ISO country your calls and messages go to',
-    'WEBHOOK_BASE_URL="https://example.com/telnyx"    # where your app receives Telnyx webhooks',
-    '',
   ];
+  // Full URLs rather than one base: each must be the route the migrated handler actually serves.
+  const urls = [...new Set(resources.flatMap((r) => STEPS[r].urls ?? []))];
+  if (urls.length > 0) script.push('# Set each to the full URL of the route your app serves for it:');
+  // At least one space before "#": a comment glued to the value would be read as part of a command.
+  for (const name of urls) script.push(`${`${name}="https://example.com/CHANGE-ME"`.padEnd(54)} # ${URLS[name]}`);
+  for (const name of urls) script.push(`case "$${name}" in *CHANGE-ME*) echo "Set ${name} first" >&2; exit 1;; esac`);
+  script.push('');
   for (const resource of resources) {
     script.push(`# ${STEPS[resource].title}`, ...STEPS[resource].command, '');
   }

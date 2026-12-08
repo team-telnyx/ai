@@ -275,6 +275,13 @@ test('SETUP.md lists free configuration commands for the flows found, and nothin
   const both = toMarkdown(buildSetup(webrtc)!);
   assert.match(both, /echo "TELNYX_CONNECTION_ID=\$CREDENTIAL_CONNECTION_ID"/, 'the WebRTC snippets read TELNYX_CONNECTION_ID');
   assert.match(both, /Route inbound numbers to the application/);
+  // Each webhook is its own full URL, since the migrated routes differ per handler; the script refuses placeholders.
+  assert.ok(!setup.includes('WEBHOOK_BASE_URL'));
+  assert.match(setup, /VOICE_URL="https:\/\/example\.com\/CHANGE-ME"/);
+  assert.match(setup, /MESSAGING_WEBHOOK_URL="https:\/\/example\.com\/CHANGE-ME"/);
+  assert.match(setup, /case "\$VOICE_URL" in \*CHANGE-ME\*\) echo "Set VOICE_URL first" >&2; exit 1;; esac/);
+  assert.match(setup, /--voice-url "\$VOICE_URL"/);
+  for (const line of setup.split('\n').filter((l) => /^[A-Z_]+=".*#/.test(l))) assert.match(line, /" +# /, `comment separated from the value: ${line}`);
   const lookupOnly = { ...buildPlan(flows(), knowledge), tasks: [{ flow: { id: 'lookup.number' }, implicit: false }] } as unknown as Parameters<typeof buildSetup>[0];
   assert.equal(buildSetup(lookupOnly), undefined, 'no SETUP.md when no flow needs configuration');
 });
