@@ -164,7 +164,7 @@ markup:
       - '\bSWAIG\b'
       - '\bpost_prompt_url\b'
       - '\b(SwaigFunctionResult|SWMLService|SWMLBuilder)\b'
-      - '["'']say:'
+      - '["'']say:\s*["''][^"'']+["'']\s*[,}].*\b(answer|hangup|play|prompt|ai|sections|main)\b'   # SWML say: verb inside a SWML document, not any "say:" string
 webhook_headers:
   - X-SignalWire-Signature
   - X-Signalwire-SHA256-Signature

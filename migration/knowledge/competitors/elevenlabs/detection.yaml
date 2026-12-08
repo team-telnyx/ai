@@ -113,7 +113,7 @@ markup:
       - "['\"]post_call_audio['\"]"
       - "['\"]call_initiation_failure['\"]"
       - "['\"]conversation_initiation_client_data['\"]"
-      - "constructEvent\\(|construct_event\\("
+      - "webhooks\\.(constructEvent|construct_event)\\([^)]*(elevenlabs|ELEVENLABS|xi)"   # Stripe and Telnyx SDKs also have constructEvent; require ElevenLabs context on the line
       - "system__(caller_id|called_number|call_sid|conversation_id|agent_id|time_utc)"
   - name: ElevenLabs client SDK session code
     file_patterns: ["\\.(ts|tsx|js|jsx|mjs|cjs|py|swift|kt|dart)$"]
