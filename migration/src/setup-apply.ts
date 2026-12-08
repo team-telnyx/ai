@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plan } from './plan.js';
+import { ignoreInGit } from './gitignore.js';
 import { resourcesFor, setupFlowIds, setupScript, setupTitle, setupUrls } from './render/setup.js';
 
 /**
@@ -114,14 +115,4 @@ export function runSetup(plan: Plan, options: SetupOptions): number {
   out(`To delete everything this created: bash ${join(outDir, 'telnyx-undo.sh')}`);
   out('Still needs a person: buying or porting numbers and any registrations (see "Needs a person" in SETUP.md).');
   return 0;
-}
-
-/** Adds entries to the output folder's .gitignore, creating it if needed. */
-function ignoreInGit(outDir: string, entries: string[]): void {
-  const path = join(outDir, '.gitignore');
-  const current = existsSync(path) ? readFileSync(path, 'utf8') : '# Written by telnyx-migrate: local secrets and provider data stay out of git.\n';
-  const lines = new Set(current.split('\n').map((l) => l.trim()));
-  const added = entries.filter((e) => !lines.has(e));
-  if (added.length === 0) return;
-  writeFileSync(path, `${current.endsWith('\n') ? current : `${current}\n`}${added.join('\n')}\n`);
 }
