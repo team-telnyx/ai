@@ -14,6 +14,8 @@
 #
 # Majors of typescript / @types/node are ignored: bump those deliberately in
 # one hand-made PR when the repo is ready, not whenever upstream tags one.
+# The other ignore entries below each say what has to happen before the
+# update can land.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -43,6 +45,15 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # @opentui/solid (0.9.x) peers on solid-js ^1.9.12; move to solid-js 2
+      # only when @opentui/solid supports it.
+      - dependency-name: "solid-js"
+        update-types: ["version-update:semver-major"]
+      # ext-apps 2.x requires the MCP TypeScript SDK 2.x split packages; the
+      # apps in tools/mcp-apps are still on @modelcontextprotocol/sdk 1.x.
+      # Upgrade both together in one deliberate migration.
+      - dependency-name: "@modelcontextprotocol/ext-apps"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "uv"
     directory: "/tools/python"
@@ -60,6 +71,12 @@ updates:
       uv-security:
         applies-to: security-updates
         patterns: ["*"]
+    ignore:
+      # httpx is pre-1.0, so a minor is breaking. crewai pins httpx ~=0.28.1;
+      # taking httpx 0.29 makes the resolver downgrade crewai, openai and
+      # pydantic. Bump httpx by hand once crewai allows a newer one.
+      - dependency-name: "httpx"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
