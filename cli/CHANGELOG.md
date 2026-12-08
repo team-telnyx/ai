@@ -1,5 +1,17 @@
 # Changelog — @telnyx/agent-cli
 
+## Unreleased
+
+### Security
+
+- **Install verifies the Telnyx CLI download.** Postinstall checks the release's `checksums.txt` against a SHA-256 digest pinned in the package, then checks the archive against that file. A mismatch deletes the download and fails the install with an error. A network failure still only warns.
+- **Postinstall no longer shells out to `tar`, `unzip` or `rm`.** Extraction uses Node's `zlib`, so it works on Windows without extra tools. `curl` is still used when present (it honours proxy settings); otherwise Node's `fetch`.
+- **`fund-account` no longer needs the private key on the command line.** Use `--sign` to sign with `TELNYX_WALLET_PRIVATE_KEY`, or `--wallet-key-stdin` to pipe the key in. `--wallet-key` still works but prints a warning. Signing stays opt-in: setting the variable alone only fetches a quote.
+
+### Added
+
+- `TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1` skips the Telnyx CLI download during install.
+
 ## 0.5.0 - 2026-12-08
 
 ### Upgrading from 0.4.x
