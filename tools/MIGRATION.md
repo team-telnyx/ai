@@ -1,7 +1,28 @@
-# Toolkit migration notes (0.4.0 unreleased)
+# Toolkit migration notes: 0.3.x → 0.4.0
 
 These changes apply to both the Python and TypeScript agent toolkits.
 Refresh cached/generated tool schemas and update hand-written tool arguments.
+The CHANGELOGs ([Python](python/CHANGELOG.md), [TypeScript](typescript/CHANGELOG.md))
+open with the full list of breaking changes; this page details the ones that
+need the most care.
+
+## Checklist
+
+- **TypeScript:** use Node.js 20.20.2 or later.
+- **TypeScript:** pass objects, not JSON strings, for `result_payload`,
+  `payload` (mission events), `json_schema` (insights) and `dynamic_variables`
+  (scheduled calls).
+- Remove the optional API-error reporting options: `friction_endpoint` /
+  `friction_enabled` (Python) or `frictionEndpoint` / `frictionEnabled` and the
+  `FrictionReporter` import (TypeScript).
+- Remove calls and saved plans that use the removed tools:
+  `list_fine_tuning_jobs`, `create_fine_tuning_job`, `get_fine_tuning_job`,
+  `list_messages`, `update_e911_address`, `update_mission_step`. To keep using
+  the Cloud Storage tools, enable the opt-in storage option.
+- Update hard-coded arguments for the re-pointed tools (10DLC, Verify profiles,
+  E911, port-out, voice clones/designs, toll-free verification, text-to-speech,
+  presigned URLs). Their parameters now match the real API.
+- Apply the three changes below.
 
 ## SIM data usage: rename the required argument
 

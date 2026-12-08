@@ -1,10 +1,10 @@
 # Telnyx Agent Toolkit
 
-Read-only composed tools `bulk_lookup_numbers` and `get_voice_clone` are available.
-See [tool notes](../removed-tool-decisions.md) for exact result semantics,
-charging/bounds, and the three tools that remain unavailable.
-
 Python SDK for building AI agents with [Telnyx](https://telnyx.com) APIs. Works with **OpenAI**, **LangChain**, and **CrewAI**.
+
+Read-only composed tools `bulk_lookup_numbers` and `get_voice_clone` are available.
+See the [tool notes](https://github.com/team-telnyx/ai/blob/main/tools/removed-tool-decisions.md) for exact result semantics,
+charging/bounds, and the three tools that remain unavailable.
 
 ## Installation
 
