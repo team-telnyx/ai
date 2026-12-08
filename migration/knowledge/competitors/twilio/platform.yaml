@@ -146,8 +146,8 @@ mappings:
         difference: "Id formats differ."
       - competitor: "Direction, CallerName, ForwardedFrom, ParentCallSid, CallToken, FromCity/State/Zip/Country"
         telnyx: null
-        notes: "Not documented in TeXML instruction fetches."
-        difference: null
+        notes: "Not documented in TeXML instruction fetches, Gather callbacks or status callbacks (the instruction-fetch parameter table lists AccountSid, CallSid, CallSidLegacy, CallerId, CallingPartyType, From, FromSipUri, To, ToSipUri, ConnectionId). Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching."
+        difference: "Code that branches on Direction (for example to pick the remote party from From or To) must not rely on it. Mark outbound calls yourself with a query parameter on the Url, Gather action and StatusCallback you set when placing the call (e.g. ?direction=outbound), and treat requests without it as inbound."
       - competitor: "SipResponseCode"
         telnyx: "SipHangupCause (TeXML status callback)"
         notes: "Twilio status callbacks carry SipResponseCode on terminal events (https://www.twilio.com/docs/voice/api/call-resource). Telnyx TeXML callbacks carry SipHangupCause ('The SIP hangup cause code', for example '200', on hangup events) and HangupCause (for example normal_clearing). Source: https://developers.telnyx.com/api-reference/callbacks/texml-call-completed."

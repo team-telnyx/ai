@@ -89,3 +89,12 @@ Results on 2026-12-08 (Claude Sonnet migrating, Sonnet reviewing):
 | healthchecks/healthchecks (Twilio SMS, WhatsApp, voice alerts over raw HTTP) | Works after small fixes: call status callback and timeout dropped | Same endpoint mix-up; an SMS `StatusCallback` matched a WebRTC row | Every outbound request and webhook matches the spec; minor items (a ring timeout the agent skipped, invalid-number codes, now mapped in the plan) |
 
 Each finding the reviews traced to the plan was fixed in the knowledge base or planner the same night: endpoint-specific call parameters, same-area parameter fallback, a fail-closed rule for TeXML routes, the client-free Python verifier, TeXML `<Say language>` needing `voice="alice"`, and invalid-number error codes.
+
+Round 3, two more repos (Sonnet migrating, Opus reviewing):
+
+| Repo | Result | What the review traced to the plan (fixed) | Agent mistakes |
+| --- | --- | --- | --- |
+| openai/openai-realtime-twilio-demo (Node: TwiML `<Connect><Stream>` to OpenAI Realtime, number routing) | Call path matches the Telnyx stream protocol (frames, `stream_id`, bidirectional PCMU, signed handshake, fail-closed `/twiml`); would not compile under strict TS | Webhook snippets passed Express `req.headers` where the SDK wants `Record<string, string>`; `media.timestamp` is RTP clock units, not ms (barge-in truncation off by 8x); bare `ws.close()` makes Telnyx reconnect; reconnect race on per-stream state; TeXML app update needs `friendly_name` | Nested `page: { size }` instead of `'page[size]'` |
+| target/goalert (Go, raw HTTP: SMS, voice alerts with Gather, number lookup) | SMS, delivery status, inbound replies, lookup and signature checks correct; outbound voice would fail | The account-scoped TeXML Calls response has no call SID, so placed calls were reported failed and retried; Twilio `Direction` is not sent by TeXML, so outbound keypresses were rejected | Messaging profile ID still validated as a Twilio `MG` SID; Twilio error codes kept; per-carrier overrides keyed on Twilio carrier names; mock and tests not updated |
+
+Both changed trees parse (`gofmt -e`; TypeScript was type-checked by the reviewer against telnyx-node 7.33 types).
