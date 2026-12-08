@@ -230,11 +230,19 @@ test('a qualified name after a value-qualified entry is a parameter, not a value
 test('a Vapi warm-transfer mode maps to its own entry (shipped knowledge)', async () => {
   const { defaultKnowledgeRoot, loadKnowledge } = await import('../src/knowledge.js');
   const shipped = loadKnowledge(defaultKnowledgeRoot());
-  const row = buildPlan(
-    { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.forward', competitor: 'vapi', summary: 'x', locations: [{ path: 'a.js' }], parameters: { 'transferPlan.mode': 'warm-transfer-say-summary' }, confidence: 'high' }] },
+  const row = (mode: string) => buildPlan(
+    { schema_version: 1, flows: [{ id: 'f1', flow: 'voice.inbound.forward', competitor: 'vapi', summary: 'x', locations: [{ path: 'a.js' }], parameters: { 'transferPlan.mode': mode }, confidence: 'high' }] },
     shipped,
   ).tasks.find((t) => t.flow.id === 'voice.inbound.forward')!.instances[0].parameters[0];
-  assert.ok(row.matchedValue, `matched ${row.telnyx}`);
+  assert.ok(row('warm-transfer-say-summary').matchedValue, `matched ${row('warm-transfer-say-summary').telnyx}`);
+  // "warm-transfer-wait-for-operator-to-speak-first-*" is a prefix; "(default)" is a note, not part of the value.
+  const operator = row('warm-transfer-wait-for-operator-to-speak-first-and-then-say-message');
+  assert.equal(operator.telnyx, 'transfer.warm_transfer_acceptance');
+  assert.ok(operator.matchedValue);
+  assert.equal(row('blind-transfer').telnyx, 'transfer (default behaviour)');
+  assert.ok(row('blind-transfer').matchedValue);
+  assert.deepEqual(parameterKeys('mode = a-* / b')[0].values, ['a*', 'b']);
+  assert.equal(row('warm-transfer-wait').matchedValue, undefined, 'a shorter value is not covered by the prefix');
 });
 
 test('setting one element\'s attribute does not hide another element\'s known difference (shipped knowledge)', async () => {

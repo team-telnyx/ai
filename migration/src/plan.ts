@@ -138,6 +138,8 @@ export function parameterKeys(name: string): ParameterKey[] {
   for (let alternative of alternatives) {
     // "start.customParameters.*": any field under that owner.
     const wildcard = /[.@]\*$/.test(alternative);
+    // "warm-transfer-wait-for-operator-to-speak-first-*": a value prefix, kept as a trailing "*".
+    const prefixValue = !wildcard && /\*$/.test(alternative);
     alternative = alternative.replace(/[.@]?\*+$/, '').replace(/\*/g, '');
     if (wildcard) {
       // "Service Totp.*": only the dotted path names the owner.
@@ -156,7 +158,7 @@ export function parameterKeys(name: string): ParameterKey[] {
       sawAssignment = true;
     } else if (sawAssignment && !/[@.]/.test(alternative)) {
       // A qualified name ("connect@eventUrl") after "connect@eventType=synchronous" is another parameter.
-      assigned?.values?.push(normalizeParameterName(alternative));
+      assigned?.values?.push(normalizeValue(alternative, prefixValue));
       continue;
     }
     let owner = '';
@@ -187,7 +189,7 @@ export function parameterKeys(name: string): ParameterKey[] {
       owner: normalizeParameterName(owner),
       ...(ownerLast ? { ownerLast: normalizeParameterName(ownerLast) } : {}),
       // "sipVerb = bye | dial": each alternative is a value.
-      ...(value ? { values: value.split(/\s*\|\s*/).map(normalizeParameterName).filter(Boolean) } : {}),
+      ...(value ? { values: value.split(/\s*\|\s*/).map((v, i, all) => normalizeValue(v, prefixValue && i === all.length - 1)).filter(Boolean) } : {}),
     };
     if (value) assigned = key;
     keys.push(key);
@@ -201,6 +203,17 @@ export function parameterKeys(name: string): ParameterKey[] {
  * on a flow using <Dial> picks Dial@timeout over Gather@timeout), then any
  * attribute with that name.
  */
+/** A knowledge-base value, normalized: notes in parentheses ("blind-transfer (default)") dropped, a prefix marked with "*". */
+function normalizeValue(value: string, prefix: boolean): string {
+  const name = normalizeParameterName(value.replace(/\([^)]*\)/g, ''));
+  return name && prefix ? `${name}*` : name;
+}
+
+/** Whether a recorded (normalized) value is one of an entry's values, or starts with one of its prefixes. */
+export function valueMatches(values: string[], recorded: string): boolean {
+  return values.some((v) => (v.endsWith('*') ? recorded.startsWith(v.slice(0, -1)) : v === recorded));
+}
+
 /** Whether any entry names this parameter with qualifying values ("Fields=caller_name"). */
 function hasValueQualifiedEntry(mappings: ParameterMapping[], name: string): boolean {
   const wanted = new Set(parameterKeys(name).map((k) => k.attribute));
@@ -229,7 +242,7 @@ function findParameter(mappings: ParameterMapping[], name: string, constructs: s
   const rank = (keys: ParameterKey[]) => {
     const valued = keys.filter((k) => k.values && attributes.has(k.attribute));
     if (valued.length === 0 || recorded === undefined) return 1;
-    return valued.some((k) => k.values!.includes(recorded)) ? 0 : 2;
+    return valued.some((k) => valueMatches(k.values!, recorded)) ? 0 : 2;
   };
   const keyed = mappings
     .map((mapping, index) => ({ mapping, index, keys: parameterKeys(mapping.competitor) }))
@@ -379,7 +392,7 @@ export function buildPlan(flowsDoc: FlowsDoc, knowledge: Knowledge, inventory?: 
         }
         const recorded = typeof value === 'string' ? normalizeParameterName(value) : undefined;
         const matchedValue = mapping !== undefined && recorded !== undefined &&
-          parameterKeys(mapping.competitor).some((k) => k.values?.includes(recorded));
+          parameterKeys(mapping.competitor).some((k) => k.values !== undefined && valueMatches(k.values, recorded));
         return {
           name,
           value,
