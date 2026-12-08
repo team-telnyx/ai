@@ -1,3 +1,5 @@
-# All changes require approval from a codeowner
-* @aisling404 @Oliver-Zimmerman @aaronjo-Telnyx @gbattistel @turin1989
-/plugins/opencode/ @aaronjo-Telnyx
+# All changes require approval from a codeowner.
+# Owners are the maintaining team plus the opencode plugin's main author.
+# The last matching rule wins, so every rule lists the team.
+* @team-telnyx/ai-fde-squad @aaronjo-Telnyx
+/plugins/opencode/ @aaronjo-Telnyx @team-telnyx/ai-fde-squad
