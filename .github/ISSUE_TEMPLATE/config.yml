@@ -5,6 +5,9 @@ contact_links:
     about: |
       For help with your Telnyx account or integration, contact Telnyx support.
       Please file issues here only for bugs or feature requests in the Telnyx AI tools.
+  - name: Questions and ideas
+    url: https://github.com/team-telnyx/ai/discussions
+    about: Ask how to use these tools, or discuss an idea before filing a feature request.
   - name: Telnyx developer docs
     url: https://developers.telnyx.com
     about: API reference, guides, and SDK documentation.
