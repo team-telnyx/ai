@@ -56,7 +56,7 @@ Run the suite for the package you touched before declaring a task done. Don't ru
 | `cli/` | `cd cli && npm test` |
 | `migration/` | `cd migration && npm run check` |
 | `tools/python/` | `cd tools/python && pytest` |
-| `tools/typescript/` | `cd tools/typescript && npm test` (cross-language parity: `npm run test:parity`) |
+| `tools/typescript/` | `cd tools/typescript && npm test`. Cross-language parity: `npm run test:parity`, which reads the Python toolkit's definitions from `tools/python/` with `python3` 3.11+ (set `PYTHON` to pick another interpreter; no install needed) |
 | `tools/mcp/` | `cd tools/mcp && npm run build` |
 | `tools/mcp-apps/` | `cd tools/mcp-apps && npm run typecheck && npm run build && npm test` |
 | `plugins/opencode/` | `cd plugins/opencode && npm run typecheck && npm run test:unit && npm run build` |
@@ -74,15 +74,16 @@ Every pull request runs these checks. Run the matching script locally before pus
 
 | Gate | Workflow | Run locally | Fails when |
 | --- | --- | --- | --- |
-| Leak gate | `leak-gate.yml` | `bash scripts/check-internal-refs.sh` | A tracked file contains an issue-tracker key, internal hostname, internal tool link, internal repo name or `/Users/...` path. Legitimate hits go in `scripts/internal-refs-allowlist.txt` with a reason. |
-| Version agreement | `version-check.yml` | `python3 scripts/check-versions.py` | The agent-toolkit versions in `tools/typescript/package.json`, `tools/python/pyproject.toml` and `telnyx_agent_toolkit.__version__` differ, or a `package-lock.json` root version differs from its `package.json`. It also warns (never fails) when shipped files changed without a version bump. |
+| Leak gate | `leak-gate.yml` | `bash scripts/check-internal-refs.sh` | A tracked file contains an issue-tracker key, internal hostname, internal tool link, internal repo name or `/Users/...` path. Legitimate hits go in `scripts/internal-refs-allowlist.txt` with a reason. Hits in `providers/`, in skills with `generated_by:`, and in the Twilio-migration paths (`skills/telnyx-twilio-migration/`, `skills/telnyx-kit-twilio-switch/`, their contract test and workflow) are reported but don't fail; fix those at the source. |
+| Version agreement | `version-check.yml` | `python3 scripts/check-versions.py` | The agent-toolkit versions in `tools/typescript/package.json`, `tools/python/pyproject.toml` and `telnyx_agent_toolkit.__version__` differ, or the `package-lock.json` root version differs from `package.json` for agent-toolkit (`tools/typescript/`), agent-cli (`cli/`), mcp (`tools/mcp/`) or opencode (`plugins/opencode/`). `migration/` isn't checked. It also warns (never fails) when shipped files changed without a version bump. |
 | Skills in sync | `integration-tests.yml` | `./scripts/check-skills-sync.sh` | `providers/` doesn't match `skills/`. Fix by running `./scripts/sync-skills.sh`. |
 | Skill count | `integration-tests.yml` | `./scripts/check-skill-count.sh` | A `SKILL_COUNT` marker in `README.md` or `AGENTS.md` doesn't match the number of `skills/*/SKILL.md` files. |
 | CLI syntax | `integration-tests.yml` | `./scripts/check-cli-syntax.sh` | Docs or manifests use deprecated `@telnyx/api-cli` command syntax. |
+| Claude developer kit | `integration-tests.yml` | `node scripts/check-claude-developer-kit.mjs`, then `npx @anthropic-ai/claude-code plugin validate providers/claude/plugins/telnyx-developer-kit` and `npx @anthropic-ai/claude-code plugin validate .` | The `telnyx-developer-kit` connector, packaged skills or submission contract drift, or a Claude plugin or marketplace manifest is invalid. CI pins the Claude Code version in the workflow. |
 | Link check | `link-check.yml` | `lychee --config .lychee.toml --offline --root-dir "$PWD" README.md 'guides/**/*.md' cli/README.md 'tools/**/README.md' 'plugins/**/README.md' skills/README.md --exclude-path node_modules` | A link between files in this repo is broken. PRs check offline; the weekly run also checks external links. |
 | Toolkit catalog | `toolkit-catalog.yml` | `python3 tools/catalog/generate.py && git diff --exit-code -- tools/` | The generated tool definitions don't match `tools/catalog/tools.json`. |
 
-`integration-tests.yml` also runs the package unit tests and builds; `migration-planner.yml`, `cli-install.yml` and `release-doctor.yml` run when their package's paths change. `.github/MAINTAINING.md` describes the scheduled checks.
+`integration-tests.yml` also runs the package unit tests and builds. Path-gated workflows run only when their paths change: `migration-planner.yml` (`migration/`), `cli-install.yml` (`cli/`), `release-doctor.yml` (the toolkits and `cli/src/`) and `twilio-migration-public-contracts.yml` (the `telnyx-twilio-migration` skill, its provider copies and `tests/test_twilio_migration_contracts.py`). `.github/MAINTAINING.md` describes the scheduled checks.
 
 ### Releases
 
@@ -113,9 +114,9 @@ Each package is versioned and released on its own. A GitHub Release publishes on
 | `cli/` | Agent CLI for provisioning Telnyx infrastructure (npm: `@telnyx/agent-cli`). |
 | `migration/` | Migration planner (`@telnyx/migrate`): local scan, flow classification prompt, plan generator, competitor knowledge base and evals. |
 | `guides/` | Step-by-step operational guides. |
-| `tests/` | Root tests: guide structure and guide API smoke tests. |
+| `tests/` | Root tests: guide structure (`guides.test.ts`), guide API smoke tests (`guides-api.test.ts`) and the Twilio-migration public contracts (`test_twilio_migration_contracts.py`, run by `twilio-migration-public-contracts.yml`). |
 | `scripts/sync-skills.sh` | Routes `skills/` → `providers/claude/plugins/*/skills/` and syncs all skills to `providers/cursor/plugin/skills/`. |
-| `scripts/check-*` | The CI gate scripts listed under [CI gates](#ci-gates). |
+| `scripts/check-*` | Repo check scripts. `check-internal-refs.sh`, `check-versions.py`, `check-skills-sync.sh`, `check-skill-count.sh`, `check-cli-syntax.sh` and `check-claude-developer-kit.mjs` are the [CI gates](#ci-gates); `check-claude-mcp-declarations.test.mjs` is a local test that no workflow runs (`node --test scripts/check-claude-mcp-declarations.test.mjs`). |
 | `agent.json` | Top-level agent manifest (capabilities, auth, endpoints). |
 | `plugin.json`, `mcp.json` | Agent Plugins (agent-plugins.org) manifest bundling `skills/` + the hosted MCP server. |
 | `.claude-plugin/` | Claude Code marketplace metadata. |
