@@ -56,7 +56,7 @@ Run the suite for the package you touched before declaring a task done. Don't ru
 | `cli/` | `cd cli && npm test` |
 | `migration/` | `cd migration && npm run check` |
 | `tools/python/` | `cd tools/python && pytest` |
-| `tools/typescript/` | `cd tools/typescript && npm test`. Cross-language parity: `npm run test:parity`, which reads the Python toolkit's definitions from `tools/python/` with `python3` 3.11+ (set `PYTHON` to pick another interpreter; no install needed) |
+| `tools/typescript/` | `cd tools/typescript && npm test`. Cross-language parity: `npm run test:parity`, which imports the Python toolkit from `tools/python/`. It needs a Python 3.11+ interpreter with the toolkit's dependencies installed, for example `pip install -e tools/python` in the venv that `PYTHON` points at (default `python3`) |
 | `tools/mcp/` | `cd tools/mcp && npm run build` |
 | `tools/mcp-apps/` | `cd tools/mcp-apps && npm run typecheck && npm run build && npm test` |
 | `plugins/opencode/` | `cd plugins/opencode && npm run typecheck && npm run test:unit && npm run build` |
