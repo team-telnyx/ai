@@ -17,10 +17,10 @@ Find the tool you use, run the command, then follow the link for the rest of the
 | I use… | Run | Then |
 | --- | --- | --- |
 | **Claude Code** | `/plugin marketplace add team-telnyx/ai`<br>`/plugin install telnyx-developer-kit@telnyx` | Add product plugins: [Claude Code](#claude-code) |
-| **Cursor** | `npx skills add team-telnyx/ai --skill <SKILL> --agent cursor` | Add the hosted MCP server: [Cursor](#cursor) |
+| **Cursor** | `npx skills add team-telnyx/ai --skill telnyx-messaging-python --agent cursor` | Browse other skills with `--list`, then add the hosted MCP server: [Cursor](#cursor) |
 | **Gemini CLI** | `gemini extensions install https://github.com/team-telnyx/ai` | Set your key: [Gemini CLI](#gemini-cli) |
 | **OpenCode** | `opencode plugin @telnyx/opencode` | [OpenCode](#opencode) |
-| **Codex** | `codex mcp add telnyx --url https://api.telnyx.com/v2/mcp --bearer-token-env-var TELNYX_API_KEY` | Add skills: [Codex](#codex) |
+| **Codex** | `codex mcp add telnyx --url https://api.telnyx.com/v2/mcp --bearer-token-env-var TELNYX_API_KEY` | Add skills, e.g. `npx skills add team-telnyx/ai --skill telnyx-messaging-python --agent codex`: [Codex](#codex) |
 | **Any MCP client** | Point it at `https://api.telnyx.com/v2/mcp` | [Model Context Protocol (MCP)](#model-context-protocol-mcp) |
 | **Python agent** (OpenAI, LangChain, CrewAI) | `pip install telnyx-agent-toolkit` | [Python toolkit](#python) |
 | **TypeScript agent** (OpenAI, LangChain.js, Vercel AI SDK) | `npm install @telnyx/agent-toolkit` | [TypeScript toolkit](#typescript) |
@@ -44,7 +44,7 @@ Find the tool you use, run the command, then follow the link for the rest of the
    curl -s https://api.telnyx.com/v2/balance -H "Authorization: Bearer $TELNYX_API_KEY"
    ```
 
-   A `401` with error `10009` ("Authentication failed") means the key is missing or wrong.
+   If `TELNYX_API_KEY` is unset, the CLI exits with `No Telnyx API key found`. If the key is missing or wrong, the curl call returns `401` with error `10009` ("Authentication failed").
 
 ## Contents
 
@@ -99,7 +99,8 @@ Outside an interactive session, the same commands are `claude plugin marketplace
 This repo ships a Cursor plugin manifest ([`.cursor-plugin/marketplace.json`](/.cursor-plugin/marketplace.json)), but the Telnyx plugin is not listed in the Cursor Marketplace yet. Until it is, install skills with the [Skills CLI](#agent-skills):
 
 ```sh
-npx skills add team-telnyx/ai --skill <SKILL> --agent cursor
+npx skills add team-telnyx/ai --list                                          # browse skills
+npx skills add team-telnyx/ai --skill telnyx-messaging-python --agent cursor
 ```
 
 Add the Telnyx MCP server to your project's `.cursor/mcp.json`. Export `TELNYX_API_KEY` in the environment Cursor starts from, then start (or restart) Cursor; Cursor substitutes `${env:TELNYX_API_KEY}` when it connects. If the variable is unset, Cursor sends an empty `Bearer` token, the server answers `401` (error `10009`, "Authentication failed") to every request, and the `telnyx` server shows no tools. The Cursor plugin's [`mcp.json`](/providers/cursor/plugin/mcp.json) uses the same header, so the same requirement applies to it:
@@ -155,7 +156,8 @@ codex mcp add telnyx --url https://api.telnyx.com/v2/mcp --bearer-token-env-var 
 Then install the skills you need with the [Skills CLI](#agent-skills):
 
 ```sh
-npx skills add team-telnyx/ai --skill <SKILL> --agent codex
+npx skills add team-telnyx/ai --list                                         # browse skills
+npx skills add team-telnyx/ai --skill telnyx-messaging-python --agent codex
 ```
 
 ### Agent Plugins manifest (any compatible client)
@@ -248,7 +250,7 @@ const toolkit = new TelnyxAgentToolkit(process.env.TELNYX_API_KEY!, {
 const tools = toolkit.getOpenAITools();
 ```
 
-`getLangChainTools()` and `getVercelAITools()` need their framework installed alongside the toolkit (`@langchain/core`, or `ai` and `zod`). See the [TypeScript docs](/tools/typescript) for the tested versions and full usage.
+The package is ESM only: `require()` fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`, so set `"type": "module"` in your `package.json` or use an `.mjs`/`.mts` file. `getLangChainTools()` and `getVercelAITools()` need their framework installed alongside the toolkit (`@langchain/core`, or `ai` and `zod`). See the [TypeScript docs](/tools/typescript) for the tested versions and full usage.
 
 ## Agent CLI
 
@@ -315,7 +317,7 @@ Telnyx provider plugins for the OpenClaw and Hermes agent harnesses live in thei
 
 ## Compatibility and versioning
 
-Each package is versioned and released on its own. Minimum runtimes, from each package's manifest:
+Each package is versioned and released on its own, except the agent toolkits: one `agent-toolkit-vX.Y.Z` tag publishes the npm and PyPI toolkits at the same version. Minimum runtimes, from each package's manifest:
 
 | Package | Registry | Requires |
 | --- | --- | --- |
@@ -326,7 +328,7 @@ Each package is versioned and released on its own. Minimum runtimes, from each p
 | [`telnyx-agent-toolkit`](/tools/python) | PyPI | Python 3.11 or later |
 | [`@telnyx/opencode`](/plugins/opencode) | npm | Runs inside OpenCode; declares no Node.js minimum |
 
-All packages are on `0.x` versions. Under semantic versioning for `0.x`, a **minor** release (`0.5.0` → `0.6.0`) may include breaking changes, and a **patch** release (`0.6.0` → `0.6.1`) does not. Pin a minor range (for example `~0.6.0` on npm, or `~=0.4.0` on PyPI) if you need stability. Breaking changes are called out under a **Breaking** heading in the release notes: see the CHANGELOG for [`@telnyx/agent-cli`](/cli/CHANGELOG.md), the [TypeScript toolkit](/tools/typescript/CHANGELOG.md), the [Python toolkit](/tools/python/CHANGELOG.md) and [`@telnyx/opencode`](/plugins/opencode/CHANGELOG.md), or the [GitHub Release](https://github.com/team-telnyx/ai/releases) for each tag. Security fixes go into the latest minor of each package ([SECURITY.md](/.github/SECURITY.md)).
+All packages are on `0.x` versions. Under semantic versioning for `0.x`, a **minor** release (`0.5.0` → `0.6.0`) may include breaking changes, and a **patch** release (`0.6.0` → `0.6.1`) does not. Pin a minor range (for example `~0.6.0` on npm, or `~=0.4.0` on PyPI) if you need stability. Breaking changes are called out in each package's CHANGELOG: see the CHANGELOG for [`@telnyx/agent-cli`](/cli/CHANGELOG.md), the [TypeScript toolkit](/tools/typescript/CHANGELOG.md), the [Python toolkit](/tools/python/CHANGELOG.md) and [`@telnyx/opencode`](/plugins/opencode/CHANGELOG.md), or the [GitHub Release](https://github.com/team-telnyx/ai/releases) for each tag. Security fixes go into the latest minor of each package ([SECURITY.md](/.github/SECURITY.md)).
 
 Releases are tagged per package (`agent-cli-vX.Y.Z`, `agent-toolkit-vX.Y.Z`, `mcp-vX.Y.Z`, `opencode-vX.Y.Z`, `migrate-vX.Y.Z`); see [RELEASING.md](/.github/RELEASING.md). Skills, plugins and guides are not versioned separately: they track `main`.
 
@@ -347,6 +349,7 @@ Releases are tagged per package (`agent-cli-vX.Y.Z`, `agent-toolkit-vX.Y.Z`, `mc
 ## Getting help
 
 - **Bug or feature request in these tools:** [open an issue](https://github.com/team-telnyx/ai/issues/new/choose).
+- **Question about using these tools, or an idea to discuss first:** [GitHub Discussions](https://github.com/team-telnyx/ai/discussions).
 - **Your Telnyx account, billing or API integration:** [Telnyx support](https://support.telnyx.com).
 - **Security vulnerability:** report it privately as described in [SECURITY.md](/.github/SECURITY.md).
 
