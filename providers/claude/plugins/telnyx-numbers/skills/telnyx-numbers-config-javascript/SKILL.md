@@ -102,6 +102,21 @@ console.log(messagingNumbersBulkUpdate.data);
 
 Returns: `failed` (array[string]), `order_id` (uuid), `pending` (array[string]), `record_type` (enum: messaging_numbers_bulk_update), `success` (array[string])
 
+## List Mobile Phone Numbers
+
+Retrieve a paginated list of mobile phone numbers on your account.
+
+`GET /mobile_phone_numbers`
+
+```javascript
+// Automatically fetches more pages as needed.
+for await (const response of client.mobilePhoneNumbers.list()) {
+  console.log(response);
+}
+```
+
+Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `connection_id` (string | null), `connection_name` (string | null), `connection_type` (string | null), `country_iso_alpha2` (string), `created_at` (date-time), `customer_reference` (string | null), `id` (string), `inbound` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `mobile_voice_enabled` (boolean), `noise_suppression` (enum: inbound, outbound, both, disabled), `outbound` (object), `phone_number` (string), `record_type` (string), `sim_card_id` (uuid), `status` (string), `tags` (array[string]), `updated_at` (date-time)
+
 ## List mobile phone numbers with messaging settings
 
 Returns mobile phone numbers with their current messaging configuration.
@@ -116,6 +131,38 @@ for await (const messagingListResponse of client.mobilePhoneNumbers.messaging.li
 ```
 
 Returns: `country_code` (string), `created_at` (date-time), `features` (object), `id` (string), `messaging_product` (string), `messaging_profile_id` (string | null), `organization_id` (string), `phone_number` (string), `record_type` (enum: messaging_phone_number, messaging_settings), `tags` (array[string]), `traffic_type` (string), `type` (enum: longcode), `updated_at` (date-time)
+
+## Retrieve a Mobile Phone Number
+
+Retrieve the details of a specific mobile phone number.
+
+`GET /mobile_phone_numbers/{id}`
+
+```javascript
+const response = await client.mobilePhoneNumbers.retrieve('550e8400-e29b-41d4-a716-446655440000');
+
+console.log(response.data);
+```
+
+Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `connection_id` (string | null), `connection_name` (string | null), `connection_type` (string | null), `country_iso_alpha2` (string), `created_at` (date-time), `customer_reference` (string | null), `id` (string), `inbound` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `mobile_voice_enabled` (boolean), `noise_suppression` (enum: inbound, outbound, both, disabled), `outbound` (object), `phone_number` (string), `record_type` (string), `sim_card_id` (uuid), `status` (string), `tags` (array[string]), `updated_at` (date-time)
+
+## Update a Mobile Phone Number
+
+Update the settings of a specific mobile phone number.
+
+`PATCH /mobile_phone_numbers/{id}`
+
+Optional: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `connection_id` (string | null), `customer_reference` (string | null), `hd_voice_enabled` (boolean), `inbound` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `noise_suppression` (boolean), `outbound` (object), `tags` (array[string])
+
+```javascript
+const response = await client.mobilePhoneNumbers.update('550e8400-e29b-41d4-a716-446655440000', {
+  customer_reference: 'customer_reference',
+});
+
+console.log(response.data);
+```
+
+Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `connection_id` (string | null), `connection_name` (string | null), `connection_type` (string | null), `country_iso_alpha2` (string), `created_at` (date-time), `customer_reference` (string | null), `id` (string), `inbound` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `mobile_voice_enabled` (boolean), `noise_suppression` (enum: inbound, outbound, both, disabled), `outbound` (object), `phone_number` (string), `record_type` (string), `sim_card_id` (uuid), `status` (string), `tags` (array[string]), `updated_at` (date-time)
 
 ## Retrieve a mobile phone number with messaging settings
 
@@ -257,7 +304,7 @@ for await (const phoneNumberWithMessagingSettings of client.phoneNumbers.messagi
 }
 ```
 
-Returns: `country_code` (string), `created_at` (date-time), `eligible_messaging_products` (array[string]), `features` (object), `health` (object), `id` (string), `messaging_product` (string), `messaging_profile_id` (string | null), `organization_id` (string), `phone_number` (string), `record_type` (enum: messaging_phone_number, messaging_settings), `tags` (array[string]), `traffic_type` (string), `type` (enum: long-code, toll-free, short-code, longcode, tollfree, shortcode), `updated_at` (date-time)
+Returns: `country_code` (string), `created_at` (date-time), `eligible_messaging_products` (array[string]), `features` (object), `health` (object), `id` (string), `messaging_product` (string), `messaging_profile_id` (string | null), `organization_id` (string), `phone_number` (string), `record_type` (enum: messaging_phone_number, messaging_settings), `tags` (array[string]), `test_mode` (boolean), `traffic_type` (string), `type` (enum: long-code, toll-free, short-code, longcode, tollfree, shortcode), `updated_at` (date-time)
 
 ## Slim List phone numbers
 
@@ -287,11 +334,13 @@ for await (const phoneNumberWithVoiceSettings of client.phoneNumbers.voice.list(
 }
 ```
 
-Returns: `call_forwarding` (object), `call_recording` (object), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
+Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `caller_id_name_lookup_tier` (enum: standard, enhanced), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
 
 ## Retrieve a phone number
 
-Returns the detailed configuration and current state of the phone number identified by `id`.
+Returns the detailed configuration and current state of the phone number identified by `id`. ### Get this number's emergency address
+
+If `emergency_address_id` is set, use it with `GET /v2/addresses/{emergency_address_id}` to retrieve the address. The response also includes `emergency_enabled` and `emergency_status`.
 
 `GET /phone_numbers/{id}`
 
@@ -309,7 +358,7 @@ Updates the configurable settings of the specified phone number. The response co
 
 `PATCH /phone_numbers/{id}`
 
-Optional: `address_id` (string), `billing_group_id` (string), `connection_id` (string), `customer_reference` (string), `external_pin` (string), `hd_voice_enabled` (boolean), `id` (string), `tags` (array[string])
+Optional: `billing_group_id` (string), `connection_id` (string), `customer_reference` (string), `deletion_lock_enabled` (boolean), `external_pin` (string), `hd_voice_enabled` (boolean), `id` (string), `noise_suppression` (enum: inbound, outbound, both, disabled), `tags` (array[string])
 
 ```javascript
 const phoneNumber = await client.phoneNumbers.update('1293384261075731499');
@@ -347,7 +396,7 @@ const response = await client.phoneNumbers.actions.changeBundleStatus('129338426
 console.log(response.data);
 ```
 
-Returns: `call_forwarding` (object), `call_recording` (object), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
+Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `caller_id_name_lookup_tier` (enum: standard, enhanced), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
 
 ## Enable emergency for a phone number
 
@@ -364,7 +413,7 @@ const response = await client.phoneNumbers.actions.enableEmergency('129338426107
 console.log(response.data);
 ```
 
-Returns: `call_forwarding` (object), `call_recording` (object), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
+Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `caller_id_name_lookup_tier` (enum: standard, enhanced), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
 
 ## Retrieve a phone number with messaging settings
 
@@ -378,7 +427,7 @@ const messaging = await client.phoneNumbers.messaging.retrieve('550e8400-e29b-41
 console.log(messaging.data);
 ```
 
-Returns: `country_code` (string), `created_at` (date-time), `eligible_messaging_products` (array[string]), `features` (object), `health` (object), `id` (string), `messaging_product` (string), `messaging_profile_id` (string | null), `organization_id` (string), `phone_number` (string), `record_type` (enum: messaging_phone_number, messaging_settings), `tags` (array[string]), `traffic_type` (string), `type` (enum: long-code, toll-free, short-code, longcode, tollfree, shortcode), `updated_at` (date-time)
+Returns: `country_code` (string), `created_at` (date-time), `eligible_messaging_products` (array[string]), `features` (object), `health` (object), `id` (string), `messaging_product` (string), `messaging_profile_id` (string | null), `organization_id` (string), `phone_number` (string), `record_type` (enum: messaging_phone_number, messaging_settings), `tags` (array[string]), `test_mode` (boolean), `traffic_type` (string), `type` (enum: long-code, toll-free, short-code, longcode, tollfree, shortcode), `updated_at` (date-time)
 
 ## Update the messaging profile and/or messaging product of a phone number
 
@@ -386,7 +435,7 @@ Updates the messaging product, messaging profile, or both for the specified phon
 
 `PATCH /phone_numbers/{id}/messaging`
 
-Optional: `messaging_product` (string), `messaging_profile_id` (string), `tags` (array[string])
+Optional: `messaging_product` (string), `messaging_profile_id` (string), `tags` (array[string]), `test_mode` (boolean)
 
 ```javascript
 const messaging = await client.phoneNumbers.messaging.update('550e8400-e29b-41d4-a716-446655440000');
@@ -394,7 +443,7 @@ const messaging = await client.phoneNumbers.messaging.update('550e8400-e29b-41d4
 console.log(messaging.data);
 ```
 
-Returns: `country_code` (string), `created_at` (date-time), `eligible_messaging_products` (array[string]), `features` (object), `health` (object), `id` (string), `messaging_product` (string), `messaging_profile_id` (string | null), `organization_id` (string), `phone_number` (string), `record_type` (enum: messaging_phone_number, messaging_settings), `tags` (array[string]), `traffic_type` (string), `type` (enum: long-code, toll-free, short-code, longcode, tollfree, shortcode), `updated_at` (date-time)
+Returns: `country_code` (string), `created_at` (date-time), `eligible_messaging_products` (array[string]), `features` (object), `health` (object), `id` (string), `messaging_product` (string), `messaging_profile_id` (string | null), `organization_id` (string), `phone_number` (string), `record_type` (enum: messaging_phone_number, messaging_settings), `tags` (array[string]), `test_mode` (boolean), `traffic_type` (string), `type` (enum: long-code, toll-free, short-code, longcode, tollfree, shortcode), `updated_at` (date-time)
 
 ## Retrieve a phone number with voice settings
 
@@ -408,7 +457,7 @@ const voice = await client.phoneNumbers.voice.retrieve('1293384261075731499');
 console.log(voice.data);
 ```
 
-Returns: `call_forwarding` (object), `call_recording` (object), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
+Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `caller_id_name_lookup_tier` (enum: standard, enhanced), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
 
 ## Update a phone number with voice settings
 
@@ -416,7 +465,7 @@ Updates the voice configuration for the specified phone number. The response con
 
 `PATCH /phone_numbers/{id}/voice`
 
-Optional: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
+Optional: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `caller_id_name_lookup_tier` (enum: standard, enhanced), `cnam_listing` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
 
 ```javascript
 const voice = await client.phoneNumbers.voice.update('1293384261075731499');
@@ -424,49 +473,4 @@ const voice = await client.phoneNumbers.voice.update('1293384261075731499');
 console.log(voice.data);
 ```
 
-Returns: `call_forwarding` (object), `call_recording` (object), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
-
-## List Mobile Phone Numbers
-
-Retrieve a paginated list of mobile phone numbers on your account.
-
-`GET /v2/mobile_phone_numbers`
-
-```javascript
-// Automatically fetches more pages as needed.
-for await (const mobilePhoneNumber of client.mobilePhoneNumbers.list()) {
-  console.log(mobilePhoneNumber.id);
-}
-```
-
-Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `connection_id` (string | null), `connection_name` (string | null), `connection_type` (string | null), `country_iso_alpha2` (string), `created_at` (date-time), `customer_reference` (string | null), `id` (string), `inbound` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `mobile_voice_enabled` (boolean), `noise_suppression` (enum: inbound, outbound, both, disabled), `outbound` (object), `phone_number` (string), `record_type` (string), `sim_card_id` (uuid), `status` (string), `tags` (array[string]), `updated_at` (date-time)
-
-## Retrieve a Mobile Phone Number
-
-Retrieve the details of a specific mobile phone number.
-
-`GET /v2/mobile_phone_numbers/{id}`
-
-```javascript
-const mobilePhoneNumber = await client.mobilePhoneNumbers.retrieve('550e8400-e29b-41d4-a716-446655440000');
-
-console.log(mobilePhoneNumber.data);
-```
-
-Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `connection_id` (string | null), `connection_name` (string | null), `connection_type` (string | null), `country_iso_alpha2` (string), `created_at` (date-time), `customer_reference` (string | null), `id` (string), `inbound` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `mobile_voice_enabled` (boolean), `noise_suppression` (enum: inbound, outbound, both, disabled), `outbound` (object), `phone_number` (string), `record_type` (string), `sim_card_id` (uuid), `status` (string), `tags` (array[string]), `updated_at` (date-time)
-
-## Update a Mobile Phone Number
-
-Update the settings of a specific mobile phone number.
-
-`PATCH /v2/mobile_phone_numbers/{id}`
-
-Optional: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `connection_id` (string | null), `customer_reference` (string | null), `inbound` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `noise_suppression` (boolean), `outbound` (object), `tags` (array[string])
-
-```javascript
-const mobilePhoneNumber = await client.mobilePhoneNumbers.update('550e8400-e29b-41d4-a716-446655440000');
-
-console.log(mobilePhoneNumber.data);
-```
-
-Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `cnam_listing` (object), `connection_id` (string | null), `connection_name` (string | null), `connection_type` (string | null), `country_iso_alpha2` (string), `created_at` (date-time), `customer_reference` (string | null), `id` (string), `inbound` (object), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `mobile_voice_enabled` (boolean), `noise_suppression` (enum: inbound, outbound, both, disabled), `outbound` (object), `phone_number` (string), `record_type` (string), `sim_card_id` (uuid), `status` (string), `tags` (array[string]), `updated_at` (date-time)
+Returns: `call_forwarding` (object), `call_recording` (object), `caller_id_name_enabled` (boolean), `caller_id_name_lookup_tier` (enum: standard, enhanced), `cnam_listing` (object), `connection_id` (string), `customer_reference` (string), `emergency` (object), `id` (string), `inbound_call_screening` (enum: disabled, reject_calls, flag_calls), `media_features` (object), `phone_number` (string), `record_type` (string), `tech_prefix_enabled` (boolean), `translated_number` (string), `usage_payment_method` (enum: pay-per-minute, channel)
