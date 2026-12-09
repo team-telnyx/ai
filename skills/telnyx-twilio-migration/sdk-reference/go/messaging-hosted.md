@@ -71,7 +71,7 @@ Queues an outbound RCS message through the selected RCS agent. Check recipient c
 
 `POST /messages/rcs` — Required: `agent_id`, `to`, `messaging_profile_id`, `agent_message`
 
-Optional: `mms_fallback` (object), `sms_fallback` (object), `type` (enum: RCS), `webhook_failover_url` (url), `webhook_url` (url)
+Optional: `mms_fallback` (object), `sms_fallback` (object), `type` (enum: RCS), `webhook_url` (url)
 
 ```go
 	response, err := client.Messages.Rcs.Send(context.Background(), telnyx.MessageRcSendParams{
@@ -542,6 +542,29 @@ A request may only be deleted when when the request is in the "rejected" state. 
 		log.Fatal(err)
 	}
 ```
+
+## Get Verification Request Status History
+
+Get the history of status changes for a verification request. Returns a paginated list of historical status changes including the reason for each change and when it occurred.
+
+`GET /messaging_tollfree/verification/requests/{id}/status_history`
+
+```go
+	response, err := client.MessagingTollfree.Verification.Requests.GetStatusHistory(
+		context.Background(),
+		"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+		telnyx.MessagingTollfreeVerificationRequestGetStatusHistoryParams{
+			PageNumber: 1,
+			PageSize:   1,
+		},
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", response.Records)
+```
+
+Returns: `records` (array[object]), `total_records` (integer)
 
 ## List messaging URL domains
 

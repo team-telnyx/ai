@@ -279,17 +279,15 @@ Returns: `allowed_grant_types` (array[string]), `allowed_scopes` (array[string])
 
 Updates the specified OAuth client's configuration and returns the updated client.
 
-`PATCH /oauth_clients/{id}`
+`PUT /oauth_clients/{id}`
 
 Optional: `allowed_grant_types` (array[string]), `allowed_scopes` (array[string]), `logo_uri` (uri), `name` (string), `policy_uri` (uri), `redirect_uris` (array[string]), `require_pkce` (boolean), `tos_uri` (uri)
 
 ```go
-	oauthClient, err := client.OauthClients.Update(
+	oauthClient, err := client.OAuthClients.Update(
 		context.Background(),
-		"id",
-		telnyx.OauthClientUpdateParams{
-			Name: telnyx.String("name"),
-		},
+		"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+		telnyx.OAuthClientUpdateParams{},
 	)
 	if err != nil {
 		log.Fatal(err)

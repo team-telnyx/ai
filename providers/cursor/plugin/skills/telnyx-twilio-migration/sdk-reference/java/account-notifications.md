@@ -9,11 +9,11 @@
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.99.0</version>
+    <version>6.95.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.99.0")
+implementation("com.telnyx.sdk:telnyx:6.95.0")
 ```
 
 ## Setup
@@ -111,6 +111,28 @@ import com.telnyx.sdk.models.notificationchannels.NotificationChannelRetrievePar
 import com.telnyx.sdk.models.notificationchannels.NotificationChannelRetrieveResponse;
 
 NotificationChannelRetrieveResponse notificationChannel = client.notificationChannels().retrieve("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e");
+```
+
+Returns: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)
+
+## Update a notification channel
+
+Updates the specified notification channel and returns the updated channel.
+
+`PATCH /notification_channels/{id}`
+
+Optional: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)
+
+```java
+import com.telnyx.sdk.models.notificationchannels.NotificationChannel;
+import com.telnyx.sdk.models.notificationchannels.NotificationChannelUpdateParams;
+import com.telnyx.sdk.models.notificationchannels.NotificationChannelUpdateResponse;
+
+NotificationChannelUpdateParams params = NotificationChannelUpdateParams.builder()
+    .notificationChannelId("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e")
+    .notificationChannel(NotificationChannel.builder().build())
+    .build();
+NotificationChannelUpdateResponse notificationChannel = client.notificationChannels().update(params);
 ```
 
 Returns: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)

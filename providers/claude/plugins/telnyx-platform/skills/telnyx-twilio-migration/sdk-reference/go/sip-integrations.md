@@ -949,6 +949,30 @@ Returns details of a stored SIPREC connector.
 
 Returns: `app_subdomain` (string), `created_at` (string), `host` (string), `name` (string), `port` (integer), `record_type` (string), `updated_at` (string)
 
+## Update a SIPREC connector
+
+Updates a stored SIPREC connector configuration.
+
+`PUT /siprec_connectors/{connector_name}`
+
+```go
+	siprecConnector, err := client.SiprecConnectors.Update(
+		context.Background(),
+		"connector_name",
+		telnyx.SiprecConnectorUpdateParams{
+			Host: "siprec.telnyx.com",
+			Name: "my-siprec-connector",
+			Port: 5060,
+		},
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", siprecConnector.Data)
+```
+
+Returns: `app_subdomain` (string), `created_at` (string), `host` (string), `name` (string), `port` (integer), `record_type` (string), `updated_at` (string)
+
 ## Delete a SIPREC connector
 
 Deletes the stored SIPREC connector with the specified connector name.

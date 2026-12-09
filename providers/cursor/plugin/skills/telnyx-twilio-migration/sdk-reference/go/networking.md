@@ -244,6 +244,22 @@ Returns the ports allowed for Global IP traffic, for use when configuring Global
 
 Returns: `first_port` (integer), `id` (uuid), `last_port` (integer), `name` (string), `protocol_code` (string), `record_type` (string)
 
+## Global IP Assignment Health Check Metrics
+
+Retrieve health check metrics for your Global IP assignments.
+
+`GET /global_ip_assignment_health`
+
+```go
+	globalIPAssignmentHealth, err := client.GlobalIPAssignmentHealth.Get(context.Background(), telnyx.GlobalIPAssignmentHealthGetParams{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", globalIPAssignmentHealth.Data)
+```
+
+Returns: `global_ip` (object), `global_ip_assignment` (object), `health` (object), `timestamp` (date-time)
+
 ## List all Global IP assignments
 
 Returns a paginated list of your Global IP assignments, the links between Global IPs and the WireGuard peers that receive their traffic.
@@ -337,6 +353,22 @@ Deletes the specified Global IP assignment, detaching the Global IP from its Wir
 ```
 
 Returns: `created_at` (string), `global_ip_id` (uuid), `id` (uuid), `is_announced` (boolean), `is_connected` (boolean), `is_in_maintenance` (boolean), `record_type` (string), `status` (enum: created, provisioning, provisioned, deleting), `updated_at` (string), `wireguard_peer_id` (uuid)
+
+## Global IP Assignment Usage Metrics
+
+Retrieve usage metrics for your Global IP assignments.
+
+`GET /global_ip_assignments_usage`
+
+```go
+	globalIPAssignmentsUsage, err := client.GlobalIPAssignmentsUsage.Get(context.Background(), telnyx.GlobalIPAssignmentsUsageGetParams{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", globalIPAssignmentsUsage.Data)
+```
+
+Returns: `global_ip` (object), `global_ip_assignment` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
 
 ## List all Global IP Health check types
 
@@ -451,6 +483,22 @@ Returns the network protocols supported for Global IP traffic, for use when conf
 ```
 
 Returns: `code` (string), `name` (string), `record_type` (string)
+
+## Global IP Usage Metrics
+
+Retrieve usage metrics for your Global IPs.
+
+`GET /global_ip_usage`
+
+```go
+	globalIPUsage, err := client.GlobalIPUsage.Get(context.Background(), telnyx.GlobalIPUsageGetParams{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", globalIPUsage.Data)
+```
+
+Returns: `global_ip` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
 
 ## List all Global IPs
 

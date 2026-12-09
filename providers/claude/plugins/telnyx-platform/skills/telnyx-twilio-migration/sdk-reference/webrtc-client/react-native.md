@@ -334,7 +334,7 @@ into their chosen state management solution naturally.
 ### Parameters
 ### config
 
-[`CredentialConfig`](https://developers.telnyx.com/docs/development/webrtc/react-native-sdk/interfaces/credentialconfig)
+[`CredentialConfig`](../interfaces/CredentialConfig.md)
 ### Returns
 
 A Promise that completes when the connection attempt is initiated
@@ -344,7 +344,7 @@ A Promise that completes when the connection attempt is initiated
 ### Parameters
 ### config
 
-[`TokenConfig`](https://developers.telnyx.com/docs/development/webrtc/react-native-sdk/interfaces/tokenconfig)
+[`TokenConfig`](../interfaces/TokenConfig.md)
 ### Returns
 
 A Promise that completes when the connection attempt is initiated
@@ -358,7 +358,7 @@ A Promise that completes when the connection attempt is initiated
 ### Returns
 ### newCall()
 
-> **newCall**(`destination`, `callerName?`, `callerNumber?`, `customHeaders?`): `Promise`\<[`Call`](https://developers.telnyx.com/docs/development/webrtc/react-native-sdk/classes/call)\>
+> **newCall**(`destination`, `callerName?`, `callerNumber?`, `customHeaders?`): `Promise`\<[`Call`](Call.md)\>
 ### Parameters
 ### destination
 
@@ -397,14 +397,14 @@ The ID of the call to set to connecting state
 ### Returns
 ### findCallByTelnyxCall()
 
-> **findCallByTelnyxCall**(`telnyxCall`): [`Call`](https://developers.telnyx.com/docs/development/webrtc/react-native-sdk/classes/call)
+> **findCallByTelnyxCall**(`telnyxCall`): [`Call`](Call.md)
 ### Parameters
 ### telnyxCall
 
 The Telnyx call object to find
 ### Returns
 
-[`Call`](https://developers.telnyx.com/docs/development/webrtc/react-native-sdk/classes/call)
+[`Call`](Call.md)
 ### queueAnswerFromCallKit()
 
 > **queueAnswerFromCallKit**(`customHeaders`): `void`

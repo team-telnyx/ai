@@ -56,7 +56,7 @@ Queues an outbound RCS message through the selected RCS agent. Check recipient c
 
 `POST /messages/rcs` — Required: `agent_id`, `to`, `messaging_profile_id`, `agent_message`
 
-Optional: `mms_fallback` (object), `sms_fallback` (object), `type` (enum: RCS), `webhook_failover_url` (url), `webhook_url` (url)
+Optional: `mms_fallback` (object), `sms_fallback` (object), `type` (enum: RCS), `webhook_url` (url)
 
 ```bash
 curl \
@@ -82,6 +82,18 @@ Generate a deeplink URL that can be used to start an RCS conversation with a spe
 
 ```bash
 curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/messages/rcs/deeplinks/{agent_id}?phone_number=%2B18445550001&body=hello%20world"
+```
+
+Returns: `url` (string)
+
+## Generate RCS deeplink
+
+Generate a deeplink URL that can be used to start an RCS conversation with a specific agent.
+
+`GET /messages/rcs_deeplinks/{agent_id}`
+
+```bash
+curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/messages/rcs_deeplinks/{agent_id}?phone_number=%2B18445550001&body=hello%20world"
 ```
 
 Returns: `url` (string)
@@ -177,6 +189,18 @@ curl \
 ```
 
 Returns: `agent_id` (string), `phone_number` (string), `record_type` (enum: rcs.test_number_invite), `status` (string)
+
+## Get Verification Request Status History
+
+Get the history of status changes for a verification request. Returns a paginated list of historical status changes including the reason for each change and when it occurred.
+
+`GET /messaging/tollfree/verification/requests/{id}/status/history`
+
+```bash
+curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/messaging/tollfree/verification/requests/550e8400-e29b-41d4-a716-446655440000/status/history"
+```
+
+Returns: `records` (array[object]), `total_records` (integer)
 
 ## List messaging hosted number orders
 
@@ -478,6 +502,18 @@ curl \
   -H "Authorization: Bearer $TELNYX_API_KEY" \
   "https://api.telnyx.com/v2/messaging_tollfree/verification/requests/550e8400-e29b-41d4-a716-446655440000"
 ```
+
+## Get Verification Request Status History
+
+Get the history of status changes for a verification request. Returns a paginated list of historical status changes including the reason for each change and when it occurred.
+
+`GET /messaging_tollfree/verification/requests/{id}/status_history`
+
+```bash
+curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/messaging_tollfree/verification/requests/550e8400-e29b-41d4-a716-446655440000/status_history"
+```
+
+Returns: `records` (array[object]), `total_records` (integer)
 
 ## List messaging URL domains
 
