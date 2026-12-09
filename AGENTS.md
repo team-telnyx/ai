@@ -2,86 +2,141 @@
 
 Operating instructions for AI coding agents working **on** this repo, and for runtime agents **consuming** it.
 
-This file is a complement to `README.md` (human-facing) and `.github/CONTRIBUTING.md` (contribution flow). When in doubt, prefer the commands here.
+This is the single source of agent instructions for this repo. Cursor, Windsurf and other tools that support [AGENTS.md](https://agents.md/) read it directly; Claude Code loads it through `.claude/CLAUDE.md`, which imports it. Don't add per-tool copies of these rules: change this file instead.
+
+It complements `README.md` (human-facing), `.github/CONTRIBUTING.md` (contribution flow), `.github/MAINTAINING.md` (repo checks) and `.github/RELEASING.md` (releases). When in doubt, prefer the commands here.
 
 ---
 
 ## What this repo is
 
-The one-stop shop for AI agents and AI-first developers building with Telnyx. It contains agent toolkits (Python/TypeScript), an agent CLI, per-product plugins for Claude Code / Cursor / Gemini CLI / OpenCode, an MCP proxy, <!-- SKILL_COUNT -->247<!-- /SKILL_COUNT --> Agent Skills, and operational guides.
+The one-stop shop for AI agents and AI-first developers building with Telnyx. It contains agent toolkits (Python/TypeScript), an agent CLI, a migration planner, per-product plugins for Claude Code / Cursor / Gemini CLI / OpenCode, an MCP proxy and MCP app servers, <!-- SKILL_COUNT -->247<!-- /SKILL_COUNT --> Agent Skills, and operational guides.
 
 ---
 
 ## Working on this repo
 
+### Hard rules
+
+- **`providers/` is generated.** `./scripts/sync-skills.sh` writes `providers/claude/plugins/<plugin>/skills/` and `providers/cursor/plugin/skills/` from `skills/`. Never hand-edit those trees: edit the source under `skills/`, run the script and commit both.
+- **Generated skills are fixed upstream.** A skill whose `SKILL.md` frontmatter has a `generated_by:` field is regenerated from the Telnyx OpenAPI specifications by an automated pipeline outside this repo, and the next update overwrites any edit made here. Don't PR changes to them; open an issue instead. See [Editing skills](#editing-skills).
+- **The toolkit tool catalog is generated.** `tools/catalog/generate.py` writes `tools/python/telnyx_agent_toolkit/shared/tool_definitions.py` and `tools/typescript/src/shared/tool-definitions.ts` from `tools/catalog/tools.json`. Edit the manifest, run `python3 tools/catalog/generate.py` and commit all three.
+- **Install per package.** Each package owns its own `package.json` (or `pyproject.toml`) and `node_modules/`. Don't run `npm install` at the repo root to install package dependencies, and don't introduce a root-level test runner.
+- **No secrets.** Never commit credentials, API keys or `.env` files. Follow the existing `.env.example` files.
+- **No internal references.** This repo is public. Don't commit issue-tracker keys, internal hostnames, internal repo names or local home-directory paths; the leak gate fails on them (see [CI gates](#ci-gates)).
+- **Conventional Commits.** PR titles and commit messages start with a type prefix (`feat:`, `fix:`, `chore:`, `docs:`, ...).
+- **Signed commits.** Sign your commits; the maintainers' setup expects verified signatures.
+
 ### Setup
 
-This is an npm-based monorepo, but the workspaces are independent — install per-package, not at the root.
+The packages are independent: install each one you work on from its own directory.
 
 ```bash
 # Root tooling (only for `npm run test:guides*`)
 npm ci
 
-# Per-package
+# Per package
 cd cli && npm ci
+cd migration && npm ci
 cd tools/typescript && npm ci
 cd tools/mcp && npm ci
 cd tools/mcp-apps && npm ci
+cd plugins/opencode && npm ci --legacy-peer-deps
 cd tools/python && pip install -e ".[dev]"
 ```
 
+Toolchain floors: Python 3.11+ (`tools/python/pyproject.toml`); Node 20.20.2+ for `tools/typescript/`, 20+ for `migration/`, 18+ for `cli/` and `tools/mcp/`. `plugins/opencode` also needs [Bun](https://bun.sh) to build.
+
 ### Test / build / lint
 
-| Package          | Command                            |
-| ---------------- | ---------------------------------- |
-| `cli/`           | `cd cli && npm test`               |
-| `migration/`     | `cd migration && npm run check`    |
-| `tools/python/`  | `cd tools/python && pytest`        |
-| `tools/typescript/` | `cd tools/typescript && npm test` |
-| `tools/mcp/`     | `cd tools/mcp && npm run build`    |
-| `tools/mcp-apps/`| `cd tools/mcp-apps && npm run typecheck && npm run build && npm test` |
-| `guides/`        | `npm run test:guides` (from root)  |
-| Guides API tests | `npm run test:guides-api` (root)   |
+Run the suite for the package you touched before declaring a task done. Don't run all of them.
 
-Run the relevant package's test suite before declaring a task done. Don't run all of them — pick the one you touched.
+| Package | Command |
+| --- | --- |
+| `cli/` | `cd cli && npm test` |
+| `migration/` | `cd migration && npm run check` |
+| `tools/python/` | `cd tools/python && pytest` |
+| `tools/typescript/` | `cd tools/typescript && npm test` (cross-language parity: `npm run test:parity`) |
+| `tools/mcp/` | `cd tools/mcp && npm run build` |
+| `tools/mcp-apps/` | `cd tools/mcp-apps && npm run typecheck && npm run build && npm test` |
+| `plugins/opencode/` | `cd plugins/opencode && npm run typecheck && npm run test:unit && npm run build` |
+| `guides/` | `npm run test:guides` (from root) |
+| Guides API tests | `npm run test:guides-api` (from root; skipped without `TELNYX_API_KEY`) |
+| `skills/` | `./scripts/check-skills-sync.sh && ./scripts/check-skill-count.sh` |
+
+`migration/`'s `npm run check` runs typecheck, tests, build, `validate-knowledge --strict` and the fixture evals, the same steps as its CI job.
+
+Tests that call the Telnyx API skip or fail without `TELNYX_API_KEY`. For an offline Python run, use the CI command: `pytest --ignore=tests/test_integration.py --ignore=tests/test_integration_ci.py --ignore=tests/test_e2e_telemetry.py`.
+
+### CI gates
+
+Every pull request runs these checks. Run the matching script locally before pushing.
+
+| Gate | Workflow | Run locally | Fails when |
+| --- | --- | --- | --- |
+| Leak gate | `leak-gate.yml` | `bash scripts/check-internal-refs.sh` | A tracked file contains an issue-tracker key, internal hostname, internal tool link, internal repo name or `/Users/...` path. Legitimate hits go in `scripts/internal-refs-allowlist.txt` with a reason. |
+| Version agreement | `version-check.yml` | `python3 scripts/check-versions.py` | The agent-toolkit versions in `tools/typescript/package.json`, `tools/python/pyproject.toml` and `telnyx_agent_toolkit.__version__` differ, or a `package-lock.json` root version differs from its `package.json`. It also warns (never fails) when shipped files changed without a version bump. |
+| Skills in sync | `integration-tests.yml` | `./scripts/check-skills-sync.sh` | `providers/` doesn't match `skills/`. Fix by running `./scripts/sync-skills.sh`. |
+| Skill count | `integration-tests.yml` | `./scripts/check-skill-count.sh` | A `SKILL_COUNT` marker in `README.md` or `AGENTS.md` doesn't match the number of `skills/*/SKILL.md` files. |
+| CLI syntax | `integration-tests.yml` | `./scripts/check-cli-syntax.sh` | Docs or manifests use deprecated `@telnyx/api-cli` command syntax. |
+| Link check | `link-check.yml` | `lychee --config .lychee.toml --offline --root-dir "$PWD" README.md 'guides/**/*.md' cli/README.md 'tools/**/README.md' 'plugins/**/README.md' skills/README.md --exclude-path node_modules` | A link between files in this repo is broken. PRs check offline; the weekly run also checks external links. |
+| Toolkit catalog | `toolkit-catalog.yml` | `python3 tools/catalog/generate.py && git diff --exit-code -- tools/` | The generated tool definitions don't match `tools/catalog/tools.json`. |
+
+`integration-tests.yml` also runs the package unit tests and builds; `migration-planner.yml`, `cli-install.yml` and `release-doctor.yml` run when their package's paths change. `.github/MAINTAINING.md` describes the scheduled checks.
+
+### Releases
+
+Each package is versioned and released on its own. A GitHub Release publishes only the package its tag names; `.github/bin/release-target` maps the tag and fails if the version doesn't match the manifest. Steps and rollback are in `.github/RELEASING.md`.
+
+| Release tag | Publishes | Version must match |
+| --- | --- | --- |
+| `agent-toolkit-vX.Y.Z` | npm `@telnyx/agent-toolkit` and PyPI `telnyx-agent-toolkit` | `tools/typescript/package.json` and `tools/python/pyproject.toml` |
+| `agent-cli-vX.Y.Z` | npm `@telnyx/agent-cli` | `cli/package.json` |
+| `mcp-vX.Y.Z` | npm `@telnyx/mcp`, then the MCP Registry | `tools/mcp/package.json` |
+| `opencode-vX.Y.Z` | npm `@telnyx/opencode` | `plugins/opencode/package.json` |
+| `migrate-vX.Y.Z` | npm `@telnyx/migrate` | `migration/package.json` |
 
 ### Where things live
 
-| Path                    | What it contains                                                          |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `skills/`               | Canonical agent skills (SKILL.md files). <!-- SKILL_COUNT -->247<!-- /SKILL_COUNT --> skills covering messaging, voice, numbers, AI, IoT, WebRTC, Twilio migration. |
-| `providers/claude/`     | Claude Code plugin packaging — synced from `skills/` via `scripts/sync-skills.sh`. Don't edit by hand. |
-| `providers/cursor/`     | Cursor plugin packaging — synced from `skills/` via `scripts/sync-skills.sh`. Don't edit by hand. |
-| `submission/`           | Reviewer-facing submission handoff material kept outside distributable plugin archives. |
-| `plugins/opencode/`     | OpenCode plugin (auth + TUI for Telnyx-hosted models).                    |
-| `tools/python/`         | Python agent toolkit (PyPI: `telnyx-agent-toolkit`).                      |
-| `tools/typescript/`     | TypeScript agent toolkit (npm).                                           |
-| `tools/mcp/`            | MCP proxy server for the generic Telnyx API MCP endpoint.                |
-| `tools/mcp-apps/`       | Focused app-layer MCP servers with MCP Apps UI resources.                |
-| `cli/`                  | Agent CLI for provisioning Telnyx infrastructure.                         |
-| `migration/`            | Migration planner (`@telnyx/migrate`): local scan, flow classification prompt, plan generator, competitor knowledge base and evals. |
-| `guides/`               | Step-by-step operational guides.                                          |
-| `scripts/sync-skills.sh`| Routes `skills/` → `providers/claude/plugins/*/skills/` and syncs all skills to `providers/cursor/plugin/skills/`. |
-| `agent.json`            | Top-level agent manifest (capabilities, auth, endpoints).                 |
+| Path | What it contains |
+| --- | --- |
+| `skills/` | Canonical agent skills (SKILL.md files). <!-- SKILL_COUNT -->247<!-- /SKILL_COUNT --> skills covering messaging, voice, numbers, AI, IoT, WebRTC, Twilio migration. |
+| `providers/claude/` | Claude Code plugin packaging: one plugin per product under `providers/claude/plugins/<plugin>/`. Skills synced from `skills/` by `scripts/sync-skills.sh`. Don't edit the `skills/` trees by hand. |
+| `providers/cursor/` | Cursor plugin packaging: every skill under `providers/cursor/plugin/skills/`, synced from `skills/` by `scripts/sync-skills.sh`. Don't edit by hand. |
+| `submission/` | Reviewer-facing submission handoff material kept outside distributable plugin archives. |
+| `plugins/opencode/` | OpenCode plugin (auth + TUI for Telnyx-hosted models). |
+| `tools/python/` | Python agent toolkit (PyPI: `telnyx-agent-toolkit`). |
+| `tools/typescript/` | TypeScript agent toolkit (npm: `@telnyx/agent-toolkit`). |
+| `tools/catalog/` | `tools.json`, the shared tool catalog for both toolkits, and `generate.py`, which writes each toolkit's tool definitions. |
+| `tools/mcp/` | MCP proxy server for the generic Telnyx API MCP endpoint. |
+| `tools/mcp-apps/` | Focused app-layer MCP servers with MCP Apps UI resources. |
+| `cli/` | Agent CLI for provisioning Telnyx infrastructure (npm: `@telnyx/agent-cli`). |
+| `migration/` | Migration planner (`@telnyx/migrate`): local scan, flow classification prompt, plan generator, competitor knowledge base and evals. |
+| `guides/` | Step-by-step operational guides. |
+| `tests/` | Root tests: guide structure and guide API smoke tests. |
+| `scripts/sync-skills.sh` | Routes `skills/` → `providers/claude/plugins/*/skills/` and syncs all skills to `providers/cursor/plugin/skills/`. |
+| `scripts/check-*` | The CI gate scripts listed under [CI gates](#ci-gates). |
+| `agent.json` | Top-level agent manifest (capabilities, auth, endpoints). |
 | `plugin.json`, `mcp.json` | Agent Plugins (agent-plugins.org) manifest bundling `skills/` + the hosted MCP server. |
-| `.claude-plugin/`       | Claude Code marketplace metadata.                                         |
-| `.cursor-plugin/`       | Cursor marketplace metadata.                                              |
-| `gemini-extension.json` | Gemini CLI extension manifest.                                            |
+| `.claude-plugin/` | Claude Code marketplace metadata. |
+| `.cursor-plugin/` | Cursor marketplace metadata. |
+| `gemini-extension.json` | Gemini CLI extension manifest. |
+| `.github/` | Workflows, release scripts (`.github/bin/`), `CONTRIBUTING.md`, `MAINTAINING.md`, `RELEASING.md`. |
 
 ### Editing skills
 
-`skills/` is the canonical source **within this repo** — the `providers/` copies derive from it. But not every skill is editable here. Check the skill's `SKILL.md` frontmatter first:
+`skills/` is the canonical source **within this repo**: the `providers/` copies derive from it. But not every skill is editable here. Check the skill's `SKILL.md` frontmatter first:
 
-- **Has a `generated_by:` field** (~90% of skills): the skill is regenerated from the official Telnyx OpenAPI specifications by an automated pipeline, and a daily auto-update PR will overwrite any direct edit. Don't PR changes to these — open an issue describing the problem instead; code-example errors are fixed upstream in the spec.
+- **Has a `generated_by:` field** (most skills): the skill is regenerated from the official Telnyx OpenAPI specifications by an automated pipeline outside this repo, and a daily auto-update PR overwrites any direct edit. Don't PR changes to these. Open an issue describing the problem instead; code-example errors are fixed upstream in the spec.
 - **No `generated_by:` field**: the skill is hand-authored. PRs welcome. After editing, run:
 
 ```bash
 ./scripts/sync-skills.sh
 ```
 
-This propagates changes to `providers/claude/` and `providers/cursor/`. Commit the sync output alongside your skill edits — don't leave them out of sync.
+This propagates the change to `providers/claude/` and `providers/cursor/`. Commit the sync output in the same PR as the skill edit, and check with `./scripts/check-skills-sync.sh`. If you add or remove a skill, also update the `SKILL_COUNT` markers in `README.md` and this file (`./scripts/check-skill-count.sh` tells you the number).
 
-One exception inside hand-authored skills: embedded SDK reference files (`telnyx-twilio-migration/sdk-reference/`, `telnyx-twilio-migration/references/sdk-api-details/`, and `telnyx-webrtc-client-*/references/webrtc-server-api.md`) are pipeline-managed and will also be overwritten — treat those like generated content.
+One exception inside hand-authored skills: embedded SDK reference files (`telnyx-twilio-migration/sdk-reference/`, `telnyx-twilio-migration/references/sdk-api-details/`, and `telnyx-webrtc-client-*/references/webrtc-server-api.md`) are pipeline-managed and will also be overwritten. Treat those like generated content.
 
 ### Editing `agent.json`
 
@@ -89,25 +144,28 @@ The capability list in `agent.json` is the source of truth for what Telnyx surfa
 
 ### Code style
 
-- TypeScript: ES2020+, strict mode, ESM where the package supports it.
-- Python: 3.10+, PEP 8, type hints required for public functions.
+- TypeScript: strict mode (every package's `tsconfig.json` targets ES2022), ESM where the package supports it.
+- Python: 3.11+, PEP 8, type hints required for public functions.
 - Markdown: GitHub-flavored. Use ATX headings (`#`, not underlines).
-- One change per PR — don't bundle skill edits with toolkit refactors.
 
 ### Commit and PR conventions
 
 - Conventional Commits prefix in the title (`feat:`, `fix:`, `chore:`, `docs:`).
 - Sign commits (the maintainers' setup expects verified signatures).
-- One concern per PR. Keep skill regenerations (`scripts/sync-skills.sh`) in the same PR as the skill source change.
+- One concern per PR: don't bundle skill edits with toolkit refactors. Keep skill regenerations (`scripts/sync-skills.sh`) in the same PR as the skill source change.
 - Reference the issue number in the PR description if one exists.
+- Write for a public audience: no internal ticket keys, hostnames or repo names in code, commits or PR descriptions.
 
 ### Don'ts
 
-- Don't edit files under `providers/claude/plugins/*/skills/` or `providers/cursor/plugin/skills/` directly — they are generated. Edit the source under `skills/` and run `./scripts/sync-skills.sh`.
-- Don't introduce a root-level test runner — each package has its own.
+- Don't edit files under `providers/claude/plugins/*/skills/` or `providers/cursor/plugin/skills/` directly. They are generated: edit the source under `skills/` and run `./scripts/sync-skills.sh`.
+- Don't edit skills that have `generated_by:` in their frontmatter.
+- Don't edit the generated toolkit tool definitions; edit `tools/catalog/tools.json` and run `tools/catalog/generate.py`.
+- Don't introduce a root-level test runner. Each package has its own.
 - Don't commit credentials, API keys, or `.env` files. Use the patterns in existing `.env.example` files.
-- Don't `npm install` at the root and expect it to install workspace deps — each package has its own `package.json` and `node_modules/`.
+- Don't `npm install` at the root and expect it to install package dependencies. Each package has its own `package.json` and `node_modules/`.
 - Don't add new top-level directories without updating this file and `README.md`'s table of contents.
+- Don't add tool-specific copies of these rules (`.cursorrules`, `.cursor/rules/`, `.windsurf/`). Change this file.
 
 ---
 
@@ -156,4 +214,4 @@ See `agent.json` (`auth` block) for the canonical auth contract.
 
 ---
 
-_Last reviewed: 2026-05-07_
+_Last reviewed: 2026-12-09_
