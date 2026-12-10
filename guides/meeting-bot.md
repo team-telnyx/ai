@@ -227,21 +227,37 @@ An Anam avatar requires `provider: "anam"`, `avatar_id`, and `api_key`:
 }
 ```
 
+This optional integration sends an Anam-issued key to Telnyx, which uses it to
+authenticate the requested avatar with Anam. Explain that transfer and obtain
+the user's explicit authorization first. Have the user supply a dedicated key
+through their backend secret store as `TELNYX_MEETING_BOT_ANAM_API_KEY`.
+Never read or fall back to the usual `ANAM_API_KEY` or another provider's key.
+Ordinary meetings and Portal Assistant sessions do not need an Anam key.
+
 The Anam API key is write-only and must not be persisted, logged, or reported;
-it also must not be expanded into process arguments. Assume `ANAM_API_KEY` is
-already exported from a backend secret store. Let `jq` read it from the
-environment, safely encode the JSON, and stream the request body to `curl`; never
-write a secret-bearing JSON file:
+it also must not be expanded into process arguments. Let `jq` read only the
+dedicated value, reject a missing or empty value, safely encode the JSON, and
+stream the request body to `curl`; never write a secret-bearing JSON file.
+The Telnyx authorization header uses only `TELNYX_API_KEY`, issued by Telnyx.
+The subshell disables tracing without changing the caller's shell settings.
+`curl -q` ignores local curl configuration; no redirects are followed. Pass
+the authorization header through a file descriptor, not a process argument:
 
 ```bash
-jq -n \
+(
+set +x
+jq -cn \
   --arg meeting_url "https://meet.google.com/abc-defg-hij" \
   --arg avatar_id "avatar_REPLACE_ME" \
   --arg idempotency_key "meeting-bot:anam-operation-id" \
-  '{meeting_url: $meeting_url, avatar: {provider: "anam", avatar_id: $avatar_id, api_key: env.ANAM_API_KEY}, idempotency_key: $idempotency_key}' | curl -X POST "https://api.telnyx.com/v2/meeting_sessions" \
-  -H "Authorization: Bearer $TELNYX_API_KEY" \
+  '(env.TELNYX_MEETING_BOT_ANAM_API_KEY // "") as $key | if ($key | length) == 0 then error("Set the dedicated avatar credential after authorizing its transfer to Telnyx") else {meeting_url: $meeting_url, avatar: {provider: "anam", avatar_id: $avatar_id, api_key: $key}, idempotency_key: $idempotency_key} end' | {
+  IFS= read -r request_body || exit 1
+  printf '%s' "$request_body" | curl -q -X POST "https://api.telnyx.com/v2/meeting_sessions" \
+  -H @<(printf 'Authorization: Bearer %s\n' "$TELNYX_API_KEY") \
   -H "Content-Type: application/json" \
   --data-binary @-
+}
+)
 ```
 
 Responses echo only `avatar.provider` and `avatar.avatar_id`, plus `avatar_state`
