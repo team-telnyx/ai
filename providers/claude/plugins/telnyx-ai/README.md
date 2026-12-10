@@ -48,8 +48,20 @@ approving a broader grant. Do not substitute an account API key.
 The Meeting Bot guide documents `join_meeting`, `get_session`, `list_sessions`,
 `get_transcript`, `get_events`, `leave_meeting`, `get_recordings`, `speak`,
 `stop_speaking`, `send_chat`, `create_artifact`, `get_artifact`, and
-`get_artifacts`. Inspect the connected server's tool list and schemas before
-using them; the deployed inventory may change independently of this package.
+`get_artifacts`.
+
+The connected server also offers tools this guide does not cover. When this
+README was last checked they were: calendar tools (`connect_calendar`,
+`disconnect_calendar`, `get_calendar_connection`, `list_calendar_connections`,
+`list_calendar_meetings`, `get_meeting`, `set_calendar_policy`,
+`set_meeting_auto_join`), which can read a connected calendar's meetings and
+schedule automatic joins; deletion tools (`delete_transcript`,
+`delete_recording_media`), which permanently remove meeting data; and
+`update_session`, `get_recording_status` and `get_deepfake_status`. Use them
+only on an explicit request. Connecting a calendar, enabling automatic joins and
+deleting a transcript or recording each need their own confirmation. Inspect the
+connected server's tool list and schemas before using any tool; the deployed
+inventory may change independently of this package.
 
 ## Using the guides safely
 
@@ -139,7 +151,8 @@ credentials. Never put credentials in meeting URLs, transcripts, or artifacts.
 
 Authorized connector operations send requests to Telnyx and can read or change
 account resources. Meeting operations can process meeting links, participants,
-transcripts, recordings, and generated artifacts. Read the relevant tool schema
+transcripts, recordings, generated artifacts and, when a calendar is connected,
+that calendar's meeting details. Read the relevant tool schema
 and confirm the intended action before sending sensitive data.
 
 Inference operations may send prompts, audio or selected documents to Telnyx;
