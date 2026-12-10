@@ -33,7 +33,6 @@ const LIST_FILTER_FLAGS = [
   "filter-strict-variables",
   "page-cursor",
   "page-size",
-  "max-items",
 ] as const;
 
 export async function createEmailTemplateCommand(flags: Flags): Promise<void> {
@@ -60,10 +59,13 @@ export async function listEmailTemplatesCommand(flags: Flags): Promise<void> {
   const jsonOutput = flags.json === true;
   const args = ["email-templates", "list"];
   addListFlags(args, flags, jsonOutput);
+  // Raw output makes the Go CLI return one page and ignore --max-items, so the
+  // limit is applied here to the selected page instead of being forwarded.
+  const maxItems = parseMaxItems(flags, jsonOutput);
 
   try {
     const response = await telnyxCli(args, { ...templateCliOptions(), format: "raw" });
-    presentTemplateList(normalizeTemplateList(response), jsonOutput);
+    presentTemplateList(normalizeTemplateList(response, maxItems), jsonOutput);
   } catch (err) {
     fail(errorMessage(err), jsonOutput);
   }
@@ -174,11 +176,17 @@ function addListFlags(args: string[], flags: Flags, jsonOutput: boolean): void {
     if (name === "page-size" && !isPositiveSafeInteger(value)) {
       fail("--page-size must be a positive safe integer", jsonOutput);
     }
-    if (name === "max-items" && value !== "-1" && !isPositiveSafeInteger(value)) {
-      fail("--max-items must be -1 or a positive safe integer", jsonOutput);
-    }
     args.push(`--${name}`, value);
   }
+}
+
+function parseMaxItems(flags: Flags, jsonOutput: boolean): number {
+  const value = flags["max-items"];
+  if (value === undefined) return -1;
+  if (typeof value !== "string" || (value !== "-1" && !isPositiveSafeInteger(value))) {
+    fail("--max-items must be -1 or a positive safe integer", jsonOutput);
+  }
+  return Number(value);
 }
 
 function addStringFlag(args: string[], flags: Flags, name: string, jsonOutput: boolean): number {
@@ -255,12 +263,13 @@ function normalizeTemplate(response: unknown, fallbackId = ""): EmailTemplateRes
   };
 }
 
-function normalizeTemplateList(response: unknown): EmailTemplateListResult {
+function normalizeTemplateList(response: unknown, maxItems = -1): EmailTemplateListResult {
   const envelope = asRecord(response);
   const rawTemplates = Array.isArray(response) ? response : Array.isArray(envelope.data) ? envelope.data : [];
-  const emailTemplates = rawTemplates.filter(
+  const allTemplates = rawTemplates.filter(
     (item): item is JsonRecord => Boolean(item) && typeof item === "object" && !Array.isArray(item),
   );
+  const emailTemplates = maxItems === -1 ? allTemplates : allTemplates.slice(0, maxItems);
   return {
     count: emailTemplates.length,
     email_templates: emailTemplates,

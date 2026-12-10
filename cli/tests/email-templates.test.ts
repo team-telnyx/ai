@@ -33,7 +33,7 @@ if (args[0] !== "email-templates") {
   process.exit(2);
 }
 if (args[1] === "list") {
-  console.log(JSON.stringify({ data: [{ id: "template-1", name: "Welcome", subject: "Hi {{name}}" }], meta: { page_size: 25, page_cursor: "next" } }));
+  console.log(JSON.stringify({ data: [{ id: "template-1", name: "Welcome", subject: "Hi {{name}}" }, { id: "template-2", name: "Reset", subject: "Reset" }], meta: { page_size: 25, page_cursor: "next" } }));
 } else if (args[1] === "delete") {
   process.exit(0);
 } else if (args[1] === "render") {
@@ -149,13 +149,14 @@ describe("email template lifecycle commands", () => {
     const listed = JSON.parse(runCli([
       "list-email-templates", "--filter-autoescape", "true", "--filter-content-type", "html_only",
       "--filter-query", "welcome", "--filter-strict-variables", "false", "--page-cursor", "cursor-1",
-      "--page-size", "25", "--max-items", "10", "--json",
+      "--page-size", "25", "--max-items", "1", "--json",
     ], listFake.env));
     assert.equal(listed.count, 1);
+    assert.deepEqual(listed.email_templates.map((template: { id: string }) => template.id), ["template-1"]);
     assert.deepEqual(actionCall(listFake.logPath), [
       "email-templates", "list", "--filter-autoescape", "true", "--filter-content-type", "html_only",
       "--filter-query", "welcome", "--filter-strict-variables", "false", "--page-cursor", "cursor-1",
-      "--page-size", "25", "--max-items", "10", "--format", "raw",
+      "--page-size", "25", "--format", "raw",
     ]);
 
     const updateFake = setupFakeTelnyx();

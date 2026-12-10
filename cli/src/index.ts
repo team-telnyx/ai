@@ -696,7 +696,7 @@ Email Template Flags:
   --filter-strict-variables <bool> Filter list by strict variable setting
   --page-cursor <cursor> Opaque list cursor
   --page-size <n>       List result page size (1-100 upstream)
-  --max-items <n>       Maximum list items; -1 means unlimited (list)
+  --max-items <n>       Maximum templates kept from the selected page; -1 means all (list)
   --idempotency-key <key> Idempotency key (create)
   --confirm             Required safety confirmation (delete-email-template; never forwarded)
 
