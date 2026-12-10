@@ -229,6 +229,19 @@ import {
   rememberAiMemoryProfileCommand,
 } from "./commands/ai-memory.ts";
 import {
+  createAiSandboxCommand,
+  getAiSandboxCommand,
+  getAiSandboxExecCommand,
+  getAiSandboxLogsCommand,
+  getAiSandboxMetricsCommand,
+  killAiSandboxExecCommand,
+  listAiSandboxExecsCommand,
+  listAiSandboxesCommand,
+  runAiSandboxExecCommand,
+  terminateAiSandboxCommand,
+  waitAiSandboxCommand,
+} from "./commands/ai-sandboxes.ts";
+import {
   disableSimCardCommand,
   enableSimCardCommand,
   listSimCardActionsCommand,
@@ -462,6 +475,17 @@ Commands:
   remember-ai-memory-profile Store a distilled fact in a persistent AI memory profile (asynchronous)
   recall-ai-memory-profile Recall ranked facts from a persistent AI memory profile
   get-ai-memory-profile-summary Retrieve a persistent AI memory profile's precomputed summary
+  create-ai-sandbox Create a GPU-backed AI sandbox (Go CLI v0.39+)
+  list-ai-sandboxes List AI sandboxes with state/tag filters and pagination
+  get-ai-sandbox Retrieve an AI sandbox by ID
+  wait-ai-sandbox Long-poll an AI sandbox for up to 10 seconds
+  get-ai-sandbox-logs Retrieve a paginated snapshot of main-process logs (no streaming)
+  get-ai-sandbox-metrics Retrieve AI sandbox CPU, memory, disk, and network metrics
+  terminate-ai-sandbox Terminate an AI sandbox (requires --confirm)
+  run-ai-sandbox-exec Start a command in a running AI sandbox
+  get-ai-sandbox-exec Retrieve an AI sandbox exec, optionally long-polling
+  list-ai-sandbox-execs List AI sandbox execs with status filters and pagination
+  kill-ai-sandbox-exec Signal an AI sandbox exec (requires --confirm)
   web-search        Search the web and return structured, LLM-ready results
   web-contents      Retrieve clean content for up to 20 URLs
   web-research      Start synchronous or background deep web research
@@ -1255,6 +1279,23 @@ Storage SQL Query Flags:
   --param <value>    Positional binding in placeholder order; repeat for each ?
                      Values use the generated CLI syntax: string, number, boolean, or null
 
+AI Sandbox Flags (Go CLI v0.39+):
+  --sandbox-id <id>  Sandbox ID (all sandbox reads/actions and exec commands)
+  --exec-id <id>     Exec ID (get-ai-sandbox-exec, kill-ai-sandbox-exec)
+  --gpu.type <type>  Required GPU type (create-ai-sandbox)
+  --gpu.count <n>    Required GPU count from the type's allowed counts (create-ai-sandbox)
+  --image.ref <ref>  Required public linux/amd64 container image reference (create-ai-sandbox)
+  --command <json>   JSON string argv array (create-ai-sandbox, run-ai-sandbox-exec)
+  --env <json>       JSON environment object (create-ai-sandbox, run-ai-sandbox-exec)
+  --tags <json>      JSON sandbox tag object (create-ai-sandbox)
+  --tag <json>       JSON tag-filter object (list-ai-sandboxes)
+  --cidr-allowlist <json> JSON CIDR string array; incompatible with --block-network
+  --block-network    Disable all sandbox network access (create-ai-sandbox)
+  --page-after <id>  Log cursor (get-ai-sandbox-logs); snapshots only, no output streaming
+  --state <state>    Repeat or comma-separate sandbox state filters (list-ai-sandboxes)
+  --status <status>  Repeat or comma-separate exec status filters (list-ai-sandbox-execs)
+  --max-items <n>    Maximum sandboxes or execs kept from the selected page; -1 means all (list-ai-sandboxes, list-ai-sandbox-execs)
+
 Environment:
   TELNYX_API_KEY    API key (or configure ~/.config/telnyx/config.json)
 
@@ -1462,6 +1503,17 @@ Examples:
   telnyx-agent get-ai-memory-operation-status --namespace support --operation-id <operation-id> --json
   telnyx-agent recall-ai-memory-profile --namespace support --profile-id customer-123 --query "contact preference" --top-k 5 --json
   telnyx-agent get-ai-memory-profile-summary --namespace support --profile-id customer-123 --json
+  telnyx-agent create-ai-sandbox --gpu.type B300 --gpu.count 8 --image.ref ghcr.io/acme/trainer:1.4 --command '["python","train.py"]' --env '{"MODEL":"example"}' --tags '{"project":"demo"}' --json
+  telnyx-agent list-ai-sandboxes --state running --tag '{"project":"demo"}' --page-size 25 --json
+  telnyx-agent get-ai-sandbox --sandbox-id <sandbox-id> --json
+  telnyx-agent wait-ai-sandbox --sandbox-id <sandbox-id> --timeout 10 --json
+  telnyx-agent get-ai-sandbox-logs --sandbox-id <sandbox-id> --stream stdout --page-size 100 --json
+  telnyx-agent get-ai-sandbox-metrics --sandbox-id <sandbox-id> --from 2026-12-01T00:00:00Z --json
+  telnyx-agent run-ai-sandbox-exec --sandbox-id <sandbox-id> --command '["python","healthcheck.py"]' --timeout 30 --json
+  telnyx-agent get-ai-sandbox-exec --sandbox-id <sandbox-id> --exec-id <exec-id> --wait 10 --json
+  telnyx-agent list-ai-sandbox-execs --sandbox-id <sandbox-id> --status running --json
+  telnyx-agent terminate-ai-sandbox --sandbox-id <sandbox-id> --confirm --json
+  telnyx-agent kill-ai-sandbox-exec --sandbox-id <sandbox-id> --exec-id <exec-id> --confirm --json
   telnyx-agent web-search --query "latest WebRTC developments" --count 10 --freshness week --json
   telnyx-agent web-contents --url https://example.com --format markdown --json
   telnyx-agent web-research --query "Compare SIP trunking providers" --background true --json
@@ -1673,6 +1725,17 @@ const COMMANDS: Record<string, (
   "remember-ai-memory-profile": rememberAiMemoryProfileCommand,
   "recall-ai-memory-profile": recallAiMemoryProfileCommand,
   "get-ai-memory-profile-summary": getAiMemoryProfileSummaryCommand,
+  "create-ai-sandbox": createAiSandboxCommand,
+  "list-ai-sandboxes": listAiSandboxesCommand,
+  "get-ai-sandbox": getAiSandboxCommand,
+  "wait-ai-sandbox": waitAiSandboxCommand,
+  "get-ai-sandbox-logs": getAiSandboxLogsCommand,
+  "get-ai-sandbox-metrics": getAiSandboxMetricsCommand,
+  "terminate-ai-sandbox": terminateAiSandboxCommand,
+  "run-ai-sandbox-exec": runAiSandboxExecCommand,
+  "get-ai-sandbox-exec": getAiSandboxExecCommand,
+  "list-ai-sandbox-execs": listAiSandboxExecsCommand,
+  "kill-ai-sandbox-exec": killAiSandboxExecCommand,
   "chat-ai-assistant": chatAiAssistantCommand,
   "send-ai-assistant-sms": sendAiAssistantSmsCommand,
   "trigger-ai-assistant-test-run": triggerAiAssistantTestRunCommand,
@@ -1714,34 +1777,34 @@ const KNOWN_FLAGS = new Set<string>([
   "agent-message", "ai-assistant-id", "ai-opt-out-detection-enabled", "alpha-sender", "amount", "answering-machine-detection", "auth", "acknowledge-voice-consent",
   "api-id", "api-key", "api-key-ref", "area-code", "arguments", "artifact-id", "assistant", "assistant-id", "allowed-tool",
   "attachment", "audio", "audio-url", "authorized-person", "background", "barge-in", "bcc", "autoescape",
-  "beep-enabled", "billing-group-id", "billing-phone", "biz-opaque-callback-data",
+  "beep-enabled", "billing-group-id", "billing-phone", "biz-opaque-callback-data", "block-network",
   "base-url", "black-threshold", "body", "bot-name", "brand-id", "brand-name", "bulk-sim-card-action-id",
   "bundle-id", "call-control-id", "call-control-id-2", "call-control-id-to-bridge", "call-leg-id", "call-settings", "bucket-id",
   "call-session-id",
   "call-control-id-to-bridge-with", "camera-image", "campaign-id", "cancel", "carrier-name",
   "category", "cause", "cc", "channels", "clear-a2a-agents", "clear-tags", "clear-tool-ids", "client-state", "code",
-  "collection-id", "comfort-noise", "command-id", "company-name", "component", "conference-id",
+  "collection-id", "comfort-noise", "command", "command-id", "company-name", "component", "conference-id",
   "conference-region",
   "confirm", "connection-id", "connection-name", "connector-name", "contacts", "contains",
   "content", "content-type", "context", "conversation-channel", "conversation-id", "conversation-metadata", "count",
   "country", "country-code", "country-code-in", "crawl-timeout", "create", "created-after", "created-at", "created-before", "currency", "custom-code", "client-side-tool",
   "customer-group-reference", "customer-name", "customer-reference", "daily-spend-limit",
-  "daily-spend-limit-enabled", "deepfake-detection", "depth", "description", "direction",
+  "daily-spend-limit-enabled", "deepfake-detection", "depth", "description", "direction", "cidr-allowlist",
   "destination", "destination-version-id", "destinations", "digits", "dimensions", "disable-cache", "delete",
   "display-name", "document", "document-id", "document-type", "dtmf-detection", "duration-minutes",
   "dynamic-variables", "dynamic-variables-webhook-timeout-ms", "dynamic-variables-webhook-url",
-  "email", "emergency-address-id", "enable-messaging", "enabled", "encoding-format", "end-time", "ends-with", "enhancement-prompt", "event-id", "filter-name", "filter-type", "function",
+  "email", "emergency-address-id", "enable-messaging", "enabled", "encoding-format", "end-time", "ends-with", "enhancement-prompt", "event-id", "filter-name", "filter-type", "function", "env",
   "exclude", "exclude-domain", "extension", "fallback-config", "fallback-destination", "fast-port-eligible", "features",
   "file", "file-base64", "file-path", "file-url", "filename", "filename-contains", "filter", "filter-model-id", "filter-name", "filter-provider", "filter-sim-card-group-id", "flag", "foc-after", "foc-before", "foc-date",
   "foc-datetime-requested", "force", "fork-rx", "fork-stream-type", "fork-tx", "format",
   "forward-of-message-id", "forwarded-header", "fqdn", "freshness", "from", "from-date", "from-dir", "from-display-name", "handoff",
   "from-name", "greeting", "group-id", "guided-choice", "guided-json", "headers", "gender", "get",
   "health-webhook-url", "help", "help-message", "hold-audio-url", "hold-media-name", "host-messaging", "html",
-  "html-body", "iccid", "id", "idempotency-key", "ignore-suppression", "image",
+  "html-body", "iccid", "id", "idempotency-key", "ignore-suppression", "image", "exec-id", "idle-timeout", "image.ref",
   "in-reply-to-message-id", "inbox-id", "include-domain", "include-participants", "insight-model", "inserted-at", "instance-id",
   "include-phone-numbers", "include-sim-card-group", "inline-css", "input", "instructions", "include-mcp-servers",
   "inter-digit-timeout-millis", "interactive", "interrupt", "invite", "invoice-document-id", "join-at",
-  "json", "language", "last-message-at", "limit", "livecrawl", "loa-document-id", "locality", "location", "max-age",
+  "json", "language", "last-message-at", "limit", "livecrawl", "loa-document-id", "locality", "location", "max-age", "last-event-id", "log-bucket",
   "max-attempts", "max-items", "max-participants", "max-retries", "max-retries-client-errors", "max-size", "max-sources", "max-tokens", "max-duration-seconds",
   "mcp-server", "mcp-server-id", "media-encryption", "media-name", "media-url", "meeting-session-id", "meeting-url",
   "message", "message-flow", "message-id", "messaging-profile-id", "metadata", "method",
@@ -1749,24 +1812,24 @@ const KNOWN_FLAGS = new Set<string>([
   "mode", "muted", "name", "name-contains", "namespace", "national-destination-code", "network-id",
   "new-billing-phone-number", "number-pool-settings", "number-type", "numbers", "old-provider",
   "old-provider", "on-hold", "open-to-every-key", "opt-in-method", "optin-message", "optout-message", "order", "outbound-voice-profile-id", "pay", "operation-id",
-  "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters",
+  "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters", "page-after",
   "parent-support-key", "participant", "participants", "payload", "payment-method",
   "payment-token", "phone", "phone-number", "phone-number-id", "phone-numbers", "port-type",
   "pii-redaction", "pon", "ported-out-at", "portout-id", "preview-format", "privacy", "profile-name", "promote-to-main", "prompts", "provider", "quality", "profile-id",
-  "query", "queue-name", "reaction", "reason", "record", "recording-id", "region",
+  "query", "queue-name", "reaction", "reason", "record", "recording-id", "region", "queue-timeout", "readiness-probe",
   "remaining-numbers-action", "reply-to", "reply-to-all", "requirement-group-id",
   "research-effort", "resource-group-id", "response-format", "retrieval", "retrieval-type", "retry-interval-secs", "retry-on-timeout",
   "role", "room-id", "room-participant-id", "room-session-id", "route-to-mobile", "run-id", "rx", "rubric",
-  "safesearch", "sample-message", "sample-message-2", "sample1", "sample2", "sandbox-mode", "scheduled-at-fixed-datetime", "sent-at", "server-id",
+  "safesearch", "sample-message", "sample-message-2", "sample1", "sample2", "sandbox-mode", "scheduled-at-fixed-datetime", "sent-at", "server-id", "sandbox-id",
   "scheduled-at", "send-at", "service-level", "service-tier", "service-type",
   "should-create-conversation", "sign", "sim-card-group-id", "sim-card-id", "sip-address", "sip-call-id", "slug", "session-id",
   "smart-encoding", "sole-prop", "sort", "source", "sources", "spid", "speak-on-enter", "sql", "source-id", "source-type",
   "spec-url", "start-conference-on-create", "start-message", "start-time", "starts-with", "static-headers", "status", "status-in", "sticker", "stop",
-  "stop-message", "stop-sequence", "store-media", "store-preview", "stream", "stream-type",
+  "stop-message", "stop-sequence", "store-media", "store-preview", "stream", "stream-type", "gpu.count", "gpu.type",
   "subject", "submit", "summarize-on-end", "system", "t38-enabled", "tag", "tags", "task-id",
   "telnyx-agent-target", "telnyx-conversation-channel", "telnyx-end-user-target", "temperature", "template-id", "template-language", "template-name", "template-variables",
   "test-id", "text", "text-body", "text-type", "thinking", "time-limit-secs", "timeout", "test-suite",
-  "timeout-millis", "timeout-secs", "to", "to-date", "tool", "tool-choice", "tool-id", "tool-ids", "top-k", "transport", "timeout-ms",
+  "timeout-millis", "timeout-secs", "to", "to-date", "tool", "tool-choice", "tool-id", "tool-ids", "top-k", "transport", "timeout-ms", "workdir",
   "top-p", "tool-call", "tool-call-id", "tracking-settings", "transaction-type", "transcription", "transcription-language",
   "transcription-model", "trigger-response", "ttl", "tx", "type", "update-dynamic-variables", "url", "url-shortener-settings", "update",
   "support-key", "usecase", "user", "v1-secret", "verification-id", "verify-profile-id", "version",
