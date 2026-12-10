@@ -19,6 +19,10 @@
 
 - Bundles Telnyx Go CLI v0.40.0 (was v0.32.0), with its pinned `checksums.txt` digest. Install refreshes an older bundled binary, and a `telnyx` on `PATH` older than v0.40.0 no longer stops the download.
 
+### Fixed
+
+- `list-agent-gateways --max-items` now limits the results. The Go CLI ignores the flag for raw output, so the limit is applied to the returned page.
+
 ## 0.6.1 - 2026-12-08
 
 ### Changed

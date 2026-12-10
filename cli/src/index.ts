@@ -821,6 +821,8 @@ Agent Gateway Flags:
   --tool <name>     Exposed API operation or MCP tool name; repeatable (Agent Gateway API/MCP create/update)
   --open-to-every-key <true|false> Make a configured API or MCP server available to every gateway key
   --transport <http|sse> MCP transport (create/update-agent-gateway-mcp-server)
+  --page-number / --page-size Select a page of list-agent-gateways results
+  --max-items <n>   Maximum gateways kept from the selected page; -1 means all (list-agent-gateways)
 Voice Call Flags:
   --connection-id   Voice connection ID (call-dial, list-active-calls — required)
   --from             E.164 number to call from (call-dial, required)

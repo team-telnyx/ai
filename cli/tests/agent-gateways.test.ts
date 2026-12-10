@@ -27,7 +27,7 @@ const command = args.filter((arg) => arg !== "--format" && arg !== "json" && arg
 const group = command[0];
 const action = command[1];
 if (group === "agent-gateways" && action === "list") {
-  console.log(JSON.stringify({ data: [{ id: "gateway-1", name: "Support Gateway" }], meta: { total_results: 1 } }));
+  console.log(JSON.stringify({ data: [{ id: "gateway-1", name: "Support Gateway" }, { id: "gateway-2", name: "Sales Gateway" }], meta: { total_results: 2 } }));
 } else if (group === "agent-gateways:apis" && action === "list") {
   console.log(JSON.stringify({ data: [{ id: "api-1", name: "crm" }], meta: { total_results: 1 } }));
 } else if (group === "agent-gateways:mcp-servers" && action === "list") {
@@ -85,9 +85,9 @@ describe("Agent Gateway lifecycle commands", () => {
     assert.deepEqual(create.data, { group: "agent-gateways", action: "create", id: "result-1" });
     assertSuccess(runAgent(["get-agent-gateway", "--instance-id", "gateway-1", "--json"], fake.env));
     const listed = assertSuccess(runAgent([
-      "list-agent-gateways", "--page-number", "2", "--page-size", "25", "--max-items", "40", "--json",
+      "list-agent-gateways", "--page-number", "2", "--page-size", "25", "--max-items", "1", "--json",
     ], fake.env)) as { data: Array<{ id: string }> };
-    assert.equal(listed.data[0].id, "gateway-1");
+    assert.deepEqual(listed.data.map((gateway) => gateway.id), ["gateway-1"]);
     assertSuccess(runAgent([
       "retrieve-agent-gateway-models", "--instance-id", "gateway-1", "--json",
     ], fake.env));
@@ -98,7 +98,7 @@ describe("Agent Gateway lifecycle commands", () => {
     assert.deepEqual(loggedArgs(fake.logPath), [
       ["agent-gateways", "create", "--wireguard-interface-id", "wg-1", "--name", "Support Gateway", "--format", "json"],
       ["agent-gateways", "retrieve", "--instance-id", "gateway-1", "--format", "json"],
-      ["agent-gateways", "list", "--page-number", "2", "--page-size", "25", "--max-items", "40", "--format", "raw"],
+      ["agent-gateways", "list", "--page-number", "2", "--page-size", "25", "--format", "raw"],
       ["agent-gateways", "retrieve-models", "--instance-id", "gateway-1", "--format", "json"],
       ["agent-gateways", "delete", "--instance-id", "gateway-1", "--format", "json"],
     ]);
@@ -159,7 +159,7 @@ describe("Agent Gateway lifecycle commands", () => {
     const fake = setupFakeTelnyx();
     const listed = runAgent(["list-agent-gateways"], fake.env);
     assert.equal(listed.status, 0, listed.stderr);
-    assert.match(listed.stdout, /1 result/);
+    assert.match(listed.stdout, /2 results/);
     assert.match(listed.stdout, /id: gateway-1, name: Support Gateway/);
     const created = runAgent(["create-agent-gateway", "--wireguard-interface-id", "wg-1"], fake.env);
     assert.equal(created.status, 0, created.stderr);

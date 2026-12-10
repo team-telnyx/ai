@@ -73,10 +73,13 @@ function commandFor(action: GatewayAction): (flags: Flags, occurrences?: Occurre
         failWith("--confirm is required to delete an Agent Gateway resource", jsonOutput);
       }
 
-      const response = await telnyxCli(args, {
+      // Raw list output makes the Go CLI return one page and ignore
+      // --max-items, so the limit is applied here instead of being forwarded.
+      const maxItems = action === "list" ? parseMaxItems(flags, jsonOutput) : -1;
+      const response = limitListItems(await telnyxCli(args, {
         minimumVersion: MINIMUM_CLI_VERSION,
         ...(definition.list ? { format: "raw" } : {}),
-      });
+      }), maxItems);
       if (jsonOutput) {
         outputJson(response);
       } else {
@@ -108,7 +111,6 @@ function appendActionFlags(
     case "list":
       appendOptional(args, flags, "page-number", jsonOutput);
       appendOptional(args, flags, "page-size", jsonOutput);
-      appendOptional(args, flags, "max-items", jsonOutput);
       return;
     case "api-create":
       appendRequired(args, flags, "instance-id", jsonOutput);
@@ -204,6 +206,24 @@ function appendRequired(args: string[], flags: Flags, name: string, jsonOutput: 
   const value = stringFlag(flags, name);
   if (!value) failWith(`--${name} is required`, jsonOutput);
   args.push(`--${name}`, value);
+}
+
+function parseMaxItems(flags: Flags, jsonOutput: boolean): number {
+  const value = flags["max-items"];
+  if (value === undefined) return -1;
+  if (typeof value !== "string" || !/^(?:-1|\d+)$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    failWith("--max-items must be -1 or a non-negative safe integer", jsonOutput);
+  }
+  return Number(value);
+}
+
+function limitListItems(response: unknown, maxItems: number): unknown {
+  if (maxItems < 0) return response;
+  if (Array.isArray(response)) return response.slice(0, maxItems);
+  if (isRecord(response) && Array.isArray(response.data)) {
+    return { ...response, data: response.data.slice(0, maxItems) };
+  }
+  return response;
 }
 
 function appendOptional(args: string[], flags: Flags, name: string, jsonOutput: boolean): void {
