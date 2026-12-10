@@ -4,6 +4,7 @@
 
 ### Added
 
+- `create-ai-assistant` and `update-ai-assistant` take `--insight-model` and `--pii-redaction` (#552).
 - `send-sms --idempotency-key` and `send-group-mms --idempotency-key` make message sends safe to retry (#550).
 
 ### Changed
