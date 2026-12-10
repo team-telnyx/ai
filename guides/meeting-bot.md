@@ -248,6 +248,7 @@ the authorization header through a file descriptor, not a process argument:
 ```bash
 (
 set +x
+: "${TELNYX_API_KEY:?Set a Telnyx-issued key before creating the session}"
 jq -cn \
   --arg meeting_url "https://meet.google.com/abc-defg-hij" \
   --arg avatar_id "avatar_REPLACE_ME" \

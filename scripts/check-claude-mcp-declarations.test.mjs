@@ -61,7 +61,7 @@ test('Telnyx AI has its own README instead of inheriting the repository proxy in
   assert.match(readme, /meeting_bot/);
   const manifest = await readJson(path.join(dir, '.claude-plugin/plugin.json'));
   assert.deepEqual(manifest.mcpServers.telnyx, { type: 'http', url: 'https://api.telnyx.com/v2/ai/mcp' });
-  assert.deepEqual(manifest.mcpServers.meeting_bot, { type: 'http', url: 'https://api.telnyx.com/v2/meeting_bot/mcp' });
+  assert.deepEqual(manifest.mcpServers.meeting_bot, { type: 'http', url: 'https://api.telnyx.com/v2/meeting_bot/mcp', oauth: { scopes: 'ai.read ai.write' } });
   for (const server of Object.values(manifest.mcpServers)) {
     assert.equal(server.type, 'http');
     assert.ok(server.url.startsWith('https://'));

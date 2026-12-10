@@ -1,5 +1,6 @@
 {
   "name": "telnyx-ai",
+  "displayName": "Telnyx AI",
   "description": "Telnyx AI \u2014 LLM inference, chat completions, embeddings, AI assistants, Meeting Bot, conversation insights",
   "version": "0.4.3",
   "author": {
@@ -7,6 +8,10 @@
     "url": "https://telnyx.com"
   },
   "homepage": "https://developers.telnyx.com",
+  "documentationUrl": "https://developers.telnyx.com/development/mcp/ai-connector",
+  "supportUrl": "https://support.telnyx.com",
+  "termsOfServiceUrl": "https://telnyx.com/terms-and-conditions-of-service",
+  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://telnyx.com/privacy-policy",
   "repository": "https://github.com/team-telnyx/ai",
   "license": "MIT",
@@ -21,7 +26,8 @@
     },
     "meeting_bot": {
       "type": "http",
-      "url": "https://api.telnyx.com/v2/meeting_bot/mcp"
+      "url": "https://api.telnyx.com/v2/meeting_bot/mcp",
+      "oauth": { "scopes": "ai.read ai.write" }
     }
   }
 }

@@ -88,7 +88,6 @@ test('full example passes escaped synthetic credential intact to the mocked tran
   assert.doesNotMatch(result.stdout, /synthetic-unrelated|synthetic-telnyx-auth/);
   const args = result.stderr.split('\n').filter(line => line.startsWith('arg:')).map(line => line.slice(4));
   assert.equal(args[0], '-q');
-  assert.ok(args.includes('https://api.telnyx.com/v2/meeting_sessions'));
   assert.deepEqual(args.filter(arg => /^https?:/.test(arg)), ['https://api.telnyx.com/v2/meeting_sessions']);
   assert.ok(args.includes('@-'));
   assert.ok(!args.includes('-L') && !args.includes('--location'));
@@ -99,3 +98,11 @@ test('an inherited tracing shell cannot log either synthetic credential', () => 
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(result.stderr, /synthetic-delegated-key|synthetic-telnyx-auth|synthetic-unrelated/);
 });
+for (const value of [undefined, '']) {
+  test(`missing Telnyx authentication prevents delegated-key transmission (${String(value)})`, () => {
+    const result = build({ TELNYX_API_KEY: value, TELNYX_MEETING_BOT_ANAM_API_KEY: 'synthetic-delegated-key' }, true);
+    assert.notEqual(result.status, 0);
+    assert.equal(result.stdout.trim(), '');
+    assert.doesNotMatch(result.stderr, /synthetic-http-called|synthetic-delegated-key/);
+  });
+}
