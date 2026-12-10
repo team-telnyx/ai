@@ -14,8 +14,13 @@ import {
   supportsActorInstances,
   supportsApiKeyAuth,
   supportsCustomDomains,
+  supportsCpuSandboxes,
+  supportsCpuSandboxPrivateNetwork,
+  supportsCpuTemplateLogs,
   supportsDeployments,
   supportsFunctionMetrics,
+  supportsGpuSandboxes,
+  supportsGpuSandboxIdempotency,
   supportsInspect,
   supportsInvocationLogs,
   supportsKvKeyManagement,
@@ -32,10 +37,16 @@ import {
   supportsShipStatus,
   supportsSqlBoundParameters,
   supportsSqlDatabaseExport,
+  supportsSqlDatabaseImport,
   supportsSqlDatabases,
   supportsSqlStdinImport,
   supportsStatefulActors,
+  supportsSelfUpdate,
+  supportsTailscaleIngress,
+  supportsTunnelRun,
   supportsTypes,
+  supportsPrivateNetworkTunnelRoutes,
+  supportsWireGuardIngress,
 } from "../edge-cli.ts";
 
 interface EdgeDoctorResult {
@@ -71,6 +82,17 @@ interface EdgeDoctorResult {
   sql_database_export_supported: boolean;
   sql_stdin_import_supported: boolean;
   custom_domains_supported: boolean;
+  cpu_sandboxes_supported: boolean;
+  cpu_template_logs_supported: boolean;
+  cpu_sandbox_private_network_supported: boolean;
+  gpu_sandboxes_supported: boolean;
+  gpu_sandbox_idempotency_supported: boolean;
+  tunnel_run_supported: boolean;
+  private_network_tunnel_routes_supported: boolean;
+  wireguard_ingress_supported: boolean;
+  tailscale_ingress_supported: boolean;
+  sql_database_import_supported: boolean;
+  self_update_supported: boolean;
   checks: Array<{ name: string; ok: boolean; detail: string }>;
   next_steps: string[];
 }
@@ -109,6 +131,17 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
   let sqlDatabaseExportSupported = false;
   let sqlStdinImportSupported = false;
   let customDomainsSupported = false;
+  let cpuSandboxesSupported = false;
+  let cpuTemplateLogsSupported = false;
+  let cpuSandboxPrivateNetworkSupported = false;
+  let gpuSandboxesSupported = false;
+  let gpuSandboxIdempotencySupported = false;
+  let tunnelRunSupported = false;
+  let privateNetworkTunnelRoutesSupported = false;
+  let wireGuardIngressSupported = false;
+  let tailscaleIngressSupported = false;
+  let sqlDatabaseImportSupported = false;
+  let selfUpdateSupported = false;
 
   try {
     getEdgeHelp();
@@ -153,6 +186,17 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     sqlDatabaseExportSupported = supportsSqlDatabaseExport();
     sqlStdinImportSupported = supportsSqlStdinImport();
     customDomainsSupported = supportsCustomDomains();
+    cpuSandboxesSupported = supportsCpuSandboxes();
+    cpuTemplateLogsSupported = supportsCpuTemplateLogs();
+    cpuSandboxPrivateNetworkSupported = supportsCpuSandboxPrivateNetwork();
+    gpuSandboxesSupported = supportsGpuSandboxes();
+    gpuSandboxIdempotencySupported = supportsGpuSandboxIdempotency();
+    tunnelRunSupported = supportsTunnelRun();
+    privateNetworkTunnelRoutesSupported = supportsPrivateNetworkTunnelRoutes();
+    wireGuardIngressSupported = supportsWireGuardIngress();
+    tailscaleIngressSupported = supportsTailscaleIngress();
+    sqlDatabaseImportSupported = supportsSqlDatabaseImport();
+    selfUpdateSupported = supportsSelfUpdate();
 
     checks.push({
       name: "API-key auth supported",
@@ -326,6 +370,71 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
         ? "domains add/verify/list/delete and cert upload are available with non-interactive deletion"
         : "custom-domain help surfaces did not advertise the complete lifecycle, certificate paths, and delete --yes",
     });
+    checks.push({
+      name: "CPU sandboxes",
+      ok: cpuSandboxesSupported,
+      detail: cpuSandboxesSupported
+        ? "sandbox-cpu create supports image/template sources, region selection, and --no-wait"
+        : "sandbox-cpu create --help did not advertise image/template sources, --region, and --no-wait",
+    });
+    checks.push({
+      name: "CPU template logs",
+      ok: cpuTemplateLogsSupported,
+      detail: cpuTemplateLogsSupported
+        ? "sandbox-cpu template logs supports build/start sources, --follow, and --region"
+        : "sandbox-cpu template logs --help did not advertise build/start sources, --follow, and --region",
+    });
+    checks.push({
+      name: "CPU sandbox private Networks",
+      ok: cpuSandboxPrivateNetworkSupported,
+      detail: cpuSandboxPrivateNetworkSupported
+        ? "sandbox-cpu create, batch, fork, and network set advertise private-Network attachment"
+        : "sandbox-cpu help did not advertise private-Network attachment across create, batch, fork, and network set",
+    });
+    checks.push({
+      name: "GPU sandboxes",
+      ok: gpuSandboxesSupported,
+      detail: gpuSandboxesSupported
+        ? "sandbox-gpu create supports --image, --gpu, and --wait"
+        : "sandbox-gpu create --help did not advertise --image, --gpu, and --wait",
+    });
+    checks.push({
+      name: "GPU sandbox idempotency",
+      ok: gpuSandboxIdempotencySupported,
+      detail: gpuSandboxIdempotencySupported
+        ? "sandbox-gpu create accepts --idempotency-key for retries across runs"
+        : "sandbox-gpu create --help did not advertise --idempotency-key",
+    });
+    checks.push({
+      name: "Tunnel listener",
+      ok: tunnelRunSupported,
+      detail: tunnelRunSupported ? "tunnel run advertises token-based relay access" : "tunnel run --help did not advertise token-based relay access",
+    });
+    checks.push({
+      name: "Private Network tunnel routes",
+      ok: privateNetworkTunnelRoutesSupported,
+      detail: privateNetworkTunnelRoutesSupported ? "network route add accepts a CIDR and --tunnel" : "network route add --help did not advertise CIDR routing through --tunnel",
+    });
+    checks.push({
+      name: "WireGuard private ingress",
+      ok: wireGuardIngressSupported,
+      detail: wireGuardIngressSupported ? "network interface and peer creation advertise region, wait, and wg-quick config support" : "WireGuard interface/peer help did not advertise the complete ingress workflow",
+    });
+    checks.push({
+      name: "Tailscale private ingress",
+      ok: tailscaleIngressSupported,
+      detail: tailscaleIngressSupported ? "network router create advertises region, routes, auth-key file, and wait" : "network router create --help did not advertise the complete Tailscale ingress workflow",
+    });
+    checks.push({
+      name: "Large SQL database restore",
+      ok: sqlDatabaseImportSupported,
+      detail: sqlDatabaseImportSupported ? "storage sqldb import advertises --file, --from-export, --yes, and batched restore" : "storage sqldb import --help did not advertise the complete large-restore workflow",
+    });
+    checks.push({
+      name: "Non-interactive CLI update",
+      ok: selfUpdateSupported,
+      detail: selfUpdateSupported ? "update --yes is available for scripts and CI" : "update --help did not advertise --yes",
+    });
 
     try {
       const status = getEdgeAuthStatus();
@@ -466,6 +575,39 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     if (customDomainsSupported) {
       nextSteps.push("Route a hostname with: telnyx-edge domains add <hostname> <function-id>, then follow the DNS verification and TLS certificate workflow.");
     }
+    if (cpuSandboxesSupported) {
+      nextSteps.push("Run a CPU sandbox with: telnyx-edge sandbox-cpu create --image docker.io/library/python:3.13-slim --name job -- sleep infinity");
+    }
+    if (cpuTemplateLogsSupported) {
+      nextSteps.push("Read CPU template build output with: telnyx-edge sandbox-cpu template logs <id-or-name> --source build");
+    }
+    if (cpuSandboxPrivateNetworkSupported) {
+      nextSteps.push("Attach a CPU sandbox to a private Network with: telnyx-edge sandbox-cpu create --image <ref> --private-network <network-uuid>");
+    }
+    if (gpuSandboxesSupported) {
+      nextSteps.push("Run a GPU sandbox with: telnyx-edge sandbox-gpu create --image <ref> --gpu <TYPE[:COUNT]> --wait");
+    }
+    if (gpuSandboxIdempotencySupported) {
+      nextSteps.push("Make GPU sandbox retries safe across runs with: telnyx-edge sandbox-gpu create --image <ref> --gpu <TYPE[:COUNT]> --idempotency-key <key>");
+    }
+    if (tunnelRunSupported) {
+      nextSteps.push("Run a local tunnel listener with: telnyx-edge tunnel run --token <tnl_token>");
+    }
+    if (privateNetworkTunnelRoutesSupported) {
+      nextSteps.push("Route a private CIDR to that listener with: telnyx-edge network route add <network> <cidr> --tunnel <tunnel>");
+    }
+    if (wireGuardIngressSupported) {
+      nextSteps.push("Create WireGuard ingress with: telnyx-edge network interface create <network> --region <region> --wait, then network peer create <interface> <name>");
+    }
+    if (tailscaleIngressSupported) {
+      nextSteps.push("Create Tailscale ingress with: telnyx-edge network router create <network> --region <region> --route <cidr> --auth-key-file <file> --wait");
+    }
+    if (sqlDatabaseImportSupported) {
+      nextSteps.push("Restore a large SQL dump with: telnyx-edge storage sqldb import <database> --file ./database.sql --yes");
+    }
+    if (selfUpdateSupported) {
+      nextSteps.push("Update non-interactively with: telnyx-edge update --yes");
+    }
     const missingOptional = [
       !shipStatusSupported && "ship status <function> --logs diagnostics",
       !runtimeLogsSupported && "runtime logs",
@@ -486,6 +628,17 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
       !sqlStdinImportSupported && "SQL standard-input import",
       !customDomainsSupported && "custom domains",
       !actorMetricsSupported && "actor metrics",
+      !cpuSandboxesSupported && "CPU sandboxes",
+      !cpuTemplateLogsSupported && "CPU template logs",
+      !cpuSandboxPrivateNetworkSupported && "CPU sandbox private Networks",
+      !gpuSandboxesSupported && "GPU sandboxes",
+      !gpuSandboxIdempotencySupported && "GPU sandbox idempotency",
+      !tunnelRunSupported && "tunnel listener",
+      !privateNetworkTunnelRoutesSupported && "Private Network tunnel routes",
+      !wireGuardIngressSupported && "WireGuard private ingress",
+      !tailscaleIngressSupported && "Tailscale private ingress",
+      !sqlDatabaseImportSupported && "large SQL database restore",
+      !selfUpdateSupported && "update --yes",
     ].filter((value): value is string => Boolean(value));
     if (missingOptional.length > 0) {
       nextSteps.push(`Optional capabilities not detected; upgrade telnyx-edge if needed: ${missingOptional.join(", ")}.`);
@@ -525,6 +678,17 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     sql_database_export_supported: sqlDatabaseExportSupported,
     sql_stdin_import_supported: sqlStdinImportSupported,
     custom_domains_supported: customDomainsSupported,
+    cpu_sandboxes_supported: cpuSandboxesSupported,
+    cpu_template_logs_supported: cpuTemplateLogsSupported,
+    cpu_sandbox_private_network_supported: cpuSandboxPrivateNetworkSupported,
+    gpu_sandboxes_supported: gpuSandboxesSupported,
+    gpu_sandbox_idempotency_supported: gpuSandboxIdempotencySupported,
+    tunnel_run_supported: tunnelRunSupported,
+    private_network_tunnel_routes_supported: privateNetworkTunnelRoutesSupported,
+    wireguard_ingress_supported: wireGuardIngressSupported,
+    tailscale_ingress_supported: tailscaleIngressSupported,
+    sql_database_import_supported: sqlDatabaseImportSupported,
+    self_update_supported: selfUpdateSupported,
     checks,
     next_steps: nextSteps,
   };
