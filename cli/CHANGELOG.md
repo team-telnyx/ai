@@ -4,6 +4,7 @@
 
 ### Added
 
+- AI tool and AI MCP server commands, plus `add-ai-assistant-tool` and `remove-ai-assistant-tool` (#618).
 - Agent Gateway commands: create, list, get and delete gateways, list their models, and manage their APIs and MCP servers (#617).
 - `tts` takes `--voice-speed`, `--response-format` and `--sampling-rate` for Telnyx voices (#553).
 - `create-ai-assistant` and `update-ai-assistant` take `--insight-model` and `--pii-redaction` (#552).
