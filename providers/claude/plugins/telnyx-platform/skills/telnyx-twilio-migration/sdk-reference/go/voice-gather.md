@@ -185,7 +185,7 @@ Gather parameters defined in the request payload using a voice assistant. You ca
 
 `POST /calls/{call_control_id}/actions/gather_using_ai` — Required: `parameters`
 
-Optional: `assistant` (object), `client_state` (string), `command_id` (string), `gather_ended_speech` (string), `greeting` (string), `interruption_settings` (object), `language` (object), `message_history` (array[object]), `send_message_history_updates` (boolean), `send_partial_results` (boolean), `transcription` (object), `user_response_timeout_ms` (integer), `voice` (string), `voice_settings` (object)
+Optional: `assistant` (object), `client_state` (string), `command_id` (string), `gather_ended_speech` (string), `greeting` (string), `interruption_settings` (object), `language` (object), `message_history` (array[object]), `pronunciation_dict_id` (uuid), `send_message_history_updates` (boolean), `send_partial_results` (boolean), `timeout_millis` (integer), `transcription` (object), `user_response_timeout_ms` (integer), `voice` (string), `voice_settings` (object)
 
 ```go
 	response, err := client.Calls.Actions.GatherUsingAI(
