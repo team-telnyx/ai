@@ -18,7 +18,7 @@ import {
 
 const cliDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const tempDirs: string[] = [];
-const FAKE_BINARY = '#!/bin/sh\necho "telnyx version 0.32.0"\n';
+const FAKE_BINARY = '#!/bin/sh\necho "telnyx version 0.40.0"\n';
 
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -151,8 +151,8 @@ function runPostinstall(options: {
   const checksumsName = `telnyx_${TELNYX_CLI_VERSION}_checksums.txt`;
   const mode = options.checksums ?? "match";
   const archiveDigest = mode === "mismatch" ? sha256("something else") : sha256(archive);
-  const listedName = mode === "missing" ? "telnyx_0.32.0_plan9_amd64.zip" : archiveName;
-  const checksumsText = `${sha256("other")}  telnyx_0.32.0_linux_386.tar.gz\n${archiveDigest}  ${listedName}\n`;
+  const listedName = mode === "missing" ? "telnyx_0.40.0_plan9_amd64.zip" : archiveName;
+  const checksumsText = `${sha256("other")}  telnyx_0.40.0_linux_386.tar.gz\n${archiveDigest}  ${listedName}\n`;
   writeFileSync(join(root, "release", archiveName), archive);
   writeFileSync(join(root, "release", checksumsName), checksumsText);
 
@@ -168,7 +168,7 @@ function runPostinstall(options: {
     mkdirSync(dirname(vendor), { recursive: true });
     executable(vendor, `echo "${options.vendorOutput}"\nexit ${options.vendorExitCode ?? 0}`);
   }
-  executable(join(root, "fake-bin", "telnyx"), `echo "${options.pathOutput ?? "telnyx version 0.32.0"}"`);
+  executable(join(root, "fake-bin", "telnyx"), `echo "${options.pathOutput ?? "telnyx version 0.40.0"}"`);
   // curl -fsSL --retry 2 -o <dest> <url>: copy release/<basename url> to <dest>, logging the args.
   executable(
     join(root, "fake-bin", "curl"),
@@ -204,13 +204,13 @@ describe("postinstall vendor-first version decision", () => {
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.downloaded, true);
     assert.match(result.stdout, /Vendored telnyx CLI 0\.21\.0 found/);
-    assert.match(result.installedVersion, /0\.32\.0/);
+    assert.match(result.installedVersion, /0\.40\.0/);
   });
 
   it("keeps a current preferred vendor without downloading", () => {
     const result = runPostinstall({
-      vendorOutput: "telnyx version 0.32.0",
-      pathOutput: "telnyx version 0.33.0",
+      vendorOutput: "telnyx version 0.40.0",
+      pathOutput: "telnyx version 0.41.0",
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.downloaded, false);
@@ -218,7 +218,7 @@ describe("postinstall vendor-first version decision", () => {
   });
 
   it("allows compatible PATH to suppress download only when vendor is absent", () => {
-    const result = runPostinstall({ pathOutput: "telnyx version 0.33.0" });
+    const result = runPostinstall({ pathOutput: "telnyx version 0.41.0" });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.downloaded, false);
     assert.match(result.stdout, /already installed on PATH/);
@@ -227,12 +227,12 @@ describe("postinstall vendor-first version decision", () => {
   it("refreshes an unrelated preferred vendor even when PATH is compatible", () => {
     const result = runPostinstall({
       vendorOutput: "@telnyx/api-cli/0.33.0 darwin-arm64",
-      pathOutput: "telnyx version 0.33.0",
+      pathOutput: "telnyx version 0.41.0",
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.downloaded, true);
     assert.match(result.stdout, /Vendored telnyx CLI has an unrecognized version/);
-    assert.match(result.installedVersion, /0\.32\.0/);
+    assert.match(result.installedVersion, /0\.40\.0/);
   });
 
   it("does not let an unrelated PATH candidate suppress download", () => {
@@ -251,7 +251,7 @@ describe("postinstall vendor-first version decision", () => {
 
   it("refreshes a preferred vendor whose version command fails", () => {
     const result = runPostinstall({
-      vendorOutput: "telnyx version 0.33.0",
+      vendorOutput: "telnyx version 0.41.0",
       vendorExitCode: 1,
     });
     assert.equal(result.status, 0, result.stderr);
@@ -264,9 +264,9 @@ describe("postinstall current-host release", () => {
   it("downloads the checksums file and the exact archive for the current host", () => {
     const result = runPostinstall({ pathOutput: "unrelated-tool" });
     assert.equal(result.status, 0, result.stderr);
-    assert.ok(result.downloadArgs.includes(`releases/download/v0.32.0/telnyx_0.32.0_checksums.txt`));
-    assert.ok(result.downloadArgs.includes(`releases/download/v0.32.0/${result.archiveName}`));
-    assert.match(result.installedVersion, /0\.32\.0/);
+    assert.ok(result.downloadArgs.includes(`releases/download/v0.40.0/telnyx_0.40.0_checksums.txt`));
+    assert.ok(result.downloadArgs.includes(`releases/download/v0.40.0/${result.archiveName}`));
+    assert.match(result.installedVersion, /0\.40\.0/);
   });
 });
 
@@ -301,7 +301,7 @@ describe("postinstall integrity verification", () => {
   it("fails when checksums.txt has no entry for the archive", () => {
     const result = runPostinstall({ pathOutput: "unrelated-tool", checksums: "missing" });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /no entry for telnyx_0\.32\.0_/);
+    assert.match(result.stderr, /no entry for telnyx_0\.40\.0_/);
     assert.deepEqual(result.vendorFiles, []);
   });
 
@@ -330,8 +330,8 @@ describe("postinstall integrity verification", () => {
 describe("release archive helpers", () => {
   it("parses goreleaser checksums.txt lines", () => {
     const digest = "A".repeat(64);
-    const parsed = parseChecksums(`${digest}  telnyx_0.32.0_macos_arm64.zip\r\nnot a checksum line\n`);
-    assert.equal(parsed.get("telnyx_0.32.0_macos_arm64.zip"), "a".repeat(64));
+    const parsed = parseChecksums(`${digest}  telnyx_0.40.0_macos_arm64.zip\r\nnot a checksum line\n`);
+    assert.equal(parsed.get("telnyx_0.40.0_macos_arm64.zip"), "a".repeat(64));
     assert.equal(parsed.size, 1);
   });
 

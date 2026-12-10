@@ -2,7 +2,7 @@
 
 Agent-friendly CLI for Telnyx API v2 — composite setup commands that reduce multi-step portal workflows to a single command.
 
-The package pins Telnyx Go CLI v0.32.0. On supported platforms, installation
+The package pins Telnyx Go CLI v0.40.0. On supported platforms, installation
 downloads that binary unless a compatible copy is already available.
 
 The download is verified before anything is installed: the release's
@@ -126,7 +126,7 @@ capability catalog, not a substitute for this complete router inventory.
 
 Retrieves the generated WireGuard client configuration for an existing peer.
 The generated upstream action is `wireguard-peers retrieve-config --id <peer-id>`
-and first appeared in Telnyx Go CLI v0.30.0. The vendored v0.32.0 binary satisfies
+and first appeared in Telnyx Go CLI v0.30.0. The vendored v0.40.0 binary satisfies
 that requirement; each invocation still validates any selected override or PATH binary.
 
 ```bash
@@ -366,7 +366,7 @@ telnyx-agent enhance-ai-assistant-instructions \
   --enhancement-prompt "Make escalation rules explicit"
 ```
 
-This command requires Telnyx Go CLI v0.30.0 or newer. The vendored v0.32.0 binary
+This command requires Telnyx Go CLI v0.30.0 or newer. The vendored v0.40.0 binary
 satisfies that requirement. The upstream response is not treated as
 JSON or as any particular event-stream schema. The wrapper collects stdout through
 the existing 10 MiB child-process buffer and writes the exact successful body to
@@ -661,7 +661,7 @@ telnyx-agent call-control --call-control-id <id> --action hangup
 ### `telnyx-agent create-telephony-credential-token`
 
 Creates an access-token JWT for an existing on-demand telephony credential.
-This upstream action first appeared in Telnyx Go CLI v0.30.0. The vendored v0.32.0
+This upstream action first appeared in Telnyx Go CLI v0.30.0. The vendored v0.40.0
 binary satisfies that requirement; each invocation still validates the selected binary.
 
 ```bash
@@ -848,7 +848,7 @@ Use bindings instead of interpolating values into SQL. Placeholder/parameter
 count mismatches are rejected by the API. The SQL text is not restricted to
 `SELECT`: statements may mutate database state. Review the statement and target
 database before execution. This command requires Telnyx Go CLI v0.27.0 or newer;
-the vendored v0.32.0 binary satisfies that requirement.
+the vendored v0.40.0 binary satisfies that requirement.
 
 
 ## Authentication
@@ -882,7 +882,7 @@ for each command.
 - **Compiled JavaScript** — `npm ci`, `npm pack` and `npm publish` bundle `bin/telnyx-agent.ts`
   and `scripts/postinstall.ts` to `dist/` with esbuild (`scripts/build.mjs`). The
   published package runs on plain `node` and has no TypeScript runtime dependency.
-- **Go CLI dependency** — `scripts/postinstall.ts` pins Telnyx Go CLI v0.32.0.
+- **Go CLI dependency** — `scripts/postinstall.ts` pins Telnyx Go CLI v0.40.0.
   Runtime resolution checks `TELNYX_CLI_PATH`, then the platform-specific binary
   under `vendor/`, then `telnyx` on `PATH`. A PATH fallback is verified with
   `telnyx --version`; missing, incompatible, or command-too-old binaries fail

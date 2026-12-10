@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-export const TELNYX_CLI_VERSION = "0.32.0";
+export const TELNYX_CLI_VERSION = "0.40.0";
 
 /**
  * SHA-256 of the release's `telnyx_<version>_checksums.txt` asset. Postinstall checks the downloaded
@@ -9,7 +9,7 @@ export const TELNYX_CLI_VERSION = "0.32.0";
  * Update it together with TELNYX_CLI_VERSION:
  *   gh release download v<version> -R team-telnyx/telnyx-cli -p 'telnyx_<version>_checksums.txt' -O - | shasum -a 256
  */
-export const TELNYX_CLI_CHECKSUMS_SHA256 = "4169a2969d3008003320c48b6861f576e8389072b4b961e65225769443b19973";
+export const TELNYX_CLI_CHECKSUMS_SHA256 = "1644dc5ad4d07cc898ca2ed1edc702e1a318f7c5ecb6be046112e9ba3bd7229f";
 
 export const TELNYX_CLI_RELEASE_BASE_URL = "https://github.com/team-telnyx/telnyx-cli/releases/download";
 
