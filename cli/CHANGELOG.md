@@ -1,6 +1,6 @@
 # Changelog — @telnyx/agent-cli
 
-## Unreleased
+## 0.7.0 - 2026-12-10
 
 ### Added
 
