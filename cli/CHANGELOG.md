@@ -4,6 +4,7 @@
 
 ### Added
 
+- AI assistant evaluation tests, test suites and version controls, and AI conversation message inspection (#622).
 - AI memory commands: namespaces, profile ingest, remember, recall and summary, and write-operation status (#621).
 - AI collection lifecycle: create, get, list, update and delete RAG collections and manage their sources (#620).
 - AI tool and AI MCP server commands, plus `add-ai-assistant-tool` and `remove-ai-assistant-tool` (#618).
