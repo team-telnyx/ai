@@ -72,15 +72,6 @@
       "requires": []
     },
     {
-      "id": "ai_sandboxes",
-      "name": "AI Sandboxes",
-      "description": "Create and manage GPU-backed linux/amd64 container sandboxes and in-sandbox execs, including lifecycle state, paginated main-process log snapshots, metrics, filters, and explicit termination/kill confirmation. The agent CLI does not expose file transfer, stdin, WebSocket attach, or output streaming.",
-      "cli": "telnyx-agent create-ai-sandbox --gpu.type B300 --gpu.count 8 --image.ref ghcr.io/acme/trainer:1.4 --command '[\"python\",\"train.py\"]' --json",
-      "api": "POST /v2/ai/sandboxes",
-      "docs": "https://developers.telnyx.com/docs/api/v2/ai-sandboxes",
-      "requires": []
-    },
-    {
       "id": "meeting_bot",
       "name": "Meeting Bot",
       "description": "Send a visible bot to Zoom, Google Meet, Microsoft Teams, or Webex to follow finalized transcripts, perform explicitly authorized live actions, and create transcript artifacts.",

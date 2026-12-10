@@ -316,7 +316,11 @@ function addJsonStringArray(args: string[], flags: Flags, name: string, jsonOutp
 function validateJsonStringArray(value: string, name: string, jsonOutput: boolean, permitEmpty: boolean): void {
   try {
     const parsed: unknown = JSON.parse(value);
-    if (!Array.isArray(parsed) || (!permitEmpty && parsed.length === 0) || parsed.some((item) => typeof item !== "string" || item.length === 0)) throw new Error();
+    if (!Array.isArray(parsed) || (!permitEmpty && parsed.length === 0) || parsed.some((item) => typeof item !== "string")) throw new Error();
+    // A command argv may hold empty arguments, but its executable can't be
+    // empty; other string arrays (such as CIDRs) have no empty entries.
+    const nonEmpty = name === "command" ? parsed.slice(0, 1) : parsed;
+    if (nonEmpty.some((item) => item.length === 0)) throw new Error();
   } catch {
     fail(`--${name} must be a${permitEmpty ? "" : " non-empty"} JSON array of strings`, jsonOutput);
   }

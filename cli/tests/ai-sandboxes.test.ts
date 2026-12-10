@@ -175,6 +175,8 @@ describe("AI Sandbox lifecycle", () => {
       ["create-ai-sandbox", "--gpu.type", "B300", "--gpu.count", "8", "--image.ref", "image", "--command", "not-json", "--json"],
       ["create-ai-sandbox", "--gpu.type", "B300", "--gpu.count", "8", "--image.ref", "image", "--block-network", "--cidr-allowlist", '["0.0.0.0/0"]', "--json"],
       ["run-ai-sandbox-exec", "--sandbox-id", "sb_1", "--command", "[]", "--json"],
+      ["run-ai-sandbox-exec", "--sandbox-id", "sb_1", "--command", '["","x"]', "--json"],
+      ["create-ai-sandbox", "--gpu.type", "B300", "--gpu.count", "8", "--image.ref", "image", "--cidr-allowlist", '[""]', "--json"],
       ["get-ai-sandbox-metrics", "--sandbox-id", "sb_1", "--from", "tomorrow", "--json"],
       ["get-ai-sandbox-logs", "--sandbox-id", "sb_1", "--page-size", "101", "--json"],
     ];
@@ -185,6 +187,16 @@ describe("AI Sandbox lifecycle", () => {
       assert.ok(JSON.parse(result.stdout).error);
       assert.deepEqual(loggedArgs(fake.logPath), []);
     }
+  });
+
+  it("keeps empty arguments after the executable in a command argv", () => {
+    const fake = setupFakeTelnyx();
+    const command = '["python","-c","import sys; print(sys.argv[1:])",""]';
+    const result = runAgent(["run-ai-sandbox-exec", "--sandbox-id", "sb_1", "--command", command, "--json"], fake.env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(loggedArgs(fake.logPath), [
+      ["ai:sandboxes:execs", "create", "--sandbox-id", "sb_1", "--command", command, "--format", "json"],
+    ]);
   });
 
   it("requires Telnyx Go CLI v0.39 before any sandbox dispatch", () => {
