@@ -139,7 +139,7 @@ describe("Agent Gateway lifecycle commands", () => {
     ], fake.env));
     assertSuccess(runAgent([
       "update-agent-gateway-mcp-server", "--instance-id", "gateway-1", "--server-id", "server-1", "--url", "https://mcp-v2.example.com",
-      "--transport", "http", "--json",
+      "--name", "docs-v2", "--transport", "http", "--json",
     ], fake.env));
     const listed = assertSuccess(runAgent(["list-agent-gateway-mcp-servers", "--instance-id", "gateway-1", "--json"], fake.env)) as { data: Array<{ id: string }> };
     assert.equal(listed.data[0].id, "server-1");
@@ -149,10 +149,21 @@ describe("Agent Gateway lifecycle commands", () => {
 
     assert.deepEqual(loggedArgs(fake.logPath), [
       ["agent-gateways:mcp-servers", "create", "--instance-id", "gateway-1", "--name", "docs", "--url", "https://mcp.example.com", "--auth", '{"type":"none"}', "--forwarded-header", "x-request-id", "--open-to-every-key", "false", "--static-headers", '{"x-source":"gateway"}', "--tool", "searchDocs", "--transport", "sse", "--format", "json"],
-      ["agent-gateways:mcp-servers", "update", "--instance-id", "gateway-1", "--server-id", "server-1", "--transport", "http", "--url", "https://mcp-v2.example.com", "--format", "json"],
+      ["agent-gateways:mcp-servers", "update", "--instance-id", "gateway-1", "--server-id", "server-1", "--name", "docs-v2", "--transport", "http", "--url", "https://mcp-v2.example.com", "--format", "json"],
       ["agent-gateways:mcp-servers", "list", "--instance-id", "gateway-1", "--format", "raw"],
       ["agent-gateways:mcp-servers", "delete", "--instance-id", "gateway-1", "--server-id", "server-1", "--format", "json"],
     ]);
+  });
+
+  it("shows IDs and names in human-readable output", () => {
+    const fake = setupFakeTelnyx();
+    const listed = runAgent(["list-agent-gateways"], fake.env);
+    assert.equal(listed.status, 0, listed.stderr);
+    assert.match(listed.stdout, /1 result/);
+    assert.match(listed.stdout, /id: gateway-1, name: Support Gateway/);
+    const created = runAgent(["create-agent-gateway", "--wireguard-interface-id", "wg-1"], fake.env);
+    assert.equal(created.status, 0, created.stderr);
+    assert.match(created.stdout, /result-1/);
   });
 
   it("rejects missing IDs, unsafe deletion, and malformed JSON before dispatch", () => {

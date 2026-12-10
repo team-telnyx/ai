@@ -80,7 +80,7 @@ function commandFor(action: GatewayAction): (flags: Flags, occurrences?: Occurre
       if (jsonOutput) {
         outputJson(response);
       } else {
-        printSuccess("Agent Gateway request completed!", { Action: action });
+        printHuman(action, response);
       }
     } catch (err) {
       failWith(errorMessage(err), jsonOutput);
@@ -138,6 +138,7 @@ function appendActionFlags(
     case "mcp-server-update":
       appendRequired(args, flags, "instance-id", jsonOutput);
       appendRequired(args, flags, "server-id", jsonOutput);
+      appendOptional(args, flags, "name", jsonOutput);
       appendGatewayConfigFields(args, flags, occurrences, jsonOutput);
       appendOptional(args, flags, "transport", jsonOutput);
       appendOptional(args, flags, "url", jsonOutput);
@@ -167,6 +168,36 @@ function appendGatewayConfigFields(
   if (includeSpecUrl) appendOptional(args, flags, "spec-url", jsonOutput);
   appendJsonObject(args, flags, "static-headers", jsonOutput);
   appendRepeated(args, flags, occurrences, "tool", jsonOutput);
+}
+
+type Scalar = string | number | boolean;
+
+/** Human-readable output: show the fields an agent or person needs next (IDs, names, status, URLs, prices). */
+function printHuman(action: GatewayAction, response: unknown): void {
+  const data = isRecord(response) && "data" in response ? response.data : response;
+  if (Array.isArray(data)) {
+    console.log(`\n${data.length} result${data.length === 1 ? "" : "s"} (${action}):`);
+    for (const item of data) {
+      const fields = scalarFields(item);
+      console.log(`  - ${Object.entries(fields).map(([key, value]) => `${key}: ${value}`).join(", ") || JSON.stringify(item)}`);
+    }
+    return;
+  }
+  const fields = scalarFields(data);
+  printSuccess("Agent Gateway request completed!", { Action: action, ...fields });
+}
+
+function scalarFields(value: unknown): Record<string, Scalar> {
+  if (!isRecord(value)) return value === undefined || value === null ? {} : { Value: String(value) };
+  const fields: Record<string, Scalar> = {};
+  for (const [key, field] of Object.entries(value)) {
+    if (typeof field === "string" || typeof field === "number" || typeof field === "boolean") fields[key] = field;
+  }
+  return fields;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function appendRequired(args: string[], flags: Flags, name: string, jsonOutput: boolean): void {
