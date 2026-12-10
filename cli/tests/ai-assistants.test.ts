@@ -150,7 +150,7 @@ if (!["ai:assistants", "ai:assistants:tests", "ai:assistants:tests:runs", "ai:as
 } else if (args[0] === "ai:assistants:tests:test-suites" && args[1] === "list") {
   console.log(JSON.stringify({ data: ["regression", "smoke"] }));
 } else if (args[0] === "ai:assistants:versions" && args[1] === "retrieve") {
-  console.log(JSON.stringify({ data: { id: flag("--version-id"), name: "Version one" } }));
+  console.log(JSON.stringify({ data: { id: flag("--assistant-id"), version_id: flag("--version-id"), name: "Version one" } }));
 } else if (args[0] === "ai:assistants:versions" && args[1] === "list") {
   console.log(JSON.stringify({ data: [
     { id: "version-1", name: "Version one" }, { id: "version-2", name: "Version two" }
@@ -875,7 +875,7 @@ describe("AI assistant lifecycle action commands", () => {
     const getFake = setupFakeTelnyx();
     const got = runAgent(["get-ai-assistant-version", "--id", "assistant-1", "--version-id", "version-1", "--include-mcp-servers", "true", "--json"], getFake.env);
     assert.equal(got.status, 0, got.stderr);
-    assert.deepEqual(JSON.parse(got.stdout), { assistant_id: "assistant-1", version_id: "version-1", version: { id: "version-1", name: "Version one" } });
+    assert.deepEqual(JSON.parse(got.stdout), { assistant_id: "assistant-1", version_id: "version-1", version: { id: "assistant-1", version_id: "version-1", name: "Version one" } });
     const getArgs = loggedArgs(getFake.logPath)[0];
     assert.deepEqual(getArgs.slice(0, 2), ["ai:assistants:versions", "retrieve"]);
     assert.ok(getArgs.includes("--include-mcp-servers=true"));

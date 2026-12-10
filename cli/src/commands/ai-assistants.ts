@@ -584,7 +584,7 @@ export async function listAiAssistantVersionsCommand(flags: Flags): Promise<void
     else {
       printSuccess("AI assistant versions retrieved!", { "Assistant ID": assistantId, Count: result.count });
       for (const version of versions) {
-        const id = stringValue(version.id) || stringValue(version.version_id) || "(unknown)";
+        const id = stringValue(version.version_id) || stringValue(version.id) || "(unknown)";
         console.log(`  • ${stringValue(version.name) || id} — ${id}`);
       }
       if (versions.length === 0) console.log("  (no versions returned)");
@@ -742,7 +742,7 @@ function presentVersion(
   const version = responseDataRecord(response);
   const result: AiAssistantVersionResult = {
     assistant_id: assistantId,
-    version_id: stringValue(version.id) || stringValue(version.version_id) || fallbackVersionId,
+    version_id: stringValue(version.version_id) || stringValue(version.id) || fallbackVersionId,
     version,
   };
   if (jsonOutput) {
