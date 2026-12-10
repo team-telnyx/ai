@@ -140,6 +140,10 @@ const COMMAND_BOOLEAN_FLAGS = new Map<string, Set<string>>([
   ])],
   ["update-portout-status", new Set(["host-messaging"])],
   ["fund-account", new Set(["sign", "wallet-key-stdin"])],
+  ["create-agent-gateway-api", new Set(["open-to-every-key"])],
+  ["update-agent-gateway-api", new Set(["open-to-every-key"])],
+  ["create-agent-gateway-mcp-server", new Set(["open-to-every-key"])],
+  ["update-agent-gateway-mcp-server", new Set(["open-to-every-key"])],
 ]);
 
 export function isBooleanFlag(command: string, key: string): boolean {
