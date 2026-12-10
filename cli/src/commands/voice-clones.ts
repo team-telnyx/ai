@@ -32,10 +32,12 @@ export async function listVoiceClonesCommand(flags: Flags): Promise<void> {
   addPositiveIntegerFlag(args, flags, "page-number", jsonOutput);
   addPositiveIntegerFlag(args, flags, "page-size", jsonOutput);
   addOptionalStringFlag(args, flags, "sort", jsonOutput);
-  addMaxItemsFlag(args, flags, jsonOutput);
+  // Raw output makes the Go CLI return one page and ignore --max-items, so the
+  // limit is applied here to the selected page instead of being forwarded.
+  const maxItems = parseMaxItems(flags, jsonOutput);
 
   try {
-    const result = normalizeVoiceCloneList(await telnyxCli(args, { format: "raw" }));
+    const result = normalizeVoiceCloneList(await telnyxCli(args, { format: "raw" }), maxItems);
     if (jsonOutput) {
       outputJson(result);
       return;
@@ -69,14 +71,16 @@ export async function createVoiceCloneCommand(flags: Flags): Promise<void> {
 export async function updateVoiceCloneCommand(flags: Flags): Promise<void> {
   const jsonOutput = flags.json === true;
   const id = requiredStringFlag(flags, "id", jsonOutput);
-  const args = ["voice-clones", "update", "--id", id];
-  let updates = 0;
-  for (const key of ["name", "gender", "language"] as const) {
+  // The Go CLI's update command requires --name, even when only the gender or
+  // language changes, so pass the current name to keep it.
+  if (flags.name === undefined) {
+    fail("--name is required to update a voice clone (pass the current name to keep it)", jsonOutput);
+  }
+  const args = ["voice-clones", "update", "--id", id, "--name", requiredStringFlag(flags, "name", jsonOutput)];
+  for (const key of ["gender", "language"] as const) {
     if (flags[key] === undefined) continue;
     args.push(`--${key}`, requiredStringFlag(flags, key, jsonOutput));
-    updates++;
   }
-  if (updates === 0) fail("at least one of --name, --gender, or --language is required to update a voice clone", jsonOutput);
 
   try {
     const response = await telnyxCli(args);
@@ -140,12 +144,14 @@ export async function downloadVoiceCloneSampleCommand(flags: Flags): Promise<voi
   }
 }
 
-function normalizeVoiceCloneList(response: unknown): VoiceCloneListResult {
+function normalizeVoiceCloneList(response: unknown, maxItems = -1): VoiceCloneListResult {
   const envelope = asRecord(response);
   const rawClones = Array.isArray(response) ? response : Array.isArray(envelope.data) ? envelope.data : [];
+  const clones = rawClones.filter(isRecord);
+  const voiceClones = maxItems === -1 ? clones : clones.slice(0, maxItems);
   return {
-    count: rawClones.filter(isRecord).length,
-    voice_clones: rawClones.filter(isRecord),
+    count: voiceClones.length,
+    voice_clones: voiceClones,
     meta: asRecord(envelope.meta),
   };
 }
@@ -184,13 +190,13 @@ function addPositiveIntegerFlag(args: string[], flags: Flags, key: string, jsonO
   args.push(`--${key}`, value);
 }
 
-function addMaxItemsFlag(args: string[], flags: Flags, jsonOutput: boolean): void {
-  if (flags["max-items"] === undefined) return;
+function parseMaxItems(flags: Flags, jsonOutput: boolean): number {
+  if (flags["max-items"] === undefined) return -1;
   const value = requiredStringFlag(flags, "max-items", jsonOutput);
   if (!/^-?\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || (Number(value) !== -1 && Number(value) < 1)) {
     fail("--max-items must be -1 or a positive safe integer", jsonOutput);
   }
-  args.push("--max-items", value);
+  return Number(value);
 }
 
 function requiredJsonObjectFlag(flags: Flags, key: string, jsonOutput: boolean): string {

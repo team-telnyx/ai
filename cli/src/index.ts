@@ -308,7 +308,7 @@ Commands:
   tts-voices        List available TTS voices (optionally filter by provider)
   list-voice-clones List voice clones with optional filters and pagination
   create-voice-clone Create a voice clone from an existing voice design request
-  update-voice-clone Update a voice clone's name, gender, or language
+  update-voice-clone Update a voice clone's name, gender, or language (--name required)
   delete-voice-clone Delete a voice clone (requires --confirm)
   create-voice-clone-from-upload Create a clone from uploaded audio (requires --acknowledge-voice-consent)
   download-voice-clone-sample Download a voice clone's WAV sample to a local file
@@ -616,7 +616,8 @@ Voice Clone Flags:
   --gender           Voice clone gender (update optional)
   --language         ISO 639-1 language code or auto (update optional)
   --filter-model-id / --filter-name / --filter-provider List filters
-  --page-number / --page-size / --sort / --max-items List pagination and sorting controls
+  --page-number / --page-size / --sort List pagination and sorting controls
+  --max-items <n>   Maximum clones kept from the selected page; -1 means all (list-voice-clones)
   --output <path>   Destination file for download-voice-clone-sample (required; stdout is unsupported)
   --confirm         Required bare safety confirmation for delete-voice-clone; never forwarded
 SMS Action Flags:

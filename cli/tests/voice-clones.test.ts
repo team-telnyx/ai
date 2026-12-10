@@ -110,8 +110,17 @@ describe("Voice-clone lifecycle commands", () => {
     assertFlag(args, "--page-number", "2");
     assertFlag(args, "--page-size", "10");
     assertFlag(args, "--sort", "-created_at");
-    assertFlag(args, "--max-items", "25");
+    assert.equal(args.includes("--max-items"), false);
     assertFlag(args, "--format", "raw");
+  });
+
+  it("applies --max-items to the selected page locally", () => {
+    const fake = setupFakeTelnyx();
+    const result = JSON.parse(runAgent(["list-voice-clones", "--max-items", "1", "--json"], fake.env));
+    assert.equal(result.count, 1);
+    assert.deepEqual(result.voice_clones.map((clone: { id: string }) => clone.id), ["vc-1"]);
+    const [args] = loggedArgs(fake.logPath);
+    assert.equal(args.includes("--max-items"), false);
   });
 
   it("creates and updates clones with the exact upstream request flags", () => {
@@ -198,7 +207,8 @@ describe("Voice-clone lifecycle commands", () => {
     const cases: Array<{ args: string[]; expected: RegExp }> = [
       { args: ["create-voice-clone", "--json"], expected: /--voice-clone-request is required/ },
       { args: ["create-voice-clone", "--voice-clone-request", "[]", "--json"], expected: /must be a JSON object/ },
-      { args: ["update-voice-clone", "--id", "vc-1", "--json"], expected: /at least one/ },
+      { args: ["update-voice-clone", "--id", "vc-1", "--json"], expected: /--name is required/ },
+      { args: ["update-voice-clone", "--id", "vc-1", "--language", "en", "--json"], expected: /--name is required/ },
       { args: ["list-voice-clones", "--page-size", "0", "--json"], expected: /positive safe integer/ },
       { args: ["download-voice-clone-sample", "--id", "vc-1", "--output", "-", "--json"], expected: /file path/ },
     ];
