@@ -2,7 +2,7 @@
  * Tests for the `telnyx-agent setup-verify` command.
  *
  * Step 1 (create verify profile) uses a direct REST POST /verify_profiles
- * with an SMS channel block (AIF-330 fix — Go CLI sent no channel settings).
+ * with an SMS channel block (fix: Go CLI sent no channel settings).
  * Steps 2-4 (search number, buy number, link) still use the Go CLI.
  *
  * The test uses a mock HTTP server for the REST call and a fake Go CLI
@@ -178,7 +178,7 @@ function runSetupVerifyAsync(args: string[], env: NodeJS.ProcessEnv): Promise<{ 
 // Tests
 // ---------------------------------------------------------------------------
 
-describe("setup-verify (AIF-330: profile with SMS channel settings)", () => {
+describe("setup-verify (profile with SMS channel settings)", () => {
   before(async () => {
     await startMockServer();
   });

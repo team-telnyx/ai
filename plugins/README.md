@@ -8,17 +8,18 @@ Telnyx ships one Claude Code plugin per product area. Install only what your pro
 
 | Plugin | Covers | Skills |
 | --- | --- | --- |
+| `telnyx-developer-kit` | Starter workflow — product navigation, architecture, quickstart, guardrails, debugging, Twilio switching | 6 |
 | `telnyx-messaging` | SMS/MMS — send, schedule, group MMS, delivery webhooks, opt-out handling, messaging profiles | 18 |
 | `telnyx-voice` | Voice API — call control, DTMF, recording, noise suppression, AMD, deepfake detection, number masking, SIPREC, streaming | 37 |
 | `telnyx-whatsapp` | WhatsApp Business API — messages, templates, WABAs, phone numbers | 6 |
-| `telnyx-email` | Email — transactional send, inboxes, sending domains, suppressions, unsubscribe groups | 4 |
+| `telnyx-email` | Email — transactional send, inboxes, sending domains, suppressions, unsubscribe groups | 6 |
 | `telnyx-tts` | Text-to-speech via Telnyx and third-party voices | 1 |
 | `telnyx-stt` | Speech-to-text transcription (OpenAI-compatible endpoint) | 1 |
 | `telnyx-verify` | Phone verification via SMS, call, or flash call (2FA OTP) | 6 |
 | `telnyx-numbers` | Phone numbers — search, buy, manage, 10DLC compliance, porting | 42 |
 | `telnyx-webrtc` | WebRTC — video rooms and browser/mobile client SDKs | 17 |
 | `telnyx-ai` | AI — LLM inference, chat completions, embeddings, AI assistants, Meeting Bot, conversation insights | 13 |
-| `telnyx-platform` | Everything account-level and cross-product — account management, fax, IoT, networking, SIP, storage, TeXML, OAuth, Twilio migration | 99 |
+| `telnyx-platform` | Everything account-level and cross-product — account management, fax, IoT, networking, SIP, storage, TeXML, OAuth, Twilio migration | 93 |
 
 Install with:
 

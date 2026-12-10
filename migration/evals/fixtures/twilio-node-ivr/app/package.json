@@ -1,0 +1,9 @@
+{
+  "name": "acme-support-line",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "express": "^4.19.2",
+    "twilio": "^5.3.4"
+  }
+}

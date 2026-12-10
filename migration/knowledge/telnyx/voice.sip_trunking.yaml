@@ -1,0 +1,145 @@
+flow: voice.sip_trunking
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx SIP Trunking (SIP Connection + Outbound Voice Profile)
+  why: "A SIP Connection authenticates the PBX (credentials, IP, or FQDN) and receives inbound calls for the numbers assigned to it; an Outbound Voice Profile attached to the connection controls outbound destinations, service plan and daily spend limit. This maps to Twilio Elastic SIP Trunk + credential list / IP ACL + origination URI, and to Bandwidth SIP peers."
+alternatives:
+  - product: Credential connection (registration)
+    when: "PBXs or devices that register with a username/password (Twilio credential lists)."
+  - product: IP connection (IP + token, IP + tech prefix, IP + P-Charge-Info)
+    when: "Static-IP PBXs or SBCs (Twilio IP access control lists)."
+  - product: FQDN connection
+    when: "Inbound routing to a hostname (Twilio origination URIs pointing at a domain)."
+docs:
+  - https://developers.telnyx.com/docs/voice/sip-trunking/get-started
+  - https://developers.telnyx.com/docs/voice/sip-trunking/authentication/credential-types
+  - https://developers.telnyx.com/docs/voice/sip-trunking/configuration/outbound-voice-profiles
+  - https://developers.telnyx.com/docs/voice/sip-trunking/network-configuration/ip-whitelisting
+  - https://developers.telnyx.com/docs/voice/sip-trunking/routing/failover-and-retries
+  - https://developers.telnyx.com/docs/voice/sip-trunking/configuration-guides
+skills:
+  - telnyx-sip-python
+  - telnyx-sip-javascript
+  - telnyx-sip-integrations-python
+  - telnyx-sip-integrations-javascript
+  - telnyx-numbers-config-python
+  - telnyx-numbers-config-javascript
+  - telnyx-sip-go
+  - telnyx-sip-java
+  - telnyx-sip-ruby
+  - telnyx-sip-integrations-go
+  - telnyx-sip-integrations-java
+  - telnyx-sip-integrations-ruby
+  - telnyx-numbers-config-go
+  - telnyx-numbers-config-java
+  - telnyx-numbers-config-ruby
+  - telnyx-twilio-migration
+examples:
+  - path: setup-sip-trunk-python
+    description: "Creates a credential-authenticated SIP connection with client.credential_connections.create."
+  - path: setup-sip-trunk-nodejs
+    description: "Creates, retrieves and lists credential connections from Express."
+  - path: inbound-sip-routing-python
+    description: "Routes inbound calls to SIP endpoints."
+  - path: sip-failover-routing-python
+    description: "SIP failover routing."
+setup_steps:
+  - "Pick the authentication method per trunk (credential, IP, FQDN) to match the competitor configuration."
+  - "Create an Outbound Voice Profile (allowed destinations, spend limit) and attach the connection to it."
+  - "Open the PBX firewall for Telnyx signaling and media ranges listed at sip.telnyx.com; choose the anchorsite closest to the PBX."
+  - "Assign the DIDs to the connection (connection_id) and update the PBX to point at Telnyx's SIP proxies."
+  - "If the competitor did E911 on the trunk, configure Telnyx emergency addresses for the numbers."
+snippets:
+  python: |
+    conn = client.credential_connections.create(
+        connection_name="office-pbx",
+        user_name=os.environ["PBX_SIP_USER"],
+        password=os.environ["PBX_SIP_PASSWORD"],
+    )
+    ovp = client.outbound_voice_profiles.create(name="office-pbx-outbound")
+    # Attach conn.data.id to ovp (connection outbound settings) and assign numbers:
+    # client.phone_numbers.update(phone_number_id=..., connection_id=conn.data.id)
+  javascript: |
+    const conn = await client.credentialConnections.create({
+      connection_name: 'office-pbx',
+      user_name: process.env.PBX_SIP_USER,
+      password: process.env.PBX_SIP_PASSWORD,
+    });
+    const ovp = await client.outboundVoiceProfiles.create({ name: 'office-pbx-outbound' });
+    // Attach conn.data.id to ovp (connection outbound settings) and assign numbers:
+    // await client.phoneNumbers.update(numberId, { connection_id: conn.data.id });
+  go: |
+    conn, err := client.CredentialConnections.New(ctx, telnyx.CredentialConnectionNewParams{
+    	ConnectionName: "office-pbx",
+    	UserName:       os.Getenv("PBX_SIP_USER"),
+    	Password:       os.Getenv("PBX_SIP_PASSWORD"),
+    })
+    if err != nil {
+    	return err
+    }
+    ovp, err := client.OutboundVoiceProfiles.New(ctx, telnyx.OutboundVoiceProfileNewParams{Name: "office-pbx-outbound"})
+    // Attach conn.Data.ID to ovp (connection outbound settings) and assign numbers:
+    // client.PhoneNumbers.Update(ctx, numberID, telnyx.PhoneNumberUpdateParams{ConnectionID: telnyx.String(conn.Data.ID)})
+  java: |
+    import com.telnyx.sdk.models.credentialconnections.*;
+    import com.telnyx.sdk.models.outboundvoiceprofiles.*;
+    import com.telnyx.sdk.models.phonenumbers.PhoneNumberUpdateParams;
+
+    CredentialConnectionCreateResponse conn = client.credentialConnections().create(
+        CredentialConnectionCreateParams.builder()
+            .connectionName("office-pbx")
+            .userName(System.getenv("PBX_SIP_USER"))
+            .password(System.getenv("PBX_SIP_PASSWORD"))
+            .build());
+    OutboundVoiceProfileCreateResponse ovp = client.outboundVoiceProfiles().create(
+        OutboundVoiceProfileCreateParams.builder().name("office-pbx-outbound").build());
+    // Attach conn.data().orElseThrow().id().orElseThrow() to ovp (connection outbound settings) and assign numbers:
+    // client.phoneNumbers().update(numberId, PhoneNumberUpdateParams.builder().connectionId(connectionId).build());
+  ruby: |
+    conn = client.credential_connections.create(
+      connection_name: "office-pbx",
+      user_name: ENV.fetch("PBX_SIP_USER"),
+      password: ENV.fetch("PBX_SIP_PASSWORD")
+    )
+    ovp = client.outbound_voice_profiles.create(name: "office-pbx-outbound")
+    # Attach conn.data.id to ovp (connection outbound settings) and assign numbers:
+    # client.phone_numbers.update(phone_number_id, connection_id: conn.data.id)
+  php: |
+    $conn = $client->credentialConnections->create(
+        connectionName: 'office-pbx',
+        password: getenv('PBX_SIP_PASSWORD'),
+        userName: getenv('PBX_SIP_USER'),
+    );
+    $ovp = $client->outboundVoiceProfiles->create(name: 'office-pbx-outbound');
+    // Attach $conn->data->id to $ovp (connection outbound settings) and assign numbers:
+    // $client->phoneNumbers->update($phoneNumberId, connectionID: $conn->data->id);
+  csharp: |
+    using Telnyx.net.Services.Connections.CredentialConnections;
+    using Telnyx.net.Services.OutboundVoiceProfiles;
+
+    // TelnyxConfiguration.SetApiKey(...) once at startup
+    var conn = await new CredentialConnectionService().CreateCredentialConnectionAsync(new UpsertCredentialConnectionOptions
+    {
+        ConnectionName = "office-pbx",
+        UserName = Environment.GetEnvironmentVariable("PBX_SIP_USER"),
+        Password = Environment.GetEnvironmentVariable("PBX_SIP_PASSWORD"),
+    }); // Telnyx.net also sends its non-nullable bools (active=true, comfort noise/contact header=false)
+    var ovp = await new OutboundVoiceProfileService().CreateAsync(new CreateOutboundVoiceProfileOptions { Name = "office-pbx-outbound" });
+    // Attach conn.Id to ovp (connection outbound settings) and assign numbers:
+    // new NumberConfigurationService().UpdatePhoneNumberSettings(numberId, new NumberConfigurationOptions { ConnectionId = conn.Id });
+gotchas:
+  - "Outbound calls fail until the connection has an Outbound Voice Profile; the profile also enforces destination whitelists and a daily spend cap."
+  - "IP-authenticated trunks need IPs added to the connection (client.ips.create) and the PBX's public IP to match."
+  - "Network details (signaling addresses, media IP ranges, ports) come from sip.telnyx.com, not from the competitor's documentation; update firewall rules before cutover."
+  - "Twilio trunk features such as secure trunking (TLS/SRTP), call transfer via SIP REFER and recording are configured differently; check TLS requirements and external transfer settings."
+  - "Telnyx SIP trunking documents external transfers by SIP REFER from the customer's endpoint. A REFER sent when call transfer is disabled on the connection is rejected with 405 (D42). Telnyx also validates the transfer: it needs an active inbound call and a Diversion header holding the Telnyx number. Source: https://developers.telnyx.com/docs/voice/sip-trunking/features/external-transfers, https://developers.telnyx.com/docs/voice/sip-trunking/troubleshooting/response-codes."
+  - "Inbound CNAM is a per-number voice setting, caller_id_name_enabled, priced per number. It is separate from outbound cnam_listing. caller_id_name_lookup_tier picks standard or enhanced. It applies to numbers on any connection, including SIP trunks. Voice API call.initiated webhooks carry a caller_id_name field. How the name is shown to a SIP-trunk endpoint (for example as the From display name) is not stated. Source: https://developers.telnyx.com/docs/numbers/phone-numbers/caller-id-cnam, https://developers.telnyx.com/api-reference/phone-number-configurations/update-a-phone-number-with-voice-settings."
+  - "Termination FQDNs per sip.telnyx.com: sip.telnyx.com (US), sip.telnyx.eu (Europe), sip.telnyx.com.au (Australia), sip.telnyx.ca (Canada), sip.telnyx.me (Middle East), sip.telnyx.asia (Asia, beta). The TLS page agrees, but the Failover page gives 'sip-eu.telnyx.com' for the EU, which conflicts. SIP REFER for transfers is supported on SIP trunking connections. Source: https://sip.telnyx.com, https://developers.telnyx.com/docs/voice/sip-trunking/tls-requirements."
+  - "Yes. Set default_routing_method to 'round-robin' (versus 'sequential') on the connection. Inbound calls then cycle evenly across all of the connection's IPs, and the remaining IPs act as failover. Distribution counts call attempts, not active load. Source: https://developers.telnyx.com/docs/voice/sip-trunking/routing/round-robin-routing, https://developers.telnyx.com/api-reference/ip-connections/create-an-ip-connection."
+  - "No. sip.telnyx.com lists G.711U/A, G.729, G.722, Opus, AMR-WB, H.264 and VP8, and the connection codec defaults are G722, G711U, G711A, G729, OPUS, H.264. Neither lists iLBC or Speex. Source: https://sip.telnyx.com, https://developers.telnyx.com/api-reference/ip-connections/create-an-ip-connection."
+  - "SIP connections (credential, FQDN and IP) have transfer_caller_id, which selects the caller ID shown on a SIP REFER transfer: from-transferee (the party being transferred) or from-transferor (the party initiating it). Source: public OpenAPI spec, https://github.com/team-telnyx/openapi."
+  - "Custom SIP X- headers sent to Telnyx are passed to Programmable Voice webhooks in custom_headers; headers with the X-Telnyx prefix are reserved and stripped. How TeXML instruction requests expose them is not documented. Source: https://support.telnyx.com/en/articles/16666680-custom-sip-x-header-propagation-on-telnyx"
+open_questions:
+  - "The exact field that links a connection to an outbound voice profile (on the connection's outbound settings vs on the profile) was not confirmed; check the credential connection API reference."
+  - "Mapping of Twilio trunk disaster-recovery URL to Telnyx failover settings was not verified. Partly answered from public docs (2026-12-07, medium confidence): No direct equivalent of a disaster-recovery TwiML URL exists. On Telnyx, failover means multiple IPs/FQDNs on the connection (sequential or round-robin, each a backup) plus per-number call forwarding with forwarding_type on_failure, which sends calls that fail on all SIP routes to a PSTN number. Failover triggers on 408, 480, 503, 504 and transport errors. Source: https://developers.telnyx.com/docs/voice/sip-trunking/routing/failover-and-retries."
+  - "Whether outbound_voice_profiles.create needs more than name to be usable (service plan, traffic type) was not checked."

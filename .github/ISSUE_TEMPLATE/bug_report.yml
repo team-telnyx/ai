@@ -32,7 +32,6 @@ body:
     attributes:
       label: Code snippets
       description: If applicable, add code snippets to help explain your problem.
-      render: Python
     validations:
       required: false
   - type: dropdown
@@ -46,6 +45,9 @@ body:
         - MCP Server
         - Agent CLI
         - Skills
+        - Plugins (Claude Code, Cursor, Gemini CLI)
+        - OpenCode plugin
+        - Guides
         - Other
     validations:
       required: true

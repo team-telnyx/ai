@@ -1,0 +1,213 @@
+competitor: twilio
+display_name: Twilio
+docs: https://www.twilio.com/docs
+verified_on: 2026-12-07
+sources:
+  - https://www.twilio.com/docs/libraries
+  - https://github.com/twilio/twilio-node
+  - https://github.com/twilio/twilio-python
+  - https://github.com/twilio/twilio-ruby
+  - https://github.com/twilio/twilio-java
+  - https://github.com/twilio/twilio-go
+  - https://github.com/twilio/twilio-csharp
+  - https://github.com/twilio/twilio-php
+  - https://github.com/twilio-labs/twilio-aspnet
+  - https://github.com/twilio-labs/serverless-toolkit
+  - https://github.com/twilio/twilio-oai
+  - https://www.twilio.com/docs/global-infrastructure/edge-locations
+  - https://www.twilio.com/docs/usage/webhooks/webhooks-security
+  - https://www.twilio.com/docs/usage/webhooks/webhooks-connection-overrides
+  - https://www.twilio.com/docs/usage/security
+  # Client / mobile SDKs (package names checked 2026-12-07 against npm, Maven Central
+  # repo1.maven.org metadata, trunk.cocoapods.org and pub.dev)
+  - https://github.com/twilio/twilio-voice-ios
+  - https://github.com/twilio/twilio-voice-android
+  - https://github.com/twilio/twilio-voice-react-native
+  - https://github.com/twilio/twilio-video-ios
+  - https://github.com/twilio/twilio-video-android
+  - https://github.com/twilio/react-native-twilio-video-webrtc
+  - https://github.com/twilio/conversations-ios
+  - https://github.com/twilio/twilio-sync-sdk
+  - https://github.com/twilio/twilio-sync-ios
+  - https://github.com/twilio/twilio-verify-ios
+  - https://github.com/twilio/twilio-verify-android
+  - https://github.com/twilio/twilio-verify-sna-ios
+  - https://github.com/twilio/twilio-verify-sna-android
+  - https://github.com/twilio/twilio-verify-passkeys
+  - https://github.com/twilio/twilio-verify-for-react-native
+  - https://github.com/twilio/audioswitch
+  - https://github.com/twilio/twilio-taskrouter.js
+  - https://pub.dev/packages/twilio_voice
+  - https://pub.dev/packages/twilio_programmable_video
+packages:
+  npm:
+    - twilio                          # server SDK (6.x at time of research)
+    - "@twilio/voice-sdk"             # browser Voice SDK (client side)
+    - twilio-client                   # deprecated browser Voice SDK, end of life 2025-04-01
+    - "@twilio/voice-react-native-sdk" # React Native Voice SDK
+    - "@twilio/conversations"
+    - twilio-video
+    - "@twilio/video-react-native-sdk" # React Native Video SDK (official since 3.x)
+    - react-native-twilio-video-webrtc # community predecessor of @twilio/video-react-native-sdk
+    - twilio-chat                     # Programmable Chat (end of life)
+    - twilio-sync
+    - twilio-taskrouter
+    - "@twilio/flex-ui"               # Flex contact center UI and plugins
+    - "@twilio/twilio-verify-for-react-native" # installed from the GitHub repo, not published on npm
+    - twilio-cli
+    - twilio-run                      # Serverless toolkit (Functions)
+    - "@twilio-labs/plugin-serverless"
+    - "@twilio-labs/serverless-runtime-types"
+    - "@twilio/runtime-handler"       # Functions runtime stub
+  pypi: [twilio]
+  rubygems: [twilio-ruby]
+  maven:
+    - "com.twilio.sdk:twilio"         # server SDK
+    - "com.twilio:voice-android"      # Android Voice SDK
+    - "com.twilio:video-android"
+    - "com.twilio:video-android-ktx"
+    - "com.twilio:conversations-android"
+    - "com.twilio:chat-android"       # Programmable Chat (end of life)
+    - "com.twilio:sync-android"
+    - "com.twilio:sync-android-java"
+    - "com.twilio:sync-android-kt"
+    - "com.twilio:audioswitch"        # audio routing helper used with the Voice/Video SDKs
+    - "com.twilio:twilio-verify-android"          # Verify Push
+    - "com.twilio:twilio-verify-sna-android"      # Verify Silent Network Auth
+    - "com.twilio:twilio-verify-passkeys-android"
+  go: [github.com/twilio/twilio-go]
+  nuget: [Twilio, Twilio.AspNet.Core, Twilio.AspNet.Mvc]
+  composer: [twilio/sdk]
+  cocoapods:
+    - TwilioVoice
+    - TwilioVoice-static
+    - TwilioVideo
+    - TwilioVideo-static
+    - TwilioConversationsClient
+    - TwilioChatClient                # Programmable Chat (end of life)
+    - TwilioSyncClient
+    - TwilioVerify                    # Verify Push
+  swiftpm:
+    - github.com/twilio/twilio-voice-ios
+    - github.com/twilio/twilio-video-ios
+    - github.com/twilio/conversations-ios
+    - github.com/twilio/twilio-sync-ios
+    - github.com/twilio/twilio-verify-ios
+    - github.com/twilio/twilio-verify-sna-ios
+    - github.com/twilio/twilio-verify-passkeys-ios
+  pub:
+    - twilio_voice                    # community (cybex-dev/twilio_voice), wraps the native Voice SDKs
+    - twilio_programmable_video       # community (gitlab.com/twilio-flutter), wraps the native Video SDKs
+imports:
+  javascript:
+    - 'require\(\s*[''"]twilio(/[^''"]*)?[''"]\s*\)'
+    - 'from\s+[''"]twilio(/[^''"]*)?[''"]'
+    - 'import\s+[''"]twilio[''"]'
+    - '[''"]@twilio/(voice-sdk|voice-react-native-sdk|video-react-native-sdk|conversations|runtime-handler|flex-ui|twilio-verify-for-react-native)(/[^''"]*)?[''"]'
+    - '[''"](twilio-client|twilio-video|twilio-chat|twilio-sync|twilio-taskrouter|react-native-twilio-video-webrtc)[''"]'
+  python:
+    - '^\s*(from|import)\s+twilio\b'
+  ruby:
+    - 'require\s+[''"]twilio-ruby[''"]'
+    - '\bTwilio::(REST|TwiML|Security|JWT)::'
+  java:
+    - '^\s*import\s+(static\s+)?com\.twilio\.'   # server SDK (com.twilio.rest, ...) and Android SDKs (com.twilio.voice, com.twilio.video, ...)
+  kotlin:
+    - '^\s*import\s+com\.twilio\.'
+  swift:
+    - '^\s*(@testable\s+)?import\s+(TwilioVoice|TwilioVideo|TwilioConversationsClient|TwilioChatClient|TwilioSyncClient|TwilioSync|TwilioVerifySDK|TwilioVerify|TwilioVerifySNA|TwilioPasskeys[A-Za-z]*)\b'
+  objc:
+    - '^\s*#import\s+[<"](TwilioVoice|TwilioVideo|TwilioConversationsClient|TwilioChatClient|TwilioSyncClient|TwilioVerify)/'
+    - '^\s*@import\s+(TwilioVoice|TwilioVideo|TwilioConversationsClient|TwilioChatClient|TwilioSyncClient|TwilioVerify)\s*;'
+  dart:
+    - '^\s*import\s+[''"]package:(twilio_voice|twilio_programmable_video)/'
+  go:
+    - '"github\.com/twilio/twilio-go(/[^"]*)?"'
+  csharp:
+    - '^\s*using\s+(static\s+)?Twilio(\.[A-Za-z0-9.]+)?\s*;'
+  php:
+    - '^\s*use\s+Twilio\\'
+api_hosts:
+  - '\b(api|accounts|verify|lookups|voice|numbers|insights|trunking|conversations|messaging|studio|taskrouter|serverless|webhooks|content|sync|video|proxy|notify|chat|events|intelligence|routes|trusthub|bulkexports|pricing|monitor|iam|oauth|wireless|supersim|preview|flex-api|frontline-api)(\.[a-z0-9-]+\.[a-z0-9]+)?\.twilio\.com\b'
+  - '\bhandler\.twilio\.com/twiml/'        # TwiML Bin URLs
+  - '\btwimlets\.com\b'                    # Twilio-hosted Twimlets (hold music, simple TwiML); stop working when the Twilio account closes
+  - '\bcom\.twilio\.music\.'               # Twilio hold-music S3 buckets (com.twilio.music.classical etc.)
+  - '\b[a-z0-9-]+\.twil\.io\b'             # Functions and Assets
+  - '\b[a-z0-9-]+\.pstn(\.[a-z-]+)?\.twilio\.com\b'   # Elastic SIP Trunking termination URIs
+  - '\b[a-z0-9-]+\.sip\.twilio\.com\b'     # Programmable Voice SIP Domains (host pattern not confirmed in docs; see RESEARCH.md)
+env_vars:
+  - '(^|_)TWILIO_'                         # TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_REGION, TWILIO_EDGE, TWILIO_API_KEY, NEXT_PUBLIC_TWILIO_...
+  - '^VERIFY_SERVICE_SID$'
+markup:
+  - name: TwiML
+    file_patterns: ['\.xml$', '\.twiml$']
+    content_patterns:
+      - '<Response\b'
+      - '<Gather\b'
+      - '<Dial\b'
+      - '<Enqueue\b'
+      - '<Connect\b'
+      - '<Start>\s*<(Stream|Transcription|Siprec)\b'
+      - '<Message\b[^>]*>'
+  - name: TwiML builders in code
+    file_patterns: ['\.(js|mjs|cjs|ts|py|rb|java|go|cs|php)$']
+    content_patterns:
+      - '\bVoiceResponse\b'
+      - '\bMessagingResponse\b'
+      - '\btwiml\.(VoiceResponse|MessagingResponse)\b'
+  - name: Twilio Serverless project config
+    file_patterns: ['(^|/)\.twilioserverlessrc(\.(js|cjs|yml|json))?$', '(^|/)twilioserverless\.config\.js$', '(^|/)\.twiliodeployinfo$', '(^|/)\.twilio-functions$']
+    content_patterns: ['.']
+webhook_headers:
+  - X-Twilio-Signature
+  - X-Twilio-Webhooks-Signature-Settings
+  - I-Twilio-Idempotency-Token
+console_config:
+  - name: Studio flows
+    flow_hint: voice.inbound.ivr
+    export: "GET https://studio.twilio.com/v2/Flows/{FlowSid} returns the flow 'definition' JSON plus status and revision; CLI: twilio api:studio:v2:flows:fetch --sid FW... (list with twilio api:studio:v2:flows:list). Studio has no Telnyx equivalent; the definition must be re-implemented as TeXML or Call Control code."
+    docs: https://www.twilio.com/docs/studio/rest-api/v2/flow
+  - name: TaskRouter workspaces and workflows
+    flow_hint: voice.queue
+    export: "GET https://taskrouter.twilio.com/v1/Workspaces/{WorkspaceSid}/Workflows returns each workflow's 'configuration' JSON string and assignment_callback_url; also export TaskQueues, Workers and Activities under the same workspace. CLI: twilio api:taskrouter:v1:workspaces:workflows:list --workspace-sid WS..."
+    docs: https://www.twilio.com/docs/taskrouter/api/workflow
+  - name: Messaging Services
+    flow_hint: msg.outbound.sms
+    export: "GET https://messaging.twilio.com/v1/Services (MG...) returns inbound_request_url, fallback_url, status_callback, sticky_sender, use_inbound_webhook_on_number and related settings; list senders with /v1/Services/{Sid}/PhoneNumbers, /ShortCodes and /AlphaSenders."
+    docs: https://www.twilio.com/docs/messaging/api/service-resource
+  - name: A2P 10DLC brands and campaigns
+    flow_hint: msg.compliance
+    export: "GET https://messaging.twilio.com/v1/a2p/BrandRegistrations and GET https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p list the brand and campaign records to re-register or share on Telnyx."
+    docs: https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
+  - name: Toll-free verifications
+    flow_hint: msg.compliance
+    export: "GET https://messaging.twilio.com/v1/Tollfree/Verifications lists submitted verifications and their field values for resubmission to Telnyx."
+    docs: https://www.twilio.com/docs/messaging/api/tollfree-verification-resource
+  - name: TwiML Bins
+    flow_hint: voice.inbound.ivr
+    export: "No public REST API was found for TwiML Bins. Copy each Bin's TwiML from Console > TwiML Bins, or fetch the Bin URL (handler.twilio.com/twiml/EH...) with a correctly signed request. Telnyx has TeXML Bins in the Portal."
+    docs: https://www.twilio.com/docs/serverless/twiml-bins/testing/programmatic
+  - name: Functions and Assets (Serverless)
+    flow_hint: platform.webhook_payload
+    export: "Function code: GET https://serverless.twilio.com/v1/Services/{ServiceSid}/Functions/{FunctionSid}/Versions/{VersionSid}/Content returns the source in 'content'. Public Assets download from their *.twil.io URL; no Asset content endpoint was found for private assets. Projects deployed with twilio-run keep source locally."
+    docs: https://www.twilio.com/docs/serverless/api/resource/function-version/function-version-content
+  - name: TwiML Apps
+    flow_hint: voice.inbound.ivr
+    export: "GET https://api.twilio.com/2010-04-01/Accounts/{AccountSid}/Applications.json (AP...) lists voice_url, sms_url, status callbacks and fallback URLs."
+    docs: https://www.twilio.com/docs/usage/api/applications
+  - name: Phone number webhook configuration
+    flow_hint: platform.numbers
+    export: "GET https://api.twilio.com/2010-04-01/Accounts/{AccountSid}/IncomingPhoneNumbers.json returns VoiceUrl, VoiceFallbackUrl, SmsUrl, VoiceApplicationSid, SmsApplicationSid and TrunkSid per number."
+    docs: https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource
+  - name: Elastic SIP trunks
+    flow_hint: voice.sip_trunking
+    export: "GET https://trunking.twilio.com/v1/Trunks, then /v1/Trunks/{TrunkSid}/OriginationUrls, /CredentialLists, /IpAccessControlLists and /PhoneNumbers for each trunk."
+    docs: https://www.twilio.com/docs/sip-trunking/api/trunk-resource
+  - name: Verify services
+    flow_hint: verify.otp
+    export: "GET https://verify.twilio.com/v2/Services returns code_length, lookup_enabled, skip_sms_to_landlines, default template and channel settings per service."
+    docs: https://www.twilio.com/docs/verify/api/service
+open_questions:
+  - "The *.sip.twilio.com SIP Domain host pattern is from memory; the SIP Domain docs page returned 404 during research."
+  - "Studio flow definition JSON has no file-content signature recorded here; a reliable content pattern for exported Studio JSON files was not confirmed."
+  - "Edge-less regional API hosts (api.ie1.twilio.com and similar) are deprecated from 2026-04-28 per the edge-locations docs; scan still matches them, but they may already be broken in the customer's code."

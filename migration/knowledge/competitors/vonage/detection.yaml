@@ -1,0 +1,251 @@
+competitor: vonage
+display_name: Vonage                    # formerly Nexmo
+docs: https://developer.vonage.com
+verified_on: 2026-12-07
+sources:
+  # Client / mobile / video SDKs, checked 2026-12-07 against npm, Maven Central (repo1 metadata),
+  # trunk.cocoapods.org and the repos' Package.swift files.
+  - https://github.com/Vonage/vonage-client-sdk-ios
+  - https://github.com/Vonage/vonage-ios-client-library
+  - https://github.com/Vonage/vonage-android-client-library
+  - https://github.com/Vonage/vonage-kotlin-sdk
+  - https://github.com/Vonage/vonage-video-client-sdk-swift
+  - https://github.com/Vonage/vonage-video-react-native-sdk
+  - https://github.com/Vonage/vonage-php-sdk-video
+  - https://github.com/opentok/opentok-ios-sdk
+  - https://github.com/opentok/vonage-client-sdk-video
+  - https://github.com/opentok/Opentok-Java-SDK
+  - https://github.com/opentok/OpenTok-Ruby-SDK
+  - https://github.com/opentok/OpenTok-PHP-SDK
+  - https://github.com/opentok/Opentok-.NET-SDK
+  - https://repo1.maven.org/maven2/com/vonage/client-sdk-voice/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/nexmo/android/client-sdk/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/opentok/android/opentok-android-sdk/maven-metadata.xml
+# Package names and latest versions checked on 2026-12-07 against npm, PyPI, RubyGems,
+# Maven Central, NuGet, Packagist and proxy.golang.org.
+# Current Node SDK is a monorepo (github.com/Vonage/vonage-node-sdk): @vonage/server-sdk wraps the
+# scoped per-product packages, which can also be installed on their own.
+# Python SDK v4 (github.com/Vonage/vonage-python-sdk) is split the same way: `vonage` plus
+# vonage-voice, vonage-messages, ... Each product package has its own import name (vonage_voice).
+packages:
+  npm:
+    - "@vonage/server-sdk"           # 3.x, umbrella client
+    - "@vonage/auth"
+    - "@vonage/jwt"                  # JWT generation and webhook verifySignature
+    - "@vonage/server-client"
+    - "@vonage/voice"                # Voice API + NCCO builder classes
+    - "@vonage/messages"
+    - "@vonage/sms"                  # legacy SMS API (rest.nexmo.com/sms)
+    - "@vonage/verify"               # Verify v1 (legacy)
+    - "@vonage/verify2"              # Verify v2
+    - "@vonage/number-insights"
+    - "@vonage/number-insight-v2"    # fraud score / SIM swap insight
+    - "@vonage/numbers"
+    - "@vonage/applications"
+    - "@vonage/accounts"
+    - "@vonage/subaccounts"
+    - "@vonage/pricing"
+    - "@vonage/redact"
+    - "@vonage/users"
+    - "@vonage/conversations"
+    - "@vonage/media"
+    - "@vonage/video"                # Video API, unmapped
+    - "@vonage/vetch"
+    - "@vonage/meetings"             # deprecated on npm
+    - "@vonage/proactive-connect"    # deprecated on npm
+    - "@vonage/network-client"
+    - "@vonage/network-number-verification"
+    - "@vonage/network-sim-swap"
+    - "@vonage/identity-insights"
+    - "@vonage/client-sdk"           # browser/mobile Client SDK (in-app voice/chat)
+    - nexmo-client                   # legacy Nexmo Client SDK for JavaScript
+    - "@vonage/client-sdk-video-react-native"  # Video React Native SDK, unmapped
+    - opentok-react-native           # older name of the Video React Native SDK, unmapped
+    - "@vonage/video-client"         # Video browser SDK (OpenTok.js), unmapped
+    - "@opentok/client"              # Video browser SDK (OpenTok.js), unmapped
+    - "@vonage/vcr-sdk"              # Vonage Cloud Runtime
+    - nexmo                          # legacy SDK, deprecated on npm ("Package no longer supported")
+    - opentok                        # Video API server SDK (former TokBox), unmapped
+  pypi:
+    - vonage                         # v4 umbrella; v3 and earlier were a single package with the same name
+    - vonage-http-client
+    - vonage-utils
+    - vonage-jwt
+    - vonage-voice
+    - vonage-messages
+    - vonage-sms
+    - vonage-verify
+    - vonage-verify-legacy
+    - vonage-number-insight
+    - vonage-numbers
+    - vonage-application
+    - vonage-account
+    - vonage-subaccounts
+    - vonage-users
+    - vonage-video
+    - vonage-network-auth
+    - vonage-identity-insights
+    - vonage-cloud-runtime
+    - nexmo                          # legacy
+    - opentok
+  rubygems:
+    - vonage                         # github.com/Vonage/vonage-ruby-sdk
+    - vonage-jwt
+    - nexmo                          # legacy (github.com/Nexmo/nexmo-ruby)
+    - opentok                        # Video API server SDK, unmapped
+  maven:
+    - com.vonage:server-sdk          # current Java SDK, package com.vonage.client
+    - com.vonage:client              # older artifact id of the same SDK (seen on Maven Central)
+    - com.vonage:server-sdk-kotlin
+    - com.nexmo:client               # legacy, package com.nexmo.client
+    - com.vonage:client-sdk-voice    # Android Client SDK, voice (package com.vonage.voice / com.vonage.clientcore)
+    - com.vonage:client-sdk          # Android Client SDK, voice + chat
+    - com.vonage:client-sdk-chat
+    - com.vonage:client-library      # Android silent auth / number verification client library
+    - com.nexmo.android:client-sdk   # legacy Nexmo Android Client SDK (last release 2022)
+    - com.vonage:client-sdk-video    # Android Video SDK, unmapped
+    - com.opentok.android:opentok-android-sdk   # Android Video SDK (OpenTok), unmapped
+    - com.tokbox:opentok-server-sdk  # Video API Java server SDK, unmapped
+  go:
+    - github.com/vonage/vonage-go-sdk          # last release v0.14.0 (2021-12-01)
+    - github.com/nexmo-community/nexmo-go      # legacy
+  nuget:
+    - Vonage                         # namespace Vonage
+    - Nexmo.Csharp.Client            # legacy, namespace Nexmo.Api
+    - OpenTok                        # Video API .NET server SDK (namespace OpenTokSDK), unmapped
+  composer:
+    - vonage/client                  # namespace Vonage\
+    - vonage/client-core
+    - vonage/jwt
+    - vonage/vonage-laravel
+    - nexmo/client                   # legacy, namespace Nexmo\
+    - nexmo/client-core              # abandoned on Packagist
+    - nexmo/laravel                  # abandoned, replaced by vonage/vonage-laravel
+    - vonage/video                   # Video API PHP SDK, unmapped
+    - opentok/opentok                # Video API PHP server SDK, unmapped
+  cocoapods:
+    - VonageClientSDKVoice           # iOS Client SDK, voice
+    - VonageClientSDK                # iOS Client SDK, voice + chat
+    - VonageClientSDKChat
+    - VonageClientSDKEmergency
+    - VonageClientLibrary            # iOS silent auth / number verification client library
+    - NexmoClient                    # legacy Nexmo iOS Client SDK (last release 2022)
+    - VonageClientSDKVideo           # iOS Video SDK, unmapped
+    - OTXCFramework                  # iOS Video SDK (OpenTok), unmapped
+    - VonageXCFramework              # older iOS Video SDK pod, unmapped
+    - VonageVideoSDK                 # older iOS Video SDK pod, unmapped
+    - OpenTok                        # legacy iOS Video SDK pod, unmapped
+  swiftpm:
+    - github.com/vonage/vonage-client-sdk-ios          # products VonageClientSDKVoice, VonageClientSDKChat, VonageClientSDK
+    - github.com/vonage/vonage-ios-client-library
+    - github.com/vonage/vonage-video-client-sdk-swift  # Video, unmapped
+    - github.com/opentok/vonage-client-sdk-video       # Video (archived), unmapped
+    - github.com/opentok/opentok-ios-sdk               # Video, unmapped
+imports:
+  javascript:
+    - 'require\([''"]@vonage/[a-z0-9-]+[''"]\)'
+    - 'from [''"]@vonage/[a-z0-9-]+[''"]'
+    - 'require\([''"](nexmo|nexmo-client|opentok|opentok-react-native)[''"]\)'
+    - 'from [''"](nexmo|nexmo-client|opentok|opentok-react-native)[''"]'
+    - '[''"]@opentok/client[''"]'
+  python:
+    - '^\s*(from|import)\s+vonage(_[a-z_]+)?\b'
+    - '^\s*(from|import)\s+nexmo\b'
+    - '^\s*(from|import)\s+opentok\b'
+  ruby:
+    - 'require [''"](vonage|nexmo|opentok)[''"]'
+    - '\b(Vonage|Nexmo)::Client\b'
+  java:
+    - 'import com\.vonage\.'          # server SDK (com.vonage.client) and Android Client SDK
+    - 'import com\.nexmo\.'           # legacy server SDK and legacy Android Client SDK (com.nexmo.client)
+    - '^\s*import\s+com\.opentok\.'   # Video Android SDK (com.opentok.android) and Java server SDK (com.opentok), unmapped
+  kotlin:
+    - '^\s*import\s+com\.vonage\.'    # Kotlin server SDK (com.vonage.client.kt) and Android Client SDK
+    - '^\s*import\s+com\.nexmo\.'
+    - '^\s*import\s+com\.opentok\.'
+  swift:
+    - '^\s*(@testable\s+)?import\s+(VonageClientSDK(Voice|Chat|Emergency|Video)?|VonageClientLibrary|VonageClientSDKNumberVerification|VonageClientSDKSilentAuth|NexmoClient|OpenTok)\b'
+  objc:
+    - '^\s*#import\s+[<"](VonageClientSDK(Voice|Chat|Emergency|Video)?|NexmoClient|OpenTok)/'
+    - '^\s*@import\s+(VonageClientSDK(Voice|Chat|Emergency|Video)?|NexmoClient|OpenTok)\s*;'
+  go:
+    - '"github\.com/vonage/vonage-go-sdk'
+    - '"github\.com/nexmo-community/nexmo-go'
+  csharp:
+    - 'using Vonage(\.|;)'
+    - 'using Nexmo\.Api'
+    - '^\s*using\s+OpenTokSDK\b'      # Video .NET server SDK, unmapped
+  php:
+    - 'use Vonage\\'
+    - 'use Nexmo\\'
+    - '^\s*use\s+OpenTok\\'          # Video PHP server SDK, unmapped
+api_hosts:
+  - 'api(-(eu|us|ap))?\.nexmo\.com'   # Voice (/v1/calls), Messages (/v1/messages), Verify, NI, Applications, PSIP; regional api-eu/api-us/api-ap for Messages
+  - 'rest\.nexmo\.com'                # legacy SMS (/sms/json), Numbers (/number/*, /account/numbers), Account
+  - 'api(-[a-z0-9]+)?\.vonage\.com'   # 10DLC (api-eu.vonage.com/v1/10dlc) and newer APIs
+  - '\.sip-(us|eu|ap)(-[0-9]+)?\.vonage\.com'   # Programmable SIP / SIP trunk domains (sip-us-3 variant seen in a 2025 Vonage blog)
+  - 'sip(-[a-z0-9]+)?\.nexmo\.com'    # Programmable SIP domains (name.sip-eu.nexmo.com in PSIP examples)
+  - 'api\.opentok\.com'               # Video API (unmapped)
+  - 'messages-sandbox\.nexmo\.com'   # Messages API sandbox (WhatsApp, Viber, Messenger testing)
+env_vars:
+  - '^VONAGE_'   # SDK READMEs and samples: VONAGE_API_KEY, VONAGE_API_SECRET, VONAGE_APPLICATION_ID, VONAGE_PRIVATE_KEY / VONAGE_APPLICATION_PRIVATE_KEY_PATH, VONAGE_SIGNATURE_SECRET
+  - '^NEXMO_'    # legacy naming: NEXMO_API_KEY, NEXMO_API_SECRET, NEXMO_APPLICATION_ID, NEXMO_PRIVATE_KEY
+markup:
+  - name: NCCO (Nexmo Call Control Object)
+    # NCCOs are JSON arrays of actions, returned from answer/event webhooks or passed inline to
+    # create-call. They live in .json files and, more often, as literals in handler code.
+    file_patterns: ['\.json$', '\.(js|mjs|cjs|ts|py|rb|php|java|kt|cs|go)$']
+    # Field names only NCCO uses; "action":"talk" and friends match JSON and JS/Python/Ruby literals.
+    content_patterns:
+      - '[''"]?action[''"]?\s*(:|=>)\s*[''"](talk|conversation|notify)[''"]'
+      - '[''"]streamUrl[''"]\s*:\s*\['
+      - '[''"]?submitOnHash[''"]?\s*:'
+      - '[''"]?bargeIn[''"]?\s*:'
+      - '[''"]?musicOnHoldUrl[''"]?\s*:'
+      - '[''"]?startOnEnter[''"]?\s*:'
+      - '[''"]?randomFromNumber[''"]?\s*:'
+      - '[''"]?advancedMachineDetection[''"]?\s*:'
+      - '[''"]?dtmfAnswer[''"]?\s*:'
+      - '\bnew (NCCOBuilder|Talk|Input|Conversation|Notify)\('
+webhook_headers: []
+  # Voice, Messages and Verify v2 sign webhooks with an HS256 JWT in the standard Authorization
+  # header (claims iss=Vonage, payload_hash, api_key, application_id). There is no Vonage-specific
+  # header name. The legacy SMS API signs with a `sig` request parameter (plus `timestamp`,
+  # `nonce`), not a header. The standard Authorization header is too generic to list here; scan
+  # for the SDK helpers instead (verifySignature, verify_signature, Signature->check). See platform.yaml.
+# Nexmo is the old name and still appears in code and settings.
+mentions:
+  - '(?<![A-Za-z0-9])(vonage|nexmo)(?![A-Za-z0-9])'
+console_config:
+  - name: Applications (voice answer/event/fallback URLs, messages inbound/status URLs, verify status URL, keys)
+    flow_hint: platform.webhook_payload
+    export: "GET https://api.nexmo.com/v2/applications (Basic auth with API key/secret) lists every application with capabilities.voice.webhooks.{answer_url,event_url,fallback_answer_url}, signed_callbacks, region, capabilities.messages.webhooks.{inbound_url,status_url}, version, capabilities.verify.webhooks.status_url. Private keys are not returned; they exist only where the customer stored them."
+    docs: https://developer.vonage.com/en/api/application.v2
+  - name: Phone number inventory and per-number routing
+    flow_hint: platform.numbers
+    export: "GET https://rest.nexmo.com/account/numbers (size up to 100, page with index) returns msisdn, country, type, features, app_id, moHttpUrl, voiceCallbackType (sip | tel | app) and voiceCallbackValue. Numbers forwarded straight to a SIP URI or phone number have no code at all."
+    docs: https://developer.vonage.com/en/api/numbers
+  - name: Account-level SMS callbacks (legacy SMS API)
+    flow_hint: msg.inbound.sms
+    export: "Dashboard API settings (or POST https://rest.nexmo.com/account/settings) hold moCallBackUrl (inbound SMS), drCallBackUrl (delivery receipts) and httpForwardMethod (GET_QUERY_PARAMS, POST_QUERY_PARAMS, POST_JSON). Also record which default SMS API (SMS API or Messages API) the account uses for inbound."
+    docs: https://developer.vonage.com/en/api/account
+  - name: 10DLC brands, campaigns and linked numbers
+    flow_hint: msg.compliance
+    export: "GET https://api-eu.vonage.com/v1/10dlc/brands, then /v1/10dlc/brands/{brand_id}/campaigns and /v1/10dlc/brands/{brand_id}/campaigns/{campaign_id}/numbers. Record TCR brand and campaign IDs before cutover."
+    docs: https://developer.vonage.com/en/api/10dlc
+  - name: Programmable SIP domains and SIP trunks
+    flow_hint: voice.sip_trunking
+    export: "GET https://api.nexmo.com/v1/psip/ lists domains (name, application_id, domain_type app|trunk, tls, srtp, digest_auth, acl); GET /v1/psip/{domain}/users and /v1/psip/{domain}/endpoints list digest users (secrets are not exportable) and inbound SIP URIs. Trunks built in the SIP Dashboard use the same Domain Service."
+    docs: https://developer.vonage.com/en/api/psip
+  - name: Verify v2 custom templates
+    flow_hint: verify.otp
+    export: "GET https://api.nexmo.com/v2/verify/templates and /v2/verify/templates/{template_id}/template_fragments (channel, locale, text with ${code}, ${brand}, ${time-limit})."
+    docs: https://developer.vonage.com/en/api/verify.v2
+  - name: Signature secret and signature method
+    flow_hint: platform.webhook_security
+    export: "Dashboard API settings page shows the account signature secret(s) and the SMS signature method (MD5 hash, MD5/SHA1/SHA-256/SHA-512 HMAC). Not exportable by API; record which method the code verifies with."
+    docs: https://developer.vonage.com/en/getting-started/concepts/signing-messages
+  - name: Fraud Defender rules (traffic rules, SMS burst / AIT protection)
+    flow_hint: msg.outbound.sms
+    export: "Dashboard only. Code that sets trusted_recipient / trusted-number bypasses these rules per message; list the rules so equivalent limits can be set on the Telnyx messaging profile or outbound voice profile."
+    docs: https://developer.vonage.com/en/fraud-defender/overview

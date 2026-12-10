@@ -1,0 +1,7 @@
+[project]
+name = "acme-auth"
+version = "0.1.0"
+dependencies = [
+  "fastapi>=0.115",
+  "twilio>=9.0,<10",
+]

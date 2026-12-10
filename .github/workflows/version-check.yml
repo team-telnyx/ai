@@ -1,0 +1,44 @@
+# Version agreement gate. See .github/MAINTAINING.md.
+#
+# Fails when the agent-toolkit versions (npm, PyPI, __version__) disagree or a
+# package-lock.json root version drifts from its package.json. On PRs it also
+# warns (never fails) when a package's shipped files changed without a version
+# bump. Plugin-manifest versions are reported only.
+name: Version check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    name: version agreement
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Versions agree
+        run: python3 scripts/check-versions.py
+
+      - name: Shipped files changed without a version bump (warning only)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check-versions.py --bump-check "$BASE_SHA"

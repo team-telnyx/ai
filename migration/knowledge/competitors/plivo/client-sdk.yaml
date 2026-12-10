@@ -1,0 +1,379 @@
+competitor: plivo
+product: client-sdk
+display_name: Plivo Client SDKs (plivo-browser-sdk, legacy PlivoVoiceKit iOS and com.plivo.endpoint Android, Endpoint API, JWT access tokens)
+docs: https://www.plivo.com/docs/voice/sdk/browser/reference
+verified_on: 2026-12-07
+# Parameter naming:
+#   Browser SDK options and methods   plain names (permOnClick, loginWithAccessToken, sendDtmf)
+#   Browser SDK events                plain names (onIncomingCall)
+#   iOS / Android SDK methods         plain names; Objective-C selectors are written with their
+#                                     first keyword (login, relayVoipPushNotification, sendDigits)
+#   REST fields                       plain or dotted JSON paths (per.voice.incoming_allow)
+#   Plivo XML                         Noun@attribute (User@sipHeaders)
+# `telnyx` field convention: platform prefix then the verified Telnyx SDK or API name
+#   "JS ..."       @telnyx/webrtc (TelnyxRTC client, Call object)
+#   "iOS ..."      TelnyxRTC (TxClient, TxConfig, Call)
+#   "Android ..."  telnyx-webrtc-android (TelnyxClient, CredentialConfig / TokenConfig, Call)
+#   REST           Telnyx v2 API paths and fields
+#
+# Status of Plivo's own SDKs: Plivo's docs state that it "no longer supports its native Android
+# and iOS SDKs"; the repositories (plivo-ios-sdk, plivo-android-sdk and the *-webrtc-sdk variants)
+# remain as unsupported open source and Plivo points mobile users to Linphone or PJSIP. Only the
+# Browser SDK is listed as supported. Mobile apps still on PlivoVoiceKit / com.plivo.endpoint are
+# strong migration candidates.
+#
+# Model: a Plivo Endpoint is a SIP user (username + password) linked to an Application (app_id)
+# whose answer_url returns Plivo XML for calls the endpoint places. That maps to a Telnyx telephony
+# credential on a Credential Connection, except that Telnyx client calls do not hit an answer URL
+# by default (see the Telnyx target's gotchas).
+sources:
+  - https://www.plivo.com/docs/voice/sdk/browser/reference
+  - https://www.plivo.com/docs/voice/sdk/browser/jwt-authentication
+  - https://www.plivo.com/docs/sdk/client/browser/reference
+  - https://github.com/plivo/Plivo-Browser-SDK-v2/blob/master/index.d.ts
+  - https://www.npmjs.com/package/plivo-browser-sdk
+  - https://plivo.com/docs/sdk/client/ios/overview
+  - https://plivo.com/docs/sdk/client/ios/reference-v3
+  - https://plivo.com/docs/sdk/client/android/reference
+  - https://github.com/plivo/plivo-ios-sdk
+  - https://github.com/plivo/plivo-ios-sdk/blob/master/PlivoVoiceKit.podspec
+  - https://github.com/plivo/plivo-ios-sdk/blob/master/ObjCSDK/PlivoVoiceKit/PlivoVoiceKit/PlivoEndpoint.h
+  - https://github.com/plivo/plivo-android-sdk
+  - https://github.com/plivo/plivo-android-sdk/blob/master/PlivoEndpoint/src/main/java/com/plivo/endpoint/Endpoint.java
+  - https://github.com/plivo/PlivoVoiceKit-ios
+  - https://plivo.com/docs/voice/api/endpoints
+  - https://plivo.com/docs/voice/xml/routing
+  - https://developers.telnyx.com/docs/voice/webrtc/auth/telephony-credentials
+  - https://developers.telnyx.com/api-reference/credentials/create-a-credential
+  - https://developers.telnyx.com/docs/voice/webrtc/push-notifications
+  - https://github.com/team-telnyx/webrtc
+  - https://github.com/team-telnyx/telnyx-webrtc-ios
+  - https://github.com/team-telnyx/telnyx-webrtc-android
+mappings:
+  - flow: voice.webrtc_client
+    constructs:
+      - kind: sdk
+        name: "Plivo Browser SDK (npm plivo-browser-sdk): new Plivo(options), client.login / loginWithAccessToken, call, answer, reject, hangup, mute, unmute, sendDtmf, client.on('onIncomingCall' ...)"
+        docs: https://www.plivo.com/docs/voice/sdk/browser/reference
+        example:
+          language: javascript
+          code: |
+            import Plivo from 'plivo-browser-sdk';
+            const plivo = new Plivo({ debug: 'ERROR', permOnClick: true, allowMultipleIncomingCalls: false });
+            const client = plivo.client;
+            client.on('onLogin', () => console.log('registered'));
+            client.on('onIncomingCall', (callerID, extraHeaders, callInfo) => client.answer(callInfo.callUUID));
+            client.on('onCallTerminated', (hangupInfo, callInfo) => cleanup());
+            client.loginWithAccessToken(await fetchToken());
+            client.call('+14155550100', { 'X-PH-OrderId': '42' });
+            client.mute(); client.sendDtmf('1'); client.hangup();
+      - kind: rest
+        name: "Access token: POST https://api.plivo.com/v1/Account/{auth_id}/JWT/Token/ (iss, sub, nbf, exp, per, app)"
+        docs: https://www.plivo.com/docs/voice/sdk/browser/jwt-authentication
+        example:
+          language: javascript
+          code: |
+            const now = Math.floor(Date.now() / 1000);
+            const r = await fetch(`https://api.plivo.com/v1/Account/${AUTH_ID}/JWT/Token/`, {
+              method: 'POST',
+              headers: { Authorization: 'Basic ' + btoa(`${AUTH_ID}:${AUTH_TOKEN}`),
+                         'Content-Type': 'application/json' },
+              body: JSON.stringify({ iss: AUTH_ID, sub: endpointUsername, nbf: now, exp: now + 300,
+                per: { voice: { incoming_allow: true, outgoing_allow: true } }, app: APP_ID }),
+            });
+            const { token } = await r.json();
+      - kind: rest
+        name: "Endpoint API: POST https://api.plivo.com/v1/Account/{auth_id}/Endpoint/ (username, password, alias, app_id)"
+        docs: https://plivo.com/docs/voice/api/endpoints
+        example:
+          language: python
+          code: |
+            import os, plivo
+            client = plivo.RestClient(auth_id, auth_token)
+            ep =client.endpoints.create(username="alice", password=os.environ["ENDPOINT_PASSWORD"],
+                                         alias="Alice", app_id=APP_ID)
+            # ep.username is "alice" plus a 12-digit suffix; dial it as sip:<username>@phone.plivo.com
+      - kind: markup
+        name: "<Dial><User>sip:username@phone.plivo.com</User></Dial> to ring an SDK endpoint"
+        docs: https://plivo.com/docs/voice/xml/routing
+        example:
+          language: xml
+          code: |
+            <Response>
+              <Dial callerId="+14155550199">
+                <User sipHeaders="OrderId=42">sip:alice123456789012@phone.plivo.com</User>
+              </Dial>
+            </Response>
+      - kind: sdk
+        name: "PlivoVoiceKit iOS (pod PlivoVoiceKit, unsupported): PlivoEndpoint login:AndPassword:DeviceToken:, relayVoipPushNotification:, createOutgoingCall, PlivoOutgoing call:headers:, PlivoIncoming answer/reject/hangup, PlivoEndpointDelegate"
+        docs: https://github.com/plivo/plivo-ios-sdk/blob/master/ObjCSDK/PlivoVoiceKit/PlivoVoiceKit/PlivoEndpoint.h
+        example:
+          language: swift
+          code: |
+            import PlivoVoiceKit
+            let endpoint = PlivoEndpoint(["debug": true])!
+            endpoint.delegate = self // PlivoEndpointDelegate: onLogin, onIncomingCall(_:)
+            endpoint.login(username, andPassword: password, deviceToken: voipToken)
+            // PKPushRegistryDelegate: endpoint.relayVoipPushNotification(payload.dictionaryPayload)
+            let outgoing = endpoint.createOutgoingCall()
+            outgoing?.call("sip:+14155550100@phone.plivo.com", headers: ["X-PH-OrderId": "42"])
+            outgoing?.mute(); outgoing?.sendDigits("1"); outgoing?.hangup()
+      - kind: sdk
+        name: "Android com.plivo.endpoint:endpoint (unsupported): Endpoint.newInstance(debug, listener, options), login(username, password, deviceToken), relayVoipPushNotification, createOutgoingCall, Outgoing.callH, Incoming.answer/reject, EventListener"
+        docs: https://github.com/plivo/plivo-android-sdk/blob/master/PlivoEndpoint/src/main/java/com/plivo/endpoint/Endpoint.java
+        example:
+          language: kotlin
+          code: |
+            val endpoint = Endpoint.newInstance(true, listener) // listener: EventListener
+            endpoint.login(username, password, fcmToken)
+            // FirebaseMessagingService: endpoint.relayVoipPushNotification(remoteMessage.data)
+            // EventListener.onIncomingCall(incoming) -> incoming.answer()
+            val outgoing = endpoint.createOutgoingCall()
+            outgoing.callH("+14155550100", mapOf("X-PH-OrderId" to "42"))
+            outgoing.mute(); outgoing.sendDigits("1"); outgoing.hangup()
+    parameters:
+      # ---- login and auth
+      - competitor: login
+        telnyx: "JS new TelnyxRTC({ login, password }); iOS TxConfig(sipUser:password:); Android CredentialConfig(sipUser, sipPassword, ...)"
+        notes: "Plivo login(username, password) registers the endpoint (browser); mobile adds a device token. Telnyx SIP-credential login uses the credential's sip_username and sip_password, both generated by Telnyx."
+        difference: "Prefer token login; the Plivo endpoint password cannot be carried over because Telnyx generates sip_password."
+      - competitor: loginWithAccessToken
+        telnyx: "JS new TelnyxRTC({ login_token }); iOS TxConfig(token:); Android TokenConfig(sipToken); Flutter connectWithToken; RN loginWithToken"
+        notes: "Plivo access tokens (browser SDK 2.2.16+) are minted by POST /v1/Account/{auth_id}/JWT/Token/. Telnyx tokens come from POST /v2/telephony_credentials/{id}/token."
+        difference: Mint tokens with POST /v2/telephony_credentials/{id}/token and log in with login_token (JS new TelnyxRTC, iOS TxConfig(token:), Android TokenConfig(sipToken), Flutter connectWithToken, RN loginWithToken).
+      - competitor: loginWithAccessTokenGenerator
+        telnyx: "JS client.login({ creds: { login_token } }) on telnyx.warning TOKEN_EXPIRING_SOON"
+        notes: "Plivo pulls fresh tokens from a generator object. Telnyx JS warns before expiry and the app logs in again with a new token."
+        difference: "Refresh is event driven instead of a generator callback."
+      - competitor: logout
+        telnyx: "JS client.disconnect(); iOS TxClient.disconnect(); Android TelnyxClient.disconnect()"
+        notes: null
+        difference: null
+      # ---- access token request fields
+      - competitor: sub
+        telnyx: "POST /v2/telephony_credentials/{id}/token (credential id selects the user)"
+        notes: "Plivo sub is the endpoint username in the docs examples. Telnyx tokens are minted per telephony credential."
+        difference: "Look up the user's credential id instead of passing a subject."
+      - competitor: iss / nbf
+        telnyx: null
+        notes: "Telnyx mints the token from the credential; no issuer or not-before is set."
+        difference: "No Telnyx equivalent: the token is minted from the credential, so drop iss/nbf."
+      - competitor: exp
+        telnyx: "telephony_credentials expires_at"
+        notes: "Plivo max 24 h, docs recommend 5 minutes. Telnyx tokens last 24 h or until the credential's expires_at."
+        difference: "No per-token lifetime on Telnyx."
+      - competitor: per.voice.incoming_allow / per.voice.outgoing_allow
+        telnyx: null
+        notes: "Plivo can issue tokens that only receive or only place calls. Telnyx login tokens carry no per-direction permission."
+        difference: "Enforce direction in the app or server (for example restrict the Outbound Voice Profile, or don't route inbound calls to that sip_username)."
+      - competitor: app
+        telnyx: "telephony_credentials connection_id"
+        notes: "The Plivo Application holding answer_url/hangup_url. On Telnyx the credential's Credential Connection plays that role."
+        difference: "Plivo answer_url logic for endpoint-originated calls has no default Telnyx counterpart."
+      # ---- Endpoint API
+      - competitor: username
+        telnyx: "telephony_credentials sip_username"
+        notes: "Plivo appends a 12-digit number to the requested username; Telnyx generates the whole sip_username. Both need a stored mapping from your user id."
+        difference: "Dial sip:<sip_username>@sip.telnyx.com instead of sip:<username>@phone.plivo.com."
+      - competitor: password
+        telnyx: "telephony_credentials sip_password"
+        notes: "Plivo: caller-chosen, at least 5 characters. Telnyx: randomly generated and returned on create."
+        difference: "Cannot be chosen; use token login instead of shipping passwords to clients."
+      - competitor: alias
+        telnyx: "telephony_credentials name"
+        notes: "Human label on both sides."
+        difference: null
+      - competitor: app_id
+        telnyx: "telephony_credentials connection_id"
+        notes: "Plivo app_id is optional; Telnyx connection_id is required."
+        difference: Replace app_id with telephony_credentials connection_id, which is required on Telnyx (optional on Plivo).
+      - competitor: sip_registered
+        telnyx: null
+        notes: "Plivo Endpoint GET shows whether the endpoint is registered. No registration-status field on the Telnyx telephony credential was verified."
+        difference: null
+      - competitor: User@sipHeaders
+        telnyx: "TeXML <Sip> custom headers; Call Control dial.custom_headers"
+        notes: "Plivo sipHeaders take key=value; headers reach the endpoint prefixed X-PH-. Telnyx custom headers keep the X- name you give them."
+        difference: "Rename X-PH-* headers in client code that reads them."
+      # ---- browser options
+      - competitor: debug
+        telnyx: "JS debug (TelnyxRTC option); iOS TxConfig debug / logLevel; Android logLevel"
+        notes: "Plivo debug takes a log level string (for example 'ERROR', 'ALL'); Telnyx JS debug is a boolean."
+        difference: Telnyx JS debug is a boolean (iOS TxConfig debug/logLevel, Android logLevel), not a Plivo log-level string like 'ERROR' or 'ALL'.
+      - competitor: permOnClick
+        telnyx: null
+        notes: "Plivo can defer the microphone prompt to the first call. Telnyx JS requests media when a call starts; prompt earlier with getUserMedia if needed."
+        difference: "No Telnyx equivalent: Telnyx JS requests media when a call starts; prompt earlier with getUserMedia if needed."
+      - competitor: codecs
+        telnyx: "JS newCall preferred_codecs; iOS newCall(preferredCodecs:); Android newInvite(preferredCodecs)"
+        notes: "Plivo sets codec order per client; Telnyx per call."
+        difference: Set codecs per call on Telnyx (JS newCall preferred_codecs, iOS newCall(preferredCodecs:), Android newInvite(preferredCodecs)) instead of per client.
+      - competitor: audioConstraints
+        telnyx: "JS newCall audio (MediaTrackConstraints)"
+        notes: null
+        difference: null
+      - competitor: enableNoiseReduction
+        telnyx: null
+        notes: "Plivo ships its own noise reduction (startNoiseReduction / stopNoiseReduction). Telnyx JS accepts browser MediaTrackConstraints such as noiseSuppression through newCall audio."
+        difference: "Browser noise suppression only; no SDK-side model."
+      - competitor: enableTracking / enableQualityTracking
+        telnyx: "JS enableCallReports"
+        notes: "Both send call-quality stats to the vendor. Telnyx enableCallReports defaults to true."
+        difference: Use JS enableCallReports, which defaults to true on Telnyx.
+      - competitor: clientRegion
+        telnyx: "JS region (TelnyxRTC option)"
+        notes: "Region values differ; map them to Telnyx Region identifiers."
+        difference: Map clientRegion to the JS region option; region values differ, so use Telnyx Region identifiers.
+      - competitor: usePlivoStunServer / usePlivoStunServers
+        telnyx: "JS iceServers; iOS/Android SDK defaults"
+        notes: "Telnyx picks STUN/TURN from region unless iceServers is set. The d.ts spells the option usePlivoStunServer, the docs usePlivoStunServers."
+        difference: Telnyx picks STUN/TURN from region unless iceServers is set; drop usePlivoStunServer(s) and pass iceServers if custom servers are needed.
+      - competitor: closeProtection
+        telnyx: "JS hangupOnBeforeUnload"
+        notes: "Plivo closeProtection prompts before the tab closes during a call; Telnyx hangupOnBeforeUnload (default true) sends a BYE on unload instead of prompting."
+        difference: "Add your own beforeunload prompt if users must be warned."
+      - competitor: allowMultipleIncomingCalls
+        telnyx: null
+        notes: "Telnyx JS delivers each inbound call as its own callUpdate; decide in the app whether to ring, reject or queue extra calls."
+        difference: "No Telnyx option: each inbound call arrives as its own callUpdate, so decide in the app whether to ring, reject or queue extra calls."
+      - competitor: maxAverageBitrate / dscp / registrationRefreshTimer
+        telnyx: null
+        notes: "No equivalent options were verified in the Telnyx SDKs."
+        difference: null
+      # ---- calls
+      - competitor: call / callH
+        telnyx: "JS client.newCall({ destinationNumber, callerNumber }); iOS TxClient.newCall(callerName:callerNumber:destinationNumber:callId:); Android TelnyxClient.newInvite(callerName, callerNumber, destinationNumber, clientState)"
+        notes: "Plivo endpoint calls go to the Application answer_url, which returns <Dial> XML. Telnyx calls go straight from the credential connection to the PSTN number or SIP URI."
+        difference: "answer_url routing logic moves to the client, to a TeXML/Call Control app the client dials, or to the connection's webhook."
+      - competitor: extraHeaders / headers
+        telnyx: "JS newCall customHeaders [{ name, value }]; iOS newCall(customHeaders:); Android newInvite(customHeaders)"
+        notes: "Plivo headers must start with X-PH- and allow only letters, digits and +-_(). Telnyx custom headers are X- SIP headers delivered to Call Control webhooks in sip_headers."
+        difference: "Rename X-PH-* to X-*; JS takes an array of {name, value}, not an object."
+      - competitor: answer
+        telnyx: "JS call.answer(); iOS call.answer() / TxClient.answerFromCallkit(answerAction:); Android TelnyxClient.acceptCall(callId, callerIdNumber)"
+        notes: "Plivo browser answer(callUUID, actionOnOtherIncomingCalls) with reject (default) | ignored | letring for other ringing calls."
+        difference: "Handle other ringing calls in the app."
+      - competitor: reject
+        telnyx: "JS call.hangup(); iOS call.hangup(); Android TelnyxClient.endCall(callId)"
+        notes: "Telnyx has no reject method; hangup on a ringing inbound call rejects it."
+        difference: "Telnyx has no reject method: call hangup() (Android endCall(callId)) on the ringing inbound call."
+      - competitor: ignore
+        telnyx: null
+        notes: "Plivo ignore(callUUID) stops local ringing while the caller keeps hearing ringback. Stop the ringtone in the app and leave the Telnyx call unanswered."
+        difference: "No Telnyx equivalent for ignore: stop the ringtone in the app and leave the Telnyx call unanswered."
+      - competitor: hangup
+        telnyx: "JS call.hangup(); iOS call.hangup(); Android TelnyxClient.endCall(callId); Flutter call.endCall()"
+        notes: "Plivo browser hangup() acts on the current call; Telnyx acts on a Call object."
+        difference: Telnyx hangup acts on a Call object (JS/iOS call.hangup(), Android endCall(callId), Flutter call.endCall()), not on the current call as in Plivo's browser hangup().
+      - competitor: mute / unmute
+        telnyx: "JS call.muteAudio() / call.unmuteAudio(); iOS call.muteAudio() / call.unmuteAudio(); Android call.onMuteUnmutePressed()"
+        notes: "Android and Flutter have setMuteState(bool) as well as the onMuteUnmutePressed() toggle."
+        difference: "Use call.muteAudio() / call.unmuteAudio() on JS and iOS; Android and Flutter: use setMuteState(bool) (onMuteUnmutePressed() only toggles)."
+      - competitor: hold / unhold
+        telnyx: "JS call.hold() / call.unhold(); iOS call.hold() / call.unhold(); Android call.onHoldUnholdPressed(callId)"
+        notes: "Plivo hold/unhold exist on the mobile SDKs (PlivoIncoming, PlivoOutgoing, Android IO)."
+        difference: Use call.hold() / call.unhold() on JS and iOS, and call.onHoldUnholdPressed(callId) on Android.
+      - competitor: sendDtmf / sendDigits
+        telnyx: "JS call.dtmf(digits); iOS call.dtmf(dtmf:); Android call.dtmf(callId, tone)"
+        notes: null
+        difference: null
+      - competitor: setRingTone / setRingToneBack
+        telnyx: "JS ringtoneFile / ringbackFile (TelnyxRTC options); iOS TxConfig ringtone / ringBackTone; Android ringtone / ringBackTone"
+        notes: "Telnyx sets tones at client creation, not at runtime."
+        difference: Set ringtone/ringback at client creation (JS ringtoneFile / ringbackFile; iOS TxConfig ringtone / ringBackTone; Android ringtone / ringBackTone); Telnyx cannot change them at runtime.
+      - competitor: getCallUUID / getLastCallUUID
+        telnyx: "JS call.id; JS call.telnyxIDs.telnyxCallControlId"
+        notes: "Plivo CallUUID matches the server-side call. Telnyx call.id is the client call id; call.telnyxIDs.telnyxCallControlId links to Call Control."
+        difference: Use JS call.id (the client call id) and call.telnyxIDs.telnyxCallControlId to link to the server-side Call Control call; call.id does not match the server-side call.
+      - competitor: submitCallQualityFeedback
+        telnyx: null
+        notes: "No call-rating API was verified in the Telnyx SDKs; collect ratings in your own backend."
+        difference: "No Telnyx call-rating API verified: drop submitCallQualityFeedback and collect ratings in your own backend."
+      # ---- events
+      - competitor: onLogin
+        telnyx: "JS telnyx.ready; iOS TxClientDelegate onClientReady(); Android SocketStatus / socketResponseFlow login response"
+        notes: null
+        difference: null
+      - competitor: onLoginFailed
+        telnyx: "JS telnyx.error; iOS TxClientDelegate onClientError(error:)"
+        notes: "Plivo passes a cause (for example 10006 for an expired token)."
+        difference: Handle login failures via JS telnyx.error or iOS TxClientDelegate onClientError(error:); Plivo passed a cause code (for example 10006 for an expired token).
+      - competitor: onLogout / onConnectionChange
+        telnyx: "JS telnyx.socket.close / telnyx.socket.open; iOS onSocketDisconnected() / onSocketConnected()"
+        notes: null
+        difference: null
+      - competitor: onIncomingCall
+        telnyx: "JS telnyx.notification (type callUpdate, call.state ringing, call.direction inbound); iOS TxClientDelegate onIncomingCall(call:); Android socketResponseFlow SocketMethod.INVITE"
+        notes: "Plivo passes (callerID, extraHeaders, callInfo, callerName). Telnyx passes a Call object."
+        difference: "Read custom headers from the Telnyx call instead of the extraHeaders argument."
+      - competitor: onCalling / onCallRemoteRinging
+        telnyx: "JS callUpdate call.state trying / requesting / ringing / early"
+        notes: null
+        difference: null
+      - competitor: onCallAnswered / onOutgoingCallAnswered
+        telnyx: "JS callUpdate call.state active; iOS onCallStateUpdated(callState:callId:)"
+        notes: null
+        difference: null
+      - competitor: onCallTerminated / onIncomingCallHangup / onOutgoingCallHangup
+        telnyx: "JS callUpdate call.state hangup / destroy; iOS onRemoteCallEnded(callId:reason:)"
+        notes: null
+        difference: null
+      - competitor: onCallFailed / onOutgoingCallRejected / onOutgoingCallInvalid
+        telnyx: "JS callUpdate call.state hangup with call.cause / call.causeCode / call.sipReason"
+        notes: "Telnyx reports failures as a hangup carrying the cause."
+        difference: "Branch on cause instead of a separate failure event."
+      - competitor: onIncomingCallCanceled / onIncomingCallRejected
+        telnyx: "JS callUpdate call.state hangup on a ringing inbound call; iOS onRemoteCallEnded"
+        notes: null
+        difference: null
+      - competitor: onDtmfReceived / onIncomingDigit
+        telnyx: null
+        notes: "No inbound-DTMF event was verified in the Telnyx client SDKs; detect digits server-side with Call Control gather."
+        difference: "No inbound-DTMF event verified in the Telnyx client SDKs: detect digits server-side with Call Control gather."
+      - competitor: onMediaPermission / onWebrtcNotSupported
+        telnyx: "JS telnyx.error"
+        notes: "Telnyx surfaces media-permission failures as errors; check WebRTC support in the app before creating the client."
+        difference: Handle media-permission failures through JS telnyx.error, and check WebRTC support in the app before creating the client.
+      # ---- mobile push
+      - competitor: deviceToken
+        telnyx: "iOS TxConfig pushDeviceToken; Android TokenConfig / CredentialConfig fcmToken"
+        notes: "Plivo passes the token to login (login:AndPassword:DeviceToken:, login(username, password, deviceToken)), optionally with a certificateId."
+        difference: "A user can register at most 5 push tokens on Telnyx."
+      - competitor: certificateId
+        telnyx: "credential connection ios_push_credential_id / android_push_credential_id"
+        notes: "Plivo selects a push certificate per login; Telnyx attaches one push credential per platform to the connection (POST /v2/mobile_push_credentials)."
+        difference: "One push credential per connection and platform."
+      - competitor: relayVoipPushNotification
+        telnyx: "iOS TxClient.processVoIPNotification(txConfig:serverConfiguration:pushMetaData:); Android connect(..., txPushMetaData); Flutter handlePushNotification"
+        notes: "Plivo relays the push payload to the endpoint, which fires onIncomingCall. Telnyx needs the payload's metadata."
+        difference: "Report to CallKit immediately and answer through answerFromCallkit on iOS."
+    gaps:
+      - feature: "Plivo endpoint usernames you choose (plus a 12-digit suffix)"
+        severity: workaround
+        workaround: "Keep a user -> telephony credential id / sip_username table; dial sip:<sip_username>@sip.telnyx.com."
+      - feature: "Every endpoint-originated call runs the Application answer_url XML"
+        severity: workaround
+        workaround: "Dial directly from the client, dial a number attached to a TeXML app holding the old XML logic, or route the connection's calls to a webhook."
+      - feature: "Per-token direction permissions (per.voice.incoming_allow / outgoing_allow)"
+        severity: workaround
+        workaround: "Enforce in the app and server; use separate connections or Outbound Voice Profiles for receive-only users."
+      - feature: "Caller-chosen endpoint passwords"
+        severity: cosmetic
+        workaround: "Switch clients to token login; Telnyx generates sip_password."
+      - feature: "answer(callUUID, actionOnOtherIncomingCalls) and ignore() call-waiting behaviour"
+        severity: cosmetic
+        workaround: "Implement ring/ignore/reject choices in the app on top of Telnyx callUpdate events."
+      - feature: "SDK noise reduction, call-quality feedback, permOnClick"
+        severity: cosmetic
+        workaround: "Use browser noiseSuppression constraints, collect ratings in your own backend, and prompt for the microphone yourself."
+      - feature: "Inbound DTMF event on the client (onDtmfReceived)"
+        severity: workaround
+        workaround: "Capture digits on the server with Call Control or TeXML <Gather>."
+unmapped: []
+open_questions:
+  - "Plivo iOS v3 (PlivoVoiceKit-ios, Swift Package Manager and CocoaPods) API names, including any access-token login, were not confirmed: the v3 reference page now only carries the deprecation notice. Names above come from the open-source plivo-ios-sdk (v2) headers."
+  - "The Android artifact com.plivo.endpoint:endpoint comes from the plivo-android-sdk build.gradle (publishedGroupId/artifact); the published repository and latest version were not checked."
+  - "No official Plivo React Native or Flutter client SDK was found (atliq/react-native-plivo-sdk is third party)."
+  - "The Plivo Browser SDK codecs option is in index.d.ts but not in the configuration table on the docs page; allowed values were not confirmed."
+  - "What a Plivo answer_url receives for endpoint-originated calls (From format, X-PH- headers) was not confirmed on the current XML docs."
+  - "Whether a Telnyx telephony credential exposes registration status (Plivo sip_registered) was not checked."

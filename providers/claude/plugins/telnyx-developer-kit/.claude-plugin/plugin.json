@@ -1,0 +1,36 @@
+{
+  "name": "telnyx-developer-kit",
+  "version": "0.3.0",
+  "description": "Telnyx Developer Kit \u2014 a curated front door for building with Telnyx, plus the OAuth-authenticated hosted Telnyx MCP connector (1.0.0-preview.8): public API docs search, account reads, and write tools that manage AI assistants, route numbers, send SMS/MMS and place or end AI calls. The kit's guardrails require the user's explicit approval before every write.",
+  "author": {
+    "name": "Telnyx",
+    "url": "https://telnyx.com"
+  },
+  "homepage": "https://developers.telnyx.com",
+  "repository": "https://github.com/team-telnyx/ai",
+  "license": "MIT",
+  "keywords": [
+    "telnyx",
+    "sms",
+    "messaging",
+    "voice",
+    "call-control",
+    "texml",
+    "webrtc",
+    "verify",
+    "otp",
+    "numbers",
+    "fax",
+    "iot",
+    "video",
+    "10dlc",
+    "twilio-migration",
+    "twilio-alternative"
+  ],
+  "mcpServers": {
+    "telnyx-developer-kit": {
+      "type": "http",
+      "url": "https://api.telnyx.com/v2/ai/mcp"
+    }
+  }
+}

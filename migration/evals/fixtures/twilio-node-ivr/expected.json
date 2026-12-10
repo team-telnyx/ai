@@ -1,0 +1,16 @@
+{
+  "description": "Express IVR: speech and DTMF menu, forwarding to sales and support, voicemail recording, signature validation.",
+  "providers": ["twilio"],
+  "files": [".env.example", "src/lib/twilio.js", "src/routes/voice.js"],
+  "flows": {
+    "schema_version": 1,
+    "flows": [
+      { "id": "g1", "flow": "platform.auth", "competitor": "twilio", "summary": "Client built from account SID and auth token.", "locations": [{ "path": "src/lib/twilio.js" }], "confidence": "high" },
+      { "id": "g2", "flow": "platform.webhook_security", "competitor": "twilio", "summary": "Middleware validates X-Twilio-Signature on voice routes.", "locations": [{ "path": "src/lib/twilio.js" }], "confidence": "high" },
+      { "id": "g3", "flow": "platform.webhook_payload", "competitor": "twilio", "summary": "Handlers read Digits, SpeechResult, DialCallStatus and recording fields.", "locations": [{ "path": "src/routes/voice.js" }], "confidence": "high" },
+      { "id": "g4", "flow": "voice.inbound.ivr", "competitor": "twilio", "summary": "Main menu: press or say sales or support.", "locations": [{ "path": "src/routes/voice.js" }], "parameters": { "input": "dtmf speech", "numDigits": 1, "speechTimeout": "auto", "hints": "sales, support", "voice": "Polly.Joanna" }, "confidence": "high" },
+      { "id": "g5", "flow": "voice.inbound.forward", "competitor": "twilio", "summary": "Forwards to the sales or support number with a voicemail fallback.", "locations": [{ "path": "src/routes/voice.js" }], "parameters": { "timeout": 20, "callerId": null, "action": "/voice/voicemail" }, "confidence": "high" },
+      { "id": "g6", "flow": "voice.recording", "competitor": "twilio", "summary": "Dual-channel recording of support calls and voicemail recording.", "locations": [{ "path": "src/routes/voice.js" }], "parameters": { "record": "record-from-answer-dual", "maxLength": 120, "playBeep": true, "recordingStatusCallback": "/voice/recording-ready" }, "confidence": "high" }
+    ]
+  }
+}

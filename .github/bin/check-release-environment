@@ -29,7 +29,9 @@ console.log(Object.keys(TOOL_DEFINITIONS).length);
   exit 1
 fi
 
-if [[ "$PY_COUNT" != "?" && "$TS_COUNT" != "?" && "$PY_COUNT" != "$TS_COUNT" ]]; then
+if [[ "$PY_COUNT" == "?" ]]; then
+  errors+=("Could not read the Python tool count. Install the toolkit first: pip install -e tools/python")
+elif [[ "$PY_COUNT" != "$TS_COUNT" ]]; then
   errors+=("Tool count mismatch: Python=$PY_COUNT TypeScript=$TS_COUNT")
 fi
 

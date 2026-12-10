@@ -1,5 +1,5 @@
 /**
- * Edge case tests for setup-voice AIF-328:
+ * Edge case tests for the setup-voice Call Control App flow:
  * - Empty outbound voice profiles list
  * - API error on call_control_applications POST
  * - API error on phone_numbers PATCH
@@ -125,7 +125,7 @@ function run(args: string[], env: NodeJS.ProcessEnv): Promise<{ status: number; 
   });
 }
 
-describe("setup-voice edge cases (AIF-328)", () => {
+describe("setup-voice edge cases", () => {
   before(async () => { await startMockServer(); });
   after(async () => { await stopMockServer(); });
 

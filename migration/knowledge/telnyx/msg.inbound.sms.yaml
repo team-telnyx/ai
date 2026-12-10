@@ -1,0 +1,212 @@
+flow: msg.inbound.sms
+verified_on: 2026-12-07
+recommended:
+  product: Messaging webhooks (message.received) with replies sent through client.messages.send
+  why: "Inbound SMS/MMS arrive as a signed JSON message.received event on the messaging profile's webhook URL. Telnyx has no markup reply (no TwiML <Message> equivalent), so replies are API calls. Standard opt-out and opt-in keywords are handled automatically at the profile level."
+alternatives:
+  - product: Messaging profile auto-response configs (Advanced Opt-In/Out)
+    when: "The competitor app only answered keywords (STOP/HELP/custom) with fixed text; configure keyword auto-responses on the profile instead of code."
+  - product: AI Assistant messaging
+    when: "Inbound texts should be handled by a conversational assistant."
+docs:
+  - https://developers.telnyx.com/docs/messaging/messages/receive-message
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out
+  - https://developers.telnyx.com/docs/messaging/messages/send-receive-mms
+skills:
+  - telnyx-messaging-python
+  - telnyx-messaging-javascript
+  - telnyx-messaging-profiles-python
+  - telnyx-messaging-profiles-javascript
+  - telnyx-messaging-go
+  - telnyx-messaging-java
+  - telnyx-messaging-ruby
+  - telnyx-messaging-profiles-go
+  - telnyx-messaging-profiles-java
+  - telnyx-messaging-profiles-ruby
+examples:
+  - path: receive-sms-webhook-python
+    description: "Flask endpoint receiving inbound SMS with client.webhooks.unwrap verification."
+  - path: receive-sms-webhook-nodejs
+    description: "Express endpoint receiving inbound SMS; acknowledges quickly."
+  - path: sms-auto-reply-bot-python
+    description: "Auto-replies to inbound texts with client.messages.send."
+  - path: receive-mms-webhook-python
+    description: "Receives MMS and downloads media."
+  - path: sms-opt-out-management-python
+    description: "Handles STOP/UNSUBSCRIBE replies via verified webhooks and keeps an opt-out log."
+setup_steps:
+  - "Set webhook_url (and webhook_failover_url) on the messaging profile the numbers are assigned to."
+  - "Optional: configure custom opt-in/opt-out keywords and auto-responses on the profile."
+snippets:
+  python: |
+    @app.post("/webhooks/messaging")
+    def inbound():
+        event = client.webhooks.unwrap(request.get_data(as_text=True), headers=dict(request.headers))
+        if event.data.event_type == "message.received":
+            p = event.data.payload
+            client.messages.send(
+                from_=p.to[0].phone_number,   # reply from the number that was texted
+                to=p.from_.phone_number,
+                text=f"Got it: {p.text}",
+            )
+        return "", 200
+  javascript: |
+    app.post('/webhooks/messaging', express.text({ type: 'application/json' }), async (req, res) => {
+      let event;
+      try {
+        // The SDK types headers as Record<string, string>; Express's req.headers isn't assignable under strict TS.
+        const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)]));
+        event = await client.webhooks.unwrap(req.body, { headers });
+      } catch {
+        return res.sendStatus(400); // bad or missing signature
+      }
+      res.sendStatus(200); // ack fast, then process
+      if (event.data.event_type === 'message.received') {
+        const p = event.data.payload;
+        await client.messages.send({
+          from: p.to[0].phone_number, // reply from the number that was texted
+          to: p.from.phone_number,
+          text: `Got it: ${p.text}`,
+        });
+      }
+    });
+  go: |
+    // client needs the webhook public key: option.WithPublicKey(...) or TELNYX_PUBLIC_KEY
+    http.HandleFunc("POST /webhooks/messaging", func(w http.ResponseWriter, r *http.Request) {
+    	body, _ := io.ReadAll(r.Body)
+    	event, err := client.Webhooks.Unwrap(body, r.Header) // verifies the Ed25519 signature
+    	if err != nil {
+    		w.WriteHeader(http.StatusBadRequest) // bad or missing signature
+    		return
+    	}
+    	w.WriteHeader(http.StatusOK)
+    	if event.Data.EventType == "message.received" {
+    		p := event.AsInboundMessageWebhookEvent().Data.Payload
+    		client.Messages.Send(context.Background(), telnyx.MessageSendParams{
+    			From: telnyx.String(p.To.OfRecipientList[0].PhoneNumber), // reply from the number that was texted
+    			To:   p.From.PhoneNumber,
+    			Text: telnyx.String("Got it: " + p.Text),
+    		})
+    	}
+    })
+  java: |
+    import com.telnyx.sdk.core.UnwrapWebhookParams;
+    import com.telnyx.sdk.core.http.Headers;
+    import com.telnyx.sdk.errors.TelnyxWebhookException;
+    import com.telnyx.sdk.models.messages.*;
+    import com.telnyx.sdk.models.webhooks.*;
+
+    // Spring Boot; the client needs the webhook public key (TELNYX_PUBLIC_KEY or .publicKey(...))
+    @PostMapping("/webhooks/messaging")
+    ResponseEntity<Void> inbound(@RequestBody String body,
+                                 @RequestHeader("telnyx-signature-ed25519") String signature,
+                                 @RequestHeader("telnyx-timestamp") String timestamp) {
+        UnwrapWebhookEvent event;
+        try {
+            event = client.webhooks().unwrap(UnwrapWebhookParams.builder()
+                .body(body)
+                .headers(Headers.builder()
+                    .put("telnyx-signature-ed25519", signature)
+                    .put("telnyx-timestamp", timestamp)
+                    .build())
+                .build());
+        } catch (TelnyxWebhookException e) {
+            return ResponseEntity.badRequest().build(); // bad signature or stale timestamp
+        }
+        if (event.isInboundMessage()) { // message.received
+            MessagingInboundMessagePayload p = event.asInboundMessage().data().orElseThrow().payload().orElseThrow();
+            client.messages().send(MessageSendParams.builder()
+                .from(p.to().orElseThrow().asRecipientList().get(0).phoneNumber().orElseThrow()) // reply from the number that was texted
+                .to(p.from().orElseThrow().phoneNumber().orElseThrow())
+                .text("Got it: " + p.text().orElse(""))
+                .build());
+        }
+        return ResponseEntity.ok().build();
+    }
+  ruby: |
+    # Sinatra; the client needs the webhook public key (TELNYX_PUBLIC_KEY or public_key:)
+    post "/webhooks/messaging" do
+      headers = {
+        "telnyx-signature-ed25519" => request.env["HTTP_TELNYX_SIGNATURE_ED25519"],
+        "telnyx-timestamp" => request.env["HTTP_TELNYX_TIMESTAMP"]
+      }
+      begin
+        event = client.webhooks.unwrap(request.body.read, headers: headers)
+      rescue Telnyx::Errors::WebhookVerificationError
+        halt 400 # bad or missing signature
+      end
+      if event.data.event_type == :"message.received"
+        msg = event.data.payload
+        client.messages.send_(
+          from: msg.to.first.phone_number, # reply from the number that was texted
+          to: msg.from.phone_number,
+          text: "Got it: #{msg.text}"
+        )
+      end
+      200
+    end
+  php: |
+    // POST /webhooks/messaging; the client needs the webhook public key (TELNYX_PUBLIC_KEY or publicKey:)
+    try {
+        $event = $client->webhooks->unwrap(file_get_contents('php://input'), getallheaders());
+    } catch (\Telnyx\Core\Exceptions\WebhookException $e) {
+        http_response_code(400); // bad or missing signature
+        exit;
+    }
+    http_response_code(200);
+    if ($event->data->eventType === 'message.received') {
+        $p = $event->data->payload;
+        $client->messages->send(
+            to: $p->from->phoneNumber,
+            from: $p->to[0]->phoneNumber, // reply from the number that was texted
+            text: "Got it: {$p->text}",
+        );
+    }
+  csharp: |
+    using Newtonsoft.Json.Linq;
+    using Telnyx;
+    using Telnyx.net.Entities;
+    using Telnyx.net.Entities.Enum.Webhooks;
+    using Telnyx.net.Infrastructure.Public;
+
+    // ASP.NET Core minimal API
+    app.MapPost("/webhooks/messaging", async (HttpRequest req) =>
+    {
+        var body = await new StreamReader(req.Body).ReadToEndAsync();
+        TelnyxWebhook<object> evt;
+        try
+        {
+            // SDK helper (synchronous): Ed25519 over "{telnyx-timestamp}|{body}", 300 s window
+            evt = Webhook.ConstructEvent(body, req.Headers["telnyx-signature-ed25519"], req.Headers["telnyx-timestamp"],
+                Environment.GetEnvironmentVariable("TELNYX_PUBLIC_KEY"));
+        }
+        catch (Exception) // TelnyxException, or a format error from a missing/malformed header
+        {
+            return Results.BadRequest(); // bad or missing signature
+        }
+        if (evt.Data.EventType == EventType.MessageReceived)
+        {
+            var p = (JObject)evt.Data.Payload;
+            await new MessageService().CreateAsync(new NewMessage
+            {
+                From = (string)p["to"][0]["phone_number"], // reply from the number that was texted
+                To = (string)p["from"]["phone_number"],
+                Text = $"Got it: {p["text"]}",
+            });
+        }
+        return Results.Ok();
+    });
+gotchas:
+  - "Confirmed in telnyx-python 4.193.0: the typed inbound message payload exposes the sender as p.from_ (from_: Optional[From] = FieldInfo(alias='from'), types/messaging_inbound_message_payload.py)."
+  - "A TwiML-style <Response><Message> reply does nothing on Telnyx; replace it with an API send."
+  - "Return 2xx within 10 seconds; do slow work after acknowledging. The same messaging webhook URL also receives delivery events, so filter on event_type."
+  - "Default opt-out keywords (STOP, STOPALL, STOP ALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, OPTOUT, OPT-OUT) create a block rule; START and UNSTOP remove it. Block rules apply to every number on the messaging profile."
+  - "Code that maintained its own STOP list can keep it, but must not re-send to blocked recipients; Telnyx rejects those with error 40300."
+  - "Inbound MMS media URLs are in the payload's media array; the docs download them with the API key as a Bearer header."
+  - "Telnyx: yes for opt-out. Without configuration, STOP-type keywords create a block rule for the whole messaging profile and START/UNSTOP remove it; a default unsubscribe reply is sent; on toll-free the carrier also applies its own STOP/UNSTOP handling and NETWORK MSG replies. A HELP reply is not documented as a default (see the HELP entry). Bandwidth: no keyword handling for long codes or short codes; toll-free STOP/UNSTOP is enforced only at the network layer. Source: https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out, https://www.bandwidth.com/support/en/articles/12823180-does-bandwidth-handle-opt-in-and-opt-out-keywords."
+  - "Inbound message.received payloads carry from.carrier (the sender's carrier name) and from.line_type (Wireline, Wireless, VoWiFi, VoIP, Pre-Paid Wireless). They do not include MCC/MNC. For MCC/MNC, call Number Lookup with type=carrier, which needs account enablement. Source: https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks, https://developers.telnyx.com/docs/identity/number-lookup."
+  - "No import endpoint is documented. The messaging API exposes only GET /messaging_optouts (list). Opt-outs are created when recipients send STOP keywords (or by AI opt-out detection) and are configured through autoresp_configs. Source: https://developers.telnyx.com/api-reference/opt-out-management/list-opt-outs."
+open_questions:
+  - "Whether Telnyx sends an automatic HELP reply by default (vs only STOP/START handling) was not confirmed on the opt-in/out page excerpt read. Partly answered from public docs (2026-12-07, medium confidence): The default-behaviour list on the opt-in/out page covers only the opt-out (STOP...) and opt-in (START/UNSTOP) keywords. HELP is the default keyword for the 'info' operation, which sends the resp_text you configure. Neither the docs nor the help article says a HELP reply is sent with no configuration, so configure a HELP autoresponse yourself. Source: https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out, https://support.telnyx.com/en/articles/1270091-sms-opt-out-keywords-and-stop-words."
+  - "Retention period for inbound MMS media URLs was not found."

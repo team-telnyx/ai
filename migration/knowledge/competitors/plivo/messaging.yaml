@@ -1,0 +1,353 @@
+competitor: plivo
+product: messaging
+display_name: Plivo Messaging (Message API, MMS, Powerpack, delivery reports, 10DLC, toll-free verification)
+docs: https://plivo.com/docs/messaging/api/messages
+verified_on: 2026-12-07
+sources:
+  - https://plivo.com/docs/messaging/api/messages
+  - https://plivo.com/docs/messaging/api/overview
+  - https://plivo.com/docs/messaging/concepts/callbacks
+  - https://plivo.com/docs/messaging/concepts/encoding-and-concatenation
+  - https://plivo.com/docs/messaging/use-cases/send-an-mms/send-an-mms
+  - https://plivo.com/docs/messaging/use-cases/receive-sms/receive-sms
+  - https://plivo.com/docs/messaging/xml/message
+  - https://plivo.com/docs/messaging/concepts/powerpack
+  - https://plivo.com/docs/messaging/api/powerpack
+  - https://plivo.com/docs/messaging/api/numberpool
+  - https://plivo.com/docs/messaging/api/10dlc/overview
+  - https://plivo.com/docs/messaging/api/10dlc/brand
+  - https://plivo.com/docs/messaging/api/10dlc/campaign
+  - https://plivo.com/docs/messaging/api/10dlc/number-linking
+  - https://plivo.com/docs/messaging/api/toll-free-verification
+  - https://developers.telnyx.com/docs/messaging/messages/send-message
+  - https://developers.telnyx.com/docs/messaging/messages/send-receive-mms
+  - https://developers.telnyx.com/docs/messaging/messages/number-pool
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/docs/messaging/messages/advanced-opt-in-out
+  - https://developers.telnyx.com/api-reference/messages/send-a-message
+  - https://developers.telnyx.com/api-reference/messages/send-a-message-using-number-pool
+  - https://developers.telnyx.com/api-reference/messaging-profiles/create-a-messaging-profile
+  - https://developers.telnyx.com/docs/messaging/10dlc/quickstart
+  - https://developers.telnyx.com/docs/messaging/toll-free-verification
+mappings:
+  # ------------------------------------------------------------------ outbound
+  - flow: msg.outbound.sms
+    constructs:
+      - kind: rest
+        name: "POST /v1/Account/{auth_id}/Message/ (Send a message)"
+        docs: https://plivo.com/docs/messaging/api/messages
+        example:
+          language: python
+          code: |
+            import plivo
+            client = plivo.RestClient()  # PLIVO_AUTH_ID / PLIVO_AUTH_TOKEN
+            resp = client.messages.create(
+                src="+14155551111",            # or powerpack_uuid="..."
+                dst="+14155552222<+14155553333",
+                text="Your order shipped",
+                url="https://example.com/sms-status/")
+            print(resp.message_uuid)           # list, one per destination
+      - kind: rest
+        name: "MMS (type=mms, media_urls, media_ids)"
+        docs: https://plivo.com/docs/messaging/use-cases/send-an-mms/send-an-mms
+      - kind: config
+        name: "Powerpack (number pool, Sticky Sender, Local Connect, number-type priority)"
+        docs: https://plivo.com/docs/messaging/concepts/powerpack
+      - kind: markup
+        name: "<Message> XML (send an SMS from a call flow or as an inbound reply)"
+        docs: https://plivo.com/docs/messaging/xml/message
+    parameters:
+      - competitor: src
+        telnyx: from
+        notes: "Phone number, short code or alphanumeric sender. Plivo accepts digits without '+'."
+        difference: "Use E.164 with '+'; the number must be on a Telnyx messaging profile."
+      - competitor: powerpack_uuid
+        telnyx: messaging_profile_id
+        notes: "Plivo requires exactly one of src or powerpack_uuid (the Python SDK raises if both are set). Telnyx pool sends use POST /v2/messages/number_pool with messaging_profile_id and to, no from."
+        difference: "Pool sends use a separate Telnyx endpoint."
+      - competitor: dst
+        telnyx: to
+        notes: "Plivo accepts several destinations separated by '<' and returns one message_uuid per destination. Telnyx to is a single number per request."
+        difference: "Split '<'-joined destinations and send one request each."
+      - competitor: text
+        telnyx: text
+        notes: "Plivo max 1,600 GSM-7 or 737 UCS-2 characters (153/67 per concatenated segment). Telnyx reports parts (1-25)."
+        difference: Telnyx reports parts (1-25) instead of Plivo's 1,600 GSM-7 / 737 UCS-2 character limits.
+      - competitor: type
+        telnyx: type
+        notes: "Plivo sms (default), mms, whatsapp. Telnyx SMS or MMS; WhatsApp is a separate endpoint (/v2/messages/whatsapp)."
+        difference: "Uppercase values on Telnyx; route whatsapp elsewhere."
+      - competitor: media_urls
+        telnyx: media_urls
+        notes: "Plivo up to 10 URLs, total under 5 MB. Telnyx up to 10 URLs, combined 5 MiB in the API reference; the MMS guide cites carrier limits of about 1 MB for images."
+        difference: "Resize large media."
+      - competitor: media_ids
+        telnyx: null
+        notes: "IDs of media uploaded to Plivo. Telnyx media storage exists for voice (Play mediaStorage) but no media-id field on messages was found."
+        difference: "Host the files at public URLs and pass media_urls."
+      - competitor: url
+        telnyx: webhook_url
+        notes: "Per-message delivery-report URL. Telnyx also has webhook_failover_url and use_profile_webhooks."
+        difference: Replace url with webhook_url; Telnyx also has webhook_failover_url and use_profile_webhooks.
+      - competitor: method
+        telnyx: null
+        notes: "Plivo default POST. Telnyx messaging webhooks are always JSON POSTs."
+        difference: "GET-based status handlers must accept JSON POST."
+      - competitor: message_expiry
+        telnyx: validity_period_secs
+        notes: "Plivo seconds 5-10,799, default 10,800 (3 h). Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter (Python extra_body={...}; Node sends unknown keys as-is but TypeScript needs a cast). Newly added: absent from the 1 Dec 2026 public OpenAPI spec, so test before relying on it."
+        difference: "Multiply Plivo seconds by 1000. Default drops from 3 h to 1 h."
+      - competitor: log
+        telnyx: null
+        notes: "Plivo true (default), false, content_only, number_only redact message records. No per-message redaction flag found on Telnyx."
+        difference: "No per-message redaction flag found on Telnyx: drop log and flag it in the migration notes."
+      - competitor: trackable
+        telnyx: null
+        notes: "Plivo flag for messages whose conversion is reported through the Conversion Feedback API."
+        difference: "No Telnyx equivalent: drop trackable and the Conversion Feedback API flow."
+      - competitor: "template / interactive / location (WhatsApp)"
+        telnyx: "POST /v2/messages/whatsapp"
+        notes: "WhatsApp messages use a separate Telnyx endpoint and payload."
+        difference: Send WhatsApp messages to the separate Telnyx endpoint POST /v2/messages/whatsapp with its own payload.
+      - competitor: "dlt_entity_id / dlt_template_id / dlt_template_category"
+        telnyx: null
+        notes: "Deprecated on Plivo (India DLT)."
+        difference: "No Telnyx equivalent: drop the DLT parameters (deprecated on Plivo)."
+      - competitor: "Response message_uuid (array), message 'message(s) queued'"
+        telnyx: data.id
+        notes: "Telnyx returns one message object per request."
+        difference: Read the message id from data.id; Telnyx returns one message object per request rather than a message_uuid array.
+      - competitor: "Powerpack sticky_sender"
+        telnyx: "number_pool_settings.sticky_sender"
+        notes: "Plivo default true. Telnyx sticky_sender lives in the messaging profile's number_pool_settings object (with long_code_weight, toll_free_weight, skip_unhealthy)."
+        difference: "Set it explicitly; Plivo enables it by default."
+      - competitor: "Powerpack local_connect"
+        telnyx: "number_pool_settings.geomatch"
+        notes: "Plivo default true; prefers numbers matching the area code, then the state, then any US, then Canada. Telnyx geomatch is NANP area-code matching."
+        difference: "State-level fallback order is not documented on Telnyx."
+      - competitor: "Powerpack number_priority (shortcode / tollfree / longcode per country)"
+        telnyx: "number_pool_settings.long_code_weight / toll_free_weight"
+        notes: "Plivo orders number types by priority with automatic fallback. Telnyx distributes by weight between long code and toll-free; short codes are not part of the weights."
+        difference: "Priority order becomes weighted distribution."
+      - competitor: "Powerpack application_type / application_id"
+        telnyx: "messaging profile webhook_url"
+        notes: "The Plivo application's message_url receives inbound messages for pooled numbers."
+        difference: Set the inbound webhook on the Telnyx messaging profile (webhook_url) instead of the Plivo application's message_url for pooled numbers.
+      - competitor: "NumberPool API (/NumberPool/{uuid}/Number|Tollfree|Shortcode/)"
+        telnyx: "PATCH /v2/phone_numbers/{id}/messaging (messaging_profile_id)"
+        notes: "Adding a number to the pool becomes assigning it to the messaging profile. Number pool refresh (Plivo auto-replaces poorly delivering numbers) maps to Telnyx number_pool_settings.skip_unhealthy: Telnyx skips unhealthy numbers but does not buy replacements."
+        difference: Add a number to the pool by assigning it with PATCH /v2/phone_numbers/{id}/messaging (messaging_profile_id); number_pool_settings.skip_unhealthy skips unhealthy numbers but does not buy replacements.
+      - competitor: "Message@src / Message@dst / Message@type / Message@callbackUrl / Message@callbackMethod"
+        telnyx: "POST /v2/messages (from the voice or messaging webhook handler)"
+        notes: "Plivo XML <Message> element. Telnyx has no markup for sending SMS."
+        difference: "Replace the XML element with an API call."
+    gaps:
+      - feature: "Multiple destinations in one send ('<'-separated dst)"
+        severity: workaround
+        workaround: "Loop over recipients; respect Telnyx throughput limits."
+      - feature: "Powerpack number-type priority with short code fallback"
+        severity: workaround
+        workaround: "Use number_pool_settings weights for long code vs toll-free; handle short code selection in the app."
+      - feature: "Uploaded media IDs (media_ids)"
+        severity: cosmetic
+        workaround: "Serve media from public URLs."
+
+  # ------------------------------------------------------------------ inbound
+  - flow: msg.inbound.sms
+    constructs:
+      - kind: webhook
+        name: "Application message_url request (From, To, Text, Type, MessageUUID, Media0..N)"
+        docs: https://plivo.com/docs/messaging/api/messages
+        example:
+          language: javascript
+          code: |
+            app.use(express.urlencoded({ extended: true }));
+            app.all('/receive_sms/', (req, res) => {
+              const { From, To, Text } = { ...req.query, ...req.body };
+              console.log(`SMS from ${From} to ${To}: ${Text}`);
+              res.sendStatus(200);
+            });
+      - kind: markup
+        name: "<Response><Message> reply XML"
+        docs: https://plivo.com/docs/messaging/xml/message
+    parameters:
+      - competitor: From
+        telnyx: "data.payload.from.phone_number"
+        notes: "Plivo sends form fields (POST body or GET query, per the application's message_method). Telnyx sends JSON."
+        difference: "Parse JSON instead of form fields."
+      - competitor: To
+        telnyx: "data.payload.to[0].phone_number"
+        notes: "Telnyx to is an array."
+        difference: Read data.payload.to[0].phone_number; Telnyx 'to' is an array.
+      - competitor: Text
+        telnyx: data.payload.text
+        notes: null
+        difference: null
+      - competitor: Type
+        telnyx: data.payload.type
+        notes: "Plivo sms, mms, whatsapp. Telnyx SMS or MMS."
+        difference: "Compare case-insensitively."
+      - competitor: MessageUUID
+        telnyx: data.payload.id
+        notes: null
+        difference: null
+      - competitor: "Media0 / Media1 / Media2"
+        telnyx: "data.payload.media[N].url (+ content_type)"
+        notes: "One MediaN field per attachment (Media0 ... MediaN). Telnyx-hosted inbound media links expire (30 days per competitors/twilio research)."
+        difference: "Download media that must be kept."
+      - competitor: "message_method GET"
+        telnyx: null
+        notes: "Telnyx messaging webhooks are POST only."
+        difference: "Telnyx messaging webhooks are POST only: drop message_method GET."
+      - competitor: "Application log_incoming_messages"
+        telnyx: null
+        notes: "Plivo default true; false keeps inbound content out of logs."
+        difference: "No Telnyx equivalent: drop log_incoming_messages (Plivo default true)."
+      - competitor: optout_keywords
+        telnyx: "Messaging profile opt-out (STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT ...) and autoresp_configs"
+        notes: "Opt-out handling: STOP keywords and campaign optout_keywords. Plivo campaigns declare optout/help keywords and messages at registration. Telnyx applies default opt-out keywords per messaging profile."
+        difference: "Telnyx opt-outs block the recipient for every number on the profile."
+    gaps:
+      - feature: "XML reply to inbound messages"
+        severity: workaround
+        workaround: "Reply through the Messages API from the webhook handler. Plivo accepts a Message XML reply in the response body; Telnyx expects a 2xx within 10 seconds and no markup reply is documented. Send replies with POST /v2/messages using the inbound 'to' number as 'from'."
+
+  # ------------------------------------------------------------------ status
+  - flow: msg.status
+    constructs:
+      - kind: webhook
+        name: "Delivery report to the message url (MessageUUID, Status, ErrorCode)"
+        docs: https://plivo.com/docs/messaging/api/messages
+        example:
+          language: python
+          code: |
+            @app.route("/sms-status/", methods=["POST"])
+            def status():
+                uuid, status = request.form["MessageUUID"], request.form["Status"]
+                if status in ("failed", "undelivered"):
+                    mark_failed(uuid, request.form.get("ErrorCode"))
+                return "", 200
+      - kind: rest
+        name: "GET /Message/{message_uuid}/ (message_state)"
+        docs: https://plivo.com/docs/messaging/api/messages
+    parameters:
+      - competitor: Status
+        telnyx: "data.event_type + data.payload.to[].status"
+        notes: "Plivo posts one callback per state change: queued, sent, delivered, undelivered, failed, read (WhatsApp). Telnyx sends message.sent and message.finalized; to[].status values queued, sending, sent, expired, sending_failed, delivery_unconfirmed, delivered, delivery_failed, read."
+        difference: "Fewer callbacks on Telnyx: no queued callback."
+      - competitor: "Status queued / sent / delivered / read"
+        telnyx: "queued / sent / delivered / read"
+        notes: null
+        difference: null
+      - competitor: "Status undelivered"
+        telnyx: "delivery_failed (or delivery_unconfirmed)"
+        notes: "Mapping is an inference."
+        difference: "Decide how delivery_unconfirmed is treated."
+      - competitor: "Status failed"
+        telnyx: "sending_failed or expired"
+        notes: "Mapping is an inference."
+        difference: Map Plivo failed to Telnyx sending_failed or expired; this mapping is an inference, so flag it in the migration notes.
+      - competitor: MessageUUID
+        telnyx: data.payload.id
+        notes: null
+        difference: null
+      - competitor: ErrorCode
+        telnyx: "data.payload.errors[]"
+        notes: "Plivo '000' means success. Telnyx codes differ."
+        difference: "Rebuild error-code tables."
+      - competitor: "Units / TotalRate / TotalAmount"
+        telnyx: "data.payload.parts / data.payload.cost"
+        notes: "cost field presence on webhooks not verified."
+        difference: Read data.payload.parts and data.payload.cost instead of Units/TotalRate/TotalAmount; cost presence on webhooks is not verified.
+      - competitor: "MCC / MNC"
+        telnyx: "data.payload.to[].carrier / line_type"
+        notes: "Telnyx gives carrier name, not MCC/MNC, on webhooks."
+        difference: Telnyx webhooks give the carrier name via data.payload.to[].carrier / line_type, not MCC/MNC.
+      - competitor: "Callback retries (60 s, 120 s, 240 s after a non-200)"
+        telnyx: "Primary then failover URL, retried once more"
+        notes: "Per the Telnyx receiving-webhooks guide summarised in telnyx/platform.webhook_payload.yaml."
+        difference: Telnyx tries the primary then failover URL and retries once more, unlike Plivo's retries at 60 s, 120 s, 240 s after a non-200.
+      - competitor: "message_state (GET /Message/{uuid}/)"
+        telnyx: "GET /v2/messages/{id} to[].status"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------------ compliance
+  - flow: msg.compliance
+    constructs:
+      - kind: rest
+        name: "10DLC Brand API (POST /10dlc/Brand/ with profile_uuid)"
+        docs: https://plivo.com/docs/messaging/api/10dlc/brand
+      - kind: rest
+        name: "10DLC Campaign API (POST /10dlc/Campaign/, /10dlc/Campaign/Import/)"
+        docs: https://plivo.com/docs/messaging/api/10dlc/campaign
+      - kind: rest
+        name: "Number linking (POST /10dlc/Campaign/{campaign_id}/Number/)"
+        docs: https://plivo.com/docs/messaging/api/10dlc/number-linking
+        example:
+          language: python
+          code: |
+            brand = client.brand.create(brand_alias="acme", profile_uuid=PROFILE_UUID,
+                                        brand_type="STANDARD", secondary_vetting=False)
+            # after approval:
+            client.campaign.number_link(campaign_id="CMPT4EP", numbers=["14155551234"])
+      - kind: rest
+        name: "Toll-free verification (POST /TollfreeVerification/)"
+        docs: https://plivo.com/docs/messaging/api/toll-free-verification
+    parameters:
+      - competitor: "Profile (profile_uuid: business details, authorized contact)"
+        telnyx: "Brand fields on POST /v2/10dlc/brand (display_name, entity_type, ein, vertical, email, address)"
+        notes: "Plivo stores business data in a compliance profile that brands and toll-free requests reference. Telnyx puts the business data on the brand itself."
+        difference: "Copy the profile fields into the Telnyx brand request."
+      - competitor: "Brand brand_alias / brand_type / secondary_vetting"
+        telnyx: "POST /v2/10dlc/brand display_name + POST /v2/10dlc/brand/{brandId}/vetting"
+        notes: "Plivo: standard brands are limited to 3 campaigns and 49 numbers per campaign; vetting recommended above 6,000 messages/day."
+        difference: Register brands with POST /v2/10dlc/brand (display_name) plus POST /v2/10dlc/brand/{brandId}/vetting instead of brand_alias/brand_type/secondary_vetting.
+      - competitor: "Brand url / method (status callback)"
+        telnyx: "10DLC event notifications (webhook)"
+        notes: null
+        difference: null
+      - competitor: "Campaign usecase / sub_usecases / description / sample1-5"
+        telnyx: "POST /v2/10dlc/campaignBuilder usecase / subUsecases / description / sample1-5"
+        notes: "Field casing on Telnyx 10DLC endpoints differs by SDK (see telnyx/msg.compliance.yaml)."
+        difference: Use POST /v2/10dlc/campaignBuilder with usecase / subUsecases / description / sample1-5; field casing on Telnyx 10DLC endpoints differs by SDK.
+      - competitor: "Campaign message_flow / help_message / optin_message / optout_message / optin_keywords / optout_keywords / help_keywords"
+        telnyx: "campaignBuilder messageFlow / helpMessage / optinMessage / optoutMessage / optinKeywords / optoutKeywords / helpKeywords"
+        notes: "Telnyx names inferred from the TCR field set; confirm against the Telnyx campaign reference."
+        difference: null
+      - competitor: "Campaign subscriber_optin / subscriber_optout / subscriber_help / direct_lending / embedded_link / embedded_phone / age_gated / affiliate_marketing"
+        telnyx: "campaignBuilder subscriberOptin / subscriberOptout / subscriberHelp / directLending / embeddedLink / embeddedPhone / ageGated / affiliateMarketing"
+        notes: "TCR attributes; names on Telnyx not verified field by field."
+        difference: null
+      - competitor: "Campaign Import (POST /10dlc/Campaign/Import/, campaign shared from TCR)"
+        telnyx: "Shared campaign acceptance (POST /v2/10dlc/campaign/acceptSharing/{campaignId})"
+        notes: "Plivo's import is private beta. Telnyx documents accepting a campaign shared by another CSP (see competitors/twilio/messaging.yaml sources)."
+        difference: "Ask Plivo / the CSP to share the campaign with Telnyx rather than re-registering."
+      - competitor: "Campaign numbers"
+        telnyx: "POST /v2/10dlc/phoneNumberCampaigns {phoneNumber, campaignId}"
+        notes: "Number linking: numbers[] on the campaign (one campaign per number). One number per request on Telnyx."
+        difference: Link numbers with POST /v2/10dlc/phoneNumberCampaigns {phoneNumber, campaignId}, one number per request, instead of numbers[] on the campaign.
+      - competitor: "Toll-free verification profile_uuid / number / usecase / usecase_summary / message_sample / optin_type / optin_image_url / volume / additional_information / terms_and_conditions_link / privacy_policy_link / help_message / optin_message"
+        telnyx: "Telnyx toll-free verification request fields"
+        notes: "Plivo requires optin_image_url, optin_type, volume and the policy links. From February 17th, 2026 Telnyx requires businessRegistrationNumber, businessRegistrationType and businessRegistrationCountry unless entityType is SOLE_PROPRIETOR."
+        difference: "Telnyx may need business registration fields Plivo did not collect."
+      - competitor: "Number tendlc_registration_status / toll_free_sms_verification (GET /Number/)"
+        telnyx: "Campaign status and phone number campaign status in the 10DLC API; verification request status"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Registrations do not move automatically from Plivo"
+        severity: workaround
+        workaround: "Share the TCR campaign with Telnyx or re-register; keep Plivo sending until Telnyx approval."
+unmapped:
+  - name: "Conversion Feedback API"
+    description: "Reports OTP conversions to Plivo for routing optimisation (trackable messages)."
+    suggested_flow: msg.status
+  - name: "PHLO messaging flows"
+    description: "Visual SMS flows run by PHLO; rebuild as webhook handlers."
+    suggested_flow: msg.inbound.sms
+open_questions:
+  - "Whether Plivo inbound message webhooks are always form-encoded (the receive guide parses urlencoded bodies; one Go signature sample parses JSON)."
+  - "Full list of inbound message parameters (the API page lists From, To, Text, Type, MessageUUID, Media0..N; older payloads may include Units, TotalRate, PowerpackUUID)."
+  - "Telnyx 10DLC campaignBuilder field names for each Plivo attribute were not checked one by one. Partly answered from public docs (2026-12-07, high confidence): Telnyx campaignBuilder (POST /10dlc/campaignBuilder) takes these camelCase fields: brandId, usecase, subUsecases, description, messageFlow, sample1-5, subscriberOptin/Optout/Help, optinKeywords/optinMessage, optoutKeywords/optoutMessage, helpKeywords/helpMessage, embeddedLink, embeddedLinkSample, embeddedPhone, numberPool, ageGated, directLending, termsAndConditions, privacyPolicyLink, termsAndConditionsLink, autoRenewal, mnoIds, referenceId, resellerId, tag, webhookURL, webhookFailoverURL. The list comes from the spec. A one-by-one mapping to Plivo's attributes was not done. Source: https://developers.telnyx.com/api-reference/campaign/submit-campaign."

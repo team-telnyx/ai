@@ -308,6 +308,21 @@ Permanently deletes the specified insight template by its ID.
 await client.ai.conversations.insights.delete('182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e');
 ```
 
+## List conversation quality records
+
+List per-call quality records of AI Assistant voice calls, newest call first, filtered by assistant, assistant version and the time the call ended. See [Call quality signals](https://developers.telnyx.com/docs/inference/ai-insights/call-quality) for definitions.
+
+`GET /ai/conversations/quality`
+
+```javascript
+// Automatically fetches more pages as needed.
+for await (const response of client.ai.conversations.quality.list()) {
+  console.log(response);
+}
+```
+
+Returns: `assistant_id` (string), `assistant_turn_count` (integer), `assistant_version_id` (string | null), `conversation_id` (uuid), `duration_ms` (integer), `end_reason` (enum: user_hangup, assistant_hangup, transfer, error, timeout, other), `ended_at` (date-time), `error_count` (integer), `llm_failure` (boolean), `loop_detected` (boolean), `max_repeated_replies` (integer), `response_latency_p50_ms` (integer | null), `response_latency_p95_ms` (integer | null), `silence_timeout_count` (integer), `started_at` (date-time), `stt_failure` (boolean), `task_success` (boolean | null), `time_to_first_speech_ms` (integer | null), `tts_failure` (boolean), `user_turn_count` (integer)
+
 ## Get a conversation
 
 Retrieve a specific AI conversation by its ID.
@@ -340,7 +355,7 @@ Returns: `created_at` (date-time), `id` (uuid), `last_message_at` (date-time), `
 
 ## Delete a conversation
 
-Delete a specific conversation by its ID.
+Delete a specific conversation by its ID. Permanently deletes the conversation and its associated data: the conversation's messages, its insight generation results, any conversation memories, and its webhook request logs. Recordings are not deleted — recordings are managed separately through the /v2/recordings endpoints. This action cannot be undone.
 
 `DELETE /ai/conversations/{conversation_id}`
 
@@ -361,6 +376,16 @@ console.log(response.data);
 ```
 
 Returns: `conversation_insights` (array[object]), `created_at` (date-time), `id` (string), `status` (enum: pending, in_progress, completed, failed)
+
+## Delete a conversation's insight generation results
+
+Delete one insight generation request for a conversation. Generation results are stored per conversation and per insight template; deleting a request permanently removes the stored result but does not stop insight generation from running again. To remove every insight result for the conversation, delete the conversation itself.
+
+`DELETE /ai/conversations/{conversation_id}/conversations-insights/{insight_id}`
+
+```javascript
+await client.ai.conversations.deleteDelete('550e8400-e29b-41d4-a716-446655440000', 'insight_id');
+```
 
 ## Create Message
 
@@ -388,6 +413,20 @@ for await (const messageListResponse of client.ai.conversations.messages.list('5
 ```
 
 Returns: `created_at` (date-time), `metadata` (object), `role` (enum: user, assistant, tool), `sent_at` (date-time), `text` (string), `tool_calls` (array[object])
+
+## Get a conversation's quality record
+
+Retrieve the per-call quality record of an AI Assistant voice call. See [Call quality signals](https://developers.telnyx.com/docs/inference/ai-insights/call-quality) for definitions.
+
+`GET /ai/conversations/{conversation_id}/quality`
+
+```javascript
+const response = await client.ai.conversations.quality.get('550e8400-e29b-41d4-a716-446655440000');
+
+console.log(response.data);
+```
+
+Returns: `assistant_id` (string), `assistant_turn_count` (integer), `assistant_version_id` (string | null), `conversation_id` (uuid), `duration_ms` (integer), `end_reason` (enum: user_hangup, assistant_hangup, transfer, error, timeout, other), `ended_at` (date-time), `error_count` (integer), `llm_failure` (boolean), `loop_detected` (boolean), `max_repeated_replies` (integer), `response_latency_p50_ms` (integer | null), `response_latency_p95_ms` (integer | null), `silence_timeout_count` (integer), `started_at` (date-time), `stt_failure` (boolean), `task_success` (boolean | null), `time_to_first_speech_ms` (integer | null), `tts_failure` (boolean), `user_turn_count` (integer)
 
 ## Get Tasks by Status
 
@@ -517,67 +556,6 @@ console.log(embedding.data);
 ```
 
 Returns: `created_at` (string), `finished_at` (string), `status` (enum: queued, processing, success, failure, partial_success), `task_id` (uuid), `task_name` (string)
-
-## List fine tuning jobs
-
-Retrieve a list of all fine tuning jobs created by the user.
-
-`GET /ai/fine_tuning/jobs`
-
-```javascript
-const jobs = await client.ai.fineTuning.jobs.list();
-
-console.log(jobs.data);
-```
-
-Returns: `created_at` (integer), `finished_at` (integer | null), `hyperparameters` (object), `id` (string), `model` (string), `organization_id` (string), `status` (enum: queued, running, succeeded, failed, cancelled), `trained_tokens` (integer | null), `training_file` (string)
-
-## Create a fine tuning job
-
-Creates a new fine-tuning job that trains a model on the provided dataset, and returns the created job.
-
-`POST /ai/fine_tuning/jobs` — Required: `model`, `training_file`
-
-Optional: `hyperparameters` (object), `suffix` (string)
-
-```javascript
-const fineTuningJob = await client.ai.fineTuning.jobs.create({
-  model: 'openai/gpt-4o',
-  training_file: 'training-data.jsonl',
-});
-
-console.log(fineTuningJob.id);
-```
-
-Returns: `created_at` (integer), `finished_at` (integer | null), `hyperparameters` (object), `id` (string), `model` (string), `organization_id` (string), `status` (enum: queued, running, succeeded, failed, cancelled), `trained_tokens` (integer | null), `training_file` (string)
-
-## Get a fine tuning job
-
-Returns the details of a single fine-tuning job by its job_id, including its current status.
-
-`GET /ai/fine_tuning/jobs/{job_id}`
-
-```javascript
-const fineTuningJob = await client.ai.fineTuning.jobs.retrieve('job_id');
-
-console.log(fineTuningJob.id);
-```
-
-Returns: `created_at` (integer), `finished_at` (integer | null), `hyperparameters` (object), `id` (string), `model` (string), `organization_id` (string), `status` (enum: queued, running, succeeded, failed, cancelled), `trained_tokens` (integer | null), `training_file` (string)
-
-## Cancel a fine tuning job
-
-Cancels the specified in-progress fine-tuning job and returns the updated job.
-
-`POST /ai/fine_tuning/jobs/{job_id}/cancel`
-
-```javascript
-const fineTuningJob = await client.ai.fineTuning.jobs.cancel('job_id');
-
-console.log(fineTuningJob.id);
-```
-
-Returns: `created_at` (integer), `finished_at` (integer | null), `hyperparameters` (object), `id` (string), `model` (string), `organization_id` (string), `status` (enum: queued, running, succeeded, failed, cancelled), `trained_tokens` (integer | null), `training_file` (string)
 
 ## Create embeddings
 

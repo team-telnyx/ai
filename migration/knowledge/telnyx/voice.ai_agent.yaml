@@ -1,0 +1,186 @@
+flow: voice.ai_agent
+verified_on: 2026-12-07
+recommended:
+  product: Telnyx AI Assistants
+  why: "Provider-hosted LLM voice agents with instructions, greeting, model choice, voice settings, tools (webhook, transfer, hangup, MCP servers), dynamic variables and post-conversation insights. Assistants can be imported directly from Vapi (also ElevenLabs and Retell) with prompts, voices, tools, knowledge bases and analysis settings, and run on Telnyx numbers through a TeXML application."
+alternatives:
+  - product: TeXML <Connect><AIAssistant> / Call Control start_ai_assistant
+    when: "An existing IVR or call flow hands the caller to the assistant at a specific step, or needs an action URL after the conversation ends."
+  - product: Media streaming to your own agent stack (voice.media_stream) or TeXML <ConversationRelay>
+    when: "The app runs its own LLM/STT/TTS pipeline (for example Twilio ConversationRelay or a custom WebSocket agent) and only needs telephony audio."
+docs:
+  - https://developers.telnyx.com/docs/inference/ai-assistants/no-code-voice-assistant
+  - https://developers.telnyx.com/docs/inference/ai-assistants/importing
+  - https://developers.telnyx.com/docs/inference/ai-assistants/tools-library
+  - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
+  - https://developers.telnyx.com/docs/inference/ai-assistants/post-conversation-processing
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/aiassistant
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conversationrelay
+skills:
+  - telnyx-ai-assistants-python
+  - telnyx-ai-assistants-javascript
+  - telnyx-import-vapi
+  - telnyx-import-elevenlabs
+  - telnyx-import-retell
+  - telnyx-ai-outbound-voice-python
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-ai-assistants-go
+  - telnyx-ai-assistants-java
+  - telnyx-ai-assistants-ruby
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+examples:
+  - path: migrate-from-vapi-python
+    description: "Imports Vapi agents into Telnyx AI Assistants with voice, prompt and tool mapping (REST via requests)."
+  - path: create-ai-assistant-python
+    description: "Creates an assistant with prompt, model and tools via client.ai.assistants.create."
+  - path: create-ai-assistant-nodejs
+    description: "Node/Express version of assistant creation."
+  - path: ai-assistant-phone-setup-python
+    description: "Creates an assistant and wires it to a phone number."
+setup_steps:
+  - "Vapi migration: store the Vapi API key as a Telnyx integration secret, then import (portal or POST /ai/assistants/import with provider='vapi'). Re-enter values for any placeholder secrets the import creates."
+  - "Create a TeXML application, assign the phone number(s) to it, and set the assistant's telephony_settings.default_texml_app_id (required for outbound calls)."
+  - "Re-point tool webhooks at the migrated backend and verify their signatures/auth; check whether the tool payload shape differs from the competitor's."
+  - "For outbound, whitelist destination countries on the outbound voice profile used by the TeXML app."
+snippets:
+  python: |
+    # Option A: import from Vapi (api_key_ref names an integration secret holding the Vapi key)
+    imported = client.ai.assistants.imports(provider="vapi", api_key_ref="vapi-api-key")
+
+    # Option B: create directly
+    assistant = client.ai.assistants.create(
+        name="support-agent",
+        model="openai/gpt-4o",
+        instructions="You are a concise phone support agent for Acme.",
+        greeting="Hi, thanks for calling Acme. How can I help?",
+        telephony_settings={"default_texml_app_id": os.environ["TELNYX_TEXML_APP_ID"]},
+    )
+    print(assistant.id)
+  javascript: |
+    // Option A: import from Vapi (api_key_ref names an integration secret holding the Vapi key)
+    const imported = await client.ai.assistants.imports({ provider: 'vapi', api_key_ref: 'vapi-api-key' });
+
+    // Option B: create directly
+    const assistant = await client.ai.assistants.create({
+      name: 'support-agent',
+      model: 'openai/gpt-4o',
+      instructions: 'You are a concise phone support agent for Acme.',
+      greeting: 'Hi, thanks for calling Acme. How can I help?',
+      telephony_settings: { default_texml_app_id: process.env.TELNYX_TEXML_APP_ID },
+    });
+    console.log(assistant.id);
+  go: |
+    // Option A: import from Vapi (APIKeyRef names an integration secret holding the Vapi key)
+    _, err := client.AI.Assistants.Imports(ctx, telnyx.AIAssistantImportsParams{
+    	Provider:  telnyx.AIAssistantImportsParamsProviderVapi,
+    	APIKeyRef: "vapi-api-key",
+    })
+
+    // Option B: create directly
+    assistant, err := client.AI.Assistants.New(ctx, telnyx.AIAssistantNewParams{
+    	Name:         "support-agent",
+    	Model:        telnyx.String("openai/gpt-4o"),
+    	Instructions: "You are a concise phone support agent for Acme.",
+    	Greeting:     telnyx.String("Hi, thanks for calling Acme. How can I help?"),
+    	TelephonySettings: telnyx.TelephonySettingsParam{
+    		DefaultTexmlAppID: telnyx.String(os.Getenv("TELNYX_TEXML_APP_ID")),
+    	},
+    })
+    if err != nil {
+    	return err
+    }
+    fmt.Println(assistant.ID)
+  java: |
+    import com.telnyx.sdk.models.ai.assistants.*;
+
+    // Option A: import from Vapi (apiKeyRef names an integration secret holding the Vapi key)
+    AssistantsList imported = client.ai().assistants().imports(AssistantImportsParams.builder()
+        .provider(AssistantImportsParams.Provider.VAPI)
+        .apiKeyRef("vapi-api-key")
+        .build());
+
+    // Option B: create directly
+    InferenceEmbedding assistant = client.ai().assistants().create(AssistantCreateParams.builder()
+        .name("support-agent")
+        .model("openai/gpt-4o")
+        .instructions("You are a concise phone support agent for Acme.")
+        .greeting("Hi, thanks for calling Acme. How can I help?")
+        .telephonySettings(TelephonySettings.builder()
+            .defaultTexmlAppId(System.getenv("TELNYX_TEXML_APP_ID"))
+            .build())
+        .build());
+    System.out.println(assistant.id());
+  ruby: |
+    # Option A: import from Vapi (api_key_ref names an integration secret holding the Vapi key)
+    imported = client.ai.assistants.imports(provider: :vapi, api_key_ref: "vapi-api-key")
+
+    # Option B: create directly
+    assistant = client.ai.assistants.create(
+      name: "support-agent",
+      model: "openai/gpt-4o",
+      instructions: "You are a concise phone support agent for Acme.",
+      greeting: "Hi, thanks for calling Acme. How can I help?",
+      telephony_settings: {default_texml_app_id: ENV.fetch("TELNYX_TEXML_APP_ID")}
+    )
+    puts assistant.id
+  php: |
+    // Option A: import from Vapi (apiKeyRef names an integration secret holding the Vapi key)
+    $imported = $client->ai->assistants->imports(apiKeyRef: 'vapi-api-key', provider: 'vapi');
+
+    // Option B: create directly
+    $assistant = $client->ai->assistants->create(
+        instructions: 'You are a concise phone support agent for Acme.',
+        name: 'support-agent',
+        model: 'openai/gpt-4o',
+        greeting: 'Hi, thanks for calling Acme. How can I help?',
+        telephonySettings: ['defaultTexmlAppID' => getenv('TELNYX_TEXML_APP_ID')],
+    );
+    echo $assistant->id, PHP_EOL;
+  csharp: |
+    // Telnyx.net has no AI Assistants service, so call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+
+    // Option A: import from Vapi (api_key_ref names an integration secret holding the Vapi key)
+    var imported = await http.PostAsJsonAsync("ai/assistants/import", new { provider = "vapi", api_key_ref = "vapi-api-key" });
+
+    // Option B: create directly
+    var res = await http.PostAsJsonAsync("ai/assistants", new
+    {
+        name = "support-agent",
+        model = "openai/gpt-4o",
+        instructions = "You are a concise phone support agent for Acme.",
+        greeting = "Hi, thanks for calling Acme. How can I help?",
+        telephony_settings = new { default_texml_app_id = Environment.GetEnvironmentVariable("TELNYX_TEXML_APP_ID") },
+    });
+    res.EnsureSuccessStatusCode();
+    var assistant = await res.Content.ReadFromJsonAsync<JsonElement>();
+    Console.WriteLine(assistant.GetProperty("id").GetString());
+gotchas:
+  - "TeXML <Connect><ConversationRelay> WebSocket: Telnyx documents handshake signing only for media streams ('{timestamp}|{stream_url}'); signing of the ConversationRelay handshake is not documented. Accept the upgrade when either a valid telnyx-signature-ed25519 over the exact relay URL verifies or a secret token in the relay URL's query string matches (constant-time), and reject everything else, so the endpoint stays closed without depending on undocumented signing. Source: https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "Import overwrites any assistant already imported from the same source with its latest version."
+  - "Vapi import carries instructions, greeting, voice, dynamic variables, hangup/transfer/webhook tools, MCP integrations, analysis settings and Vapi-hosted knowledge bases. A Vapi custom knowledge base served from your own retrieval endpoint is not migrated."
+  - "Imported assistants default to Telnyx's hosted LLM unless a third-party LLM key is stored; check the model after import if the competitor used a specific provider model."
+  - "The 'tools' parameter on create is marked deprecated for new integrations; the SDK also offers shared tools (client.ai.tools.create) attached via tool_ids, and mcp_servers."
+  - "Model availability varies by account; a 422 'not available for inference' on create means pick another model (list existing assistants to see working ones)."
+  - "Outbound calls without telephony_settings.default_texml_app_id fail (scheduled events return 400 'Assistant does not have telephony settings configured')."
+  - "model takes any id from GET /v2/ai/models. Third-party providers' models also need llm_api_key_ref, the identifier of an integration secret holding the provider key; bring-your-own endpoints use external_llm (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Assistants have no LLM temperature or max_tokens setting. voice_settings.temperature is ElevenLabs voice stability, not LLM sampling (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "greeting is text only (dynamic variables allowed; an empty string waits for the caller; a special value lets the model generate it). There is no audio-URL greeting (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "transcription keyterm is one comma-separated string, at most 1000 characters, and can use dynamic variables (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "interruption_settings accepts enable, disable_greeting_interruption, interrupt_prediction_threshold and start_speaking_plan (wait_seconds, transcription_endpointing_plan) (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Webhook tools: set timeout_ms at the tool level, next to type; a timeout_ms nested inside webhook is stored but ignored. Bodies are JSON (body_parameters is JSON Schema). Header values and preset_body_fields / preset_query_params can use {{dynamic_variables}} and {{#integration_secret}}name{{/integration_secret}} (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Telnyx adds its signature headers (telnyx-signature-ed25519, telnyx-timestamp) to webhook tool requests, so tool endpoints can verify them like any Telnyx webhook instead of relying on a shared-secret header (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "The dynamic variables webhook must answer with variables wrapped in a top-level dynamic_variables object; the timeout is 1-10000 ms (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Outbound AI assistant calls: POST /v2/texml/ai_calls/{connection_id} with AIAssistantId, From, To and AIAssistantDynamicVariables (per-call values for the greeting and instructions). SDK methods: client.texml.initiateAICall(connectionId, {...}) in Node and client.texml.initiate_ai_call(connection_id, ...) in Python (telnyx-node 7.33, telnyx-python). The response has call_sid, from, to and status, not a call_control_id."
+  - "The public importing guide is current: provider-hosted knowledge base content from Vapi, ElevenLabs and Retell is copied into a Telnyx knowledge base and a retrieval tool is attached; Vapi custom (server-served) knowledge bases are not migrated, and unsupported items are skipped. The telnyx-import-vapi and telnyx-import-elevenlabs skills (both say 'Knowledge base: No') are outdated and disagree with the docs. Source: https://developers.telnyx.com/docs/inference/ai-assistants/importing."
+  - "No. The call.conversation.ended payload carries ids, from/to, duration, reason, messages and model/voice fields, but no dynamic-variables field. Source: https://developers.telnyx.com/api-reference/callbacks/call-conversation-ended."
+  - "X- custom SIP headers become dynamic variables. The X- prefix is dropped, names are case-insensitive, and '-' becomes '_', so X-Full-Name becomes {{full_name}}, with no sip_ prefix. Headers starting X-Telnyx are not mapped. Source: https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables."
+  - "No. Missions is a tracking and audit API for agent-driven work: missions, runs, plans, steps, events and linked agents. It has no batch dialing, pacing or concurrency controls. For outbound calls, use Scheduled Events (scheduled calls with retry policies) or your own dialer calling TeXML ai_calls, within the dials-per-second limits. Source: https://developers.telnyx.com/docs/inference/missions, https://developers.telnyx.com/docs/inference/ai-assistants/scheduled-events."
+  - "Events only. websocket_settings streams JSON conversation and telephony events and accepts injected text messages; binary frames are not supported and it is not in the media path. For call audio, use media streaming (streaming_start), or the realtime conversation WebSocket where you are the client. Source: https://developers.telnyx.com/docs/inference/ai-assistants/conversation-event-stream."
+open_questions:
+  - "Field-level mapping for Vapi server/tool webhook payloads vs Telnyx webhook tool requests was not verified; test each tool. Partly answered from public docs (2026-12-07, medium confidence): Telnyx webhook tools send the model-chosen body, query and path parameters plus preset fields as a plain JSON body. The call id comes in the x-telnyx-call-control-id header and signature headers are added. There is no Vapi-style message/toolCallList envelope, so Vapi handlers need rewriting. Per-tool verification by testing is still required. Source: https://developers.telnyx.com/docs/inference/ai-assistants/async-tools."
+  - "Whether imported assistants keep Vapi's end-of-call report destination (serverUrl) or need a new insights webhook was not confirmed."
+  - "Pricing and latency differences between imported third-party voices and Telnyx-hosted TTS were not checked. Partly answered from public docs (2026-12-07, low confidence): Not checked in detail. ElevenLabs voices are third-party and need your own ElevenLabs key, so ElevenLabs bills you separately. Telnyx-hosted voices (Telnyx, Resemble) run on Telnyx infrastructure. No latency comparison is published. Source: https://developers.telnyx.com/docs/inference/data-residency, https://developers.telnyx.com/api-reference/assistants/create-an-assistant."

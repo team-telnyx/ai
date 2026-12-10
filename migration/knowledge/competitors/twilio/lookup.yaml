@@ -1,0 +1,121 @@
+competitor: twilio
+product: lookup
+display_name: Lookup v2
+docs: https://www.twilio.com/docs/lookup/v2-api
+verified_on: 2026-12-07
+sources:
+  - https://www.twilio.com/docs/lookup/v2-api
+  - https://www.twilio.com/docs/lookup/v2-api/line-type-intelligence
+  - https://www.twilio.com/docs/lookup/v2-api/caller-name
+  - https://www.twilio.com/docs/lookup/v1-api
+  - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
+mappings:
+  - flow: lookup.number
+    constructs:
+      - kind: rest
+        name: "GET lookups.twilio.com/v1/PhoneNumbers/{PhoneNumber}?Type=carrier|caller-name (Lookup v1)"
+        docs: https://www.twilio.com/docs/lookup/v1-api
+      - kind: rest
+        name: "GET lookups.twilio.com/v2/PhoneNumbers/{PhoneNumber}?Fields=..."
+        docs: https://www.twilio.com/docs/lookup/v2-api
+        example:
+          language: javascript
+          code: |
+            const r = await client.lookups.v2.phoneNumbers("+15552223333")
+              .fetch({ fields: "line_type_intelligence,caller_name" });
+            const isMobile = r.lineTypeIntelligence?.type === "mobile";
+    parameters:
+      - competitor: "PhoneNumber / lookups.v2.phoneNumbers"
+        telnyx: "GET /v2/number_lookup/{phone_number}"
+        notes: "Lookup v2 endpoint GET /v2/PhoneNumbers/{PhoneNumber}; the number is a path parameter."
+        difference: Call GET /v2/number_lookup/{phone_number} with the number as a path parameter instead of Lookup v2 /v2/PhoneNumbers/{PhoneNumber}.
+      - competitor: "Fields=line_type_intelligence"
+        telnyx: "type=carrier"
+        notes: null
+        difference: null
+      - competitor: "Fields=caller_name"
+        telnyx: "type=caller-name"
+        notes: "Telnyx also offers type=enhanced-caller-name (caller_name, entity_type)."
+        difference: Use the type=caller-name parameter instead of Fields=caller_name; type=enhanced-caller-name also returns caller_name and entity_type.
+      - competitor: "Fields=validation"
+        telnyx: null
+        notes: "Telnyx always returns valid_number."
+        difference: "No Telnyx equivalent field: drop Fields=validation, since Telnyx always returns valid_number."
+      - competitor: "Fields=identity_match"
+        telnyx: "type=caller-identity (nearest)"
+        notes: "Telnyx returns name, address and a confidence score for US/CA numbers; it does not match supplied input."
+        difference: "Different semantics; not a drop-in replacement."
+      - competitor: "Fields=sim_swap, call_forwarding, line_status, reassigned_number, sms_pumping_risk, phone_number_quality_score, pre_fill"
+        telnyx: null
+        notes: "No Telnyx equivalent found."
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
+      - competitor: CountryCode
+        telnyx: null
+        notes: "Send E.164."
+        difference: "Normalise national-format input before calling Telnyx."
+      - competitor: valid
+        telnyx: valid_number
+        notes: null
+        difference: null
+      - competitor: validation_errors
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "phone_number / national_format / country_code"
+        telnyx: "phone_number / national_format / country_code"
+        notes: "national_format string formatting may differ."
+        difference: Keep phone_number/national_format/country_code, but do not rely on identical national_format string formatting.
+      - competitor: calling_country_code
+        telnyx: null
+        notes: "Derive from the number."
+        difference: "No Telnyx field: derive calling_country_code from the number."
+      - competitor: "line_type_intelligence.carrier_name"
+        telnyx: "carrier.name"
+        notes: "Telnyx also has carrier.normalized_carrier and a portability object (lrn, ported_status, spid, ocn...)."
+        difference: Read carrier.name instead of line_type_intelligence.carrier_name, and re-key any config or logic keyed on Twilio's carrier-name strings (the names differ); Telnyx also provides carrier.normalized_carrier and a portability object (lrn, ported_status, spid, ocn).
+      - competitor: "line_type_intelligence.mobile_country_code / mobile_network_code"
+        telnyx: "carrier.mobile_country_code / carrier.mobile_network_code"
+        notes: "MNC format may differ (Telnyx example '0866')."
+        difference: Read carrier.mobile_country_code and carrier.mobile_network_code; the MNC format may differ (Telnyx example '0866').
+      - competitor: "line_type_intelligence.type"
+        telnyx: "carrier.type"
+        notes: "mobile->mobile, landline->'fixed line', fixedVoip and nonFixedVoip->voip, tollFree->'toll free', premium->'premium rate', sharedCost->'shared cost', personal->'personal number', pager, uan, voicemail, unknown unchanged. Telnyx adds 'fixed line or mobile'."
+        difference: "Telnyx does not distinguish fixed from non-fixed VoIP; value strings contain spaces."
+      # Lookup v1 (maintenance mode; Twilio recommends v2) returns a carrier object for Type=carrier.
+      - competitor: "Type=carrier (v1)"
+        telnyx: "type=carrier"
+        notes: "Lookup v1 Type=carrier; Type=caller-name maps to Telnyx type=caller-name."
+        difference: Use lowercase type=carrier (and type=caller-name) instead of Lookup v1 Type=carrier.
+      - competitor: "carrier.name"
+        telnyx: "carrier.name"
+        notes: "Lookup v1 carrier name. Telnyx also has carrier.normalized_carrier."
+        difference: "Telnyx carrier names are different strings from Twilio's, so logic or config keyed on carrier name (per-carrier sender overrides, allow/deny lists) must be re-keyed; carrier.normalized_carrier is the more stable choice."
+      - competitor: "carrier.type"
+        telnyx: "carrier.type"
+        notes: "Lookup v1 values landline, mobile, voip (US only) or null. Telnyx values include mobile, 'fixed line', voip, 'toll free', 'fixed line or mobile'."
+        difference: "Map landline to 'fixed line'; Telnyx strings contain spaces and add 'fixed line or mobile'."
+      - competitor: "carrier.mobile_country_code / carrier.mobile_network_code"
+        telnyx: "carrier.mobile_country_code / carrier.mobile_network_code"
+        notes: "Lookup v1 returns them only for mobile numbers."
+        difference: null
+      - competitor: "carrier.error_code"
+        telnyx: null
+        notes: "Twilio v1 carrier lookup error code. The Telnyx carrier object has an error_code field, but the API reference describes it as 'Unused'."
+        difference: "Detect lookup failures from the HTTP status and missing carrier fields instead."
+      - competitor: "caller_name.caller_name"
+        telnyx: "caller_name.caller_name"
+        notes: null
+        difference: null
+      - competitor: "caller_name.caller_type (BUSINESS/CONSUMER)"
+        telnyx: "enhanced caller name entity_type (nearest)"
+        notes: "Value equivalence unconfirmed."
+        difference: Map caller_type (BUSINESS/CONSUMER) to the nearest Telnyx enhanced caller name entity_type; value equivalence is unconfirmed, so verify values.
+    gaps:
+      - feature: "Non-fixed VoIP detection (fraud screening)"
+        severity: workaround
+        workaround: "Treat all 'voip' results as risky, or keep a separate fraud-scoring provider."
+      - feature: "SIM swap, call forwarding, line status, reassigned number, SMS pumping risk, identity match"
+        severity: blocker
+        workaround: "No Telnyx equivalent; keep Twilio Lookup or another provider for these packages."
+unmapped: []
+open_questions: []

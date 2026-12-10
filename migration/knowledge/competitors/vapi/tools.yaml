@@ -1,0 +1,299 @@
+competitor: vapi
+product: tools
+display_name: Vapi Tools
+docs: https://docs.vapi.ai/api-reference/tools/create
+verified_on: 2026-12-07
+sources:
+  - https://docs.vapi.ai/api-reference/tools/create
+  - https://api.vapi.ai/api-json
+  - https://docs.vapi.ai/tools/custom-tools
+  - https://docs.vapi.ai/tools/default-tools
+  - https://docs.vapi.ai/tools/api-request
+  - https://docs.vapi.ai/tools/mcp
+  - https://docs.vapi.ai/tools/voicemail-tool
+  - https://docs.vapi.ai/call-forwarding
+  - https://docs.vapi.ai/calls/call-dynamic-transfers
+  - https://docs.vapi.ai/server-url/events
+  - https://developers.telnyx.com/api-reference/assistants/create-an-assistant
+  - https://developers.telnyx.com/docs/inference/ai-assistants/tools-library
+  - https://developers.telnyx.com/docs/inference/ai-assistants/async-tools
+  - https://developers.telnyx.com/docs/inference/ai-assistants/filler-messages
+  - https://developers.telnyx.com/docs/inference/ai-assistants/agent-handoff
+  - https://developers.telnyx.com/docs/inference/ai-assistants/warm-transfer-acceptance
+  - https://developers.telnyx.com/docs/inference/ai-assistants/voicemail-detection-on-transfer
+  - https://developers.telnyx.com/docs/development/mcp/assistant-mcp-servers
+  - https://developers.telnyx.com/api-reference/mcp-servers/create-mcp-server
+  - https://developers.telnyx.com/api-reference/call-commands/add-messages-to-ai-assistant
+# Vapi tools live inline in assistant.model.tools or as saved tools (POST /tool, referenced by
+# model.toolIds). Telnyx tools live inline in assistant.tools or in the shared Tools Library
+# (POST /ai/tools, referenced by tool_ids). Import: the Telnyx guide says hangup, transfer and
+# webhook tools and MCP servers are carried "as is"; other tool types are not mentioned.
+mappings:
+  - flow: voice.ai_agent
+    constructs:
+      - kind: config
+        name: "function tool (type function, server.url receives a tool-calls webhook)"
+        docs: https://docs.vapi.ai/tools/custom-tools
+        example:
+          language: json
+          code: |
+            { "type": "function",
+              "function": { "name": "lookup_order",
+                "description": "Look up an order by id",
+                "parameters": { "type": "object",
+                  "properties": { "order_id": { "type": "string" } },
+                  "required": ["order_id"] } },
+              "server": { "url": "https://api.example.com/vapi/tools" },
+              "messages": [{ "type": "request-start", "content": "One moment." }] }
+      - kind: webhook
+        name: "tool-calls server message and response"
+        docs: https://docs.vapi.ai/server-url/events
+        example:
+          language: javascript
+          code: |
+            app.post("/vapi/tools", (req, res) => {
+              const calls = req.body.message.toolCallList;
+              const results = calls.map((c) => ({
+                toolCallId: c.id,
+                result: JSON.stringify(lookup(c.function.arguments.order_id)),
+              }));
+              res.json({ results });
+            });
+      - kind: config
+        name: "apiRequest tool (Vapi calls the HTTP endpoint directly)"
+        docs: https://docs.vapi.ai/tools/api-request
+      - kind: config
+        name: "mcp tool (tools loaded from an MCP server at server.url)"
+        docs: https://docs.vapi.ai/tools/mcp
+      - kind: config
+        name: "endCall, dtmf, voicemail, query, sms, handoff, sipRequest, code, bash, computer, textEditor and integration tools (Google Calendar and Sheets, Slack, GoHighLevel)"
+        docs: https://docs.vapi.ai/tools/default-tools
+    parameters:
+      # ---------------------------------------------------- function -> webhook
+      - competitor: "function"
+        telnyx: "type: webhook"
+        notes: "Vapi tool type: function. import: carried. A Telnyx webhook tool is a direct HTTP call to the customer's URL with the model's arguments as the body. Use type function only for tools resolved by the client (client_side_tool) or not at all. Client-side tools in the web SDK (no Vapi equivalent listed): Telnyx: type: client_side_tool. Telnyx tools run in the browser or app client."
+        difference: "Request shape changes. Vapi POSTs {message: {type: tool-calls, toolCallList: [{id, function: {name, arguments}}], call, ...}} to one server URL and expects {results: [{toolCallId, result}]}. Telnyx POSTs a flat JSON body built from body_parameters (for example {order_id: ...}), one URL per tool. Every handler must be rewritten: read arguments from the body root and return the result payload directly."
+      - competitor: function.name
+        telnyx: webhook.name
+        notes: "Both required. Vapi limits names to [a-zA-Z0-9_-], max 40 chars (apiRequest)."
+        difference: null
+      - competitor: function.description
+        telnyx: webhook.description
+        notes: "Required on Telnyx."
+        difference: Always set webhook.description; it is required on Telnyx.
+      - competitor: function.parameters (JSON Schema)
+        telnyx: webhook.body_parameters
+        notes: "JSON Schema object. Telnyx also has path_parameters and query_parameters, so URL params can be modelled without a body."
+        difference: Put the JSON Schema in webhook.body_parameters; URL params can use Telnyx path_parameters and query_parameters instead of a body.
+      - competitor: server.url
+        telnyx: webhook.url
+        notes: "Vapi resolves the URL by precedence tool.server, then assistant.server, then phoneNumber.server, then org server. Telnyx needs an explicit URL on each tool."
+        difference: "A single Vapi dispatcher endpoint that switches on function.name must be split per tool, or each Telnyx tool must point at the dispatcher with a distinguishing path or query parameter."
+      - competitor: server.timeoutSeconds
+        telnyx: timeout_ms
+        notes: "Telnyx timeout_ms sits on the tool, default 5000, max 60000. Vapi default 20 s."
+        difference: "The Telnyx default is 4x shorter. Set timeout_ms to 20000 to keep Vapi behaviour for slow backends."
+      - competitor: "server.headers / server.credentialId"
+        telnyx: webhook.headers
+        notes: "Telnyx headers are name/value pairs with mustache templating. The import creates placeholder integration secrets for tool credentials (importing guide)."
+        difference: "Vapi credential types (Bearer, HMAC signing, OAuth2 client credentials) have no Telnyx equivalent on outbound tool calls. Verify the Telnyx Ed25519 signature instead: Telnyx signs every webhook tool call (telnyx-signature-ed25519 over '{timestamp}|{raw body}'). A static secret header from webhook.headers can be added on top. Source: https://developers.telnyx.com/docs/edge-compute/guides/ai-assistant-backend."
+      - competitor: async
+        telnyx: webhook.async (+ async_timeout_ms 1–15000)
+        notes: "Async Telnyx webhooks do not wait for the response. The backend posts the result later with POST /v2/calls/{call_control_id}/actions/ai_assistant_add_messages; the call id arrives in the x-telnyx-call-control-id header."
+        difference: "Vapi async tools fire and forget. Telnyx async lets the result come back later through add_messages."
+      - competitor: "request-start / request-response-delayed / messages.timingMilliseconds"
+        telnyx: "webhook.messages[type=request_start | request_response_delayed (timing_ms 100–120000)]"
+        notes: "Vapi tool messages[type=request-start | request-response-delayed (timingMilliseconds)]. Same concept, snake_case type names."
+        difference: Use messages type request_start / request_response_delayed with timing_ms (100-120000), in snake_case rather than kebab-case.
+      - competitor: "request-complete / request-failed"
+        telnyx: null
+        notes: "Vapi tool messages[type=request-complete | request-failed]. No completion or failure message on Telnyx tools; the model words its own reply from the result."
+        difference: "No Telnyx equivalent: drop request-complete/request-failed messages, as the model words its own reply from the result."
+      - competitor: "results.message"
+        telnyx: null
+        notes: "tool-calls response results[].message (text to speak). Telnyx documents no per-response speak override."
+        difference: "Hard-coded spoken confirmations returned by the server become model-generated."
+      - competitor: "variableExtractionPlan (save fields from the tool response as variables)"
+        telnyx: webhook.store_fields_as_variables
+        notes: "Exact sub-schema not captured (open question). Telnyx also has an update_dynamic_variables tool type with updatable_variables."
+        difference: null
+      - competitor: "parameters (static key-value pairs merged into the body, Liquid templates)"
+        telnyx: webhook.preset_body_fields / webhook.preset_query_params
+        notes: "Values the model does not supply."
+        difference: "Liquid templates become mustache {{var}}."
+      - competitor: "rejectionPlan (regex or Liquid conditions that block a tool call)"
+        telnyx: null
+        notes: "No equivalent."
+        difference: "Guard conditions must move into the tool description and instructions, or into the backend."
+      - competitor: toolRefs / tool versions
+        telnyx: null
+        notes: "Telnyx versions assistants (versions, canary deploys), not individual tools."
+        difference: "No Telnyx equivalent: drop toolRefs/tool versions; Telnyx versions assistants (versions, canary deploys), not individual tools."
+      # ------------------------------------------------- apiRequest -> webhook
+      - competitor: "apiRequest"
+        telnyx: "type: webhook (url, method, headers, body_parameters, timeout_ms)"
+        notes: "Vapi tool type: apiRequest (url, method, headers, body, timeoutSeconds, backoffPlan). Closest one-to-one mapping, since both call the target API directly with no customer middleware. Methods match (GET, POST, PUT, PATCH, DELETE). Import coverage of apiRequest is not stated."
+        difference: "backoffPlan (retries) has no equivalent. Vapi default timeout 20 s; Telnyx default 5 s."
+      # -------------------------------------------------------------- endCall
+      - competitor: "endCall"
+        telnyx: "type: hangup"
+        notes: "Vapi tool type: endCall. import: carried. hangup.description tells the model when to hang up. endCallFunctionEnabled=true in older Vapi configs means the same thing."
+        difference: "One hangup tool per assistant."
+      # ------------------------------------------------------------------ dtmf
+      - competitor: "dtmf / sipInfoDtmfEnabled"
+        telnyx: "type: send_dtmf"
+        notes: "Vapi tool type: dtmf (sipInfoDtmfEnabled). Used to navigate IVRs on outbound calls. send_dtmf takes an open-ended params object."
+        difference: "No SIP INFO option is documented; Telnyx transport for DTMF is unconfirmed (open question)."
+      # ------------------------------------------------------------------- mcp
+      - competitor: "mcp / toolMessages / metadata.protocol"
+        telnyx: "mcp_servers [{id, allowed_tools}] after POST /v2/ai/mcp_servers {name, type, url, api_key_ref, allowed_tools}"
+        notes: "Vapi tool type: mcp (server.url, server.headers, toolMessages, metadata.protocol). import: MCP servers carried (importing guide). Manual rebuild: register the server once, then attach it by id."
+        difference: "Auth goes through api_key_ref (integration secret) instead of arbitrary headers. Per-tool spoken messages (toolMessages) have no equivalent."
+      # ---------------------------------------------------------------- query
+      - competitor: "query / knowledgeBases"
+        telnyx: "type: retrieval (bucket_ids, max_num_results)"
+        notes: "Vapi tool type: query (knowledgeBases). Upload the source files to Telnyx storage buckets first. The importing guide says Vapi-hosted files are moved and a retrieval tool is added; the skill says otherwise (see assistants.yaml)."
+        difference: Use a retrieval tool (bucket_ids, max_num_results) and upload the source files to Telnyx storage buckets first instead of query/knowledgeBases.
+      # --------------------------------------------------------------- handoff
+      - competitor: "handoff / contextEngineeringPlan"
+        telnyx: "type: handoff (ai_assistants [{id, name}], voice_mode unified | distinct)"
+        notes: "Vapi tool type: handoff (destinations [{type: assistant, assistantId | assistantName, description}], contextEngineeringPlan). Import every target assistant first, then fill in the Telnyx ids. Telnyx shares the full history in both voice modes."
+        difference: "Vapi contextEngineeringPlan (trim history), variable extraction on handoff, squad destinations and handoff-destination-request (dynamic target) have no equivalent."
+      # ------------------------------------------------------------- voicemail
+      - competitor: "voicemail / beepDetectionEnabled"
+        telnyx: telephony_settings.voicemail_detection
+        notes: "Vapi tool type: voicemail (beepDetectionEnabled, Twilio calls only). Telnyx has no voicemail tool; detection is AMD on the outbound dial (see assistants.yaml)."
+        difference: "The model can no longer decide mid-call that it reached voicemail."
+      # -------------------------------------------------------------------- sms
+      - competitor: "sms"
+        telnyx: "type: send_message (message_template)"
+        notes: "Vapi tool type: sms (Twilio SMS sending tool). send_message accepts a mustache message_template."
+        difference: "The required messaging setup (messaging_settings.default_messaging_profile_id, enabled_features) is inferred, not confirmed (open question)."
+      # ------------------------------------------------------ remaining types
+      - competitor: "sipRequest"
+        telnyx: null
+        notes: "Vapi tool type: sipRequest (verb INFO | MESSAGE | NOTIFY). No equivalent."
+        difference: "No Telnyx equivalent: drop sipRequest tools (INFO/MESSAGE/NOTIFY)."
+      - competitor: "code / bash / computer / textEditor"
+        telnyx: null
+        notes: "Vapi tool types: code | bash | computer | textEditor. Vapi-hosted code execution. No Telnyx equivalent."
+        difference: "Move the logic into a webhook tool backed by the customer's own service."
+      - competitor: "Google Calendar, Google Sheets, Slack and GoHighLevel tools"
+        telnyx: integrations
+        notes: "Telnyx assistants accept integrations by catalog integration_id. The OpenAPI spec also defines CheckAvailabilityTool and BookAppointmentTool schemas. Which catalog entries exist was not confirmed."
+        difference: null
+    gaps:
+      - feature: "Single server URL dispatcher receiving the tool-calls envelope"
+        severity: workaround
+        workaround: "Give each Telnyx webhook tool its own URL (or path) and rewrite handlers to read flat arguments and return the result body. Keep the old handler until cutover."
+      - feature: "Signed or OAuth2-authenticated tool requests (Vapi HMAC or OAuth2 credentials)"
+        severity: workaround
+        workaround: "Verify the Ed25519 signature Telnyx puts on every webhook tool call (telnyx-signature-ed25519, telnyx-timestamp, signed '{timestamp}|{raw body}'), on the raw body. Source: https://developers.telnyx.com/docs/edge-compute/guides/ai-assistant-backend."
+      - feature: "Hosted code, bash, computer and text-editor tools; SIP request tool; rejectionPlan"
+        severity: workaround
+        workaround: "Re-implement as webhook tools on customer infrastructure. Move guard logic into the backend."
+      - feature: "Per-result spoken messages (request-complete, request-failed, results[].message)"
+        severity: cosmetic
+        workaround: "Describe the wording in instructions; the model voices the result."
+  - flow: voice.inbound.forward
+    constructs:
+      - kind: config
+        name: "transferCall tool with static destinations"
+        docs: https://docs.vapi.ai/call-forwarding
+        example:
+          language: json
+          code: |
+            { "type": "transferCall",
+              "destinations": [{ "type": "number", "number": "+14155550100",
+                "description": "Billing team",
+                "message": "Connecting you to billing.",
+                "transferPlan": { "mode": "warm-transfer-say-summary" } }] }
+      - kind: webhook
+        name: "transferCall with no destinations: transfer-destination-request to the server URL"
+        docs: https://docs.vapi.ai/calls/call-dynamic-transfers
+    parameters:
+      - competitor: "transferCall"
+        telnyx: "type: transfer"
+        notes: "Vapi tool type: transferCall. import: carried. Telnyx allows one transfer tool per assistant with many targets; merge every Vapi transferCall tool into it."
+        difference: Merge every Vapi transferCall tool into the single Telnyx transfer tool, which allows one per assistant with many targets.
+      - competitor: "destinations.number"
+        telnyx: transfer.targets[].to
+        notes: "Vapi destinations[type=number].number. E.164 number or SIP URI."
+        difference: null
+      - competitor: "destinations.description"
+        telnyx: transfer.targets[].name
+        notes: "Vapi destinations[].description (used by the AI to choose). Telnyx targets have a name label only. Put the selection guidance in the tool description or instructions."
+        difference: Telnyx targets have only a name label; put target selection guidance in the tool description or instructions.
+      - competitor: "destinations.extension"
+        telnyx: transfer.targets[].extension
+        notes: "Vapi destinations[].extension. Telnyx allows 0-9, A-D, w (0.5 s pause), W (1 s pause), * and #; max 64 chars."
+        difference: "Extensions allow 0-9, A-D, w (0.5 s pause), W (1 s pause), * and #, max 64 chars."
+      - competitor: "destinations.callerId"
+        telnyx: transfer.from (+ transfer.diversion)
+        notes: "Vapi destinations[].callerId. from is required on Telnyx and applies to the whole tool, not per target. To present the original caller's number, set from to {{telnyx_end_user_target}} and diversion to the Telnyx number the call arrived on. A non-Telnyx caller id is accepted only while the inbound call is active and the number is owned or verified."
+        difference: "Vapi defaults caller id to the original caller per destination. Telnyx needs it set explicitly."
+      - competitor: "destinations.message"
+        telnyx: transfer.targets[].message
+        notes: "Vapi destinations[].message. Vapi speaks it to the customer before connecting. Telnyx targets[].message is documented as the warm-transfer message (to the destination)."
+        difference: "Who hears it changes. For a caller-facing announcement on a blind transfer, put the line in instructions (open question)."
+      - competitor: "transferPlan.mode = blind-transfer (default)"
+        telnyx: "transfer (default behaviour)"
+        notes: "Default on both."
+        difference: null
+      - competitor: "transferPlan.mode = warm-transfer-say-message | warm-transfer-say-summary"
+        telnyx: transfer.warm_transfer_instructions / transfer.targets[].message
+        notes: "Natural-language guidance for introducing the caller; a target message takes precedence."
+        difference: Use transfer.warm_transfer_instructions or transfer.targets[].message for introducing the caller; a target message takes precedence.
+      - competitor: "transferPlan.mode = warm-transfer-wait-for-operator-to-speak-first-* / warm-transfer-experimental"
+        telnyx: transfer.warm_transfer_acceptance
+        notes: "enabled, require_acceptance, timeout_secs (10–600, default 60), end_user_target_context_mode private | shared. Only for calls started with ai_assistant_start and single-caller conversations."
+        difference: "The Telnyx destination must accept before bridging, which is different from waiting for the operator to speak."
+      - competitor: "transferPlan.mode = warm-transfer-twiml / blind-transfer-add-summary-to-sip-header"
+        telnyx: null
+        notes: "No TwiML-on-destination step, and no summary-in-SIP-header mode. custom_headers with mustache templating can carry static or variable data."
+        difference: "No Telnyx equivalent: no TwiML-on-destination step or summary-in-SIP-header mode; use custom_headers with mustache templating for static or variable data."
+      - competitor: transferPlan.holdAudioUrl / transferCompleteAudioUrl
+        telnyx: transfer.bridge_beep
+        notes: "Telnyx offers a beep on bridge (target_legs self | both). Custom hold audio is not documented."
+        difference: No documented Telnyx equivalent for custom hold audio; only transfer.bridge_beep (target_legs self or both) exists, so flag holdAudioUrl/transferCompleteAudioUrl.
+      - competitor: transferPlan.fallbackPlan (destination busy, unreachable or not human)
+        telnyx: transfer.voicemail_detection
+        notes: "detection_mode disabled | premium. on_voicemail_detected.action stop_transfer | leave_message_and_stop_transfer."
+        difference: "Busy or no-answer fallback routing is not documented beyond voicemail; telephony_settings.fallback_destination covers abnormal assistant ends only."
+      - competitor: "destinations.sipUri"
+        telnyx: "type: refer (targets[].sip_address, sip_auth_username, sip_auth_password)"
+        notes: "Vapi destinations[type=sip].sipUri with transferPlan.sipVerb=refer (default). Use the SIP REFER tool when the Vapi destination was SIP and REFER was used. For a Telnyx-bridged SIP dial, use a transfer target with a SIP URI (sip_transport_protocol, media_encryption)."
+        difference: For SIP destinations using REFER use the refer tool (sip_address, sip_auth_username, sip_auth_password); for Telnyx-bridged SIP dial use a transfer target with a SIP URI.
+      - competitor: "destinations.sipHeaders"
+        telnyx: refer.sip_headers / refer.custom_headers / transfer.custom_headers
+        notes: "Vapi destinations[type=sip].sipHeaders. refer.sip_headers allows only User-to-User and Diversion. custom_headers takes arbitrary name/value pairs."
+        difference: Use refer.sip_headers (only User-to-User and Diversion allowed) or custom_headers for arbitrary name/value pairs.
+      - competitor: "transferPlan.sipVerb = bye | dial, dialTimeout"
+        telnyx: null
+        notes: "No equivalent switches documented."
+        difference: "No Telnyx equivalent: drop sipVerb=bye and dial/dialTimeout switches."
+      - competitor: "transfer-destination-request"
+        telnyx: "transfer.targets as a dynamic variable string ('{{ targets }}')"
+        notes: "transferCall with empty destinations + transfer-destination-request webhook. Telnyx targets can be a dynamic-variable string. Supply it from dynamic_variables_webhook_url at call start or from an update_dynamic_variables tool."
+        difference: "Vapi asks the server at transfer time with the full conversation. Telnyx resolves targets from variables, so a decision that needs mid-call context must use a webhook tool that sets the variable first (open question: is the string re-evaluated mid-call?)."
+    gaps:
+      - feature: "Per-destination caller id and caller-facing transfer message"
+        severity: workaround
+        workaround: "Use one tool-level from (and diversion) and speak the announcement through instructions."
+      - feature: "TwiML warm-transfer mode, custom hold audio, SIP BYE or dial transfer verbs"
+        severity: workaround
+        workaround: "Use warm_transfer_acceptance and bridge_beep, or hand the call to Call Control and run the transfer from the application."
+unmapped:
+  - name: "Integration tools (Google Calendar, Google Sheets, Slack, GoHighLevel)"
+    description: "Vapi-hosted OAuth integrations. The Telnyx integrations catalog may cover some; until confirmed, rebuild them as webhook tools."
+    suggested_flow: voice.ai_agent.integrations
+open_questions:
+  - "How does Telnyx use a sync webhook tool's response body (passed verbatim to the model? size limit?)"
+  - "Can webhook.headers reference integration secrets ({{#integration_secret}}id{{/integration_secret}} is documented for external_llm.extra_headers)?"
+  - "store_fields_as_variables schema, to map variableExtractionPlan exactly."
+  - "Does Telnyx import apiRequest, dtmf, query, sms and handoff tools, or only hangup, transfer and webhook? Partly answered from public docs (2026-12-07, medium confidence): The docs list only hangup, transfer and webhook tools (plus MCP integrations and knowledge-base retrieval) as imported. Nothing documents converting ElevenLabs skip_turn, play_keypad_touch_tone, voicemail_detection, language_detection, transfer_to_agent or client tools, or Vapi apiRequest, dtmf, query, sms or handoff tools. Exception: ElevenLabs workflow hand-offs become flow edges. Telnyx has native equivalents (skip_turn, send_dtmf, handoff, client-side tools, voicemail_detection), but you must recreate them by hand. Source: https://developers.telnyx.com/docs/inference/ai-assistants/importing."
+  - "Is transfer.targets[].message spoken to the destination only, or also to the caller?"
+  - "send_dtmf parameters and transport (RFC 2833 or SIP INFO)."
+  - "send_message prerequisites (messaging profile, enabled_features messaging)."
+  - "Can a dynamic-variable transfer target list be updated mid-call and take effect for the next transfer?"

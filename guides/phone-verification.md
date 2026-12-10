@@ -324,4 +324,4 @@ print(f"Result: {result['data']['response_code']}")  # accepted or rejected
 ## Resources
 
 - [Verify API Reference](https://developers.telnyx.com/docs/api/v2/verify)
-- [Verify Documentation](https://developers.telnyx.com/docs/verify)
+- [Verify Documentation](https://developers.telnyx.com/docs/identity/verify)

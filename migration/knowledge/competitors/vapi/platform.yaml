@@ -1,0 +1,155 @@
+competitor: vapi
+product: platform
+display_name: Vapi Platform (auth, server URL, events)
+docs: https://docs.vapi.ai/server-url
+verified_on: 2026-12-07
+sources:
+  - https://docs.vapi.ai/server-url
+  - https://docs.vapi.ai/server-url/events
+  - https://docs.vapi.ai/server-url/server-authentication
+  - https://docs.vapi.ai/sdks
+  - https://api.vapi.ai/api-json
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/inference/ai-assistants/dynamic-variables
+  - https://developers.telnyx.com/docs/inference/ai-assistants/conversation-event-stream
+  - https://developers.telnyx.com/docs/inference/ai-insights/insight-groups
+  - https://developers.telnyx.com/api-reference/assistants/create-an-assistant
+  - https://developers.telnyx.com/api-reference/integration-secrets/create-a-secret
+  - https://developers.telnyx.com/data/webhook-events.json
+mappings:
+  - flow: platform.auth
+    constructs:
+      - kind: sdk
+        name: "VapiClient / Vapi constructed with the private API key"
+        docs: https://docs.vapi.ai/sdks
+        example:
+          language: javascript
+          code: |
+            import { VapiClient } from "@vapi-ai/server-sdk";
+            const vapi = new VapiClient({ token: process.env.VAPI_API_KEY });
+      - kind: sdk
+        name: "Web SDK constructed with the public key (new Vapi(publicKey))"
+        docs: https://docs.vapi.ai/quickstart/web
+      - kind: rest
+        name: "Authorization: Bearer <private key> on https://api.vapi.ai"
+        docs: https://api.vapi.ai/api-json
+    parameters:
+      - competitor: "Authorization / token"
+        telnyx: "TELNYX_API_KEY (Authorization: Bearer)"
+        notes: "Private API key sent as Authorization: Bearer. Same scheme: bearer token on every REST call."
+        difference: null
+      - competitor: "public key (browser and mobile SDKs)"
+        telnyx: "assistant telephony_settings.supports_unauthenticated_web_calls or WebRTC credentials"
+        notes: "Vapi web calls authenticate with a public key embedded in the page. Telnyx web widgets need unauthenticated web calls enabled on the assistant; custom apps use Telnyx WebRTC login tokens (not researched here)."
+        difference: "Not a key swap: the client SDK changes too (see assistants.yaml unmapped)."
+      - competitor: "provider credentials (OpenAI, ElevenLabs, Deepgram, ... keys stored in dashboard.vapi.ai/keys)"
+        telnyx: "integration secrets (POST /v2/integration_secrets), referenced by *_api_key_ref fields"
+        notes: "The Vapi import creates placeholder secrets with matching names; values must be re-entered."
+        difference: Create Telnyx integration secrets (POST /v2/integration_secrets) and reference them via *_api_key_ref fields; re-enter values since the import creates only placeholders.
+    gaps: []
+  - flow: platform.webhook_security
+    constructs:
+      - kind: webhook
+        name: "Server URL credential: Bearer token (header Authorization or custom name such as X-Vapi-Secret), HMAC, or OAuth2"
+        docs: https://docs.vapi.ai/server-url/server-authentication
+        example:
+          language: javascript
+          code: |
+            app.post("/vapi/webhook", (req, res) => {
+              if (req.get("x-vapi-secret") !== process.env.VAPI_SERVER_SECRET) {
+                return res.sendStatus(401);
+              }
+              handle(req.body.message);
+              res.sendStatus(200);
+            });
+    parameters:
+      - competitor: "X-Vapi-Secret / secret"
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp headers"
+        notes: "Legacy inline `secret`; now a Bearer credential with header X-Vapi-Secret and the prefix disabled. Telnyx signs its webhooks (call events, insights, dynamic-variables webhook) with Ed25519. Verify with the account public key (TELNYX_PUBLIC_KEY) or the SDK's client.webhooks.unwrap(). Verify against the exact raw body bytes and reject timestamps outside your replay window (the receiving-webhooks doc sets no fixed tolerance)."
+        difference: "Shared-secret comparison becomes asymmetric signature verification over the raw body. The handler must keep the raw request body."
+      - competitor: "HMAC credential (secretKey, algorithm sha256 | sha512 | sha1, signatureHeader default x-signature, timestampHeader default x-timestamp, payloadFormat default {timestamp}.{body})"
+        telnyx: "Ed25519 verification (as above)"
+        notes: "Remove the HMAC verifier and add Ed25519 verification."
+        difference: Remove the HMAC verifier (secretKey, x-signature headers) and add Ed25519 verification.
+      - competitor: "OAuth2 credential (Vapi fetches a token and sends it to the server)"
+        telnyx: null
+        notes: "Telnyx does not send OAuth tokens on its webhooks. Use Ed25519 verification instead."
+        difference: "No Telnyx equivalent: Telnyx does not send OAuth tokens on webhooks; drop the OAuth2 credential and use Ed25519 signature verification."
+      - competitor: "server.headers (static headers on server URL requests)"
+        telnyx: "webhook tool headers / external_llm.extra_headers / websocket_settings.auth_ref"
+        notes: "Static headers survive only on the Telnyx surfaces that support them. Platform webhooks are signed, not header-authenticated."
+        difference: Static server.headers survive only on webhook tool headers, external_llm.extra_headers and websocket_settings.auth_ref; platform webhooks are signed, not header-authenticated.
+      - competitor: "server.staticIpAddressesEnabled (requests from Vapi's static IPs)"
+        telnyx: null
+        notes: "Telnyx webhook source IP ranges were not researched here."
+        difference: null
+    gaps:
+      - feature: "Authenticating Telnyx webhook *tool* requests (not platform webhooks)"
+        severity: workaround
+        workaround: "Telnyx signs every webhook tool call and dynamic-variables webhook with Ed25519 (telnyx-signature-ed25519 over '{timestamp}|{raw body}'); verify it like any Telnyx webhook. Source: https://developers.telnyx.com/docs/edge-compute/guides/ai-assistant-backend."
+  - flow: platform.webhook_payload
+    constructs:
+      - kind: webhook
+        name: "Server URL messages: POST {message: {type, call, assistant, customer, phoneNumber, ...}}"
+        docs: https://docs.vapi.ai/server-url/events
+        example:
+          language: python
+          code: |
+            @app.post("/vapi/webhook")
+            def vapi_webhook():
+                msg = request.json["message"]
+                if msg["type"] == "end-of-call-report":
+                    save(msg["call"]["id"], msg["artifact"]["transcript"],
+                         msg["analysis"].get("summary"), msg["endedReason"])
+                elif msg["type"] == "status-update":
+                    track(msg["call"]["id"], msg["status"])
+                return "", 200
+    parameters:
+      - competitor: "serverMessages (which events are sent; default list: conversation-update, end-of-call-report, function-call, hang, speech-update, status-update, tool-calls, transfer-destination-request, handoff-destination-request, user-interrupted, assistant.started)"
+        telnyx: null
+        notes: "Telnyx has no per-assistant event subscription list. Events come from the TeXML app or Call Control callbacks, insight webhooks, the dynamic-variables webhook, and optional websocket_settings."
+        difference: "No Telnyx equivalent: drop serverMessages subscription lists; events come from the TeXML app or Call Control callbacks, insight webhooks, the dynamic-variables webhook and optional websocket_settings."
+      - competitor: "end-of-call-report (artifact.transcript, artifact.messages, artifact.recordingUrl, analysis.summary, analysis.structuredData, analysis.successEvaluation, endedReason, cost, startedAt, endedAt)"
+        telnyx: "call.conversation.ended + conversation_insight_result (insight webhook) + call.conversation_insights.generated"
+        notes: "Transcript arrives in call.conversation.ended (telephony_settings.conversation_ended_full_history=true for tool calls and results). Analysis arrives in insight webhooks. The recording comes from the recording callbacks or API."
+        difference: "One Vapi event becomes up to three Telnyx events at different times. Join them on conversation or call id. endedReason enums differ entirely. Cost is not in the payload."
+      - competitor: "status-update (scheduled, queued, ringing, in-progress, forwarding, ended)"
+        telnyx: "TeXML status callbacks (initiated, ringing, answered, completed | no-answer | busy | canceled | failed) or Call Control call.* events; call.conversation.created when the assistant starts"
+        notes: "Map status names explicitly in the handler."
+        difference: "Map status names explicitly: use TeXML status callbacks (initiated, ringing, answered, completed, no-answer, busy, canceled, failed) or Call Control call.* events, and call.conversation.created when the assistant starts."
+      - competitor: "transcript / conversation-update / speech-update / user-interrupted / model-output"
+        telnyx: "call.ai_gather.message_history_updated (send_message_history_updates=true) or websocket_settings conversation event stream"
+        notes: "The WebSocket event stream carries transcript, response, telephony and delegation events."
+        difference: "Speech-start, stop and interruption granularity on Telnyx is not confirmed (open question)."
+      - competitor: tool-calls / function-call
+        telnyx: "per-tool webhook requests"
+        notes: "See tools.yaml."
+        difference: null
+      - competitor: assistant-request
+        telnyx: "assistant.initialization (dynamic_variables_webhook_url)"
+        notes: "Telnyx sends a signed POST at call start with telnyx_conversation_channel, telnyx_agent_target, telnyx_end_user_target, call_control_id and assistant_id. It can return dynamic_variables, memory, conversation.metadata and encrypted_dynamic_variables."
+        difference: "It cannot pick a different assistant. Vapi has a hard 7.5 s budget; Telnyx defaults to 1.5 s (max 10 s) and continues with defaults on timeout instead of failing the call."
+      - competitor: "transfer-destination-request / handoff-destination-request / knowledge-base-request"
+        telnyx: null
+        notes: "No request-response hooks at transfer, handoff or retrieval time. See tools.yaml and assistants.yaml."
+        difference: "No Telnyx equivalent: no request-response hooks exist at transfer, handoff or retrieval time; drop them and flag in the migration notes."
+      - competitor: "hang, language-change-detected, phone-call-control, voice-input, voice-request, chat.*, session.*, call.deleted, call.artifact.upload"
+        telnyx: null
+        notes: "No equivalents mapped. voice-request (custom TTS server) has no Telnyx equivalent."
+        difference: "No Telnyx equivalent: drop these server messages; voice-request (custom TTS server) has no equivalent."
+      - competitor: "server.timeoutSeconds / server.backoffPlan"
+        telnyx: "Telnyx retries platform webhooks"
+        notes: "Response deadline: server.timeoutSeconds default 20; no retries unless backoffPlan is set. Telnyx says to acknowledge promptly and that deliveries can repeat. The receiving-webhooks doc says retry timing and timeouts are product-specific and gives no numbers."
+        difference: "Handlers must be idempotent because Telnyx retries."
+    gaps:
+      - feature: "Single consolidated end-of-call-report"
+        severity: workaround
+        workaround: "Aggregate call.conversation.ended, insight results and recording callbacks in the application, keyed on the conversation id."
+      - feature: "assistant-request selecting the assistant per call"
+        severity: workaround
+        workaround: "Use Call Control answer plus ai_assistant_start with the chosen assistant id."
+unmapped: []
+open_questions:
+  - "Which identifier joins call.conversation.ended, conversation_insight_result and recording events (conversation_id vs call_control_id)?"
+  - "Does Telnyx emit speech-start, stop or interruption events comparable to Vapi speech-update and user-interrupted? Partly answered from public docs (2026-12-07, high confidence): Yes for client-connected conversations. The realtime WebSocket and WebRTC conversations emit input_audio_buffer.speech_started and speech_stopped, and an interrupted turn ends with response.done status cancelled. For phone calls, the websocket_settings event stream has no speech events, but sends conversation.item.deleted when a turn is discarded after barge-in. Source: https://developers.telnyx.com/docs/inference/ai-assistants/realtime-conversations, https://developers.telnyx.com/docs/inference/ai-assistants/conversation-event-stream."
+  - "Exact Telnyx retry policy and timeout for AI-assistant webhooks. The generic doc defers to product policy; some Telnyx skills say 2 s and 3 attempts. Partly answered from public docs (2026-12-07, medium confidence): There is no AI-assistant-specific retry policy or timeout on the docs. Generic guidance says retry and timeout rules depend on the product. For Voice API webhooks, 408/429/5xx are retried, other 4xx are not, there is an optional failover URL, and webhook_timeout_secs can be 0-30. Webhook tools have their own timeout_ms (default 5000, maximum 60000). The dynamic-variables webhook has a 1.5 s default, up to 10 s, and falls back without retrying. Source IPs are covered under the IP allowlisting question. The '2 s and 3 attempts' claim was not found in the docs. Source: https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks, https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-webhooks."

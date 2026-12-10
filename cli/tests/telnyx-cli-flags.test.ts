@@ -133,7 +133,7 @@ describe("telnyx CLI flag compatibility", () => {
   });
 });
 
-describe("help flag never triggers command execution (AIF-325)", () => {
+describe("help flag never triggers command execution", () => {
   // A --help/-h flag on a setup-* command must print help and make ZERO Go CLI
   // calls. Regression: `setup-voice --help` previously fell through to the handler
   // and purchased a billable number/connection before erroring on the unknown flag.
@@ -179,7 +179,7 @@ describe("help flag never triggers command execution (AIF-325)", () => {
   }
 });
 
-describe("help detection ignores -h in flag-VALUE position (AIF-325)", () => {
+describe("help detection ignores -h in flag-VALUE position", () => {
   // A literal "-h" passed as the VALUE of another flag (e.g. an SMS body or
   // password) must NOT be treated as a help request. parseFlags captures "-h" as
   // a real value (single-dash tokens are not flags), so the command must dispatch

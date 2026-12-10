@@ -1,0 +1,5 @@
+flow: platform.auth
+verified_on: 2026-12-01
+recommended:
+  product: API keys
+setup_steps: [Create an API key in the portal.]

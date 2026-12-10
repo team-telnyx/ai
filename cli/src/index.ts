@@ -43,6 +43,14 @@ import { statusCommand } from "./commands/status.ts";
 import { fundAccountCommand } from "./commands/fund-account.ts";
 import { ttsCommand } from "./commands/tts.ts";
 import { ttsVoicesCommand } from "./commands/tts-voices.ts";
+import {
+  createVoiceCloneCommand,
+  createVoiceCloneFromUploadCommand,
+  deleteVoiceCloneCommand,
+  downloadVoiceCloneSampleCommand,
+  listVoiceClonesCommand,
+  updateVoiceCloneCommand,
+} from "./commands/voice-clones.ts";
 import { setupWhatsappCommand } from "./commands/setup-whatsapp.ts";
 import { whatsappSendCommand } from "./commands/whatsapp-send.ts";
 import { whatsappTemplatesCommand } from "./commands/whatsapp-templates.ts";
@@ -53,6 +61,15 @@ import {
   emailReplyCommand,
   emailSendCommand,
 } from "./commands/email-actions.ts";
+import {
+  createEmailTemplateCommand,
+  deleteEmailTemplateCommand,
+  getEmailTemplateCommand,
+  listEmailTemplatesCommand,
+  renderEmailTemplateCommand,
+  replaceEmailTemplateCommand,
+  updateEmailTemplateCommand,
+} from "./commands/email-templates.ts";
 import {
   createMessagingProfileCommand,
   deleteMessagingProfileCommand,
@@ -122,24 +139,65 @@ import { aiChatCommand } from "./commands/ai-chat.ts";
 import { aiAnthropicMessageCommand } from "./commands/ai-anthropic-message.ts";
 import { aiEmbedCommand } from "./commands/ai-embed.ts";
 import {
+  createAgentGatewayApiCommand,
+  createAgentGatewayCommand,
+  createAgentGatewayMcpServerCommand,
+  deleteAgentGatewayApiCommand,
+  deleteAgentGatewayCommand,
+  deleteAgentGatewayMcpServerCommand,
+  getAgentGatewayCommand,
+  listAgentGatewayApisCommand,
+  listAgentGatewaysCommand,
+  listAgentGatewayMcpServersCommand,
+  retrieveAgentGatewayModelsCommand,
+  updateAgentGatewayApiCommand,
+  updateAgentGatewayMcpServerCommand,
+} from "./commands/agent-gateways.ts";
+import {
   chatAiAssistantCommand,
   createAiAssistantCommand,
+  createAiAssistantTestCommand,
   deleteAiAssistantCommand,
+  deleteAiAssistantTestCommand,
+  deleteAiAssistantVersionCommand,
   enhanceAiAssistantInstructionsCommand,
+  getAiAssistantTestCommand,
   getAiAssistantTestRunCommand,
+  getAiAssistantVersionCommand,
   getAiAssistantCommand,
+  listAiAssistantTestsCommand,
+  listAiAssistantTestSuitesCommand,
   listAiAssistantTestRunsCommand,
+  listAiAssistantVersionsCommand,
   listAiAssistantsCommand,
+  promoteAiAssistantVersionCommand,
   sendAiAssistantSmsCommand,
   testAiAssistantToolCommand,
   triggerAiAssistantTestRunCommand,
+  updateAiAssistantTestCommand,
+  updateAiAssistantVersionCommand,
   updateAiAssistantCommand,
 } from "./commands/ai-assistants.ts";
+import {
+  addAiAssistantToolCommand,
+  createAiMcpServerCommand,
+  createAiToolCommand,
+  deleteAiMcpServerCommand,
+  deleteAiToolCommand,
+  getAiMcpServerCommand,
+  getAiToolCommand,
+  listAiMcpServersCommand,
+  listAiToolsCommand,
+  removeAiAssistantToolCommand,
+  updateAiMcpServerCommand,
+  updateAiToolCommand,
+} from "./commands/ai-tools.ts";
 import {
   addAiConversationMessageCommand,
   createAiConversationCommand,
   deleteAiConversationCommand,
   getAiConversationCommand,
+  listAiConversationMessagesCommand,
   listAiConversationsCommand,
   updateAiConversationCommand,
 } from "./commands/ai-conversations.ts";
@@ -149,7 +207,40 @@ import {
   getAiAssistantScheduledEventCommand,
   listAiAssistantScheduledEventsCommand,
 } from "./commands/ai-assistant-scheduled-events.ts";
-import { searchAiCollectionCommand } from "./commands/ai-collections.ts";
+import {
+  createAiCollectionCommand,
+  createAiCollectionSourceCommand,
+  deleteAiCollectionCommand,
+  deleteAiCollectionSourceCommand,
+  getAiCollectionCommand,
+  listAiCollectionsCommand,
+  listAiCollectionSourcesCommand,
+  replaceAiCollectionSourcesCommand,
+  searchAiCollectionCommand,
+  updateAiCollectionCommand,
+} from "./commands/ai-collections.ts";
+import {
+  createAiMemoryNamespaceCommand,
+  getAiMemoryOperationStatusCommand,
+  getAiMemoryProfileSummaryCommand,
+  ingestAiMemoryProfileCommand,
+  listAiMemoryNamespacesCommand,
+  recallAiMemoryProfileCommand,
+  rememberAiMemoryProfileCommand,
+} from "./commands/ai-memory.ts";
+import {
+  createAiSandboxCommand,
+  getAiSandboxCommand,
+  getAiSandboxExecCommand,
+  getAiSandboxLogsCommand,
+  getAiSandboxMetricsCommand,
+  killAiSandboxExecCommand,
+  listAiSandboxExecsCommand,
+  listAiSandboxesCommand,
+  runAiSandboxExecCommand,
+  terminateAiSandboxCommand,
+  waitAiSandboxCommand,
+} from "./commands/ai-sandboxes.ts";
 import {
   disableSimCardCommand,
   enableSimCardCommand,
@@ -237,15 +328,28 @@ Commands:
   fund-account      Fund account via x402 USDC payment (EIP-712 signing)
   tts               Generate speech from text (text-to-speech)
   tts-voices        List available TTS voices (optionally filter by provider)
+  list-voice-clones List voice clones with optional filters and pagination
+  create-voice-clone Create a voice clone from an existing voice design request
+  update-voice-clone Update a voice clone's name, gender, or language (--name required)
+  delete-voice-clone Delete a voice clone (requires --confirm)
+  create-voice-clone-from-upload Create a clone from uploaded audio (requires --acknowledge-voice-consent)
+  download-voice-clone-sample Download a voice clone's WAV sample to a local file
   setup-whatsapp    Zero to WhatsApp: list WABA, buy number, verify, set profile
   whatsapp-send     Send a WhatsApp message (text, template, media, or rich payload)
-  whatsapp-templates List or create WhatsApp message templates
+  whatsapp-templates List, create, retrieve, update, or delete WhatsApp message templates
   send-sms          Send SMS/MMS from a number, alphanumeric sender, or number pool
-  send-sms          Send an SMS or MMS message (--media-url sends MMS)
   email-send        Send or schedule an outbound email
   email-forward     Forward a message received by an email inbox
   email-reply       Reply to a message received by an email inbox
   email-reply-all   Reply to all recipients of an inbox message
+  create-email-template Create a reusable Liquid email template
+  get-email-template Retrieve a reusable Liquid email template by ID
+  retrieve-email-template Alias for get-email-template
+  list-email-templates List reusable Liquid email templates
+  update-email-template Update selected fields on a reusable Liquid email template
+  replace-email-template Patch a reusable Liquid email template (upstream replace compatibility route)
+  delete-email-template Delete a reusable Liquid email template (requires --confirm)
+  render-email-template Render a reusable Liquid email template with JSON variables
   list-messaging-profiles List messaging profiles with name filters and pagination
   create-messaging-profile Create a messaging profile
   get-messaging-profile Get a messaging profile by ID
@@ -313,11 +417,35 @@ Commands:
   ai-chat           Create an OpenAI-compatible chat completion
   ai-anthropic-message Create an Anthropic-compatible message response
   ai-embed          Create OpenAI-compatible text embeddings
+  create-agent-gateway Create an Agent Gateway on a WireGuard interface
+  get-agent-gateway Retrieve an Agent Gateway instance by ID
+  list-agent-gateways List Agent Gateway instances
+  delete-agent-gateway Delete an Agent Gateway instance (requires --confirm)
+  retrieve-agent-gateway-models List models served by an Agent Gateway instance
+  create-agent-gateway-api Add an OpenAPI REST API to an Agent Gateway
+  update-agent-gateway-api Update an Agent Gateway REST API
+  list-agent-gateway-apis List REST APIs on an Agent Gateway
+  delete-agent-gateway-api Delete an Agent Gateway REST API (requires --confirm)
+  create-agent-gateway-mcp-server Add an MCP server to an Agent Gateway
+  update-agent-gateway-mcp-server Update an Agent Gateway MCP server
+  list-agent-gateway-mcp-servers List MCP servers on an Agent Gateway
+  delete-agent-gateway-mcp-server Delete an Agent Gateway MCP server (requires --confirm)
   list-ai-assistants List AI assistant configurations
   create-ai-assistant Create an AI assistant
   get-ai-assistant  Retrieve an AI assistant by ID
   update-ai-assistant Update an AI assistant by ID
   delete-ai-assistant Delete an AI assistant by ID (requires --confirm)
+  create-ai-assistant-test Create an AI assistant evaluation definition
+  get-ai-assistant-test Retrieve an AI assistant evaluation definition
+  update-ai-assistant-test Update an AI assistant evaluation definition
+  list-ai-assistant-tests List AI assistant evaluation definitions
+  delete-ai-assistant-test Delete an AI assistant evaluation definition (requires --confirm)
+  list-ai-assistant-test-suites List available AI assistant evaluation suites
+  get-ai-assistant-version Retrieve one saved AI assistant version
+  list-ai-assistant-versions List saved AI assistant versions
+  update-ai-assistant-version Update a non-main AI assistant version
+  delete-ai-assistant-version Delete a non-main AI assistant version (requires --confirm)
+  promote-ai-assistant-version Promote a saved AI assistant version to production (requires --confirm)
   create-ai-assistant-scheduled-event Schedule a future AI assistant phone call or SMS
   get-ai-assistant-scheduled-event Retrieve one AI assistant scheduled event
   list-ai-assistant-scheduled-events List and filter an assistant's scheduled events
@@ -326,10 +454,38 @@ Commands:
   create-ai-conversation Create an AI conversation for assistant messages
   get-ai-conversation Retrieve one AI conversation by ID
   list-ai-conversations List AI conversations with optional filters
+  list-ai-conversation-messages List persisted messages and tool calls for an AI conversation
   update-ai-conversation Update AI conversation metadata
   add-ai-conversation-message Add a message to an AI conversation
   delete-ai-conversation Delete an AI conversation by ID (requires --confirm)
+  create-ai-collection Create an AI RAG collection
+  get-ai-collection  Retrieve an AI RAG collection by slug
+  list-ai-collections List AI RAG collections
+  update-ai-collection Update AI RAG collection metadata by UUID
+  delete-ai-collection Delete an AI RAG collection by UUID (requires --confirm)
+  create-ai-collection-source Attach and ingest a source in an AI RAG collection
+  list-ai-collection-sources List sources attached to an AI RAG collection
+  delete-ai-collection-source Delete a source from an AI RAG collection (requires --confirm)
+  replace-ai-collection-sources Replace all AI RAG collection sources (requires --confirm)
   search-ai-collection Search or list RAG documents in an AI collection
+  create-ai-memory-namespace Create a persistent AI memory namespace
+  list-ai-memory-namespaces List persistent AI memory namespaces
+  get-ai-memory-operation-status Retrieve the status of an asynchronous AI memory write
+  ingest-ai-memory-profile Ingest a session into a persistent AI memory profile (asynchronous)
+  remember-ai-memory-profile Store a distilled fact in a persistent AI memory profile (asynchronous)
+  recall-ai-memory-profile Recall ranked facts from a persistent AI memory profile
+  get-ai-memory-profile-summary Retrieve a persistent AI memory profile's precomputed summary
+  create-ai-sandbox Create a GPU-backed AI sandbox (Go CLI v0.39+)
+  list-ai-sandboxes List AI sandboxes with state/tag filters and pagination
+  get-ai-sandbox Retrieve an AI sandbox by ID
+  wait-ai-sandbox Long-poll an AI sandbox for up to 10 seconds
+  get-ai-sandbox-logs Retrieve a paginated snapshot of main-process logs (no streaming)
+  get-ai-sandbox-metrics Retrieve AI sandbox CPU, memory, disk, and network metrics
+  terminate-ai-sandbox Terminate an AI sandbox (requires --confirm)
+  run-ai-sandbox-exec Start a command in a running AI sandbox
+  get-ai-sandbox-exec Retrieve an AI sandbox exec, optionally long-polling
+  list-ai-sandbox-execs List AI sandbox execs with status filters and pagination
+  kill-ai-sandbox-exec Signal an AI sandbox exec (requires --confirm)
   web-search        Search the web and return structured, LLM-ready results
   web-contents      Retrieve clean content for up to 20 URLs
   web-research      Start synchronous or background deep web research
@@ -341,6 +497,18 @@ Commands:
   get-ai-assistant-test-run Retrieve one AI assistant test run
   list-ai-assistant-test-runs List execution history for an AI assistant test
   test-ai-assistant-tool Execute a webhook tool in an AI assistant context
+  add-ai-assistant-tool Attach a shared AI tool to an AI assistant
+  remove-ai-assistant-tool Detach a shared AI tool from an AI assistant
+  create-ai-tool     Create a reusable AI tool
+  get-ai-tool        Retrieve a reusable AI tool
+  update-ai-tool     Update a reusable AI tool
+  list-ai-tools      List reusable AI tools
+  delete-ai-tool     Delete a reusable AI tool (requires --confirm)
+  create-ai-mcp-server Create an AI MCP server configuration
+  get-ai-mcp-server  Retrieve an AI MCP server configuration
+  update-ai-mcp-server Update an AI MCP server configuration
+  list-ai-mcp-servers List AI MCP server configurations
+  delete-ai-mcp-server Delete an AI MCP server configuration (requires --confirm)
 
 Global Flags:
   --json            Output structured JSON instead of human-readable text
@@ -459,7 +627,11 @@ Port-Out Action Flags:
 
 Fund-account Flags:
   --amount <usd>    Amount to fund in USD (required, e.g., 50.00)
-  --wallet-key <0x> Private key for signing (optional, outputs payment requirements if omitted)
+  --sign            Sign and submit with the key in TELNYX_WALLET_PRIVATE_KEY (recommended)
+  --wallet-key-stdin
+                    Sign and submit with a key read from stdin
+  --wallet-key <0x> Inline private key (discouraged: visible in shell history and ps; prints a warning)
+                    Without a signing flag the command only fetches a quote and payment requirements
 
 TTS Flags:
   --text            Text to synthesize (required)
@@ -469,10 +641,26 @@ TTS Flags:
   --output-type     Response format: base64 (base64-encoded audio JSON; default: base64)
   --text-type       Input format: text or ssml (default: text)
   --disable-cache   Skip cached audio and regenerate (boolean)
+  --voice-speed     Telnyx voice speed multiplier (Bayan: 0.5-2.0; Ultra: 0.6-1.5)
+  --response-format Telnyx audio format: pcm, wav, or mp3 (Sukhan: pcm or mp3)
+  --sampling-rate   Telnyx Bayan resample rate: 8000, 22050, or 24000 (requires --response-format pcm)
 
 TTS-voices Flags:
   --provider        Filter voices by provider: telnyx, aws, azure, minimax, inworld, rime, resemble, fishaudio, humain, xai (optional)
   --api-key <key>   Provider API key forwarded to the Go CLI for provider-backed voice lists (e.g., resemble)
+Voice Clone Flags:
+  --id <id>         Voice clone ID (update, delete, download sample — required)
+  --voice-clone-request <json> JSON request body for create-voice-clone (required; forwarded as upstream --voice-clone-request)
+  --voice-clone-upload-request <json> Multipart request body for create-voice-clone-from-upload (required; forwarded as upstream --voice-clone-upload-request)
+  --acknowledge-voice-consent Required bare acknowledgement that you have consent to clone the uploaded voice; never forwarded
+  --name            Voice clone name (update required)
+  --gender           Voice clone gender (update optional)
+  --language         ISO 639-1 language code or auto (update optional)
+  --filter-model-id / --filter-name / --filter-provider List filters
+  --page-number / --page-size / --sort List pagination and sorting controls
+  --max-items <n>   Maximum clones kept from the selected page; -1 means all (list-voice-clones)
+  --output <path>   Destination file for download-voice-clone-sample (required; stdout is unsupported)
+  --confirm         Required bare safety confirmation for delete-voice-clone; never forwarded
 SMS Action Flags:
   --from <sender>        E.164 number or alphanumeric sender ID (send-sms); omit with
                          --messaging-profile-id to send from its number pool
@@ -485,6 +673,7 @@ SMS Action Flags:
                               for E.164 send-sms (not supported by group MMS)
   --webhook-url <url>    Webhook for delivery status updates (send-sms)
   --subject <text>       MMS subject line (send-sms)
+  --idempotency-key <key> Retry-safe key for send-sms and send-group-mms; send-sms requires Telnyx Go CLI v0.34+ when used
   --send-at <iso8601>    Send time, ISO 8601 (schedule-sms — required, e.g., 2024-12-31T00:00:00Z)
   --id <message-id>      Message ID (sms-status — required)
   --cancel               Cancel a scheduled message instead of retrieving status (sms-status)
@@ -512,6 +701,28 @@ Email Action Flags:
   --message-id <id>     Received inbox message ID (email-forward, email-reply, email-reply-all — required)
   --text <text>         Reply or forwarding note plain-text body (inbox actions)
   --html <html>         Reply or forwarding note HTML body (inbox actions)
+
+Email Template Flags:
+  --id <template-id>    Email template ID (get, update, replace, delete, render — required)
+  --name <name>         Template name (create — required; update, replace)
+  --subject <text>      Liquid template subject (create, update, replace)
+  --html-body <html>    Liquid template HTML body (create, update, replace)
+  --text-body <text>    Liquid template text body (create, update, replace)
+  --autoescape <bool>   Enable HTML output escaping (create, update, replace)
+  --strict-variables <bool> Enforce required variable-schema fields at render/send time (create, update, replace)
+  --variable-schema <json|null> Variable requirements object; null clears it on update or replace
+  --variable <json|null> Persisted explicit variable-name array, or null for automatic variables
+  --variables-mode <automatic|explicit> Select automatic extraction or explicit persisted variables
+  --template-variables <json> Liquid variables object (render)
+  --filter-autoescape <bool> Filter list by HTML autoescaping setting
+  --filter-content-type <type> html_and_text|html_only|text_only|no_body (list)
+  --filter-query <text> Filter list by name or subject substring
+  --filter-strict-variables <bool> Filter list by strict variable setting
+  --page-cursor <cursor> Opaque list cursor
+  --page-size <n>       List result page size (1-100 upstream)
+  --max-items <n>       Maximum templates kept from the selected page; -1 means all (list)
+  --idempotency-key <key> Idempotency key (create)
+  --confirm             Required safety confirmation (delete-email-template; never forwarded)
 
 Messaging Profile Flags:
   --id <profile-id>      Messaging profile ID (get, update, delete — required)
@@ -548,6 +759,8 @@ AI Conversation Flags:
   --metadata <json>      Conversation or message metadata object (create, update, add message)
   --created-at <filter>  Generated creation timestamp filter (list)
   --last-message-at <filter> Generated last-message timestamp filter (list)
+  --page-number / --page-size Positive pagination values (list-ai-conversation-messages)
+  --max-items <n>   Maximum messages returned; -1 means unlimited (list-ai-conversation-messages)
   --limit <n>            Maximum conversations returned (list)
   --order <filter>       Generated PostgREST ordering expression (list)
   --role <role>          Message role (add-ai-conversation-message — required)
@@ -614,11 +827,30 @@ WhatsApp Flags:
   --biz-opaque-callback-data <text> Custom data returned with status updates
   --messaging-profile-id Messaging profile id (whatsapp-send)
   --webhook-url     Message status webhook URL (whatsapp-send)
-  --create          Switch to create mode (whatsapp-templates)
+  --create          Create mode (whatsapp-templates; mutually exclusive with --get/--update/--delete)
+  --get             Retrieve one template (whatsapp-templates; requires --template-id)
+  --update          Update one template (whatsapp-templates; requires --template-id and --category or --component)
+  --delete          Delete one template (whatsapp-templates; requires --template-id and bare --confirm)
+  --template-id     Template ID (whatsapp-templates get, update, delete)
   --name            Template name (whatsapp-templates, create)
   --language        Template language, default en_US (whatsapp-templates, create)
-  --component       Template components as a JSON array string (whatsapp-templates, create)
+  --component       Template components as a JSON array string (whatsapp-templates, create or update)
   --status          Filter templates by status: APPROVED|PENDING|REJECTED (whatsapp-templates, list)
+Agent Gateway Flags:
+  --wireguard-interface-id <id> WireGuard interface for a new Agent Gateway (create-agent-gateway, required)
+  --instance-id <id> Agent Gateway instance ID (all get/delete/model/API/MCP actions, required as applicable)
+  --api-id <id>     Agent Gateway REST API ID (update/delete-agent-gateway-api, required)
+  --server-id <id>  Agent Gateway MCP server ID (update/delete-agent-gateway-mcp-server, required)
+  --spec-url <url>  OpenAPI 3.x or Swagger 2.0 description URL (create-agent-gateway-api, required)
+  --base-url <url>  Override the API description's first server URL (Agent Gateway API create/update)
+  --auth <json>     Gateway authentication configuration object (Agent Gateway API/MCP create/update)
+  --static-headers <json> Static request header object (Agent Gateway API/MCP create/update)
+  --forwarded-header <name> Header name to forward; repeatable (Agent Gateway API/MCP create/update)
+  --tool <name>     Exposed API operation or MCP tool name; repeatable (Agent Gateway API/MCP create/update)
+  --open-to-every-key <true|false> Make a configured API or MCP server available to every gateway key
+  --transport <http|sse> MCP transport (create/update-agent-gateway-mcp-server)
+  --page-number / --page-size Select a page of list-agent-gateways results
+  --max-items <n>   Maximum gateways kept from the selected page; -1 means all (list-agent-gateways)
 Voice Call Flags:
   --connection-id   Voice connection ID (call-dial, list-active-calls — required)
   --from             E.164 number to call from (call-dial, required)
@@ -878,6 +1110,11 @@ AI Assistant Lifecycle Flags:
   --instructions    System instructions (create required; update optional)
   --description     Assistant description (create, update)
   --model           Language model ID (create, update)
+  --insight-model <model> Insight model: zai-org/GLM-5.3-Flash|meta-llama/Llama-3.3-70B-Instruct
+                    (create, update; forwarded as --insight-settings.model; Go CLI v0.34+)
+  --pii-redaction <mode> Stored-conversation PII redaction: disabled|redact (create, update;
+                    redact assistants cannot be used for SMS/WhatsApp; forwarded as
+                    --privacy-settings.pii-redaction; Go CLI v0.34+)
   --greeting        Initial assistant greeting; an empty string makes it wait (create, update)
   --voice           Voice ID, forwarded as --voice-settings.voice (create, update)
   --transcription-model Speech-to-text model (create, update)
@@ -896,6 +1133,17 @@ AI Assistant Lifecycle Flags:
   --version-name    Human-readable version name (update only)
   --promote-to-main <bool> Promote the new version (update only)
   --confirm         Explicitly confirm deletion (delete only, required)
+
+AI Assistant Evaluation and Version Flags:
+  --test-id <id>    Assistant test ID (get, update, delete, and test runs)
+  --destination <value> Test conversation destination (create required; list/update optional)
+  --rubric <json>   Non-empty JSON array of {name, criteria} rubric objects (create required; update optional)
+  --max-duration-seconds <n> Positive test conversation duration limit
+  --telnyx-conversation-channel <channel> phone_call|web_call|sms_chat|web_chat (test create/update/list)
+  --test-suite <name> Test-suite assignment or filter (test create/update/list)
+  --version-id <id> Saved assistant version ID (get/update/delete/promote)
+  --include-mcp-servers <bool> Include MCP server configuration when retrieving a version
+  --confirm         Required safety confirmation for delete-ai-assistant-test and delete-ai-assistant-version; never forwarded
 
 AI Assistant Instruction Enhancement Flags (requires Telnyx Go CLI v0.30+):
   --assistant-id <id> Assistant ID to inspect and enhance (required)
@@ -928,7 +1176,16 @@ AI Assistant Scheduled Event Flags:
   --max-items <n>   Maximum events returned; -1 means unlimited (list)
   --confirm         Bare safety acknowledgement (cancel only, required; never forwarded)
 
-AI Collection Retrieval Flags:
+AI Collection Lifecycle and Retrieval Flags:
+  --uuid <uuid>      Collection UUID (collection mutation and source commands — required)
+  --slug <slug>      Collection slug (get-ai-collection — required; create optional)
+  --name <text>      Human-readable collection name (create required; update optional)
+  --description <text> Collection description (create or update optional)
+  --source <json>    Source object (create repeatable; replace required/repeatable), e.g. {"source_type":"bucket","bucket_id":"knowledge-base"}
+  --source-type <type> Source type for create-ai-collection-source (required)
+  --bucket-id <name> Telnyx Storage bucket name (required for source type bucket)
+  --source-id <id>   Collection source ID (delete-ai-collection-source — required)
+  --confirm          Bare safety acknowledgement (collection/source deletion and source replacement; never forwarded)
   --collection-id <slug> Collection slug to search (required; --slug alias accepted)
   --query <text>    Natural-language query; omit for a plain document catalog listing
   --retrieval-type <type> Override retrieval strategy: vector, hybrid, or keyword
@@ -937,6 +1194,16 @@ AI Collection Retrieval Flags:
   --page-size <n>   Results per page (default: 20)
   --sources <csv>   Comma-separated source types to search, e.g. voice,message
   --filter <json>   Pre-ranking field filters, e.g. {"record_id":{"eq":"rec_123"}}
+AI Memory Flags:
+  --name <name>     Namespace name (create-ai-memory-namespace — required)
+  --namespace <id>  AI memory namespace (all profile and operation-status commands — required)
+  --profile-id <id> Profile identifier (ingest, remember, recall, and summary — required)
+  --operation-id <id> Asynchronous write operation identifier (get-ai-memory-operation-status — required)
+  --body <json>     Session payload sent to ingest (ingest-ai-memory-profile — required)
+  --session-id <id> Optional ingest session ID; reusing it replaces that session's source
+  --text <text>     Distilled fact to store directly (remember-ai-memory-profile — required)
+  --query <text>    Question used to rank recalled memories (recall-ai-memory-profile — required)
+  --top-k <n>       Maximum recalled memories (recall-ai-memory-profile)
 Web Intelligence Flags:
   --query <text>    Search query or research question (web-search, web-research — required)
   --count <1-100>   Number of web search results to return
@@ -973,6 +1240,24 @@ AI Assistant Execution Flags:
   --arguments <json> Webhook tool arguments object
   --dynamic-variables <json> Dynamic variables object (tool test)
 
+AI Tool and MCP Server Flags:
+  --tool-id <id>    Shared AI tool ID (get, update, delete, attach, detach, and test)
+  --display-name <name> Human-readable AI tool name (create required; update optional)
+  --type <type>     AI tool type (create required; update/list MCP-server filter optional)
+  --client-side-tool / --function / --handoff / --invite / --pay / --retrieval <json>
+                    AI tool configuration object (create, update)
+  --update-dynamic-variables / --webhook <json> AI tool configuration object (create, update)
+  --vision <json>    AI vision tool configuration (create, update; requires Telnyx Go CLI v0.36+)
+  --timeout-ms <n>  AI tool timeout in milliseconds (create, update)
+  --filter-name / --filter-type <value> AI tool list filters
+  --mcp-server-id <id> AI MCP server ID (get, update, delete)
+  --url <url>       MCP server endpoint URL (create required; update/list filter optional)
+  --allowed-tool <json> Allowed MCP tool names as a JSON array, e.g. '["lookup_order"]' (create, update)
+  --api-key-ref <id> Integration-secret reference for MCP authentication (create, update)
+  --created-at <value> Upstream MCP server created-at value (update)
+  --idempotency-key <key> Idempotency key (create AI tool or MCP server)
+  --confirm         Explicitly confirm AI tool or MCP server deletion
+
 IoT SIM Action Flags:
   --id <id>         SIM card ID (retrieve/enable/disable) or action ID (retrieve-sim-card-action) — required
   --iccid           Partial ICCID filter (list-sim-cards)
@@ -993,6 +1278,23 @@ Storage SQL Query Flags:
   --sql <statement>  SQL to execute; use positional ? placeholders (required)
   --param <value>    Positional binding in placeholder order; repeat for each ?
                      Values use the generated CLI syntax: string, number, boolean, or null
+
+AI Sandbox Flags (Go CLI v0.39+):
+  --sandbox-id <id>  Sandbox ID (all sandbox reads/actions and exec commands)
+  --exec-id <id>     Exec ID (get-ai-sandbox-exec, kill-ai-sandbox-exec)
+  --gpu.type <type>  Required GPU type (create-ai-sandbox)
+  --gpu.count <n>    Required GPU count from the type's allowed counts (create-ai-sandbox)
+  --image.ref <ref>  Required public linux/amd64 container image reference (create-ai-sandbox)
+  --command <json>   JSON string argv array (create-ai-sandbox, run-ai-sandbox-exec)
+  --env <json>       JSON environment object (create-ai-sandbox, run-ai-sandbox-exec)
+  --tags <json>      JSON sandbox tag object (create-ai-sandbox)
+  --tag <json>       JSON tag-filter object (list-ai-sandboxes)
+  --cidr-allowlist <json> JSON CIDR string array; incompatible with --block-network
+  --block-network    Disable all sandbox network access (create-ai-sandbox)
+  --page-after <id>  Log cursor (get-ai-sandbox-logs); snapshots only, no output streaming
+  --state <state>    Repeat or comma-separate sandbox state filters (list-ai-sandboxes)
+  --status <status>  Repeat or comma-separate exec status filters (list-ai-sandbox-execs)
+  --max-items <n>    Maximum sandboxes or execs kept from the selected page; -1 means all (list-ai-sandboxes, list-ai-sandbox-execs)
 
 Environment:
   TELNYX_API_KEY    API key (or configure ~/.config/telnyx/config.json)
@@ -1031,10 +1333,11 @@ Examples:
   telnyx-agent setup-edge-mcp --name my-mcp-server
   telnyx-agent setup-edge-webhook --name my-webhook
   telnyx-agent fund-account --amount 50.00
-  telnyx-agent fund-account --amount 50.00 --wallet-key 0x... --json
+  TELNYX_WALLET_PRIVATE_KEY=0x... telnyx-agent fund-account --amount 50.00 --sign --json
   telnyx-agent tts --text "Hello world"
   telnyx-agent tts --text "Hello world" --voice en-US-Standard-A --provider aws --json
   telnyx-agent tts --text "<speak>Hello</speak>" --text-type ssml --output-type base64
+  telnyx-agent tts --text "Marhaban" --voice Telnyx.Bayan.Ahmed --voice-speed 1.1 --response-format pcm --sampling-rate 24000 --json
   telnyx-agent tts-voices --json
   telnyx-agent tts-voices --provider aws
   telnyx-agent setup-whatsapp --json
@@ -1044,6 +1347,9 @@ Examples:
   telnyx-agent whatsapp-send --from +155****1111 --to +155****2222 --image '{"link":"https://example.com/photo.jpg","caption":"Hello"}'
   telnyx-agent whatsapp-templates --waba-id <id> --json
   telnyx-agent whatsapp-templates --waba-id <id> --create --name promo --category MARKETING --component '[]'
+  telnyx-agent whatsapp-templates --get --template-id <template-id> --json
+  telnyx-agent whatsapp-templates --update --template-id <template-id> --category UTILITY --component '[{"type":"BODY","text":"Updated"}]'
+  telnyx-agent whatsapp-templates --delete --template-id <template-id> --confirm
   telnyx-agent send-sms --from +131****0000 --to +131****0001 --text "Hello!"
   telnyx-agent send-sms --messaging-profile-id <id> --to +131****0001 --text "From the pool"
   telnyx-agent send-sms --from MyCompany --messaging-profile-id <id> --to +131****0001 --text "Hello!"
@@ -1162,8 +1468,12 @@ Examples:
   telnyx-agent ai-anthropic-message --model zai-org/GLM-5.2 --max-tokens 256 --message '{"role":"user","content":"Hello"}' --json
   telnyx-agent ai-embed --model thenlper/gte-large --input "Hello world" --json
   telnyx-agent ai-embed --model thenlper/gte-large --input '["one","two"]' --dimensions 256 --json
+  telnyx-agent create-agent-gateway --wireguard-interface-id <interface-id> --name "Support Gateway" --json
+  telnyx-agent retrieve-agent-gateway-models --instance-id <instance-id> --json
+  telnyx-agent create-agent-gateway-api --instance-id <instance-id> --name crm --spec-url https://example.com/openapi.json --tool getCustomer --json
+  telnyx-agent create-agent-gateway-mcp-server --instance-id <instance-id> --name docs --url https://mcp.example.com --transport http --json
   telnyx-agent list-ai-assistants --json
-  telnyx-agent create-ai-assistant --name Concierge --instructions "Help callers" --model meta-llama/Llama-3.1-70B-Instruct --json
+  telnyx-agent create-ai-assistant --name Concierge --instructions "Help callers" --insight-model zai-org/GLM-5.3-Flash --pii-redaction redact --json
   telnyx-agent create-ai-assistant --name Concierge --instructions "Delegate specialist work" --a2a-agent '{"name":"billing","url":"https://billing.example.com"}' --fallback-destination sip:support@example.com --json
   telnyx-agent get-ai-assistant --id <assistant-id> --json
   telnyx-agent update-ai-assistant --id <assistant-id> --greeting "How can I help?" --json
@@ -1179,7 +1489,31 @@ Examples:
   telnyx-agent update-ai-conversation --id <conversation-id> --metadata '{"ai_disabled":true}' --json
   telnyx-agent add-ai-conversation-message --id <conversation-id> --role user --content "Hello" --json
   telnyx-agent delete-ai-conversation --id <conversation-id> --confirm --json
+  telnyx-agent create-ai-collection --name "Support transcripts" --slug support-transcripts --json
+  telnyx-agent get-ai-collection --slug support-transcripts --json
+  telnyx-agent list-ai-collections --page-size 25 --json
+  telnyx-agent update-ai-collection --uuid <collection-uuid> --description "Current support knowledge" --json
+  telnyx-agent create-ai-collection-source --uuid <collection-uuid> --source-type bucket --bucket-id knowledge-base --json
+  telnyx-agent replace-ai-collection-sources --uuid <collection-uuid> --source '{"source_type":"voice"}' --confirm --json
+  telnyx-agent delete-ai-collection-source --uuid <collection-uuid> --source-id <source-id> --confirm --json
+  telnyx-agent delete-ai-collection --uuid <collection-uuid> --confirm --json
   telnyx-agent search-ai-collection --collection-id support-transcripts --query "billing issue" --retrieval-type hybrid --top-k 10 --json
+  telnyx-agent create-ai-memory-namespace --name support --json
+  telnyx-agent ingest-ai-memory-profile --namespace support --profile-id customer-123 --body '{"messages":[{"role":"user","content":"I prefer email updates."}]}' --json
+  telnyx-agent get-ai-memory-operation-status --namespace support --operation-id <operation-id> --json
+  telnyx-agent recall-ai-memory-profile --namespace support --profile-id customer-123 --query "contact preference" --top-k 5 --json
+  telnyx-agent get-ai-memory-profile-summary --namespace support --profile-id customer-123 --json
+  telnyx-agent create-ai-sandbox --gpu.type B300 --gpu.count 8 --image.ref ghcr.io/acme/trainer:1.4 --command '["python","train.py"]' --env '{"MODEL":"example"}' --tags '{"project":"demo"}' --json
+  telnyx-agent list-ai-sandboxes --state running --tag '{"project":"demo"}' --page-size 25 --json
+  telnyx-agent get-ai-sandbox --sandbox-id <sandbox-id> --json
+  telnyx-agent wait-ai-sandbox --sandbox-id <sandbox-id> --timeout 10 --json
+  telnyx-agent get-ai-sandbox-logs --sandbox-id <sandbox-id> --stream stdout --page-size 100 --json
+  telnyx-agent get-ai-sandbox-metrics --sandbox-id <sandbox-id> --from 2026-12-01T00:00:00Z --json
+  telnyx-agent run-ai-sandbox-exec --sandbox-id <sandbox-id> --command '["python","healthcheck.py"]' --timeout 30 --json
+  telnyx-agent get-ai-sandbox-exec --sandbox-id <sandbox-id> --exec-id <exec-id> --wait 10 --json
+  telnyx-agent list-ai-sandbox-execs --sandbox-id <sandbox-id> --status running --json
+  telnyx-agent terminate-ai-sandbox --sandbox-id <sandbox-id> --confirm --json
+  telnyx-agent kill-ai-sandbox-exec --sandbox-id <sandbox-id> --exec-id <exec-id> --confirm --json
   telnyx-agent web-search --query "latest WebRTC developments" --count 10 --freshness week --json
   telnyx-agent web-contents --url https://example.com --format markdown --json
   telnyx-agent web-research --query "Compare SIP trunking providers" --background true --json
@@ -1190,6 +1524,11 @@ Examples:
   telnyx-agent get-ai-assistant-test-run --test-id <test-id> --run-id <run-id> --json
   telnyx-agent list-ai-assistant-test-runs --test-id <test-id> --status completed --json
   telnyx-agent test-ai-assistant-tool --id <assistant-id> --tool-id <tool-id> --arguments '{"ticket_id":"123"}' --json
+  telnyx-agent create-ai-tool --display-name "Lookup order" --type function --function '{"name":"lookup_order","description":"Look up an order","parameters":{"type":"object"}}' --json
+  telnyx-agent add-ai-assistant-tool --assistant-id <assistant-id> --tool-id <tool-id> --json
+  telnyx-agent list-ai-tools --filter-type function --page-size 25 --json
+  telnyx-agent create-ai-mcp-server --name orders --type streamable_http --url https://mcp.example.com --allowed-tool '["lookup_order"]' --json
+  telnyx-agent list-ai-mcp-servers --type streamable_http --json
   telnyx-agent list-sim-cards --status enabled,disabled --page-size 25 --json
   telnyx-agent retrieve-sim-card --id <sim-card-id> --json
   telnyx-agent enable-sim-card --id <sim-card-id> --json
@@ -1239,6 +1578,12 @@ const COMMANDS: Record<string, (
   "fund-account": fundAccountCommand,
   tts: ttsCommand,
   "tts-voices": ttsVoicesCommand,
+  "list-voice-clones": listVoiceClonesCommand,
+  "create-voice-clone": createVoiceCloneCommand,
+  "update-voice-clone": updateVoiceCloneCommand,
+  "delete-voice-clone": deleteVoiceCloneCommand,
+  "create-voice-clone-from-upload": createVoiceCloneFromUploadCommand,
+  "download-voice-clone-sample": downloadVoiceCloneSampleCommand,
   "setup-whatsapp": setupWhatsappCommand,
   "whatsapp-send": whatsappSendCommand,
   "whatsapp-templates": whatsappTemplatesCommand,
@@ -1247,6 +1592,14 @@ const COMMANDS: Record<string, (
   "email-forward": emailForwardCommand,
   "email-reply": emailReplyCommand,
   "email-reply-all": emailReplyAllCommand,
+  "create-email-template": createEmailTemplateCommand,
+  "get-email-template": getEmailTemplateCommand,
+  "retrieve-email-template": getEmailTemplateCommand,
+  "list-email-templates": listEmailTemplatesCommand,
+  "update-email-template": updateEmailTemplateCommand,
+  "replace-email-template": replaceEmailTemplateCommand,
+  "delete-email-template": deleteEmailTemplateCommand,
+  "render-email-template": renderEmailTemplateCommand,
   "list-messaging-profiles": listMessagingProfilesCommand,
   "create-messaging-profile": createMessagingProfileCommand,
   "get-messaging-profile": getMessagingProfileCommand,
@@ -1314,11 +1667,35 @@ const COMMANDS: Record<string, (
   "ai-chat": aiChatCommand,
   "ai-anthropic-message": aiAnthropicMessageCommand,
   "ai-embed": aiEmbedCommand,
+  "create-agent-gateway": createAgentGatewayCommand,
+  "get-agent-gateway": getAgentGatewayCommand,
+  "list-agent-gateways": listAgentGatewaysCommand,
+  "delete-agent-gateway": deleteAgentGatewayCommand,
+  "retrieve-agent-gateway-models": retrieveAgentGatewayModelsCommand,
+  "create-agent-gateway-api": createAgentGatewayApiCommand,
+  "update-agent-gateway-api": updateAgentGatewayApiCommand,
+  "list-agent-gateway-apis": listAgentGatewayApisCommand,
+  "delete-agent-gateway-api": deleteAgentGatewayApiCommand,
+  "create-agent-gateway-mcp-server": createAgentGatewayMcpServerCommand,
+  "update-agent-gateway-mcp-server": updateAgentGatewayMcpServerCommand,
+  "list-agent-gateway-mcp-servers": listAgentGatewayMcpServersCommand,
+  "delete-agent-gateway-mcp-server": deleteAgentGatewayMcpServerCommand,
   "list-ai-assistants": listAiAssistantsCommand,
   "create-ai-assistant": createAiAssistantCommand,
   "get-ai-assistant": getAiAssistantCommand,
   "update-ai-assistant": updateAiAssistantCommand,
   "delete-ai-assistant": deleteAiAssistantCommand,
+  "create-ai-assistant-test": createAiAssistantTestCommand,
+  "get-ai-assistant-test": getAiAssistantTestCommand,
+  "update-ai-assistant-test": updateAiAssistantTestCommand,
+  "list-ai-assistant-tests": listAiAssistantTestsCommand,
+  "delete-ai-assistant-test": deleteAiAssistantTestCommand,
+  "list-ai-assistant-test-suites": listAiAssistantTestSuitesCommand,
+  "get-ai-assistant-version": getAiAssistantVersionCommand,
+  "list-ai-assistant-versions": listAiAssistantVersionsCommand,
+  "update-ai-assistant-version": updateAiAssistantVersionCommand,
+  "delete-ai-assistant-version": deleteAiAssistantVersionCommand,
+  "promote-ai-assistant-version": promoteAiAssistantVersionCommand,
   "create-ai-assistant-scheduled-event": createAiAssistantScheduledEventCommand,
   "get-ai-assistant-scheduled-event": getAiAssistantScheduledEventCommand,
   "list-ai-assistant-scheduled-events": listAiAssistantScheduledEventsCommand,
@@ -1327,16 +1704,56 @@ const COMMANDS: Record<string, (
   "create-ai-conversation": createAiConversationCommand,
   "get-ai-conversation": getAiConversationCommand,
   "list-ai-conversations": listAiConversationsCommand,
+  "list-ai-conversation-messages": listAiConversationMessagesCommand,
   "update-ai-conversation": updateAiConversationCommand,
   "add-ai-conversation-message": addAiConversationMessageCommand,
   "delete-ai-conversation": deleteAiConversationCommand,
+  "create-ai-collection": createAiCollectionCommand,
+  "get-ai-collection": getAiCollectionCommand,
+  "list-ai-collections": listAiCollectionsCommand,
+  "update-ai-collection": updateAiCollectionCommand,
+  "delete-ai-collection": deleteAiCollectionCommand,
+  "create-ai-collection-source": createAiCollectionSourceCommand,
+  "list-ai-collection-sources": listAiCollectionSourcesCommand,
+  "delete-ai-collection-source": deleteAiCollectionSourceCommand,
+  "replace-ai-collection-sources": replaceAiCollectionSourcesCommand,
   "search-ai-collection": searchAiCollectionCommand,
+  "create-ai-memory-namespace": createAiMemoryNamespaceCommand,
+  "list-ai-memory-namespaces": listAiMemoryNamespacesCommand,
+  "get-ai-memory-operation-status": getAiMemoryOperationStatusCommand,
+  "ingest-ai-memory-profile": ingestAiMemoryProfileCommand,
+  "remember-ai-memory-profile": rememberAiMemoryProfileCommand,
+  "recall-ai-memory-profile": recallAiMemoryProfileCommand,
+  "get-ai-memory-profile-summary": getAiMemoryProfileSummaryCommand,
+  "create-ai-sandbox": createAiSandboxCommand,
+  "list-ai-sandboxes": listAiSandboxesCommand,
+  "get-ai-sandbox": getAiSandboxCommand,
+  "wait-ai-sandbox": waitAiSandboxCommand,
+  "get-ai-sandbox-logs": getAiSandboxLogsCommand,
+  "get-ai-sandbox-metrics": getAiSandboxMetricsCommand,
+  "terminate-ai-sandbox": terminateAiSandboxCommand,
+  "run-ai-sandbox-exec": runAiSandboxExecCommand,
+  "get-ai-sandbox-exec": getAiSandboxExecCommand,
+  "list-ai-sandbox-execs": listAiSandboxExecsCommand,
+  "kill-ai-sandbox-exec": killAiSandboxExecCommand,
   "chat-ai-assistant": chatAiAssistantCommand,
   "send-ai-assistant-sms": sendAiAssistantSmsCommand,
   "trigger-ai-assistant-test-run": triggerAiAssistantTestRunCommand,
   "get-ai-assistant-test-run": getAiAssistantTestRunCommand,
   "list-ai-assistant-test-runs": listAiAssistantTestRunsCommand,
   "test-ai-assistant-tool": testAiAssistantToolCommand,
+  "add-ai-assistant-tool": addAiAssistantToolCommand,
+  "remove-ai-assistant-tool": removeAiAssistantToolCommand,
+  "create-ai-tool": createAiToolCommand,
+  "get-ai-tool": getAiToolCommand,
+  "update-ai-tool": updateAiToolCommand,
+  "list-ai-tools": listAiToolsCommand,
+  "delete-ai-tool": deleteAiToolCommand,
+  "create-ai-mcp-server": createAiMcpServerCommand,
+  "get-ai-mcp-server": getAiMcpServerCommand,
+  "update-ai-mcp-server": updateAiMcpServerCommand,
+  "list-ai-mcp-servers": listAiMcpServersCommand,
+  "delete-ai-mcp-server": deleteAiMcpServerCommand,
   "list-sim-cards": listSimCardsCommand,
   "retrieve-sim-card": retrieveSimCardCommand,
   "enable-sim-card": enableSimCardCommand,
@@ -1357,68 +1774,74 @@ const COMMANDS: Record<string, (
 const KNOWN_FLAGS = new Set<string>([
   "texml-app-id",
   "about", "action", "action-type", "active", "actor", "administrative-area", "after", "a2a-agent", "agent-id",
-  "agent-message", "ai-assistant-id", "ai-opt-out-detection-enabled", "alpha-sender", "amount", "answering-machine-detection",
-  "api-key", "api-key-ref", "area-code", "arguments", "artifact-id", "assistant", "assistant-id",
-  "attachment", "audio", "audio-url", "authorized-person", "background", "barge-in", "bcc",
-  "beep-enabled", "billing-group-id", "billing-phone", "biz-opaque-callback-data",
-  "black-threshold", "body", "bot-name", "brand-id", "brand-name", "bulk-sim-card-action-id",
-  "bundle-id", "call-control-id", "call-control-id-2", "call-control-id-to-bridge", "call-leg-id", "call-settings",
+  "agent-message", "ai-assistant-id", "ai-opt-out-detection-enabled", "alpha-sender", "amount", "answering-machine-detection", "auth", "acknowledge-voice-consent",
+  "api-id", "api-key", "api-key-ref", "area-code", "arguments", "artifact-id", "assistant", "assistant-id", "allowed-tool",
+  "attachment", "audio", "audio-url", "authorized-person", "background", "barge-in", "bcc", "autoescape",
+  "beep-enabled", "billing-group-id", "billing-phone", "biz-opaque-callback-data", "block-network",
+  "base-url", "black-threshold", "body", "bot-name", "brand-id", "brand-name", "bulk-sim-card-action-id",
+  "bundle-id", "call-control-id", "call-control-id-2", "call-control-id-to-bridge", "call-leg-id", "call-settings", "bucket-id",
   "call-session-id",
   "call-control-id-to-bridge-with", "camera-image", "campaign-id", "cancel", "carrier-name",
   "category", "cause", "cc", "channels", "clear-a2a-agents", "clear-tags", "clear-tool-ids", "client-state", "code",
-  "collection-id", "comfort-noise", "command-id", "company-name", "component", "conference-id",
+  "collection-id", "comfort-noise", "command", "command-id", "company-name", "component", "conference-id",
   "conference-region",
   "confirm", "connection-id", "connection-name", "connector-name", "contacts", "contains",
   "content", "content-type", "context", "conversation-channel", "conversation-id", "conversation-metadata", "count",
-  "country", "country-code", "country-code-in", "crawl-timeout", "create", "created-after", "created-at", "created-before", "currency", "custom-code",
+  "country", "country-code", "country-code-in", "crawl-timeout", "create", "created-after", "created-at", "created-before", "currency", "custom-code", "client-side-tool",
   "customer-group-reference", "customer-name", "customer-reference", "daily-spend-limit",
-  "daily-spend-limit-enabled", "deepfake-detection", "depth", "description", "direction",
-  "destination-version-id", "destinations", "digits", "dimensions", "disable-cache",
+  "daily-spend-limit-enabled", "deepfake-detection", "depth", "description", "direction", "cidr-allowlist",
+  "destination", "destination-version-id", "destinations", "digits", "dimensions", "disable-cache", "delete",
   "display-name", "document", "document-id", "document-type", "dtmf-detection", "duration-minutes",
   "dynamic-variables", "dynamic-variables-webhook-timeout-ms", "dynamic-variables-webhook-url",
-  "email", "emergency-address-id", "enable-messaging", "enabled", "encoding-format", "end-time", "ends-with", "enhancement-prompt", "event-id",
+  "email", "emergency-address-id", "enable-messaging", "enabled", "encoding-format", "end-time", "ends-with", "enhancement-prompt", "event-id", "filter-name", "filter-type", "function", "env",
   "exclude", "exclude-domain", "extension", "fallback-config", "fallback-destination", "fast-port-eligible", "features",
-  "file", "file-base64", "file-path", "file-url", "filename", "filename-contains", "filter", "filter-sim-card-group-id", "flag", "foc-after", "foc-before", "foc-date",
+  "file", "file-base64", "file-path", "file-url", "filename", "filename-contains", "filter", "filter-model-id", "filter-name", "filter-provider", "filter-sim-card-group-id", "flag", "foc-after", "foc-before", "foc-date",
   "foc-datetime-requested", "force", "fork-rx", "fork-stream-type", "fork-tx", "format",
-  "forward-of-message-id", "fqdn", "freshness", "from", "from-date", "from-dir", "from-display-name",
-  "from-name", "greeting", "group-id", "guided-choice", "guided-json", "headers",
+  "forward-of-message-id", "forwarded-header", "fqdn", "freshness", "from", "from-date", "from-dir", "from-display-name", "handoff",
+  "from-name", "greeting", "group-id", "guided-choice", "guided-json", "headers", "gender", "get",
   "health-webhook-url", "help", "help-message", "hold-audio-url", "hold-media-name", "host-messaging", "html",
-  "html-body", "iccid", "id", "idempotency-key", "ignore-suppression", "image",
-  "in-reply-to-message-id", "inbox-id", "include-domain", "include-participants", "inserted-at",
-  "include-phone-numbers", "include-sim-card-group", "inline-css", "input", "instructions",
-  "inter-digit-timeout-millis", "interactive", "interrupt", "invoice-document-id", "join-at",
-  "json", "language", "last-message-at", "limit", "livecrawl", "loa-document-id", "locality", "location", "max-age",
-  "max-attempts", "max-items", "max-participants", "max-retries", "max-retries-client-errors", "max-size", "max-sources", "max-tokens",
-  "mcp-server", "media-encryption", "media-name", "media-url", "meeting-session-id", "meeting-url",
+  "html-body", "iccid", "id", "idempotency-key", "ignore-suppression", "image", "exec-id", "idle-timeout", "image.ref",
+  "in-reply-to-message-id", "inbox-id", "include-domain", "include-participants", "insight-model", "inserted-at", "instance-id",
+  "include-phone-numbers", "include-sim-card-group", "inline-css", "input", "instructions", "include-mcp-servers",
+  "inter-digit-timeout-millis", "interactive", "interrupt", "invite", "invoice-document-id", "join-at",
+  "json", "language", "last-message-at", "limit", "livecrawl", "loa-document-id", "locality", "location", "max-age", "last-event-id", "log-bucket",
+  "max-attempts", "max-items", "max-participants", "max-retries", "max-retries-client-errors", "max-size", "max-sources", "max-tokens", "max-duration-seconds",
+  "mcp-server", "mcp-server-id", "media-encryption", "media-name", "media-url", "meeting-session-id", "meeting-url",
   "message", "message-flow", "message-id", "messaging-profile-id", "metadata", "method",
   "mms-fall-back-to-sms", "mms-transcoding", "mobile-only", "model", "monochrome", "msisdn",
-  "mode", "muted", "name", "name-contains", "national-destination-code", "network-id",
+  "mode", "muted", "name", "name-contains", "namespace", "national-destination-code", "network-id",
   "new-billing-phone-number", "number-pool-settings", "number-type", "numbers", "old-provider",
-  "on-hold", "opt-in-method", "optin-message", "optout-message", "order", "outbound-voice-profile-id",
-  "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters",
+  "old-provider", "on-hold", "open-to-every-key", "opt-in-method", "optin-message", "optout-message", "order", "outbound-voice-profile-id", "pay", "operation-id",
+  "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters", "page-after",
   "parent-support-key", "participant", "participants", "payload", "payment-method",
   "payment-token", "phone", "phone-number", "phone-number-id", "phone-numbers", "port-type",
-  "pon", "ported-out-at", "portout-id", "preview-format", "privacy", "profile-name", "promote-to-main", "prompts", "provider", "quality",
-  "query", "queue-name", "reaction", "reason", "record", "recording-id", "region",
+  "pii-redaction", "pon", "ported-out-at", "portout-id", "preview-format", "privacy", "profile-name", "promote-to-main", "prompts", "provider", "quality", "profile-id",
+  "query", "queue-name", "reaction", "reason", "record", "recording-id", "region", "queue-timeout", "readiness-probe",
   "remaining-numbers-action", "reply-to", "reply-to-all", "requirement-group-id",
-  "research-effort", "resource-group-id", "response-format", "retrieval-type", "retry-interval-secs", "retry-on-timeout",
-  "role", "room-id", "room-participant-id", "room-session-id", "route-to-mobile", "run-id", "rx",
-  "safesearch", "sample-message", "sample-message-2", "sample1", "sample2", "sandbox-mode", "scheduled-at-fixed-datetime", "sent-at",
+  "research-effort", "resource-group-id", "response-format", "retrieval", "retrieval-type", "retry-interval-secs", "retry-on-timeout",
+  "role", "room-id", "room-participant-id", "room-session-id", "route-to-mobile", "run-id", "rx", "rubric",
+  "safesearch", "sample-message", "sample-message-2", "sample1", "sample2", "sandbox-mode", "scheduled-at-fixed-datetime", "sent-at", "server-id", "sandbox-id",
   "scheduled-at", "send-at", "service-level", "service-tier", "service-type",
-  "should-create-conversation", "sim-card-group-id", "sim-card-id", "sip-address", "sip-call-id", "slug",
-  "smart-encoding", "sole-prop", "sort", "source", "sources", "spid", "speak-on-enter", "sql",
-  "start-conference-on-create", "start-message", "start-time", "starts-with", "status", "status-in", "sticker", "stop",
-  "stop-message", "stop-sequence", "store-media", "store-preview", "stream", "stream-type",
+  "should-create-conversation", "sign", "sim-card-group-id", "sim-card-id", "sip-address", "sip-call-id", "slug", "session-id",
+  "smart-encoding", "sole-prop", "sort", "source", "sources", "spid", "speak-on-enter", "sql", "source-id", "source-type",
+  "spec-url", "start-conference-on-create", "start-message", "start-time", "starts-with", "static-headers", "status", "status-in", "sticker", "stop",
+  "stop-message", "stop-sequence", "store-media", "store-preview", "stream", "stream-type", "gpu.count", "gpu.type",
   "subject", "submit", "summarize-on-end", "system", "t38-enabled", "tag", "tags", "task-id",
   "telnyx-agent-target", "telnyx-conversation-channel", "telnyx-end-user-target", "temperature", "template-id", "template-language", "template-name", "template-variables",
-  "test-id", "text", "text-body", "text-type", "thinking", "time-limit-secs", "timeout",
-  "timeout-millis", "timeout-secs", "to", "to-date", "tool", "tool-choice", "tool-id", "tool-ids", "top-k",
+  "test-id", "text", "text-body", "text-type", "thinking", "time-limit-secs", "timeout", "test-suite",
+  "timeout-millis", "timeout-secs", "to", "to-date", "tool", "tool-choice", "tool-id", "tool-ids", "top-k", "transport", "timeout-ms", "workdir",
   "top-p", "tool-call", "tool-call-id", "tracking-settings", "transaction-type", "transcription", "transcription-language",
-  "transcription-model", "trigger-response", "ttl", "tx", "type", "url", "url-shortener-settings",
+  "transcription-model", "trigger-response", "ttl", "tx", "type", "update-dynamic-variables", "url", "url-shortener-settings", "update",
   "support-key", "usecase", "user", "v1-secret", "verification-id", "verify-profile-id", "version",
-  "version-name", "vertical", "video", "voice", "waba-id", "wait-seconds", "wallet-key", "webhook",
+  "version-name", "vertical", "video", "voice", "voice-speed", "sampling-rate", "waba-id", "wait-seconds", "wallet-key", "wallet-key-stdin", "webhook", "vision", "uuid", "version-id",
   "webhook-api-version", "webhook-failover-url", "webhook-url", "webhook-url-method",
+  "webhook-urls", "website", "whatsapp-message", "whispering", "whitelisted-destination", "voice-clone-request", "voice-clone-upload-request",
+  "whitelisted-destinations", "wireguard-interface-id",
+  "transcription-model", "trigger-response", "ttl", "tx", "type", "url", "url-shortener-settings",
+  "strict-variables", "support-key", "usecase", "user", "v1-secret", "verification-id", "verify-profile-id", "version",
+  "version-name", "vertical", "video", "voice", "waba-id", "wait-seconds", "wallet-key", "webhook",
   "webhook-urls", "website", "whatsapp-message", "whispering", "whitelisted-destination",
+  "variable", "variable-schema", "variables-mode", "filter-autoescape", "filter-content-type", "filter-query", "filter-strict-variables", "page-cursor",
   "whitelisted-destinations",
 ]);
 
@@ -1459,7 +1882,7 @@ function isHelpRequested(argv: string[]): boolean {
 export async function run(argv: string[]): Promise<void> {
   const { command, flags, occurrences, helpRequested } = parseFlags(argv);
 
-  // Version flag (AIF-333): `telnyx-agent --version` / `-V`.
+  // Version flag: `telnyx-agent --version` / `-V`.
   if (command === "--version" || command === "-V") {
     console.log(VERSION);
     return;

@@ -8,7 +8,7 @@
  * 4. Buy the number (via telnyx CLI)
  * 5. Assign number to the Call Control App (PATCH /phone_numbers/:id)
  *
- * AIF-328: Previously created a credential connection which call-dial cannot
+ * Previously created a credential connection which call-dial cannot
  * use. call-dial requires a Call Control Application with a valid webhook URL.
  *
  * E2E follow-up (orphan handling): setup-voice now mirrors setup-sms —
@@ -48,7 +48,7 @@ export async function setupVoiceCommand(flags: Record<string, string | boolean>)
   const webhookExplicit = !!((flags["webhook-url"] as string) || (flags.webhook as string));
   const webhookUrl = (flags["webhook-url"] as string) || (flags.webhook as string) || "https://example.com/webhook";
   const outboundProfileIdFlag = (flags["outbound-voice-profile-id"] as string) || "";
-  // AIF-336: reuse a previously agent-created Call Control App + number by
+  // Reuse a previously agent-created Call Control App + number by
   // default so re-runs don't silently buy another ~$1/mo number. Pass --force
   // to always provision a fresh app and number.
   const force = flags.force === true;
@@ -86,7 +86,7 @@ export async function setupVoiceCommand(flags: Record<string, string | boolean>)
   try {
     if (!jsonOutput) console.log("\n🚀 Setting up Voice...\n");
 
-    // AIF-336: idempotency — reuse an existing agent-created Call Control App +
+    // Idempotency: reuse an existing agent-created Call Control App +
     // assigned number unless --force was passed.
     if (!force) {
       // An explicit --country is material: only reuse a number in that country,

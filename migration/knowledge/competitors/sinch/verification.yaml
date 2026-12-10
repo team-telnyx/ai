@@ -1,0 +1,140 @@
+competitor: sinch
+product: verification
+display_name: Sinch Verification API (SMS, flash call, phone call, WhatsApp, data/seamless)
+docs: https://developers.sinch.com/docs/verification/introduction
+verified_on: 2026-12-07
+# Base URL https://verification.api.sinch.com/verification/v1. Auth: application key + secret of a
+# Verification app (HTTP Basic for prototyping, application-signed requests in production; the
+# per-method *Options objects are only honoured on signed backend requests). Mobile SDKs use
+# "public authentication" plus mandatory Verification Request Event callbacks.
+sources:
+  - https://developers.sinch.com/docs/verification/introduction
+  - https://developers.sinch.com/_bundle/docs/verification/api-reference/verification.yaml
+  - https://developers.sinch.com/docs/verification/api-reference/authentication
+  - https://developers.sinch.com/docs/verification/api-reference/verification/verifications-start
+  - https://developers.sinch.com/docs/voice/api-reference/authentication/signed-request
+  - https://github.com/sinch/sinch-sdk-java
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+  - https://developers.telnyx.com/docs/identity/verify
+mappings:
+  - flow: verify.otp
+    constructs:
+      - kind: rest
+        name: "POST /verification/v1/verifications (method sms | flashcall | callout | whatsapp | seamless)"
+        docs: https://developers.sinch.com/docs/verification/api-reference/verification/verifications-start
+        example:
+          language: javascript
+          code: |
+            const sinch = new SinchClient({ applicationKey: process.env.SINCH_APPLICATION_KEY,
+              applicationSecret: process.env.SINCH_APPLICATION_SECRET });
+            const started = await sinch.verification.verifications.startSms({
+              startVerificationWithSmsRequestBody: { identity: { type: 'number', endpoint: '+15551230001' },
+                reference: 'signup-42', smsOptions: { expiry: '00:05:00', codeType: 'Numeric' } } });
+            const report = await sinch.verification.verifications.reportSmsById({
+              id: started.id, reportSmsVerificationByIdRequestBody: { sms: { code: '1234' } } });
+            const ok = report.status === 'SUCCESSFUL';
+      - kind: rest
+        name: "PUT /verifications/number/{endpoint} or /verifications/id/{id} (report code / CLI)"
+        docs: https://developers.sinch.com/docs/verification/api-reference/verification
+      - kind: rest
+        name: "GET /verifications/id/{id}, /verifications/{method}/number/{endpoint}, /verifications/reference/{reference}"
+        docs: https://developers.sinch.com/docs/verification/api-reference/verification
+      - kind: webhook
+        name: "VerificationRequestEvent (respond allow/deny, optional custom code), VerificationResultEvent, VerificationSmsDeliveredEvent"
+        docs: https://developers.sinch.com/docs/verification/api-reference/verification
+    parameters:
+      - competitor: "method=sms"
+        telnyx: "POST /v2/verifications/sms"
+        notes: "Requires a Telnyx Verify profile (verify_profile_id)."
+        difference: Create a Telnyx Verify profile first; verify_profile_id is required for POST /v2/verifications/sms.
+      - competitor: "method=callout (phone call reads the code)"
+        telnyx: "POST /v2/verifications/call"
+        notes: null
+        difference: null
+      - competitor: "method=flashcall (code is the caller ID of a missed call; report flashCall.cli)"
+        telnyx: "POST /v2/verifications/flashcall"
+        notes: "Sinch returns flashCall.cliFilter, interceptionTimeout, reportTimeout and denyCallAfter for the device to intercept the call. How the intercepted number is submitted to Telnyx (full CLI vs digits as code) was not confirmed."
+        difference: "Device-side interception code must change (see open_questions)."
+      - competitor: "method=whatsapp"
+        telnyx: "POST /v2/verifications/whatsapp"
+        notes: "Telnyx profile whatsapp settings include optional waba_id, sender_phone_number and template_id."
+        difference: null
+      - competitor: "method=seamless (data verification via mobile carrier; response seamless.targetUri)"
+        telnyx: null
+        notes: "No Telnyx equivalent found."
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
+      - competitor: "identity.endpoint (identity.type=number)"
+        telnyx: "phone_number"
+        notes: "+E.164 on Telnyx."
+        difference: null
+      - competitor: "Verification app (application key/secret)"
+        telnyx: "verify_profile_id"
+        notes: "Create one Telnyx Verify profile per Sinch Verification app."
+        difference: Create one Telnyx Verify profile per Sinch Verification app and use verify_profile_id instead of application key/secret.
+      - competitor: reference
+        telnyx: null
+        notes: "Sinch: unique per verification, echoed on events, and queryable (GET /verifications/reference/{reference})."
+        difference: "Store reference -> Telnyx verification id in the app."
+      - competitor: custom
+        telnyx: null
+        notes: "Free text (max 4096) passed to all events."
+        difference: "Keep in the app."
+      - competitor: "smsOptions.expiry (HH:MM:SS)"
+        telnyx: "timeout_secs on the trigger request, or profile sms.default_verification_timeout_secs (default 300)"
+        notes: null
+        difference: "Convert HH:MM:SS to seconds."
+      - competitor: "smsOptions.codeType (Numeric default | Alpha | Alphanumeric) / whatsappOptions.codeType"
+        telnyx: null
+        notes: "Telnyx code_length is set per profile channel (default 5); alpha codes not found. custom_code is documented as numeric."
+        difference: "Alpha/alphanumeric codes cannot be reproduced; switch to numeric."
+      - competitor: "Accept-Language header / acceptLanguage (SMS content language)"
+        telnyx: "verify profile language + sms.messaging_template_id"
+        notes: "Sinch selects SMS template language per request; Telnyx per profile."
+        difference: "One profile per language if the app localises per request."
+      - competitor: "flashCallOptions.dialTimeout / interceptionTimeout (5-120 s)"
+        telnyx: "flashcall timeout_secs / profile flashcall.default_verification_timeout_secs"
+        notes: null
+        difference: null
+      - competitor: "calloutOptions.speech.locale (default en-US)"
+        telnyx: "verify profile language (nearest)"
+        notes: null
+        difference: null
+      - competitor: "VerificationRequestEvent response {action: allow | deny, sms.code, sms.expiry, sms.codeType}"
+        telnyx: "custom_code on POST /v2/verifications/sms or /call (decide before triggering)"
+        notes: "Sinch asks the backend before each verification (mandatory for mobile SDK flows). Telnyx has no pre-send approval callback."
+        difference: "Move allow/deny logic before the trigger request; pass custom_code if the backend generated the code."
+      - competitor: "Report sms.code / callout.code / whatsapp.code / flashCall.cli"
+        telnyx: "POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id} (or by verification id)"
+        notes: null
+        difference: null
+      - competitor: "status (PENDING | SUCCESSFUL | FAIL | DENIED | ABORTED | ERROR)"
+        telnyx: "verify response data.response_code (accepted | rejected); verification record status (pending | accepted | invalid | expired | error)"
+        notes: "Sinch reason enum (Fraud, Not enough credit, Blocked, Denied by callback, Invalid code, Expired, ...) has no one-to-one Telnyx field."
+        difference: "Compare response_code == 'accepted' instead of status == 'SUCCESSFUL'."
+      - competitor: "source (intercepted | manual)"
+        telnyx: null
+        notes: "Android SMS interception by the Sinch SDK."
+        difference: "No Telnyx equivalent: drop source (Android SMS interception by the Sinch SDK)."
+      - competitor: "VerificationResultEvent / VerificationSmsDeliveredEvent callbacks"
+        telnyx: "Verify profile webhook_url (+ webhook_failover_url)"
+        notes: "Telnyx Verify event names were not re-verified here."
+        difference: null
+    gaps:
+      - feature: "Data (seamless) verification"
+        severity: blocker
+        workaround: "No Telnyx equivalent; fall back to SMS or flash call."
+      - feature: "Mobile SDK device-to-server flows with public authentication (iOS/Android/JS Verification SDKs)"
+        severity: workaround
+        workaround: "Proxy verification through the app backend; Telnyx Verify is server-side with an API key."
+      - feature: "Per-request allow/deny callback (VerificationRequestEvent)"
+        severity: workaround
+        workaround: "Run fraud/allow logic in the backend before triggering; use profile whitelisted_destinations and daily_spend_limit."
+      - feature: "Alpha / alphanumeric codes"
+        severity: cosmetic
+        workaround: "Numeric codes only."
+unmapped: []
+open_questions:
+  - "Telnyx flash call: does the app submit the full caller ID or a digit subset as code?"
+  - "Telnyx Verify allowed code_length range and whether custom_code accepts non-numeric values. Partly answered from public docs (2026-12-07, medium confidence): code_length is an integer, default 5, and examples use 5 or 6; the spec gives no min or max. custom_code is described as a self-generated numeric code, so non-numeric codes are not supported per the spec. When custom_code is used, your app can report accepted/rejected itself through the status field on the verify-by-ID call. Source: https://developers.telnyx.com/api-reference/verify/create-a-verify-profile, https://developers.telnyx.com/api-reference/verify/trigger-sms-verification."
+  - "Sinch Verification mobile SDK (Android interception) users: is there a Telnyx mobile SDK path?"
+  - "Sinch default SMS expiry and default code length when smsOptions are omitted (not stated in the spec)."

@@ -1,10 +1,10 @@
 /**
- * Idempotency helpers for the setup-* commands (AIF-336).
+ * Idempotency helpers for the setup-* commands.
  *
  * The setup-sms / setup-voice commands used to create a fresh messaging profile
  * or Call Control Application AND buy a fresh phone number on every run — with
  * no reuse detection, no cost warning, and no confirmation gate. Re-running the
- * command (or even a `--help` that accidentally executed, see AIF-325) silently
+ * command (or even a `--help` that accidentally executed) silently
  * accumulated duplicate ~$1/mo numbers and duplicate profiles/apps.
  *
  * These helpers let the setup commands:

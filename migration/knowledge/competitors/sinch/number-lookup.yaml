@@ -1,0 +1,90 @@
+competitor: sinch
+product: number-lookup
+display_name: Sinch Number Lookup API v2 (line type, SIM swap, VoIP detection, reassigned number)
+docs: https://developers.sinch.com/docs/number-lookup-api-v2/overview
+verified_on: 2026-12-07
+# POST https://lookup.api.sinch.com/v2/projects/{projectId}/lookups. Auth: OAuth2 bearer from project
+# access keys, or Basic with key id/secret.
+sources:
+  - https://developers.sinch.com/docs/number-lookup-api-v2/overview
+  - https://developers.sinch.com/_bundle/docs/number-lookup-api-v2/api-reference/number-lookup-v2.yaml
+  - https://developers.sinch.com/_bundle/docs/voice/api-reference/voice.yaml
+  - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  - flow: lookup.number
+    constructs:
+      - kind: rest
+        name: "POST /v2/projects/{projectId}/lookups {number, features[], rndFeatureOptions}"
+        docs: https://developers.sinch.com/docs/number-lookup-api-v2/overview
+        example:
+          language: javascript
+          code: |
+            const sinch = new SinchClient({ projectId, keyId, keySecret });
+            const r = await sinch.numberLookup.lookup({
+              numberLookupRequestBody: { number: '+15551230001', features: ['LineType', 'SimSwap'] } });
+            const isMobile = r.line?.type === 'mobile';
+      - kind: rest
+        name: "Voice API v1 GET https://callingapi.sinch.com/v1/calling/query/number/{number}"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice
+    parameters:
+      - competitor: numberLookup.lookup
+        telnyx: "GET /v2/number_lookup/{phone_number}"
+        notes: "SDK call for POST /v2/projects/{projectId}/lookups. Caller name: Sinch Number Lookup v2 has no CNAM feature; EST trunks have enableCallerName for inbound calls instead. Telnyx offers type=caller-name (caller_name.caller_name)."
+        difference: "POST with JSON body becomes GET with the number in the path."
+      - competitor: number
+        telnyx: phone_number
+        notes: "Both expect E.164."
+        difference: null
+      - competitor: "features=LineType (default when features omitted)"
+        telnyx: "type=carrier"
+        notes: "Telnyx without type returns only validation/formatting and NANP portability."
+        difference: "Always pass type=carrier to get line type and carrier."
+      - competitor: "features=SimSwap (simSwap.swapped, simSwap.swapPeriod)"
+        telnyx: null
+        notes: "No Telnyx SIM swap lookup found."
+        difference: "No Telnyx equivalent: no SIM swap lookup found; drop SimSwap features and flag in the migration notes."
+      - competitor: "features=VoIPDetection (voIPDetection.probability)"
+        telnyx: "carrier.type == 'voip' (nearest)"
+        notes: "Sinch returns a probability; Telnyx returns a line type."
+        difference: "Threshold logic on probability cannot be ported."
+      - competitor: "features=RND + rndFeatureOptions.contactDate (rnd.disconnected)"
+        telnyx: null
+        notes: "Reassigned/disconnected number check; no Telnyx equivalent found."
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
+      - competitor: "line.carrier"
+        telnyx: "carrier.name"
+        notes: "Telnyx also returns carrier.normalized_carrier."
+        difference: Read the carrier name from carrier.name (Telnyx also returns carrier.normalized_carrier).
+      - competitor: "line.type (e.g. mobile, fixed, wireless)"
+        telnyx: "carrier.type (mobile, fixed line, voip, toll free, ...)"
+        notes: "Sinch value set is not enumerated in the spec; Telnyx values contain spaces."
+        difference: "Re-check string comparisons."
+      - competitor: "line.mobileCountryCode / line.mobileNetworkCode"
+        telnyx: "carrier.mobile_country_code / carrier.mobile_network_code"
+        notes: null
+        difference: "camelCase to snake_case."
+      - competitor: "line.ported / line.portingDate"
+        telnyx: "portability.ported_status / portability.ported_date"
+        notes: "Telnyx portability data is NANP-oriented (lrn, spid, ocn)."
+        difference: "ported is a boolean on Sinch; Telnyx ported_status is a string."
+      - competitor: "countryCode / number"
+        telnyx: "country_code / phone_number"
+        notes: null
+        difference: null
+      - competitor: "line.error / simSwap.error / voIPDetection.error / rnd.error (per-feature problem objects)"
+        telnyx: "carrier.error_code"
+        notes: null
+        difference: null
+      - competitor: traceId
+        telnyx: null
+        notes: null
+        difference: null
+    gaps:
+      - feature: "SIM swap, VoIP probability and reassigned-number (RND) checks"
+        severity: blocker
+        workaround: "No Telnyx equivalent; keep Sinch (or another provider) for these features, or drop them."
+unmapped: []
+open_questions:
+  - "Full Sinch line.type value set (spec gives examples only: wireless, mobile, fixed)."
+  - "Voice v1 query number response fields (capability, rate) and whether any code relies on them."

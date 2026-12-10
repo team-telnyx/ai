@@ -1,0 +1,140 @@
+flow: voice.recording
+verified_on: 2026-12-07
+recommended:
+  product: TeXML recording (<Record>, <Dial record=...>, <Conference record=...>) with recordingStatusCallback
+  why: "Markup recording attributes carry over almost one-to-one, and the TeXML REST API has Twilio-compatible Recordings resources (fetch, list per call or conference, delete, start recording on a live call)."
+alternatives:
+  - product: Voice API / Call Control record_start / record_stop / pause / resume
+    when: "Event-driven apps or on-demand recording mid-call: client.calls.actions.start_recording(call_control_id, channels=..., format=...) and the call.recording.saved webhook."
+  - product: Recordings REST API (client.recordings list / retrieve / delete)
+    when: "Bulk retrieval or deletion jobs that iterate the account's recordings."
+  - product: Customer-owned storage (AWS S3 / GCS)
+    when: "The app expects recordings in its own bucket; Telnyx can store recordings there instead of Telnyx-owned S3."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/record
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/dial
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference
+  - https://developers.telnyx.com/docs/voice/programmable-voice/storing-call-recordings
+  - https://developers.telnyx.com/docs/voice/texml/rest-api/recordings
+  - https://developers.telnyx.com/docs/voice/programmable-voice/recording-redaction
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-media-python
+  - telnyx-voice-media-javascript
+  - telnyx-sip-integrations-python
+  - telnyx-sip-integrations-javascript
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-media-go
+  - telnyx-voice-media-java
+  - telnyx-voice-media-ruby
+  - telnyx-sip-integrations-go
+  - telnyx-sip-integrations-java
+  - telnyx-sip-integrations-ruby
+examples:
+  - path: record-phone-calls-python
+    description: "Dials out, starts and stops recording with Call Control, handles call.recording.saved."
+  - path: record-phone-calls-nodejs
+    description: "Express version: startRecording / stopRecording and recording webhooks."
+  - path: texml-dynamic-call-router-python
+    description: "TeXML routing that uses <Record> and <Dial> recording."
+setup_steps:
+  - "Set recordingStatusCallback (TeXML) or handle call.recording.saved (Call Control) in the app that downloads recordings."
+  - "To keep recordings in your own bucket, configure custom storage (AWS S3 or GCS credentials) as described in 'Storing call recordings'."
+  - "Check recording consent and retention rules for the jurisdictions involved; nothing in Telnyx changes them."
+snippets:
+  python: |
+    VOICEMAIL = """<Response>
+      <Say>Leave a message after the beep.</Say>
+      <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+              action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+    </Response>"""
+
+    # Call Control alternative (on a live call):
+    # client.calls.actions.start_recording(call_control_id=cid, channels="dual", format="mp3")
+    # then download data.payload.recording_urls from the call.recording.saved webhook
+  javascript: |
+    const VOICEMAIL = `<Response>
+      <Say>Leave a message after the beep.</Say>
+      <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+              action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+    </Response>`;
+
+    // Call Control alternative (on a live call):
+    // await client.calls.actions.startRecording(callControlId, { channels: 'dual', format: 'mp3' });
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+  go: |
+    const voicemailTeXML = `<Response>
+      <Say>Leave a message after the beep.</Say>
+      <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+              action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+    </Response>`
+
+    // Call Control alternative (on a live call):
+    // client.Calls.Actions.StartRecording(ctx, callControlID, telnyx.CallActionStartRecordingParams{
+    //	Channels: telnyx.CallActionStartRecordingParamsChannelsDual, Format: telnyx.CallActionStartRecordingParamsFormatMP3})
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+  java: |
+    static final String VOICEMAIL = """
+        <Response>
+          <Say>Leave a message after the beep.</Say>
+          <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+                  action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+        </Response>""";
+
+    // Call Control alternative (on a live call):
+    // client.calls().actions().startRecording(callControlId, ActionStartRecordingParams.builder()
+    //     .channels(ActionStartRecordingParams.Channels.DUAL).format(ActionStartRecordingParams.Format.MP3).build());
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+  ruby: |
+    VOICEMAIL = <<~XML
+      <Response>
+        <Say>Leave a message after the beep.</Say>
+        <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+                action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+      </Response>
+    XML
+
+    # Call Control alternative (on a live call):
+    # client.calls.actions.start_recording(call_control_id, channels: :dual, format_: :mp3)
+    # then download data.payload.recording_urls from the call.recording.saved webhook
+  php: |
+    const VOICEMAIL = <<<XML
+    <Response>
+      <Say>Leave a message after the beep.</Say>
+      <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+              action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+    </Response>
+    XML;
+
+    // Call Control alternative (on a live call):
+    // $client->calls->actions->startRecording($callControlId, channels: 'dual', format: 'mp3');
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+  csharp: |
+    const string Voicemail = """
+        <Response>
+          <Say>Leave a message after the beep.</Say>
+          <Record channels="single" timeout="5" trim="trim-silence" maxLength="120"
+                  action="/texml/after-record" recordingStatusCallback="/texml/recording-ready"/>
+        </Response>
+        """;
+
+    // Call Control alternative (on a live call; Telnyx.net 3.1.0):
+    // new CallControlService { CallControlId = callControlId }.RecordStart(new RecordStartOptions
+    //     { Channels = RecordStartOptions.ChannelEnum.DualEnum, Format = RecordStartOptions.FormatEnum.Mp3Enum });
+    // then download data.payload.recording_urls from the call.recording.saved webhook
+gotchas:
+  - "TeXML <Record> defaults to channels='dual' (stereo, first leg on channel A). Set channels='single' when the competitor produced mono recordings."
+  - "TeXML <Record> timeout defaults to 0 (no silence stop) and trim has no default; set timeout and trim='trim-silence' explicitly to match Twilio-style voicemail behaviour."
+  - "<Record> maxLength defaults to 3600 s (0-14400, 0 = infinite); finishOnKey defaults to any key (1234567890*#); format defaults to mp3 (mp3 or wav)."
+  - "<Dial> recording defaults to recordingChannels='single' and recordMaxLength='0'; use record='record-from-answer-dual' for two channels."
+  - "Recording URLs are valid for 10 minutes after the call ends. Download and store them promptly instead of saving the URL."
+  - "Call Control start_recording requires format and channels; recordings are delivered via call.recording.saved with recording_urls and public_recording_urls."
+  - "Silence timeout on <Record> uses transcription to detect silence, and the docs say the related charge applies."
+  - "call.recording.saved carries recording_urls as an object {mp3, wav} valid for 10 minutes, and public_recording_urls valid for as long as the file exists. Download promptly or use the public URLs (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "<Start><Recording> is non-blocking and accepts recordingStatusCallback, recordingStatusCallbackMethod (default POST), recordingStatusCallbackEvent (in-progress, completed, absent; default completed), channels (mono/single/dual; default dual), track (inbound/outbound/both; default both), trim (trim-silence) and format (mp3/wav; default mp3). It stops at hangup or with Stop Recording. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/recording."
+  - "Recording completed callbacks carry RecordingUrl (when available), RecordingSid, RecordingDuration, RecordingStatus, RecordingChannels (1/2) and RecordingSource. They also carry AccountSid, CallSid, CallSidLegacy and ConnectionId; in-progress callbacks omit duration and URL. Source: https://developers.telnyx.com/api-reference/callbacks/texml-recording-completed."
+open_questions:
+  - "Bulk delete semantics of client.recordings.actions.delete were not checked."

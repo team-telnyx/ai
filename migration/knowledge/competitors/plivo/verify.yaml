@@ -1,0 +1,150 @@
+competitor: plivo
+product: verify
+display_name: Plivo Verify API (OTP sessions over SMS and voice)
+docs: https://plivo.com/docs/programmable-api/verify/overview
+verified_on: 2026-12-07
+sources:
+  - https://plivo.com/docs/programmable-api/verify/overview
+  - https://plivo.com/docs/programmable-api/verify/sessions
+  - https://plivo.com/docs/programmable-api/verify/api-overview
+  - https://developers.telnyx.com/docs/identity/verify
+  - https://developers.telnyx.com/docs/identity/verify/quickstart
+  - https://developers.telnyx.com/api/verify/create-verify-profile
+  - https://developers.telnyx.com/api-reference/verify/trigger-sms-verification
+  - https://developers.telnyx.com/api-reference/verify/trigger-call-verification
+  - https://developers.telnyx.com/api/verify/verify-verification-code-by-phone-number
+mappings:
+  - flow: verify.otp
+    constructs:
+      - kind: config
+        name: "Verify application (console: alias, brand name, code length, expiry, attempts, template, Fraud Shield)"
+        docs: https://plivo.com/docs/programmable-api/verify/overview
+      - kind: rest
+        name: "Create session (POST /v1/Account/{auth_id}/Verify/Session/)"
+        docs: https://plivo.com/docs/programmable-api/verify/sessions
+        example:
+          language: python
+          code: |
+            import plivo
+            client = plivo.RestClient()
+            s = client.verify_session.create(recipient="+14155551234",
+                                             app_uuid=APP_UUID, channel="sms")
+            r = client.verify_session.validate(session_uuid=s.session_uuid, otp=user_code)
+            # success: r.message == "session validated successfully."
+      - kind: rest
+        name: "Validate session (POST /Verify/Session/{session_uuid}/ with otp)"
+        docs: https://plivo.com/docs/programmable-api/verify/sessions
+      - kind: webhook
+        name: "Session status callback (SessionUUID, SessionStatus, Channel, ChannelStatus)"
+        docs: https://plivo.com/docs/programmable-api/verify/sessions
+    parameters:
+      # application -> profile
+      - competitor: "Verify application (app_uuid)"
+        telnyx: verify_profile_id
+        notes: "Plivo uses the account's default Verify application when app_uuid is omitted. Telnyx requires verify_profile_id on every trigger."
+        difference: "Create a Verify profile per Plivo application and always pass its id."
+      - competitor: "Application alias"
+        telnyx: "verify profile name"
+        notes: null
+        difference: null
+      - competitor: "Application code_length"
+        telnyx: "sms.code_length / call.code_length"
+        notes: "Plivo Verify application code length, 4-8. Telnyx sets length per channel on the profile (quickstart example 5)."
+        difference: "Set code_length to the Plivo application's value."
+      - competitor: "Application expiry"
+        telnyx: "sms.default_verification_timeout_secs / call.default_verification_timeout_secs (or timeout_secs per request)"
+        notes: "Plivo expiry is set in the console; the overview example uses 10 minutes. Telnyx quickstart uses 300 s for SMS and 600 s for call."
+        difference: "Copy the Plivo expiry explicitly."
+      - competitor: "Application attempts (maximum delivery attempts per session)"
+        telnyx: null
+        notes: "No per-profile delivery-attempt cap was found on Telnyx."
+        difference: "Limit resends in the application."
+      - competitor: "Application template (${brand}/${brand_name}, ${code})"
+        telnyx: "sms.messaging_template_id"
+        notes: "Telnyx templates are selected from GET /v2/verify_profiles/templates."
+        difference: "Template text and placeholders differ."
+      - competitor: "Fraud Shield (High / Medium / Low; error 452)"
+        telnyx: "sms.whitelisted_destinations / call.whitelisted_destinations"
+        notes: "Telnyx restricts destination countries per channel; a Fraud-Shield-style scoring level was not found."
+        difference: "Set whitelisted_destinations or international sends may fail."
+      # create session
+      - competitor: recipient
+        telnyx: phone_number
+        notes: "E.164."
+        difference: Send phone_number instead of recipient, in E.164.
+      - competitor: "channel=sms"
+        telnyx: "POST /v2/verifications/sms"
+        notes: "Plivo default channel is sms."
+        difference: Use POST /v2/verifications/sms; the channel is the endpoint rather than a parameter defaulting to sms.
+      - competitor: "channel=voice"
+        telnyx: "POST /v2/verifications/call"
+        notes: "Resend on another channel within the same session: on Telnyx send a new trigger request on the other channel endpoint. Plivo keeps one session and one OTP across attempts within the expiry window. Whether a Telnyx call trigger reuses the pending SMS code is not documented. Verify by phone number + profile, not by a single session id, when channels are mixed."
+        difference: Use POST /v2/verifications/call, and to resend on another channel send a new trigger on that endpoint; verify by phone number + profile, not a single session id, when channels are mixed.
+      - competitor: code_length
+        telnyx: null
+        notes: "Plivo per-request override (4-8). Telnyx code length is a profile setting."
+        difference: "Use one profile per code length."
+      - competitor: locale
+        telnyx: null
+        notes: "Plivo per-request language (default en); translations configured by Plivo support. Telnyx language/template is profile-level."
+        difference: "One profile per locale."
+      - competitor: brand_name
+        telnyx: "sms.app_name"
+        notes: "Replaces ${brand_name} in the Plivo template."
+        difference: "Profile-level on Telnyx, not per request."
+      - competitor: app_hash
+        telnyx: null
+        notes: "Android SMS Retriever hash. No Telnyx field found."
+        difference: "No Telnyx field found: drop app_hash (Android SMS Retriever hash)."
+      - competitor: "url / method (status callback)"
+        telnyx: "Verify profile webhook_url"
+        notes: "Telnyx verification webhooks are configured on the profile."
+        difference: Configure verification webhooks on the Verify profile (webhook_url) rather than per request url/method.
+      - competitor: "check_fs=false / fraud_check (skip Fraud Shield)"
+        telnyx: null
+        notes: "The overview page names check_fs; plivo-python's verify_session.create takes fraud_check."
+        difference: "No Telnyx equivalent: drop check_fs/fraud_check (skip Fraud Shield)."
+      - competitor: "otp / dtmf (plivo-python verify_session.create arguments)"
+        telnyx: "custom_code / null"
+        notes: "Present in the SDK signature but not described on the Session API page; otp presumably supplies a custom code (Telnyx custom_code is numeric only)."
+        difference: null
+      - competitor: "Response session_uuid"
+        telnyx: "data.id (verification id)"
+        notes: null
+        difference: null
+      # validate
+      - competitor: "Validate otp (POST /Verify/Session/{session_uuid}/)"
+        telnyx: "POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id} or verify by verification id"
+        notes: "Plivo allows at most 10 validation attempts per session. Plivo validate success message is 'session validated successfully.'; on Telnyx check data.response_code == 'accepted'. Plivo signals failure with an error response; the error body was not documented on the Session page. Telnyx returns response_code rejected. Branch on response_code instead of the message string or HTTP error."
+        difference: Verify with POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id} and branch on data.response_code ('accepted' or 'rejected') instead of the message string or HTTP error.
+      - competitor: "Session status in-progress / verified / expired"
+        telnyx: "status pending / accepted / expired (also invalid, error)"
+        notes: null
+        difference: "verified becomes accepted."
+      - competitor: "Callback SessionStatus / Channel / ChannelStatus / AttemptUUID / AttemptSequence / ChannelErrorCode"
+        telnyx: "Verify webhook event payload"
+        notes: "Plivo ChannelStatus for SMS: queued, sent, delivered, failed, undelivered; voice: in-progress, completed, ringing. Telnyx verify webhook fields not compared field by field."
+        difference: null
+      - competitor: "List sessions (GET /Verify/Session/, 20 requests/minute)"
+        telnyx: "GET /v2/verifications/by_phone_number/{phone_number}"
+        notes: "Telnyx lists by phone number; no account-wide session search was confirmed."
+        difference: List verifications with GET /v2/verifications/by_phone_number/{phone_number}; no account-wide session search was confirmed.
+    gaps:
+      - feature: "Per-request code length, locale and brand name"
+        severity: workaround
+        workaround: "Create one Telnyx Verify profile per combination."
+      - feature: "Fraud Shield SMS-pumping protection levels"
+        severity: workaround
+        workaround: "Restrict whitelisted_destinations and add app-side rate limits."
+      - feature: "Android app hash (SMS Retriever) in the OTP message"
+        severity: workaround
+        workaround: "Use a custom Telnyx template that includes the hash if templates allow it, or send app-generated codes with the Messaging API."
+unmapped:
+  - name: "Verify caller ID (verify_callerids resource in the SDKs)"
+    description: "Verifies outbound caller IDs for trial accounts; not an OTP product."
+    suggested_flow: platform.numbers
+open_questions:
+  - "Plivo Verify is only provisioned to direct brands with a minimum monthly commitment; some Plivo customers will have built OTP on the Message API instead (then map to msg.outbound.sms)."
+  - "Plivo error response for a wrong OTP and for exceeding 10 validations was not documented on the Session page."
+  - "Whether Telnyx reuses the same code when a second channel is triggered for a pending verification."
+  - "Telnyx maximum check attempts per verification (Plivo: 10). Partly answered from public docs (2026-12-07, low confidence): Telnyx publishes no max-attempts number, and Verify profiles have no max-attempts setting (the spec has code_length, timeout and templates only). The quickstart lists a max_attempts_exceeded response code, but the spec's response_code enum is only accepted/rejected, so the docs conflict. Telnyx's security guide has apps lock out after 5 failed checks themselves. Whether one rejected check ends the verification is not stated; the 'rejected' code just means the code was wrong. Source: https://developers.telnyx.com/docs/identity/verify/quickstart, https://developers.telnyx.com/api-reference/verify/verify-verification-code-by-id."

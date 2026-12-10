@@ -129,30 +129,6 @@ Returns the details of a single notification channel by its identifier.
 
 Returns: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)
 
-## Update a notification channel
-
-Updates the specified notification channel and returns the updated channel.
-
-`PATCH /notification_channels/{id}`
-
-Optional: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)
-
-```go
-	notificationChannel, err := client.NotificationChannels.Update(
-		context.Background(),
-		"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
-		telnyx.NotificationChannelUpdateParams{
-			NotificationChannel: telnyx.NotificationChannelParam{},
-		},
-	)
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%+v\n", notificationChannel.Data)
-```
-
-Returns: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)
-
 ## Delete a notification channel
 
 Deletes the specified notification channel so notifications are no longer delivered to it.

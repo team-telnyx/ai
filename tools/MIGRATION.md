@@ -1,7 +1,28 @@
-# Toolkit migration notes (0.4.0 unreleased)
+# Toolkit migration notes: 0.3.x → 0.4.0
 
-These changes apply to both the Python and TypeScript agent toolkits (AI-4013).
+These changes apply to both the Python and TypeScript agent toolkits.
 Refresh cached/generated tool schemas and update hand-written tool arguments.
+The CHANGELOGs ([Python](python/CHANGELOG.md), [TypeScript](typescript/CHANGELOG.md))
+open with the full list of breaking changes; this page details the ones that
+need the most care.
+
+## Checklist
+
+- **TypeScript:** use Node.js 20.20.2 or later.
+- **TypeScript:** pass objects, not JSON strings, for `result_payload`,
+  `payload` (mission events), `json_schema` (insights) and `dynamic_variables`
+  (scheduled calls).
+- Remove the optional API-error reporting options: `friction_endpoint` /
+  `friction_enabled` (Python) or `frictionEndpoint` / `frictionEnabled` and the
+  `FrictionReporter` import (TypeScript).
+- Remove calls and saved plans that use the removed tools:
+  `list_fine_tuning_jobs`, `create_fine_tuning_job`, `get_fine_tuning_job`,
+  `list_messages`, `update_e911_address`, `update_mission_step`. To keep using
+  the Cloud Storage tools, enable the opt-in storage option.
+- Update hard-coded arguments for the re-pointed tools (10DLC, Verify profiles,
+  E911, port-out, voice clones/designs, toll-free verification, text-to-speech,
+  presigned URLs). Their parameters now match the real API.
+- Apply the three changes below.
 
 ## SIM data usage: rename the required argument
 
@@ -53,7 +74,7 @@ optional `type`, and optional `timeout_secs`. Only `phone_number` and
 | `"whatsapp"` | `/verifications/whatsapp` |
 
 The deprecated collection POST `/verifications` ignores body `type` and always
-selects SMS in the inspected service source. The toolkit no longer uses it.
+selects SMS. The toolkit no longer uses it.
 `type` is a routing argument and is removed from the JSON body; the remaining
 arguments are passed through without inserting optional body defaults.
 
@@ -73,21 +94,17 @@ empty strings, and non-string values (including explicit null) return a local
 JSON error with no HTTP request. In TypeScript, omit the property rather than
 setting `type: undefined`.
 
-## Verification boundaries and remaining API work
+## Delivery is not guaranteed by routing alone
 
-The Verify channel paths are present as concrete POST operations in public
-OpenAPI revision `dd8c5a8cc5774423b57a64621af3605bd1a329ba`; tests check each
-advertised route, not a permissive generic placeholder. The inspected service
-requires phone/profile fields and E.164 handling, authenticates the caller,
-checks account status, daily limits, destination restrictions, AIT controls and
-rate limits, and uses a usable Verify profile to send. Valid channel dispatch
-alone does not guarantee successful delivery. Optional API features such as
-custom codes and call extensions are not newly exposed by this fix.
+Valid channel dispatch does not guarantee delivery: the Verify API still
+applies its own checks (E.164 format, account status, daily limits, destination
+restrictions and rate limits) and needs a usable Verify profile. Optional API
+features such as custom codes and call extensions are not exposed by the
+toolkit.
 
-These are source-backed toolkit corrections with intercepted-client regression
-tests, not authenticated/deployed API validation or API-owner sign-off. Five
-method/path spec gaps remain tracked under AI-4013: `update_assistant`,
-`list_portout_events`, `get_sim_card_data_usage`, `create_usage_report`, and
-`get_usage_report`. Their request/response and deployment reconciliation remains
-separate from these migrations. No API-contract completion or release approval
-is implied.
+## Known limitations
+
+`update_assistant`, `list_portout_events`, `get_sim_card_data_usage`,
+`create_usage_report` and `get_usage_report` call method/path pairs that are
+not yet in the public OpenAPI spec. They are kept because the API serves them,
+but their request and response contracts may change.

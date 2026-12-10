@@ -246,7 +246,7 @@ class TestReadonly:
         """POST /v2/storage/buckets/{bucket}/{key}/presigned_url is a real route.
 
         Cloud Storage buckets/objects are S3-only; this is the only bucket-scoped
-        REST route the toolkit exposes (AI-3949). We use a bucket we do not own,
+        REST route the toolkit exposes. We use a bucket we do not own,
         so any outcome is acceptable except the gateway's route-level 404
         (error 10005 "The requested resource or URL could not be found."),
         which would mean the toolkit path is wrong again.

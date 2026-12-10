@@ -5,9 +5,9 @@ Agents cannot recover from a tool that 404s on every call, and the
 integration tests tolerate 404 for "feature not enabled" reasons, so this is
 the only place a phantom route is caught before release.
 
-Known-broken tools are allowlisted by name with the Linear ticket that tracks
-fixing them. Fixing a tool means removing it from the allowlist; adding a new
-tool to the allowlist requires a ticket.
+Known-broken tools are allowlisted by name with the reason they are still
+unreconciled. Fixing a tool means removing it from the allowlist; adding a new
+tool to the allowlist requires a documented reason.
 """
 
 from __future__ import annotations
@@ -26,16 +26,18 @@ SPEC_URL = "https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi
 SPEC_CACHE = Path(os.environ.get("TELNYX_OPENAPI_SPEC", Path(__file__).parent / ".cache" / "spec3.json"))
 
 # Tools whose routes return 404 live and are absent from the spec. All 35
-# original entries were fixed or removed in AI-3951; add new entries only with
-# a ticket.
+# original entries were fixed or removed; add new entries only with a
+# documented reason.
 KNOWN_PHANTOM_ROUTES: dict[str, str] = {}
 
-# Method/path exceptions absent from the public spec, tracked in AI-4013.
+# Method/path exceptions absent from the public spec, pending reconciliation.
 # Gateway and service source evidence supports these routes, but route presence
 # alone does not validate the complete toolkit request/response contract (and a
 # 401 is not contract proof). Keep entries until the spec or toolkit is reconciled.
+SPEC_GAP_REASON = "route absent from the public OpenAPI spec; contract not yet reconciled"
+
 KNOWN_SPEC_GAPS: dict[str, str] = {
-    name: "AI-4013"
+    name: SPEC_GAP_REASON
     for name in (
         "update_assistant",
         "list_portout_events",
@@ -96,7 +98,7 @@ def test_every_tool_route_exists_in_openapi_spec(spec_routes: dict[str, set[str]
                 unexpected.append(f"{name}: {method} {concrete_path} — path exists, methods={sorted(methods)}")
     assert unexpected == [], (
         "Tool definitions target routes that are not in the OpenAPI spec. Verify the route "
-        "live; if it genuinely exists, add to KNOWN_SPEC_GAPS with a ticket, otherwise fix or "
+        "live; if it genuinely exists, add to KNOWN_SPEC_GAPS with a reason, otherwise fix or "
         "remove the tool:\n  " + "\n  ".join(unexpected)
     )
 
@@ -118,7 +120,7 @@ def test_allowlists_only_name_tools_that_still_need_them(spec_routes: dict[str, 
 def test_only_five_unreconciled_spec_gaps_remain() -> None:
     assert KNOWN_PHANTOM_ROUTES == {}
     assert KNOWN_SPEC_GAPS == {
-        name: "AI-4013" for name in (
+        name: SPEC_GAP_REASON for name in (
             "update_assistant", "list_portout_events", "get_sim_card_data_usage",
             "create_usage_report", "get_usage_report",
         )

@@ -1,0 +1,223 @@
+competitor: vonage
+product: verify
+display_name: Vonage Verify v2 and legacy Verify (v1)
+docs: https://developer.vonage.com/en/verify/overview
+verified_on: 2026-12-07
+# Verify v2: https://api.nexmo.com/v2/verify, JSON, JWT or Basic auth (callbacks need JWT/application).
+# Verify v1 (legacy): https://api.nexmo.com/verify/json, form-encoded, api_key/api_secret.
+# Parameter naming: v2 wire names (snake_case), Node SDK camelCase alternative where it differs;
+# v1 fields carry a "v1 " prefix to keep them apart from v2 fields of the same name.
+sources:
+  - https://developer.vonage.com/en/api/verify.v2
+  - https://developer.vonage.com/api/v1/developer/api/file/verify.v2?format=json&download=true
+  - https://developer.vonage.com/en/api/verify
+  - https://developer.vonage.com/api/v1/developer/api/file/verify?format=json&download=true
+  - https://github.com/Vonage/vonage-node-sdk/blob/main/packages/verify2/lib/verify2.ts
+  - https://github.com/Vonage/vonage-python-sdk/blob/main/verify/README.md
+  - https://developers.telnyx.com/docs/identity/verify
+  - https://developers.telnyx.com/api-reference/verify/trigger-sms-verification
+  - https://developers.telnyx.com/api-reference/verify/trigger-call-verification
+  - https://developers.telnyx.com/api/verify/verify-verification-code-by-phone-number
+  - https://developers.telnyx.com/api/verify/create-verify-profile
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  - flow: verify.otp
+    constructs:
+      - kind: rest
+        name: "POST https://api.nexmo.com/v2/verify (start), POST /v2/verify/{request_id} (check), DELETE /v2/verify/{request_id} (cancel), POST /v2/verify/{request_id}/next_workflow"
+        docs: https://developer.vonage.com/en/api/verify.v2
+        example:
+          language: javascript
+          code: |
+            const { requestId } = await vonage.verify2.newRequest({
+              brand: 'Acme',
+              workflow: [{ channel: 'sms', to: '447700900000' }, { channel: 'voice', to: '447700900000' }],
+            });
+            // later, with the code the user typed:
+            const status = await vonage.verify2.checkCode(requestId, code); // 'completed' or throws
+      - kind: sdk
+        name: "verify2.newRequest / checkCode / cancel / nextWorkflow (Node); verify.start_verification(VerifyRequest) / check_code / cancel_verification / trigger_next_workflow (Python)"
+        docs: https://github.com/Vonage/vonage-python-sdk/blob/main/verify/README.md
+      - kind: rest
+        name: "Legacy Verify v1: POST /verify/json, /verify/check/json, /verify/control/json, /verify/psd2/json"
+        docs: https://developer.vonage.com/en/api/verify
+        example:
+          language: python
+          code: |
+            # vonage v3 (or vonage-verify-legacy in v4)
+            resp = client.verify.start_verification(number="447700900000", brand="Acme")
+            check = client.verify.check(resp["request_id"], code=user_code)
+            ok = check["status"] == "0"
+      - kind: webhook
+        name: "Verify v2 status callbacks (application capabilities.verify.webhooks.status_url)"
+        docs: https://developer.vonage.com/en/api/verify.v2#callbacks
+    parameters:
+      # ---------------- v2 start
+      - competitor: brand
+        telnyx: "verify profile sms.app_name / call.app_name"
+        notes: "Vonage: 1-18 characters, sent per request and inserted as ${brand}. Telnyx app_name is set on the Verify Profile."
+        difference: "Brand moves from the request to the profile; one profile per brand."
+      - competitor: workflow.channel
+        telnyx: "verifications.trigger_sms / trigger_call / trigger_whatsapp_verification / trigger_flashcall"
+        notes: "Vonage channels: sms, voice, whatsapp, email, silent_auth, rcs. Telnyx channels: sms, call, whatsapp, flashcall."
+        difference: "voice -> call. email, silent_auth and rcs have no Telnyx Verify channel."
+      - competitor: workflow
+        telnyx: null
+        notes: "Vonage runs up to 3 channels in sequence automatically, waiting channel_timeout between them. Telnyx triggers one channel per request."
+        difference: "Implement fallback in the app: trigger the next channel when the user asks to resend or after a timer."
+      - competitor: workflow.to
+        telnyx: phone_number
+        notes: "Vonage: E.164 without '+'. Telnyx: +E.164."
+        difference: "Prefix '+'."
+      - competitor: workflow.from
+        telnyx: "verify profile sms.alpha_sender / whatsapp.sender_phone_number"
+        notes: "SMS sender (11 alphanumeric / 15 numeric) per request on Vonage. Telnyx alpha_sender defaults to 'Telnyx' on the profile."
+        difference: "Set alpha_sender on the profile, otherwise messages show 'Telnyx'."
+      - competitor: workflow.app_hash
+        telnyx: null
+        notes: "Android SMS Retriever hash (11 characters) appended to the SMS."
+        difference: "Add the hash to a custom Telnyx messaging template if supported (unconfirmed)."
+      - competitor: workflow.entity_id / workflow.content_id
+        telnyx: null
+        notes: "India DLT identifiers."
+        difference: "No Telnyx equivalent: drop India DLT entity_id/content_id (workflow identifiers)."
+      - competitor: workflow.reuse_code
+        telnyx: null
+        notes: "Vonage reuses the PIN across channels in a workflow."
+        difference: "Pass the same custom_code on each Telnyx trigger if the app needs one code across channels."
+      - competitor: "workflow.mode"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: code_length / codeLength
+        telnyx: "verify profile sms.code_length / call.code_length"
+        notes: "Vonage 4-10, default 4 (applies to all channels). Telnyx default 5, per channel on the profile."
+        difference: "Default changes from 4 to 5 digits: set code_length=4 to keep it (UI input masks often assume the length)."
+      - competitor: channel_timeout / channelTimeout
+        telnyx: "timeout_secs (per trigger) / verify profile *.default_verification_timeout_secs"
+        notes: "Vonage: 15-900 s, default 180, wait between delivery attempts; the code stays valid until the workflow ends. Telnyx timeout_secs is how long the code is valid (profile default 300 s)."
+        difference: "Semantics differ. For a single-channel Vonage workflow set timeout_secs to channel_timeout; for multi-channel workflows use the total."
+      - competitor: locale
+        telnyx: "verify profile language"
+        notes: "Vonage default en-us, per request. Telnyx language is a profile setting."
+        difference: "One profile per language if the app varies locale per user."
+      - competitor: code
+        telnyx: custom_code
+        notes: "Vonage custom code (4-10 alphanumeric) needs the Verify Conversion pricing model. Telnyx custom_code is a numeric self-generated code accepted per request."
+        difference: "Alphanumeric custom codes may not be accepted by Telnyx (unconfirmed)."
+      - competitor: client_ref / clientRef
+        telnyx: null
+        notes: "Up to 40 characters echoed in callbacks."
+        difference: "Store a mapping from the Telnyx verification id to the reference."
+      - competitor: template_id / templateId
+        telnyx: "verify profile sms.messaging_template_id"
+        notes: "Vonage templates are created with POST /v2/verify/templates and fragments per channel/locale using ${code}, ${brand}, ${time-limit}, ${time-limit-unit}. Telnyx templates come from GET /v2/verify_profiles/templates or custom templates."
+        difference: "Recreate template text; placeholder syntax differs."
+      - competitor: fraud_check / fraudCheck
+        telnyx: null
+        notes: "Vonage default false (account capability)."
+        difference: "No Telnyx equivalent: drop fraud_check (Vonage account capability, default false)."
+      - competitor: "response request_id / requestId"
+        telnyx: "data.id (verification id)"
+        notes: null
+        difference: null
+      - competitor: "response check_url (silent_auth)"
+        telnyx: null
+        notes: null
+        difference: null
+      # ---------------- v2 check / control
+      - competitor: "checkCode / check_code / code"
+        telnyx: "POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id} or /verifications/{verification_id}/actions/verify"
+        notes: "Vonage checks by request_id; Telnyx by phone number + profile or by verification id."
+        difference: "Keep the Telnyx verification id if the app keyed state on request_id."
+      - competitor: "check status"
+        telnyx: "data.response_code 'accepted' | 'rejected'"
+        notes: "Vonage returns 200 {status: 'completed'} on success. Vonage signals a wrong code with HTTP 400 (the Node SDK throws), 410 for a terminated/expired request, 404 for unknown request, 409 for concurrent verifications. Vonage allows 3 code attempts."
+        difference: "Branch on response_code instead of catching HTTP errors."
+      - competitor: "cancel / cancel_verification"
+        telnyx: null
+        notes: "No cancel endpoint found on Telnyx Verify; let the code expire."
+        difference: "No documented Telnyx equivalent was found: flag this in the migration notes and confirm with Telnyx before dropping it."
+      - competitor: "nextWorkflow / trigger_next_workflow / next_workflow"
+        telnyx: "trigger the next channel (trigger_call, trigger_whatsapp_verification)"
+        notes: null
+        difference: null
+      - competitor: "callback status (completed | failed | expired | user_rejected), channel, channel_order, finalized_at"
+        telnyx: "Verify webhooks (verify_profile webhook_url)"
+        notes: "Telnyx verification status values: pending, accepted, invalid, expired, error."
+        difference: "Value sets differ."
+      # ---------------- v1 (legacy)
+      - competitor: "v1 number / country"
+        telnyx: phone_number
+        notes: "country lets Vonage format a national number. Telnyx needs +E.164."
+        difference: "Normalise to +E.164 before calling Telnyx."
+      - competitor: "v1 brand"
+        telnyx: "verify profile sms.app_name"
+        notes: "Max 18 characters."
+        difference: Set brand as verify profile sms.app_name (max 18 characters on Vonage).
+      - competitor: "v1 sender_id"
+        telnyx: "verify profile sms.alpha_sender"
+        notes: "Vonage default 'VERIFY', max 11 characters. Telnyx default 'Telnyx'."
+        difference: Set sender_id as verify profile sms.alpha_sender (max 11 characters); the Telnyx default is 'Telnyx' rather than Vonage's 'VERIFY'.
+      - competitor: "v1 code_length"
+        telnyx: "verify profile sms.code_length / call.code_length"
+        notes: "Vonage v1: 4 or 6, default 4."
+        difference: "Set code_length=4 explicitly."
+      - competitor: "v1 lg"
+        telnyx: "verify profile language"
+        notes: "Vonage defaults to the locale of the number, then en-us."
+        difference: null
+      - competitor: "v1 pin_expiry"
+        telnyx: "timeout_secs / *.default_verification_timeout_secs"
+        notes: "Vonage 60-3600 s, default 300; must be a multiple of next_event_wait. Telnyx profile default 300."
+        difference: Use timeout_secs or the profile default_verification_timeout_secs; Vonage's 60-3600 s range and next_event_wait multiple rule do not apply, and the Telnyx profile default is 300.
+      - competitor: "v1 next_event_wait / workflow_id"
+        telnyx: null
+        notes: "workflow_id 1-7 picks a fixed SMS/TTS sequence (1 = SMS, TTS, TTS); next_event_wait 60-900 s, default 300."
+        difference: "Implement retries across channels in the app."
+      - competitor: "v1 pin_code"
+        telnyx: custom_code
+        notes: "Account-enabled on Vonage."
+        difference: null
+      - competitor: "v1 status"
+        telnyx: "response_code accepted | rejected"
+        notes: "POST /verify/check/json {request_id, code} returns HTTP 200 with a string status: '0' success, '16' wrong code, '17' too many wrong codes (request terminated), '6' not found or already verified."
+        difference: "Rewrite status checks."
+      - competitor: "v1 cmd"
+        telnyx: null
+        notes: "POST /verify/control/json cmd=cancel | trigger_next_event. Cancellation allowed only after 30 s on Vonage."
+        difference: "No Telnyx equivalent: drop verify control commands (cancel, trigger_next_event); Vonage allowed cancellation only after 30 s."
+      - competitor: "v1 payee / amount"
+        telnyx: null
+        notes: "POST /verify/psd2/json: PSD2 Strong Customer Authentication wording with payee and amount."
+        difference: "No Telnyx equivalent: drop PSD2 payee/amount verification wording and flag it in the migration notes."
+    gaps:
+      - feature: "Automatic multi-channel workflow (SMS then voice then WhatsApp)"
+        severity: workaround
+        workaround: "Trigger each Telnyx channel from the app on resend or timer."
+      - feature: "Email, Silent Authentication and RCS verification channels"
+        severity: blocker
+        workaround: "No Telnyx Verify channel; use a separate email provider, or keep SMS/voice/WhatsApp."
+      - feature: "Concurrent-verification guard (Vonage returns 409 for a second request to a number with one active)"
+        severity: cosmetic
+        workaround: "Track pending verifications per number in the app if the guard mattered (Telnyx behaviour unconfirmed)."
+      - feature: "Cancel a verification"
+        severity: cosmetic
+        workaround: "Ignore and let the code expire."
+      - feature: "PSD2 payee/amount wording (v1 /psd2)"
+        severity: workaround
+        workaround: "Custom Telnyx messaging template with the payee and amount, if templates allow variables (unconfirmed)."
+      - feature: "Per-request brand, locale and sender"
+        severity: workaround
+        workaround: "One Verify Profile per brand/locale/sender combination."
+unmapped:
+  - name: "Silent Authentication (workflow channel silent_auth, check_url, Network APIs)"
+    description: "SIM-based verification through the mobile network."
+    suggested_flow: verify.silent_auth
+  - name: "Network APIs: Number Verification, SIM Swap (@vonage/network-number-verification, @vonage/network-sim-swap)"
+    description: "CAMARA-based carrier APIs."
+    suggested_flow: verify.silent_auth
+open_questions:
+  - "Telnyx behaviour when a second verification is triggered for a number with one pending (Vonage returns 409)."
+  - "Maximum wrong-code attempts on Telnyx (Vonage: 3) and whether a rejected check ends the verification. Partly answered from public docs (2026-12-07, low confidence): Telnyx publishes no max-attempts number, and Verify profiles have no max-attempts setting (the spec has code_length, timeout and templates only). The quickstart lists a max_attempts_exceeded response code, but the spec's response_code enum is only accepted/rejected, so the docs conflict. Telnyx's security guide has apps lock out after 5 failed checks themselves. Whether one rejected check ends the verification is not stated; the 'rejected' code just means the code was wrong. Source: https://developers.telnyx.com/docs/identity/verify/quickstart, https://developers.telnyx.com/api-reference/verify/verify-verification-code-by-id."
+  - "Can Telnyx messaging templates carry an Android app hash and custom variables (for app_hash and PSD2 wording)? Partly answered from public docs (2026-12-07, medium confidence): Verify templates support only {{app_name}}, {{code}} and {{default_verification_timeout_secs}}. Template text is free text, so a fixed Android app hash can be written into it, but there are no custom per-request variables. PSD2-style wording such as amount or payee would have to be static in the template. Source: https://developers.telnyx.com/docs/identity/verify/custom-templates, https://developers.telnyx.com/docs/identity/verify/quickstart."

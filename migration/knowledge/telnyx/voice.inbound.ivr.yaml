@@ -1,0 +1,171 @@
+flow: voice.inbound.ivr
+verified_on: 2026-12-07
+recommended:
+  product: TeXML
+  why: "TeXML was built for migrating TwiML: <Gather>, <Say>, <Play>, <Redirect> and <Hangup> are supported with Twilio-style attributes, the voice URL returns XML, and callbacks stay form-encoded. Markup IVRs (TwiML, BXML) port with mostly attribute-level changes."
+alternatives:
+  - product: Voice API / Call Control (gather_using_speak, gather_using_audio, gather)
+    when: "The IVR is event-driven code (Bandwidth Voice callbacks, Twilio apps that drive calls with REST) or needs per-command state via client_state."
+  - product: TeXML <AIGather> or Call Control gather_using_ai
+    when: "Free-form speech menus where the competitor used speech recognition with hints to classify intent."
+  - product: AI Assistant (voice.ai_agent)
+    when: "The IVR is being replaced by a conversational agent."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/gather
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/say
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/play
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/aigather
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-fundamentals
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-gather-python
+  - telnyx-voice-gather-javascript
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-twilio-migration
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-gather-go
+  - telnyx-voice-gather-java
+  - telnyx-voice-gather-ruby
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+examples:
+  - path: build-ivr-phone-menu-python
+    description: "Call Control IVR: answer, gather_using_speak for DTMF, transfer to sales or support."
+  - path: build-ivr-phone-menu-nodejs
+    description: "Same IVR in Express with manual Ed25519 webhook verification."
+  - path: texml-dynamic-call-router-python
+    description: "TeXML app that returns routing XML by time of day and caller."
+setup_steps:
+  - "Create a TeXML application; set its voice URL (XML request URL) to the route that returns the menu."
+  - "Assign the IVR numbers to the application (connection_id)."
+  - "Host prompt audio at public URLs for <Play>, or use <Say> voices."
+snippets:
+  python: |
+    # Flask route returning TeXML; the same XML can be served from any framework.
+    @app.post("/texml/menu")
+    def menu():
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+        <Say>Press 1 or say sales. Press 2 or say support.</Say>
+      </Gather>
+      <Redirect>/texml/menu</Redirect>
+    </Response>"""
+        return xml, 200, {"Content-Type": "application/xml"}
+  javascript: |
+    app.post('/texml/menu', (req, res) => {
+      res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+        <Say>Press 1 or say sales. Press 2 or say support.</Say>
+      </Gather>
+      <Redirect>/texml/menu</Redirect>
+    </Response>`);
+    });
+    // Call Control alternative:
+    // await client.calls.actions.gatherUsingSpeak(callControlId, { payload: 'Press 1...', voice: 'male', valid_digits: '12', maximum_digits: 1 });
+  go: |
+    const menuTeXML = `<?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+        <Say>Press 1 or say sales. Press 2 or say support.</Say>
+      </Gather>
+      <Redirect>/texml/menu</Redirect>
+    </Response>`
+
+    http.HandleFunc("POST /texml/menu", func(w http.ResponseWriter, r *http.Request) {
+    	w.Header().Set("Content-Type", "application/xml")
+    	io.WriteString(w, menuTeXML)
+    })
+    // Call Control alternative:
+    // client.Calls.Actions.GatherUsingSpeak(ctx, callControlID, telnyx.CallActionGatherUsingSpeakParams{
+    //	Payload: "Press 1...", Voice: "male", ValidDigits: telnyx.String("12"), MaximumDigits: telnyx.Int(1)})
+  java: |
+    // Spring controller returning TeXML; any servlet framework works the same way.
+    @RestController
+    class TexmlMenuController {
+        @PostMapping(value = "/texml/menu", produces = "application/xml")
+        String menu() {
+            return """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <Response>
+                  <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+                    <Say>Press 1 or say sales. Press 2 or say support.</Say>
+                  </Gather>
+                  <Redirect>/texml/menu</Redirect>
+                </Response>""";
+        }
+    }
+    // Call Control alternative:
+    // client.calls().actions().gatherUsingSpeak(callControlId, ActionGatherUsingSpeakParams.builder()
+    //     .payload("Press 1...").voice("male").validDigits("12").maximumDigits(1).build());
+  ruby: |
+    # Sinatra route returning TeXML; a Rails controller can `render xml:` the same string.
+    post "/texml/menu" do
+      content_type "application/xml"
+      <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Response>
+          <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+            <Say>Press 1 or say sales. Press 2 or say support.</Say>
+          </Gather>
+          <Redirect>/texml/menu</Redirect>
+        </Response>
+      XML
+    end
+    # Call Control alternative:
+    # client.calls.actions.gather_using_speak(call_control_id, payload: "Press 1...", voice: "male", valid_digits: "12", maximum_digits: 1)
+  php: |
+    <?php
+    // texml/menu.php
+    header('Content-Type: application/xml');
+    echo <<<XML
+    <?xml version="1.0" encoding="UTF-8"?>
+    <Response>
+      <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+        <Say>Press 1 or say sales. Press 2 or say support.</Say>
+      </Gather>
+      <Redirect>/texml/menu</Redirect>
+    </Response>
+    XML;
+    // Call Control alternative:
+    // $client->calls->actions->gatherUsingSpeak($callControlId, payload: 'Press 1...', voice: 'male', validDigits: '12', maximumDigits: 1);
+  csharp: |
+    // ASP.NET Core minimal API
+    app.MapPost("/texml/menu", () => Results.Content("""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Response>
+          <Gather action="/texml/route" input="dtmf speech" numDigits="1" timeout="5">
+            <Say>Press 1 or say sales. Press 2 or say support.</Say>
+          </Gather>
+          <Redirect>/texml/menu</Redirect>
+        </Response>
+        """, "application/xml"));
+    // Call Control alternative (Telnyx.net 3.1.0):
+    // new CallControlService { CallControlId = callControlId }.GatherUsingSpeak(new CallControlGatherUsingSpeakOptions
+    //     { Payload = "Press 1...", Voice = "male", ValidDigits = "12", MaximumDigits = 1 });
+gotchas:
+  - "<Gather> has no method attribute: the action (and invalid-digits) request uses the TeXML application's method (GET or POST). Set the application to POST if the action route only accepts POST, or accept both. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/gather."
+  - "<Gather> input defaults to dtmf; set input='dtmf speech' for both. timeout defaults to 5 s (range 1-120), finishOnKey defaults to '#', language defaults to en-US."
+  - "speechTimeout is a number of seconds; the docs do not list Twilio's 'auto' value."
+  - "Speech recognition engine and model are chosen with transcriptionEngine / model (Google, Telnyx, Deepgram, Azure, and others), not Twilio's speechModel or enhanced flags."
+  - "Telnyx adds validDigits, invalidDigitsAction, minDigits (default 1) and maxDigits (default 128), which have no Twilio equivalent."
+  - "Call Control gather commands require the call to be answered first (client.calls.actions.answer); the result arrives as call.gather.ended with data.payload.digits."
+  - "TwiML <Say> voice names (Polly.*, alice) do not exist on Telnyx; pick a Telnyx voice."
+  - "Call Control speak payloads (text or SSML) are limited to 3,000 characters (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "Call Control gather terminating_digit set to an empty string disables the terminating digit (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "call.gather.ended carries digits and status (valid | invalid | call_hangup | cancelled | cancelled_amd | timeout) only, with no speech result. For speech input use gather_using_ai (call.ai_gather.ended) or TeXML <Gather input=\"speech\"> (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "send_dtmf accepts 0-9, A-D, * and #; pauses are w (0.5 s) and W (1 s) (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "The Gather action callback carries SpeechResult and Confidence (when input is speech), and Digits (when input is dtmf). It also carries AccountSid, CallSid, CallSidLegacy, From and To. Source: https://developers.telnyx.com/api-reference/callbacks/texml-gather."
+  - "Yes. TeXML <Play> supports a ringTone attribute (country codes such as us, uk, de) that plays a ringback tone, with loop=\"0\" for indefinite play. It cannot be combined with an audio body or used inside <Conference>. For silence, use <Pause length=...>. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/play."
+  - "Call Control gather_using_speak always lets a keypress interrupt the prompt ('Speech will be interrupted when a DTMF signal is received'); there is no setting to ignore input until the prompt ends. To force the full prompt (Sinch barge=false, similar options elsewhere), play it with speak and start the gather on call.speak.ended. Source: https://developers.telnyx.com/api-reference/call-commands/gather-using-speak"
+  - "TeXML <Say language=...> is honoured only with voice=\"alice\"; with man or woman the accent is always en-US, and it is ignored for Polly voices. Twilio code that sets language without a voice should set voice=\"alice\" (or a Polly/Telnyx voice for that language) to keep localized speech. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/say"
+open_questions:
+  - "Whether TeXML <Gather> accepts speechTimeout='auto' (Twilio default for speech) is undocumented; set an explicit number until tested."
+  - "Mapping of Twilio <Say> voice and language codes to Telnyx voice identifiers was not compiled. Partly answered from public docs (2026-12-07, medium confidence): <Say> accepts Twilio-style man, woman and alice (language applies to alice; man/woman are en-US only), and Polly.VoiceId / Polly.VoiceId-Neural names. Twilio Polly voice names can therefore usually carry over, but Telnyx publishes no full mapping table. The default voice is man. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/say."

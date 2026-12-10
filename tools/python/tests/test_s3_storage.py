@@ -24,7 +24,7 @@ def test_readmes_and_manifest_describe_the_optional_contract():
             assert name in readme
         for region in REGIONS:
             assert region in readme
-        for term in ("content_encoding", "base64", "utf-8", "1 MiB", "sign-off"):
+        for term in ("content_encoding", "base64", "utf-8", "1 MiB", "offline"):
             assert term in readme
     capability = next(
         c

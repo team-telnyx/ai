@@ -126,6 +126,9 @@ const COMMAND_BOOLEAN_FLAGS = new Map<string, Set<string>>([
   ["email-send", new Set([
     "ignore-suppression", "inline-css", "reply-to-all", "sandbox-mode",
   ])],
+  ["create-email-template", new Set(["autoescape", "strict-variables"])],
+  ["update-email-template", new Set(["autoescape", "strict-variables"])],
+  ["replace-email-template", new Set(["autoescape", "strict-variables"])],
   ["web-search", new Set(["livecrawl"])],
   ["web-research", new Set(["background"])],
   ["create-meeting-session", new Set(["barge-in", "summarize-on-end"])],
@@ -139,6 +142,13 @@ const COMMAND_BOOLEAN_FLAGS = new Map<string, Set<string>>([
     "mms-transcoding", "mobile-only", "smart-encoding",
   ])],
   ["update-portout-status", new Set(["host-messaging"])],
+  ["fund-account", new Set(["sign", "wallet-key-stdin"])],
+  ["create-agent-gateway-api", new Set(["open-to-every-key"])],
+  ["update-agent-gateway-api", new Set(["open-to-every-key"])],
+  ["create-agent-gateway-mcp-server", new Set(["open-to-every-key"])],
+  ["update-agent-gateway-mcp-server", new Set(["open-to-every-key"])],
+  ["whatsapp-templates", new Set(["get", "update", "delete"])],
+  ["create-ai-sandbox", new Set(["block-network"])],
 ]);
 
 export function isBooleanFlag(command: string, key: string): boolean {
@@ -148,11 +158,15 @@ export function isBooleanFlag(command: string, key: string): boolean {
 // These safety/consent flags are presence-only. Capture any adjacent value as
 // a string so strict handlers can reject valued forms, including true/false.
 const VALUE_REJECTING_BOOLEAN_FLAGS = new Set<string>([
+  "acknowledge-voice-consent",
   "confirm",
   "clear-tags",
   "clear-tool-ids",
   "clear-a2a-agents",
   "submit",
+  "get",
+  "update",
+  "delete",
 ]);
 
 // These action booleans support agent-friendly `--flag true|false` syntax.

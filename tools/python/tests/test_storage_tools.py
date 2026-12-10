@@ -16,7 +16,7 @@ from telnyx_agent_toolkit.shared.api_client import TelnyxAPIClient
 from telnyx_agent_toolkit.shared.constants import TOOL_DEFINITIONS
 from telnyx_agent_toolkit.shared.toolkit_core import ToolkitCore, _encode_path_param
 
-# Tools removed because their routes never existed (AI-3949). Keeping the names
+# Tools removed because their routes never existed. Keeping the names
 # here makes an accidental re-introduction fail loudly.
 REMOVED_STORAGE_TOOLS = [
     "list_storage_buckets",
@@ -31,7 +31,7 @@ def test_phantom_storage_tools_are_not_defined() -> None:
     present = [name for name in REMOVED_STORAGE_TOOLS if name in TOOL_DEFINITIONS]
     assert present == [], (
         f"{present} target /v2/storage/buckets routes that do not exist; "
-        "bucket/object operations are S3-only (see AI-3949 / AI-3950)"
+        "bucket/object operations are S3-only"
     )
 
 

@@ -1,0 +1,172 @@
+flow: ai.speech
+verified_on: 2026-12-08
+recommended:
+  product: Telnyx Text-to-Speech API (POST /v2/text-to-speech/speech, WebSocket wss://api.telnyx.com/v2/text-to-speech/speech) and Speech-to-Text API (POST /v2/ai/audio/transcriptions, WebSocket wss://api.telnyx.com/v2/speech-to-text/transcription)
+  why: "Telnyx exposes standalone TTS and STT over HTTP and WebSocket, with one voice string (Provider.Model.VoiceId) across Telnyx-hosted voices and third-party providers (AWS Polly, Azure, ElevenLabs with your own key, Minimax, Resemble, xAI, Soniox and others) and one transcription endpoint across Whisper, Deepgram, Parakeet and other engines. The TTS WebSocket protocol (handshake {\"text\": \" \"}, text frames, base64 audio frames, isFinal) closely follows ElevenLabs stream-input, and the batch STT endpoint is OpenAI-compatible, so most code changes are the URL, auth header and field names."
+alternatives:
+  - product: TTS WebSocket (client.text_to_speech.stream in Python, TextToSpeechWS in Node)
+    when: "The app streams LLM output into TTS incrementally (ElevenLabs stream-input / multi-stream-input). Not available for the Telnyx Ultra model; pick another voice for WebSocket use."
+  - product: STT WebSocket (client.speech_to_text.transcribe in Python, SpeechToTextWS in Node)
+    when: "The app transcribes live audio (ElevenLabs Scribe realtime, Deepgram live). Choose transcription_engine and model as query parameters."
+  - product: OpenAI SDK pointed at https://api.telnyx.com/v2
+    when: "The code already uses an OpenAI-style audio client; client.audio.transcriptions.create and client.audio.speech.create work against Telnyx with base_url changed."
+  - product: ElevenLabs voices through Telnyx TTS (voice elevenlabs.<model_id>.<voice_id>)
+    when: "The brand depends on a specific ElevenLabs or cloned voice. Telnyx relays to ElevenLabs with the customer's ElevenLabs key, so ElevenLabs still bills for synthesis."
+  - product: In-call speech (voice.transcription, voice.ai_agent, Call Control speak)
+    when: "The speech only exists to play into or transcribe a phone call; a call-level feature may replace the custom pipeline entirely."
+docs:
+  - https://developers.telnyx.com/docs/voice/tts/overview
+  - https://developers.telnyx.com/docs/voice/tts/rest-api
+  - https://developers.telnyx.com/docs/voice/tts/rest-api/request
+  - https://developers.telnyx.com/docs/voice/tts/rest-api/examples
+  - https://developers.telnyx.com/docs/voice/tts/websocket-streaming
+  - https://developers.telnyx.com/docs/voice/tts/websocket-streaming/parameters/audio-formats
+  - https://developers.telnyx.com/docs/voice/tts/providers/elevenlabs
+  - https://developers.telnyx.com/docs/voice/tts/providers/telnyx/ultra
+  - https://developers.telnyx.com/api-reference/text-to-speech-commands/list-available-voices
+  - https://developers.telnyx.com/api-reference/websockets/stream-text-to-speech-over-websocket
+  - https://developers.telnyx.com/docs/voice/stt/overview
+  - https://developers.telnyx.com/docs/voice/stt/rest-api
+  - https://developers.telnyx.com/docs/voice/stt/rest-api/parameters
+  - https://developers.telnyx.com/docs/voice/stt/websocket-streaming
+  - https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/audio-formats
+  - https://developers.telnyx.com/docs/voice/stt/migration
+  - https://developers.telnyx.com/api-reference/audio/transcribe-speech-to-text
+skills:
+  - telnyx-tts-python
+  - telnyx-stt-python
+  - telnyx-ai-inference-python
+  - telnyx-ai-inference-javascript
+  - telnyx-ai-inference-go
+  - telnyx-ai-inference-java
+  - telnyx-ai-inference-ruby
+  - telnyx-ai-inference-curl
+setup_steps:
+  - "Create a Telnyx API key (Bearer auth for REST and the WebSocket upgrade)."
+  - "Choose replacement voices: list them with GET /v2/text-to-speech/voices (client.text_to_speech.list_voices) and get product sign-off, because a voice change is audible. To keep ElevenLabs voices, have the customer's ElevenLabs API key ready (passed as elevenlabs.api_key, or configured on the Telnyx account per the ElevenLabs provider page)."
+  - "Choose STT engines and models per use: batch model on /v2/ai/audio/transcriptions (for example openai/whisper-large-v3-turbo or deepgram/nova-3), streaming transcription_engine + model on the WebSocket (GET /v2/speech-to-text/providers lists valid combinations and languages)."
+  - "Match audio formats to the consumer: TTS audio_format / sample rate (WebSocket query parameters or provider settings) and STT input_format / sample_rate for raw PCM or mu-law."
+snippets:
+  python: |
+    import base64
+    tts = client.text_to_speech.generate_speech(
+        text="Your order has shipped.",
+        voice="Telnyx.Ultra.Clara",        # or "elevenlabs.eleven_flash_v2_5.<voice_id>"
+        output_type="base64_output",       # the SDK parses JSON; binary_output needs raw HTTP
+    )
+    open("reply.mp3", "wb").write(base64.b64decode(tts.base64_audio))
+
+    stt = client.ai.audio.transcribe(
+        model="openai/whisper-large-v3-turbo",
+        file=open("call.mp3", "rb"),       # or file_url="https://example.com/call.mp3"
+        language="en",
+    )
+    print(stt.text)
+  javascript: |
+    import fs from 'node:fs';
+    const tts = await client.textToSpeech.generateSpeech({
+      text: 'Your order has shipped.',
+      voice: 'Telnyx.Ultra.Clara', // or 'elevenlabs.eleven_flash_v2_5.<voice_id>'
+      output_type: 'base64_output', // the SDK parses JSON; binary_output needs raw fetch
+    });
+    fs.writeFileSync('reply.mp3', Buffer.from(tts.base64_audio ?? '', 'base64'));
+
+    const stt = await client.ai.audio.transcribe({
+      model: 'openai/whisper-large-v3-turbo',
+      file: fs.createReadStream('call.mp3'), // or file_url: 'https://example.com/call.mp3'
+      language: 'en',
+    });
+    console.log(stt.text);
+  go: |
+    tts, err := client.TextToSpeech.GenerateSpeech(ctx, telnyx.TextToSpeechGenerateSpeechParams{
+    	Text:       telnyx.String("Your order has shipped."),
+    	Voice:      telnyx.String("Telnyx.Ultra.Clara"),
+    	OutputType: telnyx.TextToSpeechGenerateSpeechParamsOutputTypeBase64Output,
+    })
+    if err != nil {
+    	return err
+    }
+    audio, _ := base64.StdEncoding.DecodeString(tts.Base64Audio)
+
+    stt, err := client.AI.Audio.Transcribe(ctx, telnyx.AIAudioTranscribeParams{
+    	Model:   telnyx.AIAudioTranscribeParamsModelOpenAIWhisperLargeV3Turbo,
+    	FileURL: telnyx.String("https://example.com/call.mp3"), // or File: an io.Reader
+    })
+    if err != nil {
+    	return err
+    }
+    fmt.Println(len(audio), stt.Text)
+  java: |
+    import com.telnyx.sdk.models.ai.audio.AudioTranscribeParams;
+    import com.telnyx.sdk.models.texttospeech.TextToSpeechGenerateSpeechParams;
+
+    var tts = client.textToSpeech().generateSpeech(TextToSpeechGenerateSpeechParams.builder()
+        .text("Your order has shipped.")
+        .voice("Telnyx.Ultra.Clara")
+        .outputType(TextToSpeechGenerateSpeechParams.OutputType.BASE64_OUTPUT)
+        .build());
+    byte[] audio = Base64.getDecoder().decode(tts.base64Audio().orElseThrow());
+
+    var stt = client.ai().audio().transcribe(AudioTranscribeParams.builder()
+        .model(AudioTranscribeParams.Model.OPENAI_WHISPER_LARGE_V3_TURBO)
+        .fileUrl("https://example.com/call.mp3")
+        .build());
+    System.out.println(stt.text());
+  ruby: |
+    require "base64"
+    tts = client.text_to_speech.generate_speech(
+      text: "Your order has shipped.",
+      voice: "Telnyx.Ultra.Clara",
+      output_type: :base64_output # the SDK parses JSON; binary_output needs raw HTTP
+    )
+    File.binwrite("reply.mp3", Base64.decode64(tts.base64_audio))
+
+    stt = client.ai.audio.transcribe(
+      model: :"openai/whisper-large-v3-turbo",
+      file_url: "https://example.com/call.mp3"
+    )
+    puts stt.text
+  php: |
+    $tts = $client->textToSpeech->generateSpeech(
+        text: 'Your order has shipped.',
+        voice: 'Telnyx.Ultra.Clara',
+        outputType: 'base64_output', // the SDK parses JSON; binary_output needs raw HTTP
+    );
+    file_put_contents('reply.mp3', base64_decode($tts->base64Audio));
+
+    $stt = $client->ai->audio->transcribe(
+        model: 'openai/whisper-large-v3-turbo',
+        fileURL: 'https://example.com/call.mp3',
+    );
+    echo $stt->text, PHP_EOL;
+  csharp: |
+    // Telnyx.net 3.1.0 has no TTS/STT services: call the REST API directly.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    var ttsRes = await http.PostAsJsonAsync("text-to-speech/speech",
+        new { text = "Your order has shipped.", voice = "Telnyx.Ultra.Clara" });
+    ttsRes.EnsureSuccessStatusCode();
+    await File.WriteAllBytesAsync("reply.mp3", await ttsRes.Content.ReadAsByteArrayAsync()); // binary_output default
+
+    using var form = new MultipartFormDataContent {
+        { new StringContent("openai/whisper-large-v3-turbo"), "model" },
+        { new StringContent("https://example.com/call.mp3"), "file_url" },
+    };
+    var sttRes = await http.PostAsync("ai/audio/transcriptions", form);
+    var text = (await sttRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("text").GetString();
+gotchas:
+  - "Auth changes from xi-api-key (ElevenLabs) or Token (Deepgram) to Authorization: Bearer <TELNYX_API_KEY>, on REST and on the WebSocket upgrade. Source: https://developers.telnyx.com/docs/voice/stt/migration."
+  - "TTS voice selection is one string, Provider.Model.VoiceId (for example Telnyx.Ultra.Clara, azure.en-US-AvaMultilingualNeural, elevenlabs.eleven_flash_v2_5.<voice_id>). ElevenLabs voice_id + model_id from the URL path and body become elevenlabs.<model_id>.<voice_id>. Source: https://developers.telnyx.com/docs/voice/tts/providers/elevenlabs."
+  - "POST /v2/text-to-speech/speech defaults to output_type binary_output (chunked audio bytes); base64_output returns JSON {base64_audio}; the docs also list audio_id (an audio_url for later retrieval). The generated SDKs (Python, Node, Go, Java, Ruby, PHP) type only binary_output and base64_output and parse the response as JSON, so use base64_output through the SDK and raw HTTP when you need chunked streaming playback. Source: https://developers.telnyx.com/docs/voice/tts/rest-api/request."
+  - "The TTS REST connection streams chunks as they are synthesised and closes after 30 seconds without a new chunk. Markdown in the input text is stripped before synthesis. Source: https://developers.telnyx.com/docs/voice/tts/rest-api."
+  - "TTS WebSocket: open wss://api.telnyx.com/v2/text-to-speech/speech?voice=..., send {\"text\": \" \"} (optionally with voice_settings), then text frames; {\"flush\": true} forces synthesis, {\"force\": true} interrupts (barge-in), {\"text\": \"\"} ends the sequence. Audio arrives as {\"audio\": base64, \"isFinal\": false} and a final {\"isFinal\": true}; errors as {\"error\": ...}. Text is buffered to sentence boundaries. This mirrors ElevenLabs stream-input, but ElevenLabs generation_config.chunk_length_schedule, try_trigger_generation and alignment (sync_alignment, normalizedAlignment) have no documented Telnyx equivalent. Source: https://developers.telnyx.com/docs/voice/tts/websocket-streaming."
+  - "The Telnyx Ultra model is REST-only; it is not available over the TTS WebSocket. Source: https://developers.telnyx.com/api-reference/websockets/stream-text-to-speech-over-websocket."
+  - "TTS WebSocket audio format is chosen with the audio_format query parameter (for example linear16, mulaw for ElevenLabs relays, with sample_rate); ElevenLabs output_format strings such as mp3_44100_128 or ulaw_8000 must be translated. Source: https://developers.telnyx.com/docs/voice/tts/websocket-streaming/parameters/audio-formats, https://developers.telnyx.com/docs/voice/tts/providers/elevenlabs."
+  - "ElevenLabs through Telnyx relays voice settings (stability, similarity_boost, style, use_speaker_boost, model_id) unchanged; the v4 model family is not available through the relay. Source: https://developers.telnyx.com/docs/voice/tts/providers/elevenlabs."
+  - "Batch STT (POST /v2/ai/audio/transcriptions) is multipart/form-data with model, file or file_url (100 MB max), language, response_format json|verbose_json, timestamp_granularities[]=segment and model_config (Deepgram options such as diarize, smart_format, multichannel; diarize/max_speakers for reson8/prerecorded and fish/transcribe-2-pro). It returns {text} (plus segments/words when requested). It is synchronous only: no async webhook, no SRT/VTT export, no audio event tagging, no transcript retrieval. Source: https://developers.telnyx.com/docs/voice/stt/rest-api, https://developers.telnyx.com/docs/voice/stt/rest-api/parameters."
+  - "deepgram/* batch models accept only mp3 and wav files (SDK docstrings, generated from the Telnyx OpenAPI spec). fish/transcribe-2-pro is in the docs model list but not yet in the SDK model enums (Python/Node/Go 2026-12 builds); pass it as a raw string or via raw HTTP."
+  - "Streaming STT: wss://api.telnyx.com/v2/speech-to-text/transcription?transcription_engine=...&model=...&input_format=...&language=...; send raw binary audio frames (no base64, no JSON wrapper) and read {transcript, is_final, confidence}. Raw formats (linear16, mulaw, alaw) need sample_rate. Configuration is fixed at connect time. Source: https://developers.telnyx.com/docs/voice/stt/websocket-streaming, https://developers.telnyx.com/docs/voice/stt/websocket-streaming/parameters/audio-formats."
+  - "The Telnyx STT migration page says ElevenLabs realtime uses 'the same wire protocol', but ElevenLabs Scribe realtime sends JSON input_audio_chunk messages with audio_base_64 and commit, and returns partial_transcript / committed_transcript. Rewrite the client: decode base64 and send binary frames, map partial_transcript -> is_final=false and committed_transcript -> is_final=true. Source: https://developers.telnyx.com/docs/voice/stt/migration, https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime."
+  - "Python and Node SDKs wrap both WebSockets (Python client.text_to_speech.stream() / client.speech_to_text.transcribe() connection managers with send/recv; Node TextToSpeechWS / SpeechToTextWS from telnyx/resources/.../ws). Go (lib.NewTextToSpeechWS / lib.NewSpeechToTextWS), Java (the telnyx-websocket module: TextToSpeechWebSocket / SpeechToTextWebSocket), Ruby (Telnyx::Lib::WebSocket::TextToSpeechWS / SpeechToTextWS) and PHP (Telnyx\\Lib\\WebSocket\\TextToSpeechWS / SpeechToTextWS) ship helpers too; only Telnyx.net has none, so in C# use a WebSocket library with the Bearer header. Source: the lib/ folders of telnyx-go 4.109, telnyx-ruby 5.177, telnyx-php 7.111 and the telnyx-websocket module of telnyx-java 6.100."
+open_questions:
+  - "Whether ElevenLabs TTS through Telnyx needs the customer's key on every call: the ElevenLabs provider page says it requires your own key configured in your Telnyx account, while the SDK field elevenlabs.api_key says the default Telnyx key is used when omitted. Confirm before relying on either."
+  - "No Telnyx equivalent was found for ElevenLabs with-timestamps character alignment on REST TTS, request stitching (previous_text/next_text, previous_request_ids), seed, or audio_effects."

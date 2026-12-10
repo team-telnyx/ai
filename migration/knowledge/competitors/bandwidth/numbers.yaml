@@ -1,0 +1,162 @@
+competitor: bandwidth
+product: numbers
+display_name: Bandwidth Numbers (Dashboard / Iris API), porting and Phone Number Lookup
+docs: https://dev.bandwidth.com/docs/numbers/
+verified_on: 2026-12-07
+sources:
+  - https://dev.bandwidth.com/docs/numbers/guides/searchingForNumbers/
+  - https://dev.bandwidth.com/docs/numbers/porting/port-ins
+  - https://dev.bandwidth.com/docs/numbers/porting/port-ins/stand-alone-portins/lnpChecker
+  - https://dev.bandwidth.com/docs/numbers/webhooks/portoutValidationWebhook
+  - https://dev.bandwidth.com/docs/account/applications/
+  - https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+  - https://github.com/Bandwidth/node-numbers
+  - https://support.telnyx.com/en/articles/3947875-porting-away-from-bandwidth
+  - https://developers.telnyx.com/api-reference/phone-number-orders/create-a-number-order
+  - https://developers.telnyx.com/api-reference/porting-orders/create-a-porting-order
+  - https://developers.telnyx.com/api-reference/phone-number-porting/run-a-portability-check
+  - https://developers.telnyx.com/docs/identity/number-lookup
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  # ------------------------------------------------------------------ search and order
+  - flow: platform.numbers
+    constructs:
+      - kind: rest
+        name: "GET https://api.bandwidth.com/api/accounts/{accountId}/availableNumbers"
+        docs: https://dev.bandwidth.com/docs/numbers/guides/searchingForNumbers/
+      - kind: rest
+        name: "POST https://api.bandwidth.com/api/accounts/{accountId}/orders (XML <Order>)"
+        docs: https://dev.bandwidth.com/docs/numbers/guides/searchingForNumbers/
+        example:
+          language: xml
+          code: |
+            <Order>
+              <SiteId>12345</SiteId>
+              <PartialAllowed>false</PartialAllowed>
+              <ExistingTelephoneNumberOrderType>
+                <TelephoneNumberList><TelephoneNumber>9195551234</TelephoneNumber></TelephoneNumberList>
+              </ExistingTelephoneNumberOrderType>
+            </Order>
+      - kind: sdk
+        name: "Numbers SDKs (@bandwidth/numbers, bandwidth-numbers-sdk, ruby-bandwidth-iris, bandwidth-java-iris-sdk, Bandwidth.Iris, bandwidth/iris)"
+        docs: https://github.com/Bandwidth/node-numbers
+    parameters:
+      - competitor: areaCode
+        telnyx: "filter[national_destination_code]"
+        notes: "Telnyx search: GET /v2/available_phone_numbers."
+        difference: Use filter[national_destination_code] on GET /v2/available_phone_numbers instead of areaCode.
+      - competitor: quantity
+        telnyx: "filter[limit]"
+        notes: null
+        difference: null
+      - competitor: state
+        telnyx: "filter[administrative_area]"
+        notes: null
+        difference: null
+      - competitor: city
+        telnyx: "filter[locality]"
+        notes: null
+        difference: null
+      - competitor: rateCenter
+        telnyx: "filter[rate_center]"
+        notes: null
+        difference: null
+      - competitor: endsIn / localVanity
+        telnyx: "filter[phone_number][ends_with] / filter[phone_number][contains]"
+        notes: null
+        difference: null
+      - competitor: npanxx / npanxxx
+        telnyx: "filter[phone_number][starts_with]"
+        notes: "Approximate: prefix match on the number."
+        difference: Use filter[phone_number][starts_with] instead of npanxx; this is an approximate prefix match.
+      - competitor: tollFreeWildCardPattern / tollFreeVanity
+        telnyx: "filter[phone_number_type]=toll_free with filter[phone_number][starts_with|contains]"
+        notes: "Bandwidth wildcard uses '*' as the third digit (80* = 800). The exact Telnyx phone_number_type value for toll-free was not checked."
+        difference: Use filter[phone_number_type]=toll_free with filter[phone_number][starts_with|contains]; Bandwidth's '*' wildcard in the third digit does not carry over, and the exact toll-free type value was not checked.
+      - competitor: zip / lata / LCA
+        telnyx: null
+        notes: "No zip or LATA filter in the Telnyx available-number filters."
+        difference: "No Telnyx equivalent: zip, LATA and LCA filters are not available in the available-number filters."
+      - competitor: "Order SiteId (sub-account) / SIP peer (Location)"
+        telnyx: "number_orders connection_id + messaging_profile_id"
+        notes: "Telnyx assigns voice routing (connection/application) and messaging profile on the order or later on the number."
+        difference: Replace SiteId/SIP peer with connection_id + messaging_profile_id on the number order, or set voice routing and messaging profile later on the number.
+      - competitor: "ExistingTelephoneNumberOrderType.TelephoneNumberList (10-digit numbers)"
+        telnyx: "number_orders phone_numbers[].phone_number (+E.164)"
+        notes: null
+        difference: "Add +1 prefix."
+      - competitor: PartialAllowed
+        telnyx: null
+        notes: "Not found on Telnyx number orders."
+        difference: null
+      - competitor: "Order status polling / orders subscription"
+        telnyx: "GET /v2/number_orders/{id}; number order status webhook"
+        notes: "Both are asynchronous."
+        difference: null
+      - competitor: "Content-Type"
+        telnyx: "JSON bodies"
+        notes: "XML request/response bodies. The Bandwidth Numbers API uses application/xml."
+        difference: "Replace XML builders/parsers."
+    gaps: []
+
+  # ------------------------------------------------------------------ porting
+  - flow: platform.numbers
+    constructs:
+      - kind: rest
+        name: "POST /accounts/{accountId}/lnpchecker, /tollFreePortingValidations, /portins"
+        docs: https://dev.bandwidth.com/docs/numbers/porting/port-ins
+      - kind: config
+        name: "Port-out validation webhook and per-number passcodes"
+        docs: https://dev.bandwidth.com/docs/numbers/webhooks/portoutValidationWebhook
+    parameters:
+      - competitor: "lnpchecker (regular) / tollFreePortingValidations (toll-free)"
+        telnyx: "POST /v2/portability_checks"
+        notes: "Bandwidth port-in code is only relevant if the app ports numbers INTO its own account; the migration itself ports numbers OUT of Bandwidth into Telnyx."
+        difference: Use POST /v2/portability_checks only if the app ports numbers into its own account; the migration itself ports numbers out of Bandwidth into Telnyx.
+      - competitor: "portins (stand-alone port-in order)"
+        telnyx: "POST /v2/porting_orders (phone_numbers, customer_reference)"
+        notes: "Bandwidth does not allow mixing regular and toll-free numbers in one stand-alone port-in. Port-out from Bandwidth to Telnyx: Telnyx: Telnyx porting order. Telnyx guidance: Bandwidth does not use BTNs or account numbers for porting; any number being ported can be used as BTN and account number. If Bandwidth port-out validation is enabled, request a CSR from Bandwidth porting support first."
+        difference: Use POST /v2/porting_orders (phone_numbers, customer_reference); for port-out from Bandwidth, any ported number can be BTN and account number, and if Bandwidth port-out validation is enabled request a CSR from Bandwidth porting support first.
+    gaps:
+      - feature: "Port-out protection on the Bandwidth side (validation webhook, passcodes)"
+        severity: workaround
+        workaround: "Request the CSR and passcodes from Bandwidth before submitting the Telnyx porting order."
+
+  # ------------------------------------------------------------------ lookup
+  - flow: lookup.number
+    constructs:
+      - kind: rest
+        name: "POST https://api.bandwidth.com/v2/accounts/{accountId}/phoneNumberLookup (sync) and /phoneNumberLookup/bulk (async)"
+        docs: https://github.com/Bandwidth/python-sdk/blob/main/bandwidth.yml
+    parameters:
+      - competitor: phoneNumbers (array)
+        telnyx: "GET /v2/number_lookup/{phone_number}?type=carrier"
+        notes: "Telnyx looks up one number per request."
+        difference: "Loop over numbers; no bulk endpoint found."
+      - competitor: lineType (FIXED | VOIP-FIXED | MOBILE | VOIP)
+        telnyx: "data.carrier.type (fixed line | mobile | voip | toll free | ...)"
+        notes: null
+        difference: "Value set differs; remap."
+      - competitor: messagingProvider / voiceProvider
+        telnyx: "data.carrier.name"
+        notes: "Telnyx returns one carrier name, not separate messaging and voice providers."
+        difference: Read the single data.carrier.name; Telnyx returns one carrier name, not separate messaging and voice providers.
+      - competitor: deactivationDate / deactivationEvent / deactivationReporter
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "latestMessageDeliveryStatus"
+        telnyx: null
+        notes: "And the related delivery-status dates."
+        difference: "No Telnyx equivalent: drop latestMessageDeliveryStatus and its delivery-status dates."
+      - competitor: rcsEnabled
+        telnyx: null
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Deactivation and message-deliverability signals"
+        severity: workaround
+        workaround: "No equivalent found; keep logic that depends on them behind a feature flag."
+unmapped: []
+open_questions:
+  - "Does Bandwidth's newer host (api.bandwidth.com/api/accounts) fully replace dashboard.bandwidth.com/v1.0 for every Numbers SDK version still in use?"

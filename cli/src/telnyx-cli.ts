@@ -170,7 +170,7 @@ export async function resolveMessagesWhatsappSubcommand(): Promise<"send-whatsap
     if (version && (compareSemanticVersions(version, "0.27.0") ?? -1) >= 0) return "whatsapp";
   }
 
-  // The package bundles v0.27, so prefer its spelling if an unusual binary
+  // The package bundles v0.32, which uses the v0.27+ spelling, so prefer its spelling if an unusual binary
   // exposes neither usable help nor a parseable version.
   return "whatsapp";
 }

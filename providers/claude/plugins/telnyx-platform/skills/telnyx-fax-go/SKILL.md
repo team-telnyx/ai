@@ -189,7 +189,9 @@ Returns: `client_state` (string), `connection_id` (string), `created_at` (date-t
 
 ## Send a fax
 
-Send a fax. Files have size limits and page count limit validations. If a file is bigger than 50MB or has more than 350 pages it will fail with `file_size_limit_exceeded` and `page_count_limit_exceeded` respectively.
+Send a fax. Each media file is validated on its own:
+
+- **File size:** up to 50,000,000 bytes (50 MB) during media processing. Word, RTF, and text files are measured after conversion to PDF. A larger file fails with `file_size_limit_exceeded`.
 
 `POST /faxes` — Required: `connection_id`, `from`, `to`
 

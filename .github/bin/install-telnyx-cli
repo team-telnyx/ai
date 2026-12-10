@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Install the Telnyx Go CLI on a Linux x64 CI runner, at the version the agent CLI pins
+# (TELNYX_CLI_VERSION in cli/src/platform-release.ts), verified against the release's checksums.txt.
+#
+# Usage: .github/bin/install-telnyx-cli [install-dir]   (default: /usr/local/bin)
+
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+install_dir="${1:-/usr/local/bin}"
+
+version="$(sed -nE 's/^export const TELNYX_CLI_VERSION = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' \
+  "$repo_root/cli/src/platform-release.ts")"
+if [[ -z "$version" ]]; then
+  echo "::error::Could not read TELNYX_CLI_VERSION from cli/src/platform-release.ts" >&2
+  exit 1
+fi
+
+base="https://github.com/team-telnyx/telnyx-cli/releases/download/v${version}"
+archive="telnyx_${version}_linux_amd64.tar.gz"
+checksums="telnyx_${version}_checksums.txt"
+workdir="$(mktemp -d)"
+trap 'rm -rf "$workdir"' EXIT
+
+echo "Installing telnyx CLI v${version} to ${install_dir}"
+curl -fsSL --retry 2 -o "$workdir/$archive" "$base/$archive"
+curl -fsSL --retry 2 -o "$workdir/$checksums" "$base/$checksums"
+(cd "$workdir" && grep -E "  ${archive}\$" "$checksums" | sha256sum --check --strict -)
+
+tar -xzf "$workdir/$archive" -C "$workdir" telnyx
+install -m 0755 "$workdir/telnyx" "$install_dir/telnyx"
+"$install_dir/telnyx" --version

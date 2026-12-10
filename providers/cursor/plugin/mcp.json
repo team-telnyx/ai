@@ -2,7 +2,10 @@
   "mcpServers": {
     "telnyx": {
       "type": "http",
-      "url": "https://api.telnyx.com/v2/mcp"
+      "url": "https://api.telnyx.com/v2/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:TELNYX_API_KEY}"
+      }
     }
   }
 }

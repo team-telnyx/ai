@@ -1,0 +1,111 @@
+vendor: telnyx
+currency: USD
+region: US
+verified_on: 2026-12-08
+sources:
+  - https://telnyx.com/pricing.md
+  - https://telnyx.com/llms.txt
+  - https://telnyx.com/ai/pricing.json
+  - https://telnyx.com/pricing/call-control
+  - https://telnyx.com/pricing/elastic-sip
+  - https://telnyx.com/pricing/messaging
+  - https://telnyx.com/pricing/numbers
+  - https://telnyx.com/pricing/voice-ai-agents
+  - https://telnyx.com/pricing/verify-api
+  - https://telnyx.com/pricing/number-lookup
+  - https://telnyx.com/pricing/whatsapp
+notes:
+  - "Primary source is https://telnyx.com/pricing.md, the canonical rate table that https://telnyx.com/llms.txt points agents to. Where it lists several options for one service, the Telnyx team confirmed (2026-12-07) that comparisons use the cheaper published option."
+  - "Rates are published pay-as-you-go prices before volume tiers. Carrier passthrough and taxes vary by destination and are excluded."
+  - "Voice API (Call Control / TeXML) minutes are billed as two lines: a $0.002/min platform fee plus the SIP trunking fee. The voice_* rates below are the sum, confirmed as the all-in US rates."
+  - "pricing.md lists 'United States Local number Monthly Recurring Cost | $50'; the Telnyx team confirmed the correct rate is $1.00/month, as on llms.txt and the numbers page."
+rates:
+  voice_outbound_local_per_min:
+    price: 0.007
+    source: https://telnyx.com/pricing/call-control
+    notes: "$0.002/min Voice API fee + $0.005/min Elastic SIP outbound local ('starting at'). The page shows the $0.007 US outbound total in its comparison table. Billing increment not stated. Excludes taxes and carrier passthrough."
+  voice_inbound_local_per_min:
+    price: 0.0052
+    source: https://telnyx.com/pricing/call-control
+    notes: "$0.002/min Voice API fee + $0.0032/min Elastic SIP inbound local ('starting at', from https://telnyx.com/pricing/elastic-sip). Billing increment not stated."
+  voice_inbound_tollfree_per_min:
+    price: 0.017
+    source: https://telnyx.com/pricing/call-control
+    notes: "$0.002/min Voice API fee + $0.015/min SIP inbound toll-free. https://telnyx.com/pricing/elastic-sip says the toll-free rate is 'starting at' and 'varies by calling number'. Billing increment not stated."
+  sip_trunk_outbound_per_min:
+    price: 0.005
+    source: https://telnyx.com/pricing/elastic-sip
+    notes: "US outbound local, 'starting at $0.005 per minute'. Outbound calls to toll-free numbers are free. CPS surcharges may apply. Billing increment not stated."
+  sip_trunk_inbound_per_min:
+    price: 0.0032
+    source: https://telnyx.com/pricing/elastic-sip
+    notes: "US inbound local, 'starting at $0.0032 per minute' (metered). The page also offers monthly inbound channel pricing ($12/channel for the first 10) as an alternative. Inbound toll-free is $0.015/min. Billing increment not stated."
+  sms_outbound_per_segment:
+    price: 0.004
+    source: https://telnyx.com/pricing/messaging
+    notes: "10DLC (local) outbound, '$0.004 per message part + carrier fee'. Carrier fees are excluded and listed separately on the page (for example AT&T $0.0035 per part; some carrier groups have no fee). Volume discounts start above 100M parts/month."
+  sms_inbound_per_segment:
+    price: 0.004
+    source: https://telnyx.com/pricing/messaging
+    notes: "10DLC inbound, $0.004 per message part + carrier fee. Carrier fees excluded."
+  mms_outbound_per_message:
+    price: 0.015
+    source: https://telnyx.com/pricing/messaging
+    notes: "10DLC outbound MMS, '$0.015 per message part + carrier fee'. Priced per part, not per message. Carrier fees excluded."
+  mms_inbound_per_message:
+    price: 0.005
+    source: https://telnyx.com/pricing/messaging
+    notes: "10DLC inbound MMS, $0.005 per message part + carrier fee. Priced per part. Carrier fees excluded."
+  number_local_per_month:
+    price: 1.00
+    source: https://telnyx.com/pricing/numbers
+    notes: "Headline is '$1.00 per number/mo'; the table says 'From $1 per month'. Footnote: 'An additional charge of $0.10 per month applies to add SMS and MMS capabilities'. No setup fee listed. E911 is $1.50/number/month extra (elastic-sip page)."
+  number_tollfree_per_month:
+    price: 1.00
+    source: https://telnyx.com/pricing/numbers
+    notes: "'From $1 per month'. Plus $0.10/month to add SMS/MMS. 800-prefix numbers are priced separately: $500 one-time (covers a 12-month term), then $40/month."
+  recording_per_min:
+    price: 0.002
+    source: https://telnyx.com/pricing/call-control
+    notes: "Call recording $0.002/min. Recording storage is listed at $0/min."
+  transcription_per_min:
+    price: 0.002
+    source: https://telnyx.com/pricing.md
+    notes: "Recorded Community speech-to-text, $0.002/min (cheapest published engine; confirmed by the Telnyx team as the comparison rate). Other engines: Parakeet $0.0015 is listed but not general-purpose; Deepgram $0.005, standard $0.012, Telnyx in-house $0.015 per minute."
+  media_stream_per_min:
+    price: 0.0035
+    source: https://telnyx.com/pricing/call-control
+    notes: "'Media Streaming over WebSockets $0.0035 per minute'. On top of call minutes."
+  conference_per_participant_min:
+    price: 0.002
+    source: https://telnyx.com/pricing/call-control
+    notes: "'$0.002 per participant, per minute', on top of each participant's call-leg minutes."
+  amd_per_call:
+    price: 0.002
+    source: https://telnyx.com/pricing.md
+    notes: "Standard answering machine detection $0.002 per invocation (confirmed as the comparison rate). Premium AMD is $0.0065 per invocation."
+  ai_agent_per_min:
+    includes: [orchestration, speech_to_text, llm, text_to_speech, telephony]
+    price: 0.05
+    source: https://telnyx.com/pricing.md
+    notes: "'Voice Ai Agent Usd Per Min $0.05 ... Includes SIP + STT + LLM inference + TTS on single platform' (pricing.md and ai/pricing.json; confirmed by the Telnyx team). The voice-ai-agents page describes a narrower scope with LLM and telephony billed on top; this file follows pricing.md. The voice engine rounds each call up to 60-second increments. Speech-to-speech assistants are priced separately ($0.005-$0.04/min) and are not compared here."
+  verify_sms_per_verification:
+    price: 0.034
+    source: https://telnyx.com/pricing.md
+    notes: "'Verify 2 Factor Authorization Conversion Cost $0.03' per successful verification, plus one outbound SMS segment at $0.004 (carrier fees excluded). Cheaper of the two figures on https://telnyx.com/pricing/verify-api ($0.05 all-in headline vs $0.03 + SMS); confirmed by the Telnyx team."
+  lookup_line_type_per_request:
+    price: 0.0015
+    source: https://telnyx.com/pricing.md
+    notes: "LRN dip, $0.0015 per query (cheapest lookup; confirmed by the Telnyx team as the line-type comparison rate). Carrier (MCC-MNC) is $0.0025 and CNAM $0.003 per query if those fields are needed."
+  webrtc_client_per_min:
+    price: 0.002
+    source: https://telnyx.com/pricing.md
+    notes: "'WebRTC origination usage in minutes $0.002' and 'WebRTC termination usage in minutes $0.002' (pricing.md). The client leg only: a call from an app user to a phone number also pays the PSTN leg (voice_outbound_local_per_min). The WebRTC migration guide (https://developers.telnyx.com/docs/voice/webrtc/migration-from-twilio) shows the same $0.002 against Twilio's $0.004."
+  whatsapp_per_message:
+    price: 0.004
+    source: https://telnyx.com/pricing.md
+    notes: "'WhatsApp platform usage fee - charge is per message' $0.004 (pricing.md); https://telnyx.com/pricing/whatsapp says Meta's pricing is 'passed through unchanged, plus a $0.004 platform fee per message'. Direction (inbound vs outbound) is not stated, so assume the same fee both ways. Meta's per-message category fees (rate deck) are excluded. WhatsApp Business Calling is separate ($0.0025 per call platform fee plus Meta per-minute passthrough)."
+  tts_per_1k_chars:
+    price: 0.001
+    source: https://telnyx.com/pricing.md
+    notes: "'Community text-to-speech (standalone)' $0.000001/char = $0.001 per 1,000 characters (cheapest published standalone engine; $0 when used with AI orchestration). Alternatives on pricing.md: In-House TTS $0.000003/char, Basic $0.000004, the summary table's 'Telnyx' $0.000006 (same as Amazon Polly Standard), Inworld Mini $0.0000055; premium voices cost more (Telnyx HD $0.000048, Neural/Azure Neural HD $0.000024, MiniMax $0.00004). The BYOC TTS fee ($0.0000007/char) is excluded because the third-party engine is billed on top. Billed per character."

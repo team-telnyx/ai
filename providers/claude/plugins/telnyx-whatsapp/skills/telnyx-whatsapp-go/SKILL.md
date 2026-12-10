@@ -14,7 +14,7 @@ metadata:
 ## Installation
 
 ```bash
-go get github.com/team-telnyx/telnyx-go
+go get github.com/team-telnyx/telnyx-go/v4
 ```
 
 ## Setup
@@ -22,14 +22,19 @@ go get github.com/team-telnyx/telnyx-go
 ```go
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"os"
 
-	"github.com/team-telnyx/telnyx-go"
-	"github.com/team-telnyx/telnyx-go/option"
+	"github.com/team-telnyx/telnyx-go/v4"
+	"github.com/team-telnyx/telnyx-go/v4/option"
 )
 
-client := telnyx.NewClient(option.WithAPIKey(os.Getenv("TELNYX_API_KEY")))
+client := telnyx.NewClient(
+	option.WithAPIKey(os.Getenv("TELNYX_API_KEY")),
+	option.WithPublicKey(os.Getenv("TELNYX_PUBLIC_KEY")), // Required for client.Webhooks.Unwrap (webhook verification)
+)
 ```
 
 All examples below assume `client` is already initialized as shown above.
@@ -42,21 +47,21 @@ or authentication errors (401). Always handle errors in production code:
 ```go
 ctx := context.TODO()
 
-response, err := client.Messages.SendWhatsapp(ctx, telnyx.MessageSendWhatsappParams{
-	From: telnyx.String("+19452940762"),
-	To:   telnyx.String("+18005551234"),
-	Type: telnyx.F(telnyx.MessageSendWhatsappParamsTypeWhatsapp),
-	WhatsappMessage: telnyx.F(telnyx.MessageSendWhatsappParamsWhatsappMessage{
-		Type: telnyx.F("text"),
-		Text: telnyx.F(map[string]interface{}{
-			"body": "Hello from Telnyx!",
-		}),
-	}),
+response, err := client.Messages.Whatsapp(ctx, telnyx.MessageWhatsappParams{
+	From: "+19452940762",
+	To:   "+18005551234",
+	Type: telnyx.MessageWhatsappParamsTypeWhatsapp,
+	WhatsappMessage: telnyx.MessageWhatsappParamsWhatsappMessage{
+		Type: "text",
+		Text: telnyx.MessageWhatsappParamsWhatsappMessageText{
+			Body: "Hello from Telnyx!",
+		},
+	},
 })
 if err != nil {
 	var apiErr *telnyx.Error
 	if errors.As(err, &apiErr) {
-		fmt.Printf("API error: %d - %s\n", apiErr.StatusCode, apiErr.Message)
+		fmt.Printf("API error: %d\n", apiErr.StatusCode)
 	}
 	return err
 }
@@ -105,43 +110,43 @@ Do not invent Telnyx parameters, enums, response fields, or webhook fields.
 
 Send a pre-approved template message. Templates can be sent anytime — no 24-hour window restriction.
 
-`client.Messages.SendWhatsapp()` — `POST /messages/whatsapp`
+`client.Messages.Whatsapp()` — `POST /messages/whatsapp`
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `From` | string (E.164) | Yes | WhatsApp-enabled phone number in +E.164 format |
 | `To` | string (E.164) | Yes | Recipient phone number in +E.164 format |
-| `Type` | string | No | Must be `WHATSAPP` |
+| `Type` | `MessageWhatsappParamsType` | No | Must be `telnyx.MessageWhatsappParamsTypeWhatsapp` |
 | `WhatsappMessage` | object | Yes | WhatsApp message object |
-| `MessagingProfileID` | string (UUID) | No | Messaging profile to use |
-| `WebhookURL` | string (URL) | No | Callback URL for delivery status updates |
+| `MessagingProfileID` | `param.Opt[string]` (UUID) | No | Messaging profile to use |
+| `WebhookURL` | `param.Opt[string]` (URL) | No | Callback URL for delivery status updates |
 
 ```go
 // Send by template name + language
 ctx := context.TODO()
 
-response, err := client.Messages.SendWhatsapp(ctx, telnyx.MessageSendWhatsappParams{
-	From: telnyx.String("+19452940762"),
-	To:   telnyx.String("+18005551234"),
-	Type: telnyx.F(telnyx.MessageSendWhatsappParamsTypeWhatsapp),
-	WhatsappMessage: telnyx.F(telnyx.MessageSendWhatsappParamsWhatsappMessage{
-		Type: telnyx.F("template"),
-		Template: telnyx.F(telnyx.MessageSendWhatsappParamsWhatsappMessageTemplate{
-			Name:     telnyx.String("order_confirmation"),
-			Language: telnyx.F(telnyx.MessageSendWhatsappParamsWhatsappMessageTemplateLanguage{
-				Code: telnyx.String("en_US"),
-			}),
-			Components: telnyx.F([]telnyx.MessageSendWhatsappParamsWhatsappMessageTemplateComponent{
+response, err := client.Messages.Whatsapp(ctx, telnyx.MessageWhatsappParams{
+	From: "+19452940762",
+	To:   "+18005551234",
+	Type: telnyx.MessageWhatsappParamsTypeWhatsapp,
+	WhatsappMessage: telnyx.MessageWhatsappParamsWhatsappMessage{
+		Type: "template",
+		Template: telnyx.MessageWhatsappParamsWhatsappMessageTemplate{
+			Name: telnyx.String("order_confirmation"),
+			Language: telnyx.MessageWhatsappParamsWhatsappMessageTemplateLanguage{
+				Code: "en_US",
+			},
+			Components: []telnyx.MessageWhatsappParamsWhatsappMessageTemplateComponent{
 				{
-					Type: telnyx.F("body"),
-					Parameters: telnyx.F([]telnyx.MessageSendWhatsappParamsWhatsappMessageTemplateComponentParameter{
-						{Type: telnyx.F("text"), Text: telnyx.String("ORD-12345")},
-						{Type: telnyx.F("text"), Text: telnyx.String("March 15, 2026")},
-					}),
+					Type: "body",
+					Parameters: []telnyx.MessageWhatsappParamsWhatsappMessageTemplateComponentsParameter{
+						{Type: "text", Text: telnyx.String("ORD-12345")},
+						{Type: "text", Text: telnyx.String("March 15, 2026")},
+					},
 				},
-			}),
-		}),
-	}),
+			},
+		},
+	},
 })
 if err != nil {
 	log.Fatal(err)
@@ -153,24 +158,24 @@ fmt.Println(response.Data.ID)
 // Send by Telnyx template_id (no name/language needed)
 ctx := context.TODO()
 
-response, err := client.Messages.SendWhatsapp(ctx, telnyx.MessageSendWhatsappParams{
-	From: telnyx.String("+19452940762"),
-	To:   telnyx.String("+18005551234"),
-	Type: telnyx.F(telnyx.MessageSendWhatsappParamsTypeWhatsapp),
-	WhatsappMessage: telnyx.F(telnyx.MessageSendWhatsappParamsWhatsappMessage{
-		Type: telnyx.F("template"),
-		Template: telnyx.F(telnyx.MessageSendWhatsappParamsWhatsappMessageTemplate{
+response, err := client.Messages.Whatsapp(ctx, telnyx.MessageWhatsappParams{
+	From: "+19452940762",
+	To:   "+18005551234",
+	Type: telnyx.MessageWhatsappParamsTypeWhatsapp,
+	WhatsappMessage: telnyx.MessageWhatsappParamsWhatsappMessage{
+		Type: "template",
+		Template: telnyx.MessageWhatsappParamsWhatsappMessageTemplate{
 			TemplateID: telnyx.String("019cd44b-3a1c-781b-956e-bd33e9fd2ac6"),
-			Components: telnyx.F([]telnyx.MessageSendWhatsappParamsWhatsappMessageTemplateComponent{
+			Components: []telnyx.MessageWhatsappParamsWhatsappMessageTemplateComponent{
 				{
-					Type: telnyx.F("body"),
-					Parameters: telnyx.F([]telnyx.MessageSendWhatsappParamsWhatsappMessageTemplateComponentParameter{
-						{Type: telnyx.F("text"), Text: telnyx.String("483291")},
-					}),
+					Type: "body",
+					Parameters: []telnyx.MessageWhatsappParamsWhatsappMessageTemplateComponentsParameter{
+						{Type: "text", Text: telnyx.String("483291")},
+					},
 				},
-			}),
-		}),
-	}),
+			},
+		},
+	},
 })
 if err != nil {
 	log.Fatal(err)
@@ -188,21 +193,21 @@ Primary response fields:
 
 Send a text message within the 24-hour customer service window.
 
-`client.Messages.SendWhatsapp()` — `POST /messages/whatsapp`
+`client.Messages.Whatsapp()` — `POST /messages/whatsapp`
 
 ```go
 ctx := context.TODO()
 
-response, err := client.Messages.SendWhatsapp(ctx, telnyx.MessageSendWhatsappParams{
-	From: telnyx.String("+19452940762"),
-	To:   telnyx.String("+18005551234"),
-	Type: telnyx.F(telnyx.MessageSendWhatsappParamsTypeWhatsapp),
-	WhatsappMessage: telnyx.F(telnyx.MessageSendWhatsappParamsWhatsappMessage{
-		Type: telnyx.F("text"),
-		Text: telnyx.F(map[string]interface{}{
-			"body": "Your order has shipped!",
-		}),
-	}),
+response, err := client.Messages.Whatsapp(ctx, telnyx.MessageWhatsappParams{
+	From: "+19452940762",
+	To:   "+18005551234",
+	Type: telnyx.MessageWhatsappParamsTypeWhatsapp,
+	WhatsappMessage: telnyx.MessageWhatsappParamsWhatsappMessage{
+		Type: "text",
+		Text: telnyx.MessageWhatsappParamsWhatsappMessageText{
+			Body: "Your order has shipped!",
+		},
+	},
 })
 if err != nil {
 	log.Fatal(err)
@@ -217,11 +222,11 @@ fmt.Println(response.Data.ID)
 ```go
 ctx := context.TODO()
 
-response, err := client.Whatsapp.BusinessAccounts.List(ctx, telnyx.WhatsappBusinessAccountListParams{})
+page, err := client.Whatsapp.BusinessAccounts.List(ctx, telnyx.WhatsappBusinessAccountListParams{})
 if err != nil {
 	log.Fatal(err)
 }
-for _, waba := range response.Data {
+for _, waba := range page.Data {
 	fmt.Printf("%s: %s (%s)\n", waba.ID, waba.Name, waba.Status)
 }
 ```
@@ -239,29 +244,27 @@ Primary response fields:
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `WabaID` | string (UUID) | Yes | Telnyx WABA UUID |
-| `Category` | string | No | Filter: `AUTHENTICATION`, `MARKETING`, `UTILITY` |
-| `Status` | string | No | Filter: `APPROVED`, `PENDING`, `REJECTED`, `DISABLED` |
+| `FilterWabaID` | `param.Opt[string]` (UUID) | No | Telnyx WABA UUID |
+| `FilterCategory` | `WhatsappTemplateListParamsFilterCategory` | No | Filter: `AUTHENTICATION`, `MARKETING`, `UTILITY` |
+| `FilterStatus` | `param.Opt[string]` | No | Filter: `APPROVED`, `PENDING`, `REJECTED`, `DISABLED` |
 
 ```go
 ctx := context.TODO()
 
-response, err := client.Whatsapp.Templates.List(ctx,
-	telnyx.WhatsappTemplateListParams{
-		WabaID: telnyx.String("019c1ff0-5c30-7f36-8436-730b1d0b0e56"),
-		Status: telnyx.String("APPROVED"),
-	},
-)
+page, err := client.Whatsapp.Templates.List(ctx, telnyx.WhatsappTemplateListParams{
+	FilterWabaID: telnyx.String("019c1ff0-5c30-7f36-8436-730b1d0b0e56"),
+	FilterStatus: telnyx.String("APPROVED"),
+})
 if err != nil {
 	log.Fatal(err)
 }
-for _, tmpl := range response.Data {
+for _, tmpl := range page.Data {
 	fmt.Printf("%s: %s (%s) - %s\n", tmpl.ID, tmpl.Name, tmpl.Category, tmpl.Status)
 }
 ```
 
 Primary response fields:
-- `tmpl.ID` — Telnyx template UUID (use as `template_id` when sending)
+- `tmpl.ID` — Telnyx template UUID (use as `TemplateID` when sending)
 - `tmpl.Name` — Template name
 - `tmpl.Category` — `AUTHENTICATION`, `MARKETING`, or `UTILITY`
 - `tmpl.Language` — Language code
@@ -270,50 +273,44 @@ Primary response fields:
 
 ### Create a message template
 
-`client.Whatsapp.Templates.Create()` — `POST /v2/whatsapp/message_templates`
+`client.Whatsapp.Templates.New()` — `POST /v2/whatsapp/message_templates`
 
 ```go
 ctx := context.TODO()
 
-response, err := client.Whatsapp.Templates.Create(ctx,
-	telnyx.WhatsappTemplateCreateParams{
-		WabaID:   telnyx.String("019c1ff0-5c30-7f36-8436-730b1d0b0e56"),
-		Name:     telnyx.String("order_shipped"),
-		Category: telnyx.String("UTILITY"),
-		Language: telnyx.String("en_US"),
-		Components: telnyx.F([]telnyx.WhatsappTemplateCreateParamsComponent{
-			{
-				Type: telnyx.F("BODY"),
-				Text: telnyx.String("Your order {{1}} has been shipped and will arrive by {{2}}."),
-				Example: telnyx.F(telnyx.WhatsappTemplateCreateParamsComponentExample{
-					BodyText: telnyx.F([][]string{{"ORD-12345", "March 20, 2026"}}),
-				}),
+response, err := client.Whatsapp.Templates.New(ctx, telnyx.WhatsappTemplateNewParams{
+	WabaID:   "019c1ff0-5c30-7f36-8436-730b1d0b0e56",
+	Name:     "order_shipped",
+	Category: telnyx.WhatsappTemplateNewParamsCategoryUtility,
+	Language: "en_US",
+	Components: []telnyx.WhatsappTemplateNewParamsComponentUnion{
+		{OfBody: &telnyx.WhatsappTemplateBodyComponentParam{
+			Type: telnyx.WhatsappTemplateBodyComponentTypeBody,
+			Text: telnyx.String("Your order {{1}} has been shipped and will arrive by {{2}}."),
+			Example: telnyx.WhatsappTemplateBodyComponentExampleParam{
+				BodyText: [][]string{{"ORD-12345", "March 20, 2026"}},
 			},
-		}),
+		}},
 	},
-)
+})
 if err != nil {
 	log.Fatal(err)
 }
 fmt.Printf("Template created: %s (status: %s)\n", response.Data.ID, response.Data.Status)
 ```
 
-### List phone numbers for a WABA
+### List WhatsApp phone numbers
 
 `client.Whatsapp.PhoneNumbers.List()` — `GET /v2/whatsapp/phone_numbers`
 
 ```go
 ctx := context.TODO()
 
-response, err := client.Whatsapp.PhoneNumbers.List(ctx,
-	telnyx.WhatsappPhoneNumberListParams{
-		WabaID: telnyx.String("019c1ff0-5c30-7f36-8436-730b1d0b0e56"),
-	},
-)
+page, err := client.Whatsapp.PhoneNumbers.List(ctx, telnyx.WhatsappPhoneNumberListParams{})
 if err != nil {
 	log.Fatal(err)
 }
-for _, pn := range response.Data {
+for _, pn := range page.Data {
 	fmt.Printf("%s - quality: %s\n", pn.PhoneNumber, pn.QualityRating)
 }
 ```
@@ -322,21 +319,22 @@ for _, pn := range response.Data {
 
 ### Webhook Verification
 
-Telnyx signs webhooks with Ed25519. Always verify signatures in production:
+Telnyx signs webhooks with Ed25519. Always verify signatures in production.
+Verification needs your account's **public key** (Mission Control Portal → API Keys → Public Key),
+passed to the client as shown in Setup. The handler also imports `io` and `net/http`.
 
 ```go
-import "github.com/team-telnyx/telnyx-go/webhook"
-
-event, err := webhook.ConstructEvent(
-	payload,                                 // []byte — raw request body
-	request.Header.Get("telnyx-signature-ed25519"),
-	request.Header.Get("telnyx-timestamp"),
-	telnyxPublicKey,
-)
-if err != nil {
-	log.Printf("Webhook verification failed: %v", err)
-	http.Error(w, "Invalid signature", http.StatusForbidden)
-	return
+// In your webhook handler:
+func handleWebhook(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	event, err := client.Webhooks.Unwrap(body, r.Header)
+	if err != nil {
+		http.Error(w, "Invalid signature", http.StatusForbidden)
+		return
+	}
+	// Signature valid — event is the parsed webhook payload
+	fmt.Println("Received event:", event.Data.EventType)
+	w.WriteHeader(http.StatusOK)
 }
 ```
 
@@ -379,19 +377,19 @@ These webhook payload fields are inline because they are part of the primary int
 
 | Operation | SDK Method | Use Case |
 |-----------|-----------|----------|
-| Get template details | `client.WhatsappMessageTemplates.Retrieve()` | Check template status |
-| Get business profile | `client.Whatsapp.PhoneNumbers.Profile.Retrieve()` | View business profile |
+| Get template details | `client.WhatsappMessageTemplates.Get()` | Check template status |
+| Get business profile | `client.Whatsapp.PhoneNumbers.Profile.Get()` | View business profile |
 | Configure webhooks | `client.Whatsapp.BusinessAccounts.Settings.Update()` | Subscribe to events |
 
 ## Additional Operations
 
 | Operation | SDK Method | Endpoint | Required Params |
 |-----------|-----------|----------|-----------------|
-| Send WhatsApp message | `client.Messages.SendWhatsapp()` | `POST /messages/whatsapp` | `From`, `To`, `WhatsappMessage` |
+| Send WhatsApp message | `client.Messages.Whatsapp()` | `POST /messages/whatsapp` | `From`, `To`, `WhatsappMessage` |
 | List WABAs | `client.Whatsapp.BusinessAccounts.List()` | `GET /v2/whatsapp/business_accounts` | — |
-| Get WABA | `client.Whatsapp.BusinessAccounts.Retrieve()` | `GET /v2/whatsapp/business_accounts/:id` | `WabaID` |
-| List templates | `client.Whatsapp.Templates.List()` | `GET /v2/whatsapp/message_templates` | `WabaID` |
-| Get template | `client.WhatsappMessageTemplates.Retrieve()` | `GET /v2/whatsapp_message_templates/:id` | `TemplateID` |
-| Create template | `client.Whatsapp.Templates.Create()` | `POST /v2/whatsapp/message_templates` | `WabaID`, `Name`, `Category`, `Language`, `Components` |
-| List phone numbers | `client.Whatsapp.PhoneNumbers.List()` | `GET /v2/whatsapp/phone_numbers` | `WabaID` |
-| Configure webhooks | `client.Whatsapp.BusinessAccounts.Settings.Update()` | `PATCH /v2/whatsapp/business_accounts/:id/settings` | `WabaID` |
+| Get WABA | `client.Whatsapp.BusinessAccounts.Get()` | `GET /v2/whatsapp/business_accounts/:id` | `id` (positional) |
+| List templates | `client.Whatsapp.Templates.List()` | `GET /v2/whatsapp/message_templates` | — (filter with `FilterWabaID`) |
+| Get template | `client.WhatsappMessageTemplates.Get()` | `GET /v2/whatsapp_message_templates/:id` | `id` (positional) |
+| Create template | `client.Whatsapp.Templates.New()` | `POST /v2/whatsapp/message_templates` | `WabaID`, `Name`, `Category`, `Language`, `Components` |
+| List phone numbers | `client.Whatsapp.PhoneNumbers.List()` | `GET /v2/whatsapp/phone_numbers` | — |
+| Configure webhooks | `client.Whatsapp.BusinessAccounts.Settings.Update()` | `PATCH /v2/whatsapp/business_accounts/:id/settings` | `id` (positional) |

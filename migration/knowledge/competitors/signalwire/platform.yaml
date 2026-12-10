@@ -1,0 +1,384 @@
+competitor: signalwire
+product: platform
+display_name: Platform (auth, webhook signatures, payloads, numbers, SIP, MFA, lookup)
+docs: https://signalwire.com/docs/platform/your-signalwire-api-space
+verified_on: 2026-12-07
+sources:
+  - https://signalwire.com/docs/compatibility-api/authorization
+  - https://signalwire.com/docs/platform/your-signalwire-api-space
+  - https://signalwire.com/docs/platform/webhooks
+  - https://signalwire.com/docs/compatibility-api/guides/webhook-security
+  - https://signalwire.com/docs/swml/guides/webhook-security
+  - https://signalwire.com/docs/server-sdks/guides/security
+  - https://signalwire.com/docs/server-sdks/guides/relay-client
+  - https://signalwire.com/docs/server-sdks/reference/python/agents/agent-base
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/voice
+  - https://signalwire.com/docs/compatibility-api/cxml/reference/messaging
+  - https://signalwire.com/docs/swml/reference/calling
+  - https://signalwire.com/docs/apis/rest/webhooks/call-state-status-callback
+  - https://signalwire.com/docs/apis/rest/webhooks/inbound-message-webhook
+  - https://signalwire.com/docs/compatibility-api/rest/available-phone-numbers/search-local-available-phone-numbers
+  - https://signalwire.com/docs/compatibility-api/rest/incoming-phone-numbers/update-incoming-phone-number
+  - https://signalwire.com/docs/apis/rest/phone-numbers/search-available-phone-numbers
+  - https://signalwire.com/docs/apis/rest/phone-numbers/purchase-phone-number
+  - https://signalwire.com/docs/apis/rest/phone-numbers/update-phone-number
+  - https://signalwire.com/docs/platform/porting-out-of-signalwire
+  - https://signalwire.com/docs/platform/voice/sip
+  - https://signalwire.com/docs/platform/voice/sip/sip-credentials
+  - https://signalwire.com/docs/platform/voice/sip/trunking
+  - https://signalwire.com/docs/platform/voice/sip/bring-your-own-carrier
+  - https://signalwire.com/docs/apis/rest/sip-endpoints/create-sip-endpoint
+  - https://signalwire.com/docs/apis/rest/domain-applications/create-domain-application
+  - https://signalwire.com/docs/apis/rest/multi-factor-authentication/request-mfa-sms
+  - https://signalwire.com/docs/apis/rest/multi-factor-authentication/request-mfa-call
+  - https://signalwire.com/docs/apis/rest/multi-factor-authentication/verify-mfa-token
+  - https://signalwire.com/docs/apis/rest/phone-number-lookup/lookup-phone-number
+  - https://unpkg.com/@signalwire/compatibility-api@3.2.1/lib/webhooks/webhooks.js
+  - https://pypi.org/project/signalwire/
+  - https://developers.telnyx.com/docs/api/v2/overview
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/docs/development/sdk/node/webhooks
+  - https://developers.telnyx.com/docs/development/sdk/python/webhooks
+  - https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming
+  - https://developers.telnyx.com/api-reference/phone-number-search/list-available-phone-numbers
+  - https://developers.telnyx.com/api-reference/phone-number-orders/create-a-number-order
+  - https://developers.telnyx.com/api-reference/phone-numbers/update-a-phone-number
+  - https://developers.telnyx.com/api-reference/porting-orders/create-a-porting-order
+  - https://developers.telnyx.com/api-reference/credential-connections/create-a-credential-connection
+  - https://developers.telnyx.com/api-reference/ip-connections/create-an-ip-connection
+  - https://developers.telnyx.com/api-reference/number-lookup/lookup-phone-number-data
+  - https://developers.telnyx.com/api-reference/verify/trigger-sms-verification
+mappings:
+  # ------------------------------------------------------------ auth
+  - flow: platform.auth
+    constructs:
+      - kind: sdk
+        name: "Client construction with Project ID + API Token + Space URL"
+        docs: https://signalwire.com/docs/platform/your-signalwire-api-space
+        example:
+          language: python
+          code: |
+            from signalwire.rest import RestClient   # signalwire-sdk
+            client = RestClient(project=os.environ["SIGNALWIRE_PROJECT_ID"],
+                                token=os.environ["SIGNALWIRE_API_TOKEN"],
+                                host=os.environ["SIGNALWIRE_SPACE_URL"])
+      - kind: rest
+        name: "HTTP Basic auth (ProjectID:APIToken) to https://{space}.signalwire.com/api/..."
+        docs: https://signalwire.com/docs/compatibility-api/authorization
+      - kind: sdk
+        name: "RELAY auth: project + token, or JWT (SIGNALWIRE_JWT_TOKEN)"
+        docs: https://signalwire.com/docs/server-sdks/guides/relay-client
+    parameters:
+      - competitor: "Authorization (Basic ProjectID:APIToken)"
+        telnyx: "Authorization: Bearer <API key>"
+        notes: "Telnyx base URL https://api.telnyx.com/v2."
+        difference: "One bearer key; no project id in the credential."
+      - competitor: "SIGNALWIRE_API_TOKEN (API token; formats swapi_... 42 chars or PT... 50 chars)"
+        telnyx: TELNYX_API_KEY
+        notes: "SignalWire tokens can be scoped per API (401 when a scope is missing)."
+        difference: Replace SIGNALWIRE_API_TOKEN with TELNYX_API_KEY; SignalWire tokens could be scoped per API, so review scoping.
+      - competitor: "SIGNALWIRE_PROJECT_ID / SIGNALWIRE_API_PROJECT"
+        telnyx: null
+        notes: "TeXML REST paths take the Telnyx account id as {account_sid}."
+        difference: "No Telnyx credential: drop the project id env var, but TeXML REST paths take the Telnyx account id as {account_sid}."
+      - competitor: "SIGNALWIRE_SPACE_URL / SIGNALWIRE_API_HOSTNAME / signalwireSpaceUrl / signalwire_space_url / host"
+        telnyx: "api.telnyx.com (fixed host)"
+        notes: "Every SignalWire API call targets the customer's Space host ({space}.signalwire.com)."
+        difference: "Remove per-tenant host configuration."
+      - competitor: "SIGNALWIRE_JWT_TOKEN (RELAY JWT)"
+        telnyx: null
+        notes: "Browser/WebRTC tokens map to Telnyx telephony credentials + on-demand tokens (not researched here)."
+        difference: "No direct equivalent: map browser/WebRTC tokens to Telnyx telephony credentials plus on-demand tokens (not researched)."
+      - competitor: "Subprojects (own Project ID and tokens) / Personal access tokens (Space admin)"
+        telnyx: "Managed accounts (unconfirmed equivalent)"
+        notes: null
+        difference: null
+      - competitor: "Content-Type (compat form-encoded; REST APIs JSON)"
+        telnyx: "application/json (TeXML REST keeps PascalCase names)"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ signatures
+  - flow: platform.webhook_security
+    constructs:
+      - kind: sdk
+        name: "Compat SDK validateRequest / webhook() middleware / RequestValidator"
+        docs: https://signalwire.com/docs/compatibility-api/guides/webhook-security
+        example:
+          language: javascript
+          code: |
+            const { RestClient } = require("@signalwire/compatibility-api");
+            app.post("/voice", (req, res) => {
+              const ok = RestClient.validateRequest(process.env.SIGNALWIRE_SIGNING_KEY,
+                req.headers["x-signalwire-signature"], "https://app.example.com/voice", req.body);
+              if (!ok) return res.sendStatus(403);
+              // ...
+            });
+      - kind: webhook
+        name: "SWML, SWAIG and post-prompt requests signed with X-Signalwire-Signature (+ X-Signalwire-SHA256-Signature)"
+        docs: https://signalwire.com/docs/swml/guides/webhook-security
+      - kind: sdk
+        name: "Agents SDK signing_key / SIGNALWIRE_SIGNING_KEY and SWML_BASIC_AUTH_USER / SWML_BASIC_AUTH_PASSWORD"
+        docs: https://signalwire.com/docs/server-sdks/guides/security
+      - kind: config
+        name: "Basic auth credentials embedded in webhook URLs (https://user:pass@host/path)"
+        docs: https://signalwire.com/docs/swml/guides/webhook-security
+    parameters:
+      - competitor: "X-SignalWire-Signature (Compatibility cXML webhooks)"
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
+        notes: "The compat SDKs compute Twilio's algorithm: base64(HMAC-SHA1(signing key, URL + alphabetically sorted POST params)), checked with and without the port. Telnyx: Ed25519 over '{timestamp}|{raw body}' with the account public key."
+        difference: "Different algorithm and key type; validation needs the raw body."
+      - competitor: "X-Twilio-Signature (compat alias)"
+        telnyx: "telnyx-signature-ed25519"
+        notes: "The compat Express middleware reads X-SignalWire-Signature or X-Twilio-Signature, and the Agents SDK accepts X-Twilio-Signature as an alias. Code written for Twilio may still check X-Twilio-Signature."
+        difference: "Remove both checks; whether SignalWire sends X-Twilio-Signature is unconfirmed."
+      - competitor: "X-Signalwire-Signature (SWML and AI requests; hex HMAC-SHA1 of url + raw body)"
+        telnyx: "telnyx-signature-ed25519"
+        notes: "Covers SWML fetches, execute/transfer URLs, messaging SWML, SWAIG function webhooks, data_map webhooks, includes, post_prompt_url and debug_webhook_url."
+        difference: Verify webhooks with telnyx-signature-ed25519 instead of X-Signalwire-Signature (hex HMAC-SHA1 of url + raw body); this applies to every endpoint that SignalWire signed.
+      - competitor: "X-Signalwire-SHA256-Signature (hex HMAC-SHA256, call requests only)"
+        telnyx: "telnyx-signature-ed25519"
+        notes: "Messaging SWML requests carry only the SHA-1 header."
+        difference: Verify with telnyx-signature-ed25519 instead of the X-Signalwire-SHA256-Signature HMAC header.
+      - competitor: "Signing Key (swpsk_... 42 chars or PSK_... 28 chars), per project; SIGNALWIRE_SIGNING_KEY"
+        telnyx: TELNYX_PUBLIC_KEY
+        notes: "SignalWire uses a shared secret; Telnyx a public key from the Portal."
+        difference: "No secret to protect on the receiving side."
+      - competitor: "Python RequestValidator (signalwire.request_validator) hex HMAC over url + raw string body, Twilio fallback"
+        telnyx: "client.webhooks.unwrap (Python, Node)"
+        notes: "The Python validator wraps twilio.request_validator for form bodies."
+        difference: Replace the SignalWire RequestValidator with client.webhooks.unwrap (Python, Node); the Python validator wrapped twilio.request_validator for form bodies.
+      - competitor: "request / post_prompt_url (unsigned: SWML request during calls, amazon_bedrock summary)"
+        telnyx: null
+        notes: "SignalWire recommends basic auth or a shared header for these."
+        difference: "No Telnyx equivalent for these unsigned requests: protect them with basic auth or a shared header as SignalWire recommends, and flag it in the migration notes."
+      - competitor: "Authorization (basic auth embedded in webhook URLs)"
+        telnyx: null
+        notes: "Telnyx basic-auth-in-URL support was not confirmed; use signature checks."
+        difference: "Telnyx basic-auth-in-URL support was not confirmed: drop embedded Authorization and use signature checks."
+      - competitor: "Stream@authorizationBearerToken / stream.authorization_bearer_token"
+        telnyx: "streaming_start.stream_auth_token or Ed25519-signed WebSocket handshake ('{telnyx-timestamp}|{stream_url}')"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Signature on Telnyx TeXML instruction fetches"
+        severity: workaround
+        workaround: "Unconfirmed (see twilio/platform.yaml); also protect TeXML URLs with an unguessable path."
+
+  # ------------------------------------------------------------ payloads
+  - flow: platform.webhook_payload
+    constructs:
+      - kind: webhook
+        name: "Compatibility webhooks (form-encoded PascalCase: CallSid, AccountSid, From, To, CallStatus, Direction, ApiVersion, ParentCallSid)"
+        docs: https://signalwire.com/docs/compatibility-api/cxml/reference/voice
+      - kind: webhook
+        name: "SWML document fetch (POST JSON {call, vars, envs, params}) and calling.* status events (JSON {event_type, event_channel, timestamp, project_id, space_id, params})"
+        docs: https://signalwire.com/docs/swml/reference/calling
+    parameters:
+      - competitor: "CallSid / AccountSid (UUIDs; AccountSid is the Project ID)"
+        telnyx: "CallSid (v3: call control id), AccountSid (Telnyx account UUID)"
+        notes: null
+        difference: "Id formats differ; do not validate as UUIDs."
+      - competitor: "CallStatus (ringing, in-progress, queued, failed, busy, no-answer, completed, canceled)"
+        telnyx: "CallStatus (ringing, in-progress, canceled, completed, failed, busy, no-answer)"
+        notes: null
+        difference: null
+      - competitor: "Direction (inbound, outbound-api, outbound-dial)"
+        telnyx: null
+        notes: "Not documented on TeXML instruction fetches."
+        difference: null
+      - competitor: "SipUser (inbound calls to a SIP address, mustache)"
+        telnyx: "FromSipUri / ToSipUri"
+        notes: null
+        difference: null
+      - competitor: "SWML call.call_id / call.from / call.to / call.type / call.headers / call.sip_data / call.project_id"
+        telnyx: "data.payload.call_control_id / from / to / custom_headers (Call Control)"
+        notes: null
+        difference: null
+      - competitor: "calling.call.state params.call_state (created, ringing, answered, ended), end_reason, device"
+        telnyx: "call.initiated / call.answered / call.hangup event_type, payload.hangup_cause"
+        notes: null
+        difference: "Switch on event_type instead of call_state."
+      - competitor: "StatusCallback (best-effort; SignalWire states callbacks may be lost)"
+        telnyx: "Telnyx retries on 408, 429 and 5xx (voice); 10 s timeout with failover (messaging)"
+        notes: null
+        difference: "Handlers must be idempotent on Telnyx retries."
+    gaps: []
+
+  # ------------------------------------------------------------ numbers
+  - flow: platform.numbers
+    constructs:
+      - kind: rest
+        name: "Compat AvailablePhoneNumbers / IncomingPhoneNumbers"
+        docs: https://signalwire.com/docs/compatibility-api/rest/incoming-phone-numbers/update-incoming-phone-number
+      - kind: rest
+        name: "REST GET /api/relay/rest/phone_numbers/search, POST /api/relay/rest/phone_numbers, PUT /api/relay/rest/phone_numbers/{id}"
+        docs: https://signalwire.com/docs/apis/rest/phone-numbers/update-phone-number
+    parameters:
+      - competitor: "AreaCode / areacode"
+        telnyx: "filter[national_destination_code]"
+        notes: null
+        difference: null
+      - competitor: "Contains / starts_with / contains / ends_with"
+        telnyx: "filter[phone_number][contains | starts_with | ends_with]"
+        notes: null
+        difference: null
+      - competitor: "InRegion / InLocality ; region / city"
+        telnyx: "filter[administrative_area] / filter[locality]"
+        notes: null
+        difference: null
+      - competitor: "number_type (local or tollfree; compat path Local or TollFree)"
+        telnyx: "filter[phone_number_type]=local | toll_free"
+        notes: null
+        difference: null
+      - competitor: "SmsEnabled / MmsEnabled / VoiceEnabled / FaxEnabled"
+        telnyx: "filter[features]"
+        notes: "SignalWire says these compat filters are accepted but ignored."
+        difference: "Telnyx actually filters; results may differ."
+      - competitor: "max_results (default 50) / PageSize"
+        telnyx: "filter[limit]"
+        notes: null
+        difference: null
+      - competitor: "number / PhoneNumber (purchase via POST /api/relay/rest/phone_numbers or compat IncomingPhoneNumbers create)"
+        telnyx: "POST /v2/number_orders phone_numbers[].phone_number"
+        notes: "Telnyx orders can be asynchronous."
+        difference: "Wait for order success."
+      - competitor: "call_handler + call_request_url / call_laml_application_id / call_relay_topic / call_relay_script_url / call_ai_agent_id ; VoiceUrl / VoiceApplicationSid"
+        telnyx: "connection_id (TeXML or Call Control application)"
+        notes: "SignalWire handlers: laml_webhooks, laml_application, relay_topic, relay_application, relay_script, dialogflow, ai_agent, call_flow, video_room, relay_sip_endpoint, relay_verto_endpoint."
+        difference: "Create one Telnyx application per handler type and assign numbers to it."
+      - competitor: "message_handler + message_request_url / message_laml_application_id / message_relay_topic ; SmsUrl"
+        telnyx: "messaging_profile_id"
+        notes: null
+        difference: null
+      - competitor: "call_fallback_url / VoiceFallbackUrl ; call_status_callback_url / StatusCallback"
+        telnyx: "application webhook_event_failover_url / status callback"
+        notes: null
+        difference: null
+      - competitor: "e911_address_id / EmergencyAddressSid"
+        telnyx: "emergency address on the number (not researched)"
+        notes: null
+        difference: null
+      - competitor: "cnam (outbound caller ID name)"
+        telnyx: "CNAM listing on the number (not researched)"
+        notes: null
+        difference: null
+      - competitor: "port_out (SignalWire support ticket)"
+        telnyx: "POST /v2/porting_orders"
+        notes: "SignalWire Support unlocks each number ($5.00 per number) and returns the account number and porting PIN via a ticket."
+        difference: "Open the SignalWire support ticket before submitting the Telnyx port order."
+    gaps: []
+
+  # ------------------------------------------------------------ SIP
+  - flow: voice.sip_trunking
+    constructs:
+      - kind: rest
+        name: "SIP endpoints / SIP credentials: POST /api/relay/rest/endpoints/sip (user@{space}.sip.signalwire.com)"
+        docs: https://signalwire.com/docs/apis/rest/sip-endpoints/create-sip-endpoint
+      - kind: rest
+        name: "Domain applications: POST /api/relay/rest/domain_applications ({space}-{identifier}.dapp.signalwire.com)"
+        docs: https://signalwire.com/docs/apis/rest/domain-applications/create-domain-application
+      - kind: config
+        name: "Bring your own carrier (carrier trunk pointed at a domain application)"
+        docs: https://signalwire.com/docs/platform/voice/sip/bring-your-own-carrier
+    parameters:
+      - competitor: "endpoint.username / endpoint.password"
+        telnyx: "Credential connection user_name / password"
+        notes: "Telnyx user_name 4-32 alphanumeric, password 8-128."
+        difference: "Passwords cannot be exported; reset them on every device."
+      - competitor: "endpoint.caller_id / endpoint.send_as (number or 'random')"
+        telnyx: "outbound caller ID on the connection / outbound voice profile"
+        notes: null
+        difference: "'random' sender selection has no equivalent."
+      - competitor: "codecs / ciphers / encryption (required | optional)"
+        telnyx: "connection codecs; transport_protocol=TLS + encrypted_media=SRTP"
+        notes: null
+        difference: null
+      - competitor: "endpoint.call_handler (laml_webhooks, relay_*, ai_agent, call_flow; for calls the endpoint places)"
+        telnyx: "outbound voice profile routing; Call Control or TeXML application on a credential connection"
+        notes: null
+        difference: null
+      - competitor: "domain_application.ip_auth_enabled / domain_application.ip_auth (allow list)"
+        telnyx: "IP connection + /v2/ips"
+        notes: null
+        difference: null
+      - competitor: "domain_application.identifier / domain_application.user (default *)"
+        telnyx: "FQDN or SIP URI on the connection"
+        notes: "SignalWire domain apps receive SIP at sip:{user}@{space}-{identifier}.dapp.signalwire.com."
+        difference: "Carriers and PBXs must be repointed to Telnyx SIP addresses."
+      - competitor: "domain_application.call_handler / domain_application.call_request_url"
+        telnyx: "connection_id -> TeXML / Call Control application"
+        notes: null
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------ MFA
+  - flow: verify.otp
+    constructs:
+      - kind: rest
+        name: "POST /api/relay/rest/mfa/sms | /mfa/call, then POST /api/relay/rest/mfa/{id}/verify"
+        docs: https://signalwire.com/docs/apis/rest/multi-factor-authentication/request-mfa-sms
+    parameters:
+      - competitor: "to"
+        telnyx: phone_number
+        notes: "POST /v2/verifications/sms or /call."
+        difference: Send phone_number instead of to, via POST /v2/verifications/sms or /call.
+      - competitor: "from (optional; SignalWire uses a verified number otherwise)"
+        telnyx: "verify profile sender settings"
+        notes: null
+        difference: null
+      - competitor: "token_length (4-20, default 6)"
+        telnyx: "verify profile sms.code_length / call.code_length"
+        notes: "Telnyx default 5 (per bandwidth/mfa.yaml)."
+        difference: "Set the code length on the profile."
+      - competitor: "valid_for (default 3600 s, max 604800)"
+        telnyx: "timeout_secs / default_verification_timeout_secs (default 300)"
+        notes: null
+        difference: "Default validity drops from 1 h to 5 min."
+      - competitor: "max_attempts (1-20, default 3)"
+        telnyx: null
+        notes: "Not confirmed on the Telnyx verify profile."
+        difference: null
+      - competitor: "allow_alphas"
+        telnyx: null
+        notes: null
+        difference: "Alphanumeric codes are not documented on Telnyx."
+      - competitor: "mfa_request_id / token (verify; 404 when expired or attempts exhausted)"
+        telnyx: "POST /v2/verifications/by_phone_number/{phone_number}/actions/verify {code, verify_profile_id} -> response_code accepted | rejected"
+        notes: "Telnyx verifies by phone number, not request id."
+        difference: "Store the phone number instead of the request id."
+    gaps: []
+
+  # ------------------------------------------------------------ lookup
+  - flow: lookup.number
+    constructs:
+      - kind: rest
+        name: "GET /api/relay/rest/lookup/phone_number/{e164}?include=carrier,cnam"
+        docs: https://signalwire.com/docs/apis/rest/phone-number-lookup/lookup-phone-number
+    parameters:
+      - competitor: "include=carrier"
+        telnyx: "GET /v2/number_lookup/{phone_number}?type=carrier"
+        notes: null
+        difference: null
+      - competitor: "include=cnam"
+        telnyx: "type=caller-name"
+        notes: null
+        difference: null
+      - competitor: "e164 / national_number_formatted / country_code / valid_number"
+        telnyx: "phone_number / national_format / country_code / valid_number"
+        notes: null
+        difference: null
+      - competitor: "location / timezones / number_type"
+        telnyx: null
+        notes: "Not compared."
+        difference: null
+    gaps: []
+unmapped:
+  - name: "Fabric Resources and Resource Addresses (/public/..., /private/...)"
+    description: "SignalWire's routing objects linking numbers, SIP, subscribers and scripts. Re-express as Telnyx applications and connections."
+    suggested_flow: platform.routing
+open_questions:
+  - "Does SignalWire send X-Twilio-Signature on compat webhooks, and does it sign compat (cXML) fetches with the same key and algorithm as the SDK validators assume?"
+  - "Telnyx max verification attempts setting equivalent to SignalWire max_attempts. Partly answered from public docs (2026-12-07, low confidence): Telnyx publishes no max-attempts number, and Verify profiles have no max-attempts setting (the spec has code_length, timeout and templates only). The quickstart lists a max_attempts_exceeded response code, but the spec's response_code enum is only accepted/rejected, so the docs conflict. Telnyx's security guide has apps lock out after 5 failed checks themselves. Whether one rejected check ends the verification is not stated; the 'rejected' code just means the code was wrong. Source: https://developers.telnyx.com/docs/identity/verify/quickstart, https://developers.telnyx.com/api-reference/verify/verify-verification-code-by-id."
+  - "Whether Telnyx accepts basic-auth credentials embedded in webhook URLs."

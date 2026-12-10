@@ -561,33 +561,6 @@ print(mdr_usage_report.data)
 
 Returns: `aggregation_type` (enum: NO_AGGREGATION, PROFILE, TAGS), `connections` (array[integer]), `created_at` (date-time), `end_date` (date-time), `id` (uuid), `profiles` (string), `record_type` (string), `report_url` (string), `result` (array[object]), `start_date` (date-time), `status` (enum: PENDING, COMPLETE, FAILED, EXPIRED), `updated_at` (date-time)
 
-## Fetch all Mdr records
-
-Returns message detail records (MDRs) matching the provided criteria, such as date range, direction, status, and message type.
-
-`GET /reports/mdrs`
-
-```python
-response = client.reports.list_mdrs()
-print(response.data)
-```
-
-Returns: `cld` (string), `cli` (string), `cost` (string), `created_at` (date-time), `currency` (enum: AUD, CAD, EUR, GBP, USD), `direction` (string), `id` (string), `message_type` (enum: SMS, MMS), `parts` (number), `profile_name` (string), `rate` (string), `record_type` (string), `status` (enum: GW_TIMEOUT, DELIVERED, DLR_UNCONFIRMED, DLR_TIMEOUT, RECEIVED, GW_REJECT, FAILED)
-
-## Fetches all Wdr records
-
-Returns wireless detail records (WDRs) matching the provided criteria, such as date range, SIM card, IMSI, or phone number, with pagination and sorting.
-
-`GET /reports/wdrs`
-
-```python
-page = client.reports.list_wdrs()
-page = page.data[0]
-print(page.id)
-```
-
-Returns: `cost` (object), `created_at` (date-time), `downlink_data` (object), `duration_seconds` (number), `id` (string), `imsi` (string), `mcc` (string), `mnc` (string), `phone_number` (string), `rate` (object), `record_type` (string), `sim_card_id` (string), `sim_group_id` (string), `sim_group_name` (string), `uplink_data` (object)
-
 ## Get metadata overview
 
 Returns all available record types and supported query parameters for session analysis.
@@ -631,37 +604,6 @@ print(session_analysis.session_id)
 ```
 
 Returns: `cost` (object), `meta` (object), `root` (object), `session_id` (string)
-
-## Get Telnyx product usage data (BETA)
-
-Get Telnyx usage data by product, broken out by the specified dimensions
-
-`GET /usage_reports`
-
-```python
-page = client.usage_reports.list(
-    dimensions=["string"],
-    metrics=["string"],
-    product="wireless",
-)
-page = page.data[0]
-print(page)
-```
-
-Returns: `data` (array[object]), `meta` (object)
-
-## Get Usage Reports query options (BETA)
-
-Get the Usage Reports options for querying usage, including the products available and their respective metrics and dimensions
-
-`GET /usage_reports/options`
-
-```python
-response = client.usage_reports.get_options()
-print(response.data)
-```
-
-Returns: `product` (string), `product_dimensions` (array[string]), `product_metrics` (array[string]), `record_types` (array[object])
 
 ## Get all Wireless Detail Records (WDRs) Reports
 

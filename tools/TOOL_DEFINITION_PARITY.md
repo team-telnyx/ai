@@ -1,4 +1,4 @@
-# Toolkit definition parity (AI-3977)
+# Toolkit definition parity
 
 Python and TypeScript publish the same tool inventory and parameter schemas.
 The CI unit job runs `npm run test:parity` in `tools/typescript` after installing

@@ -1,27 +1,20 @@
 # Edge Compute
 Use Telnyx Edge Compute for low-latency HTTP execution, webhook ingress, MCP servers, and small AI-adjacent transforms on Telnyx edge infrastructure.
 
-## Ownership and repository context
-`team-telnyx/ai` is the orchestration and guidance layer. It does **not** implement the Edge Compute lifecycle. The dedicated surfaces are:
-
-- source examples and product documentation: [`team-telnyx/edge-compute`](https://github.com/team-telnyx/edge-compute)
-- installable lifecycle tool: `telnyx-edge`
-- AI workflow and handoff guidance: `team-telnyx/ai` and `telnyx-agent`
-
-Commands such as `ship`, `inspect`, `reset-func`, secrets, bindings, storage, revisions, rollback, and actors belong to `telnyx-edge`.
+## Tools used in this guide
+- `telnyx-edge` creates, deploys, and manages functions: `ship`, `inspect`, secrets, bindings, storage, revisions, rollback, and actors.
+- `telnyx-agent` (the [Agent CLI](../cli/README.md)) checks readiness and wires a deployed function into MCP and webhook flows with `edge-doctor` and `setup-edge-*`.
+- Source examples and releases live in [`team-telnyx/edge-compute`](https://github.com/team-telnyx/edge-compute).
 
 The example paths in this guide, such as `examples/ts/mcp-server`, are paths **inside an `edge-compute` checkout**. They do not exist in a normal `team-telnyx/ai` checkout. Clone the source repository first, or use the repository-aware `telnyx-agent setup-edge-*` output.
-
 ```bash
 git clone --depth 1 https://github.com/team-telnyx/edge-compute.git
 # Source examples are under ./edge-compute/examples/
 ```
-
 ## Prerequisites and readiness
 1. Download the latest CLI from the [Edge Compute releases page](https://github.com/team-telnyx/edge-compute/releases). SQL databases require CLI v0.3.0 or newer.
 2. Authenticate interactively or with an API key stored by the CLI.
 3. Run the root status diagnostic. Unlike `auth status`, this validates configuration, credentials, and API connectivity.
-
 ```bash
 telnyx-edge --version
 # Interactive OAuth
@@ -33,39 +26,27 @@ telnyx-edge auth api-key set "$TELNYX_API_KEY"
 telnyx-edge auth status
 telnyx-edge status
 ```
-
 `telnyx-agent edge-doctor --json` reports readiness only when all three conditions hold: `telnyx-edge` is installed, `auth status` is positively recognized as authenticated, and root `telnyx-edge status` reports that all checks passed. It probes command help surfaces instead of inferring capabilities from a version number.
-
 ```bash
 telnyx-agent edge-doctor --json
 ```
-
 ## Function names
 Names must be 1–64 characters, contain only alphanumeric characters and dashes, and have no leading or trailing dash. Examples: `my-mcp-server`, `webhook-v2`, `report7`.
-
 ## Quick Start
 Use one of the repository-aware handoff commands below for a complete clone, build, secrets, deploy, and inspect sequence. The expanded manual flows show exactly what each helper emits.
 ### Classic Node lockfile prerequisite
 Before shipping a classic Node function whose `package.json` declares dependencies, ensure the function directory contains either `package-lock.json` or `npm-shrinkwrap.json`. These are the accepted npm lockfile forms; without one, `telnyx-edge ship` fails before upload.
-
 Run `npm install` in the function directory to create `package-lock.json`. The MCP manual flow below already does this before building and shipping.
-
 ## Secure MCP server handoff
 The TypeScript MCP example requires two distinct secrets:
-
 - `TELNYX_API_KEY`: credential used by MCP tools for upstream Telnyx API calls
 - `SHARED_SECRET`: inbound bearer token required on MCP requests
-
 Do not use the Telnyx API key as the inbound endpoint bearer token. Do not commit either value. The example rejects MCP requests when `SHARED_SECRET` is absent.
-
 The helper emits `source_repo`, `source_path`, capability booleans, and an executable clone/build/secret/ship/inspect flow:
-
 ```bash
 telnyx-agent setup-edge-mcp --name my-mcp-server --json
 ```
-
 Equivalent manual flow:
-
 ```bash
 export TELNYX_API_KEY='***'
 export SHARED_SECRET="$(openssl rand -hex 32)"
@@ -82,7 +63,6 @@ telnyx-edge secrets add SHARED_SECRET "$SHARED_SECRET"
 telnyx-edge ship
 telnyx-edge inspect my-mcp-server
 ```
-
 Configure the MCP client with the inspected invoke URL and the **shared secret**, not the Telnyx API key:
 
 ```json
@@ -108,18 +88,13 @@ curl -X POST "https://<your-edge-endpoint>/" \
   -H "Authorization: Bearer $EDGE_MCP_TOKEN" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke-test","version":"1.0.0"}}}'
 ```
-
 Health-check endpoints remain unauthenticated for platform probes; MCP traffic requires the bearer token.
-
 ## Secure webhook handoff
 The JavaScript webhook example supports HMAC-SHA256 verification through `WEBHOOK_SECRET`. Production ingress should set it and configure the producer with the same key. Sign the exact request bytes and send `x-webhook-signature: sha256=<hex>`.
-
 ```bash
 telnyx-agent setup-edge-webhook --name my-webhook --json
 ```
-
 Equivalent manual flow:
-
 ```bash
 export WEBHOOK_SECRET="$(openssl rand -hex 32)"
 EDGE_COMPUTE_SRC="$(mktemp -d)/edge-compute"
@@ -184,7 +159,7 @@ telnyx-edge delete-func my-function --yes
 ```
 
 `delete-func` is irreversible. Use `--yes` (`-y`) in scripts, agents, and CI to skip the interactive confirmation; see [Non-interactive destructive commands](#non-interactive-destructive-commands) for the full list.
-### Observability and deployment history (v0.5.2)
+### Observability and deployment history
 `metrics <function>` summarizes recent request counts, HTTP status rates, latency, CPU, and memory. Use `--errors` for the current HTTP-error view and `--json` for the raw aggregate.
 `logs <function> --type invocations` reads one platform-emitted record per HTTP request served. This is traffic visibility, even when the function writes no runtime output; `--type runtime` remains the default for application stdout/stderr.
 `deployments <function>` lists recent ships, including each failed ship's stage and reason. It is history, not a rollback command; a build failure has no revision and cannot be a rollback target.
@@ -196,13 +171,66 @@ telnyx-edge deployments my-function --json
 ```
 
 In v0.5.3, `logs <function> --tail` streams newly arriving runtime and invocation records until interrupted (best-effort, not durable history; use `--type` to filter and `--json` for line-delimited objects); `log-export set <function> --endpoint <https-url>` sends runtime and/or invocation logs to an HTTPS OTLP endpoint, `get <function> --json` reads the configuration without headers, and `delete <function> --yes` removes it.
-### Runtime logs (v0.5.1)
+### Runtime logs
 `logs <function>` reads runtime output from a deployed function, unlike `ship status <function> --logs`, which only adds ship-failure logs, not deployed-function runtime output. It reads a historical window; lines can arrive a few seconds after the function writes them.
 ```bash
 telnyx-edge logs my-function --since 10m --last 200; telnyx-edge logs my-function --json
 ```
-### Custom domains (v0.5.0)
-
+### CPU sandboxes and private ingress
+CPU sandboxes can attach an organization Network at create, batch, fork, or policy-replacement time. Use a Network UUID; `none` detaches a fork or existing sandbox. `network set` replaces the entire egress policy, so repeat any current `--allow-out` values.
+```bash
+telnyx-edge sandbox-cpu create --image docker.io/library/python:3.13-slim --name job --private-network <network-uuid> -- sleep infinity
+telnyx-edge sandbox-cpu batch --image docker.io/library/alpine:3.22 --count 3 --private-network <network-uuid>
+telnyx-edge sandbox-cpu fork job --private-network none
+telnyx-edge sandbox-cpu network set job --egress allowlist --allow-out api.example.com --private-network <network-uuid>
+```
+`get` reports the attached Network and its `active` or `refused` state. `unknown_private_network` means it is unavailable to the organization; `private_network_unavailable` means it cannot be used in that region now.
+Tunnel forwarding is automatic for TCP, UDP, and ICMP: no protocol flag or inbound port is required. TCP and UDP run unprivileged; if macOS reports an ICMP socket privilege error, elevate only the tunnel process:
+```bash
+telnyx-edge network route add my-network 10.20.0.0/16 --tunnel local-dc
+telnyx-edge tunnel run --token "$TELNYX_TUNNEL_TOKEN"
+# Only when ICMP forwarding needs it on macOS:
+sudo env TELNYX_TUNNEL_TOKEN="$TELNYX_TUNNEL_TOKEN" telnyx-edge tunnel run
+```
+For direct private ingress, create a WireGuard interface and peer (the generated `wg-quick` config contains the peer key), or a Tailscale subnet router; approve Tailscale routes before use.
+```bash
+telnyx-edge network interface create my-network --region <cloud-vpn-region> --wait
+telnyx-edge network peer create <interface> laptop --config ./laptop.conf
+telnyx-edge network router create my-network --region <tailscale-region> --route 172.27.0.0/24 --auth-key-file ./tailscale.key --wait
+```
+### Large SQL restore and CLI update
+`storage sqldb import` is the restore path for dumps up to 100 MiB: it validates then applies batches, so use an empty target when possible. `--from-export` reuses an export of the same database; `--yes` is required for unattended imports into a non-empty target.
+```bash
+telnyx-edge storage sqldb import "$SQLDB_ID" --file ./database.sql --yes
+telnyx-edge storage sqldb import "$SQLDB_ID" --from-export <export-id> --yes
+telnyx-edge update --yes
+```
+`Ctrl-C` stops waiting, not an import; use the printed `storage sqldb import status <database> <import-id>` command to resume observation. `update --yes` replaces only a writable installed release; use a permitted installation path or elevate the update separately if required.
+### CPU and GPU sandboxes
+`telnyx-edge sandbox-cpu` and `sandbox-gpu` are separate products. The CPU surface creates isolated containers from an image or template; it can list, inspect, pause, resume, and terminate them.
+```bash
+telnyx-edge sandbox-cpu create --image docker.io/library/python:3.13-slim --name job --region us-east-2 -- sleep infinity
+telnyx-edge sandbox-cpu list
+telnyx-edge sandbox-cpu get job
+telnyx-edge sandbox-cpu logs job --follow
+telnyx-edge sandbox-cpu metrics job
+telnyx-edge sandbox-cpu pause job
+telnyx-edge sandbox-cpu resume job
+telnyx-edge sandbox-cpu terminate job --yes
+```
+Use `sandbox-cpu logs` for the main-process output and `metrics` for regional CPU, memory, network, and workspace-allocation data. Always terminate a sandbox that is no longer needed.
+Templates can be region-qualified. `--source build` (the default) reads image-build lines; `--source start` reads start-command output. `--follow` follows build output only, until the template is ready or fails.
+```bash
+telnyx-edge sandbox-cpu template logs py --source build --region us-east-2
+telnyx-edge sandbox-cpu template logs py --source start --region us-east-2
+telnyx-edge sandbox-cpu template logs py --follow --region us-east-2
+```
+Create a GPU sandbox with a container image, a GPU `TYPE[:COUNT]`, and `--wait`; supply a stable idempotency key when retrying across command runs:
+```bash
+telnyx-edge sandbox-gpu create --image vllm/vllm-openai:v0.19.0 --gpu B300:8 --idempotency-key <key> --wait
+```
+GPU sandbox access is enabled per account. A `sandboxes_not_whitelisted` response means no key in that account has access; contact Telnyx support to request it.
+### Custom domains
 `domains add` prints the DNS TXT record needed for ownership verification. After publishing it, complete the workflow and use `--yes` for destructive teardown:
 ```bash
 telnyx-edge domains add api.example.com <function-id>
@@ -214,63 +242,49 @@ telnyx-edge domains delete api.example.com --yes
 DNS propagation can delay verification; retry `verify` before certificate upload. `domains list` reports verification and certificate status.
 ### Revisions and rollback
 Every successful ship creates an immutable revision.
-
 ```bash
 telnyx-edge revisions list my-function
 telnyx-edge rollback my-function <revision-id>
 ```
-
 Rollback retargets traffic to a prior healthy revision without rebuilding or re-uploading it.
 ### Secrets and Telnyx bindings
 ```bash
 telnyx-edge secrets add NAME "$VALUE"
 telnyx-edge secrets list
 telnyx-edge secrets delete NAME --yes
-
 telnyx-edge bindings create
 telnyx-edge bindings get
 telnyx-edge bindings validate
 telnyx-edge bindings update
 telnyx-edge bindings delete --yes
 ```
-
 Use secrets for confidential values. Telnyx bindings provide managed Telnyx API access without hardcoding credentials in function source. The commands above manage the account resources; declare the handles a function uses in `func.toml` or `telnyx.toml`:
-
 ```toml
 [telnyx]
 binding = "TELNYX_CLIENT"
-
 [[secrets]]
 binding = "MCP_TOKEN"
 name = "SHARED_SECRET"
 ```
-
 The secret must already exist under its store name (`telnyx-edge secrets add SHARED_SECRET "$SHARED_SECRET"`). Install the current runtime and Telnyx client, then generate declarations:
-
 ```bash
 npm install @telnyx/edge-runtime@latest telnyx
 telnyx-edge types
 ```
-
 ```text
 ✓ Generated binding types for 2 binding(s) at telnyx-env.d.ts
     env.TELNYX_CLIENT → Telnyx (from "telnyx")
     env.SECRETS.get("MCP_TOKEN")
 ```
-
 The generated `telnyx-env.d.ts` types `env.TELNYX_CLIENT` as the Telnyx client and narrows `env.SECRETS.get(...)` to the declared secret handles:
-
 ```typescript
 import { env } from "@telnyx/edge-runtime";
-
 const balance = await env.TELNYX_CLIENT.balance.retrieve();
 const mcpToken: string = await env.SECRETS.get("MCP_TOKEN");
 ```
-
 `binding` is the code-facing handle; `name` is the secret-store key. `types` covers all declared actor, Telnyx, secret, KV, SQL database, and Cloud Storage bindings, runs offline without authentication, and should be rerun whenever the manifest changes.
 ### Rate limiter bindings
 Declare each fixed-window limiter in `func.toml` or `telnyx.toml`. `limit` is the allowed call count and `period` is the window in seconds:
-
 ```toml
 [[ratelimits]]
 name = "api-limit"
@@ -278,32 +292,24 @@ namespace_id = "1001"
 limit = 100
 period = 60
 ```
-
 Install `@telnyx/edge-runtime` **0.9.2 or newer**, then regenerate declarations. `telnyx-edge types` emits the binding as a runtime `RateLimiter`:
-
 ```bash
 npm install @telnyx/edge-runtime@latest
 telnyx-edge types
 ```
-
 ```typescript
 import { env } from "@telnyx/edge-runtime";
-
 const { success } = await env.API_LIMIT.limit({ key: clientId });
 if (!success) return new Response("Too many requests", { status: 429 });
 ```
-
 The runtime handle is canonicalized to uppercase with hyphens replaced by underscores (`api-limit` becomes `env.API_LIMIT`). `namespace_id` is optional and must be a positive integer string; functions using the same value share a counter pool, so reuse it only when cross-function limiting is intentional.
 ### Non-interactive destructive commands
 Destructive commands prompt in a terminal and deliberately fail rather than hang when stdin is not a terminal. Scripts, agents, and CI must pass `--yes` (`-y`) to `delete-func`, `reset-func`, `domains delete`, `secrets delete`, `bindings delete`, `actors delete`, `storage sqldb delete`, `storage kv delete`, and `storage kv key delete`. Piping the output of `yes` is not accepted.
-
 ```bash
 telnyx-edge delete-func my-function --yes
 telnyx-edge storage sqldb delete "$SQLDB_ID" --yes
 ```
-
 `--yes` only waives the CLI's local intent check. On SQL database and KV namespace deletion, `--force` (`-f`) separately tells the API to override its "still bound/in use" precondition; it does **not** confirm intent. To do both in CI, pass both flags, for example `telnyx-edge storage sqldb delete "$SQLDB_ID" --yes --force`. Functions that still bind the deleted resource are not deleted and will break.
-
 For a whole shell or CI job, `TELNYX_EDGE_SKIP_CONFIRMATIONS=1` has the same effect as `--yes`. For a persistent local preference, use `telnyx-edge config set skip_confirmations true` (undo with `false`). Neither setting implies `--force`, which remains per invocation.
 ### Persistent KV storage
 ```bash
@@ -312,7 +318,6 @@ telnyx-edge storage kv create --name my-data
 telnyx-edge storage kv list
 telnyx-edge storage kv get <namespace-id>
 telnyx-edge storage kv delete <namespace-id> --yes
-
 # Keys
 telnyx-edge storage kv key put <namespace-id> greeting "hello"
 telnyx-edge storage kv key put <namespace-id> blob --path ./data.bin
@@ -320,19 +325,14 @@ telnyx-edge storage kv key get <namespace-id> greeting
 telnyx-edge storage kv key list <namespace-id> --prefix config/
 telnyx-edge storage kv key delete <namespace-id> greeting --yes
 ```
-
 Declare a runtime binding in `telnyx.toml` or supported classic project manifests, then regenerate TypeScript declarations:
-
 ```toml
 [storage.kv.CACHE]
 id = "<namespace-uuid>"
 ```
-
 Then run `telnyx-edge types`: it generates `telnyx-env.d.ts` with KV handles typed as `KvNamespace`. Rerun it whenever binding declarations change.
-### SQL databases (v0.3.0; bound parameters v0.4.1)
-
+### SQL databases
 A SQL database is an account-scoped SQLite database. It exists independently of functions and can be shared by every function that binds its UUID.
-
 ```bash
 # Lifecycle: copy the UUID printed by create into SQLDB_ID.
 telnyx-edge storage sqldb create --name my-app-db
@@ -383,13 +383,13 @@ telnyx-edge types
 
 Do not confuse shared account SQLDB with actor-local SQL. `[storage.sqldb.DB]` exposes one account database as `env.DB` to any functions that bind the same UUID. `ctx.storage.sql` belongs to one StatefulActor instance, is reached only inside that actor, and has no `storage sqldb execute` or migration CLI surface.
 
-### SQL export and standard-input import (v0.5.1)
+### SQL export and standard-input import
 Export creates SQL data for backup or a deliberate copy; it is not a point-in-time snapshot, refuses virtual tables, and may contain sensitive data. Import executes schema and data statements, can partially modify the destination on failure, and is not a transactional restore. Use an empty/disposable destination, or review the SQL and back up the target first; never pipe blindly into a populated production database. Protect the output, verify the destination before importing, and do not combine `--no-data` with `--no-schema`.
 ```bash
 telnyx-edge storage sqldb export "$SQLDB_ID" --remote --output ./database.sql
 telnyx-edge storage sqldb export "$SOURCE_SQLDB_ID" --remote --output - | telnyx-edge storage sqldb execute "$DEST_SQLDB_ID" --remote --file -
 ```
-### Cloud Storage binding types (v0.2.4)
+### Cloud Storage binding types
 
 CLI v0.2.4 added `[storage.cloudstorage.<name>]` manifest bindings and `CloudStorageBucket` output from `telnyx-edge types`. JavaScript/TypeScript scaffolds include the Cloud Storage dependencies.
 
@@ -432,7 +432,7 @@ The two inspect commands answer different questions:
 
 - `inspect <function>` shows one function and every declared binding (including actor owner/reference roles).
 - `actors inspect <type>` shows one account-scoped actor type, attached functions, and a best-effort live instance count. Current upstream main also adds optional `actors metrics <type> --since 24h` (or `--json`) for request, error-rate, latency, byte, CPU, and memory aggregates; probe it when supporting released CLIs.
-### v0.2.5 actor-instance support and limitations
+### Actor-instance support and limitations
 
 v0.2.5 added `actors instances <type>` and the instance count in `actors inspect <type>`. The instance command is intentionally limited:
 

@@ -23,7 +23,7 @@ def core() -> ToolkitCore:
 ])
 @pytest.mark.asyncio
 async def test_retired_fine_tuning_jobs_are_not_exposed_or_dispatched(name: str, core: ToolkitCore) -> None:
-    """AI-4102: retired job-management routes are not serving/inference APIs."""
+    """Retired job-management routes are not serving/inference APIs."""
     assert name not in TOOL_DEFINITIONS
 
     assert not any(t["path"].startswith("/ai/fine_tuning/jobs") for t in TOOL_DEFINITIONS.values())

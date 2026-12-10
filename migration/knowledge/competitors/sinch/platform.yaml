@@ -1,0 +1,299 @@
+competitor: sinch
+product: platform
+display_name: Sinch platform (credentials, regional hosts, callback signing, payloads, Numbers API)
+docs: https://developers.sinch.com/docs/identity-access-management/authenticate/authentication
+verified_on: 2026-12-07
+sources:
+  - https://developers.sinch.com/docs/identity-access-management/authenticate/authentication
+  - https://developers.sinch.com/docs/identity-access-management/authenticate/oauth2
+  - https://developers.sinch.com/docs/identity-access-management/access/access-keys
+  - https://developers.sinch.com/docs/voice/api-reference/authentication
+  - https://developers.sinch.com/docs/voice/api-reference/authentication/signed-request
+  - https://developers.sinch.com/docs/voice/api-reference/authentication/callback-signed-request
+  - https://developers.sinch.com/docs/voice-2.0/api-reference/webhook-signature
+  - https://developers.sinch.com/docs/verification/api-reference/authentication
+  - https://developers.sinch.com/docs/sms/api-reference
+  - https://developers.sinch.com/_bundle/docs/sms/api-reference/sms.yaml
+  - https://developers.sinch.com/docs/conversation/callbacks
+  - https://developers.sinch.com/docs/mms/api-reference/introduction
+  - https://developers.sinch.com/_bundle/docs/numbers/api-reference/numbers.yaml
+  - https://developers.sinch.com/docs/numbers/getting-started
+  - https://developers.sinch.com/docs/voice/api-reference/voice
+  - https://github.com/sinch/sinch-sdk-node/blob/main/packages/sdk-client/src/utils/authorization.helper.ts
+  - https://github.com/sinch/sinch-sdk-python
+  - https://github.com/sinch/sinch-sdk-java
+  - https://github.com/sinch/sinch-sdk-dotnet
+  - https://developers.telnyx.com/docs/development/api-fundamentals/authentication
+  - https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks
+  - https://developers.telnyx.com/api-reference/phone-number-search/list-available-phone-numbers
+  - https://developers.telnyx.com/api-reference/phone-number-orders/create-a-number-order
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  # ------------------------------------------------------------------ API auth
+  - flow: platform.auth
+    constructs:
+      - kind: sdk
+        name: "Project access key: SinchClient(projectId, keyId, keySecret) -> OAuth2 client credentials"
+        docs: https://developers.sinch.com/docs/identity-access-management/authenticate/oauth2
+        example:
+          language: python
+          code: |
+            from sinch import SinchClient
+            sinch = SinchClient(project_id=os.environ["SINCH_PROJECT_ID"],
+                                key_id=os.environ["SINCH_KEY_ID"],
+                                key_secret=os.environ["SINCH_KEY_SECRET"],
+                                conversation_region="us", sms_region="us")
+      - kind: rest
+        name: "POST https://auth.sinch.com/oauth2/token (grant_type=client_credentials, Basic key_id:key_secret) then Authorization: Bearer"
+        docs: https://developers.sinch.com/docs/identity-access-management/authenticate/oauth2
+      - kind: sdk
+        name: "Application key + secret (Voice v1, Verification): HTTP Basic or 'Application key:HMAC' signed requests with x-timestamp"
+        docs: https://developers.sinch.com/docs/voice/api-reference/authentication/signed-request
+        example:
+          language: javascript
+          code: |
+            const crypto = require('crypto');
+            const md5 = crypto.createHash('md5').update(body, 'utf8').digest('base64');
+            const ts = new Date().toISOString();
+            const toSign = `POST\n${md5}\napplication/json; charset=UTF-8\nx-timestamp:${ts}\n/calling/v1/callouts`;
+            const sig = crypto.createHmac('sha256', Buffer.from(appSecret, 'base64'))
+              .update(toSign).digest('base64');
+            headers = { authorization: `application ${appKey}:${sig}`, 'x-timestamp': ts };
+      - kind: sdk
+        name: "SMS service plan: service_plan_id in the path + Bearer API token"
+        docs: https://developers.sinch.com/docs/sms/api-reference
+      - kind: rest
+        name: "MMS JSON API x-api-key header"
+        docs: https://developers.sinch.com/docs/mms/api-reference/introduction
+    parameters:
+      - competitor: "SINCH_PROJECT_ID / SINCH_KEY_ID / SINCH_KEY_SECRET (projectId, keyId, keySecret)"
+        telnyx: "TELNYX_API_KEY (Authorization: Bearer)"
+        notes: "Sinch exchanges the access key for a ~1 h OAuth2 token (SDKs cache and refresh it). Telnyx API keys are sent directly. projectId also appears in URL paths (/v1/projects/{projectId}/...); Telnyx paths are scoped by the API key, so drop projectId from URL building. SMS project access keys work only in us/eu (and not for projects created after 15 Apr 2026), per SDK READMEs."
+        difference: "Remove token fetch/caching code."
+      - competitor: "SINCH_APPLICATION_KEY / SINCH_APPLICATION_SECRET (applicationKey, applicationSecret)"
+        telnyx: "TELNYX_API_KEY; Telnyx application (connection) id for voice routing; Verify profile id for verification"
+        notes: "Sinch app credentials both authenticate API calls and identify the voice/verification app. On Telnyx the API key authenticates and connection_id / verify_profile_id select the app."
+        difference: "Split: auth -> API key; app identity -> connection_id or verify_profile_id."
+      - competitor: "Signed request (Authorization: application {key}:{Base64(HMAC-SHA256(Base64Decode(secret), StringToSign))}, x-timestamp)"
+        telnyx: "Authorization: Bearer <API key>"
+        notes: "StringToSign = verb, Content-MD5 of body, content-type, x-timestamp header, path."
+        difference: "Delete request-signing code."
+      - competitor: "SINCH_SERVICE_PLAN_ID + SINCH_SMS_API_TOKEN / SINCH_API_TOKEN"
+        telnyx: "TELNYX_API_KEY + messaging_profile_id"
+        notes: "The service plan both authenticates and groups numbers/callback config; maps to API key + messaging profile."
+        difference: Replace the service plan credentials with TELNYX_API_KEY plus messaging_profile_id, which separately handle auth and number/callback grouping.
+      - competitor: x-api-key
+        telnyx: "TELNYX_API_KEY"
+        notes: "MMS API key header (+ optional IP allowlist)."
+        difference: Replace the x-api-key header with the Telnyx API key (TELNYX_API_KEY).
+      - competitor: "smsRegion / conversationRegion / voiceRegion"
+        telnyx: "https://api.telnyx.com/v2 (single host)"
+        notes: "Regional hosts: sms {us,eu,au,br,ca}, conversation {us,eu,br}, calling {global,use1,euc1,sae1,apse1,apse2}, voice v2 {global,us1,eu1,br1,sg1,au1}. Sinch data residency follows the region; SDK options smsRegion, conversationRegion, voiceRegion. Telnyx call/conference commands accept some region parameters (e.g. conference region) but the API host is global."
+        difference: "Remove region selection from client construction; review data-residency requirements separately."
+    gaps: []
+
+  # ------------------------------------------------------------------ callback security
+  - flow: platform.webhook_security
+    constructs:
+      - kind: webhook
+        name: "Voice v1 and Verification callbacks: Authorization 'application {key}:{signature}' + x-timestamp (HMAC-SHA256 over method, Content-MD5, content-type, x-timestamp, path)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/authentication/callback-signed-request
+        example:
+          language: javascript
+          code: |
+            const { VoiceCallbackWebhooks } = require('@sinch/sdk-core');
+            const hooks = new VoiceCallbackWebhooks({ applicationKey, applicationSecret });
+            app.post('/sinch/voice', express.raw({ type: '*/*' }), (req, res) => {
+              const ok = hooks.validateAuthenticationHeader(req.headers, req.body.toString(),
+                req.path, req.method);
+              if (!ok) return res.sendStatus(401);
+              /* ... */
+            });
+      - kind: webhook
+        name: "Voice v2 webhooks: Authorization 'service {serviceKey}:{signature}' + x-timestamp; CloudEvents ce-* headers"
+        docs: https://developers.sinch.com/docs/voice-2.0/api-reference/webhook-signature
+      - kind: webhook
+        name: "Conversation API (and SMS API when HMAC is enabled): x-sinch-webhook-signature over rawBody.nonce.timestamp"
+        docs: https://developers.sinch.com/docs/conversation/callbacks
+      - kind: webhook
+        name: "Numbers API event destinations: x-sinch-signature (HMAC of body with hmacSecret)"
+        docs: https://developers.sinch.com/docs/numbers/api-reference/numbers
+      - kind: config
+        name: "SMS REST callbacks: Basic auth, OAuth2, HMAC, AWS SNS or custom headers configured by the account manager"
+        docs: https://developers.sinch.com/docs/sms/api-reference
+    parameters:
+      - competitor: "Authorization: application {applicationKey}:{signature} + x-timestamp (Voice v1, Verification)"
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp (Ed25519 over '{timestamp}|{raw body}', public key TELNYX_PUBLIC_KEY)"
+        notes: "Sinch uses a shared-secret HMAC over method, MD5 of body, content type, timestamp and path. Telnyx uses an asymmetric signature."
+        difference: "Replace validateAuthenticationHeader with Telnyx webhook verification (client.webhooks.unwrap on the raw body; await it in Node)."
+      - competitor: Authorization
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
+        notes: "Voice v2 callbacks carry Authorization: service {serviceKey}:{signature}."
+        difference: "Replace Authorization: service callback verification with telnyx-signature-ed25519 and telnyx-timestamp header verification."
+      - competitor: "x-sinch-webhook-signature / -nonce / -timestamp / -algorithm (HmacSHA256 of rawBody + '.' + nonce + '.' + timestamp, Base64; webhook secret)"
+        telnyx: "telnyx-signature-ed25519 + telnyx-timestamp"
+        notes: "Conversation secret is set per webhook; SMS HMAC must be enabled by the Sinch account manager."
+        difference: "Remove the shared secret; verify with the Telnyx public key."
+      - competitor: "x-sinch-signature (Numbers API, HMAC with project hmacSecret)"
+        telnyx: "telnyx-signature-ed25519 (number order webhooks)"
+        notes: null
+        difference: null
+      - competitor: "SMS callback Basic auth / OAuth2 / AWS SNS / custom headers"
+        telnyx: "telnyx-signature-ed25519"
+        notes: "Telnyx messaging webhooks are signed; Basic auth on the webhook URL is not part of Telnyx guidance. MMS postbacks are secured by a source IP allowlist; on Telnyx use telnyx-signature-ed25519 (and Telnyx webhook IP ranges if the firewall requires)."
+        difference: "Drop Basic-auth middleware or keep it only as defence in depth if credentials are embedded in the URL."
+    gaps: []
+
+  # ------------------------------------------------------------------ payloads
+  - flow: platform.webhook_payload
+    constructs:
+      - kind: webhook
+        name: "Voice v1: one callback URL per app, JSON body with event = ice | ace | dice | pie | notify; response body is SVAML JSON"
+        docs: https://developers.sinch.com/docs/voice/api-reference/callbacks
+        example:
+          language: javascript
+          code: |
+            app.post('/sinch/voice', express.json(), (req, res) => {
+              const { event, callid, cli, to, custom, menuResult } = req.body;
+              if (event === 'ice') return res.json({ action: { name: 'connectPstn', number: to.endpoint } });
+              if (event === 'pie') return res.json(route(menuResult));
+              res.json({ action: { name: event === 'ace' ? 'continue' : 'hangup' } });
+            });
+      - kind: webhook
+        name: "Voice v2: CloudEvents 1.0 JSON (ce-type com.sinch.voice.webhook.v2), events call.incoming, call.answered, call.hangup, call.amd.*, call.webhook.*"
+        docs: https://developers.sinch.com/docs/voice-2.0/api-reference/webhook-signature
+      - kind: webhook
+        name: "SMS: inbound (mo_text | mo_binary | mo_media) and delivery reports (delivery_report_sms, recipient_delivery_report_sms, ...)"
+        docs: https://developers.sinch.com/docs/sms/api-reference
+      - kind: webhook
+        name: "Conversation: top-level key names the event (message, message_delivery_report, ...) plus app_id, project_id, accepted_time"
+        docs: https://developers.sinch.com/docs/conversation/callbacks
+    parameters:
+      - competitor: "event (ice | ace | dice | pie | notify)"
+        telnyx: "data.event_type (call.initiated | call.answered | call.hangup | call.gather.ended | call.machine.detection.ended | call.recording.saved ...)"
+        notes: "Notify subtypes (type=amd, amd_beep, recording_available ...) become separate Telnyx event types. Response timeouts: ICE no answer -> error played and call disconnected; ACE -> call connected; Notify -> discarded. Sinch timeout values are not documented in seconds. Telnyx: connection webhook_timeout_secs; TeXML fallback URL."
+        difference: "Switch on data.event_type; SVAML response bodies are ignored by Call Control (respond 200, issue commands)."
+      - competitor: callid
+        telnyx: "data.payload.call_control_id (commands) / call_leg_id / call_session_id"
+        notes: null
+        difference: null
+      - competitor: "cli (caller) / to.endpoint + to.type (did | number | username | sip)"
+        telnyx: "data.payload.from / data.payload.to"
+        notes: "SMS/Conversation phone numbers arrive without '+' (SMS returns MSISDNs without + or 00); Telnyx uses +E.164 everywhere. Normalise before comparisons and lookups."
+        difference: "Flatten the to object."
+      - competitor: "custom"
+        telnyx: "data.payload.client_state (Base64)"
+        notes: null
+        difference: "Decode Base64."
+      - competitor: "callResourceUrl (regional URL to manage the call)"
+        telnyx: null
+        notes: "Telnyx commands always go to api.telnyx.com with the call_control_id."
+        difference: "No Telnyx equivalent: drop callResourceUrl; send all Telnyx commands to api.telnyx.com with the call_control_id."
+      - competitor: "applicationKey / version / timestamp"
+        telnyx: "data.payload.connection_id / meta / data.occurred_at"
+        notes: null
+        difference: null
+      - competitor: "originationType / domain (pstn | mxp)"
+        telnyx: "data.payload.direction (incoming | outgoing) (nearest)"
+        notes: null
+        difference: null
+      - competitor: "DiCE reason / result / duration / debit / userRate"
+        telnyx: "call.hangup payload.hangup_cause / hangup_source; call.cost event for cost"
+        notes: "See voice.yaml for value mapping."
+        difference: Read hangup_cause/hangup_source from call.hangup and cost from the call.cost event rather than DiCE reason/result/duration/debit/userRate.
+      - competitor: "ICE callHeaders / rdnis"
+        telnyx: "call.initiated payload custom_headers (nearest)"
+        notes: "Not re-verified for diversion."
+        difference: null
+    gaps: []
+
+  # ------------------------------------------------------------------ numbers
+  - flow: platform.numbers
+    constructs:
+      - kind: rest
+        name: "GET /v1/projects/{projectId}/availableNumbers (regionCode, type, numberPattern.pattern/searchPattern, capabilities, size)"
+        docs: https://developers.sinch.com/docs/numbers/api-reference/numbers
+        example:
+          language: javascript
+          code: |
+            const sinch = new SinchClient({ projectId, keyId, keySecret });
+            const { availableNumbers } = await sinch.numbers.availableNumber.list({
+              regionCode: 'US', type: 'LOCAL', capabilities: ['SMS', 'VOICE'] });
+            await sinch.numbers.availableNumber.rent({ phoneNumber: availableNumbers[0].phoneNumber,
+              rentNumberRequestBody: { smsConfiguration: { servicePlanId, campaignId },
+                voiceConfiguration: { type: 'RTC', appId: process.env.SINCH_APPLICATION_KEY } } });
+      - kind: rest
+        name: "POST availableNumbers/{phoneNumber}:rent, availableNumbers:rentAny (US LOCAL only), activeNumbers list/get/PATCH/:release"
+        docs: https://developers.sinch.com/docs/numbers/api-reference/numbers
+      - kind: rest
+        name: "numberOrders (lookupNumberRequirements, createNumberOrder, registration, attachments, submit) for KYC countries"
+        docs: https://developers.sinch.com/docs/numbers/kyc-numbers-order
+      - kind: rest
+        name: "Voice v1 GET/POST/DELETE https://callingapi.sinch.com/v1/configuration/numbers (assign numbers to voice apps)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice
+    parameters:
+      - competitor: regionCode
+        telnyx: "filter[country_code]"
+        notes: null
+        difference: null
+      - competitor: "type (LOCAL | MOBILE | TOLL_FREE)"
+        telnyx: "filter[phone_number_type] (local | toll_free | mobile | national | shared_cost)"
+        notes: null
+        difference: "Lower-case values."
+      - competitor: "numberPattern.pattern + numberPattern.searchPattern (START | CONTAINS | END)"
+        telnyx: "filter[phone_number][starts_with] / [contains] / [ends_with]"
+        notes: null
+        difference: null
+      - competitor: "capabilities (SMS, VOICE)"
+        telnyx: "filter[features] (sms, voice, mms, ...)"
+        notes: null
+        difference: null
+      - competitor: size
+        telnyx: "filter[limit]"
+        notes: null
+        difference: null
+      - competitor: "rent / rentAny"
+        telnyx: "POST /v2/number_orders (phone_numbers[].phone_number, connection_id, messaging_profile_id)"
+        notes: "Numbers API :rent / :rentAny actions. rentAny picks any matching US local number; Telnyx needs a search then an order."
+        difference: Replace rent/rentAny with a search then POST /v2/number_orders; Telnyx has no rentAny, so pick a number from search results first.
+      - competitor: "smsConfiguration.servicePlanId"
+        telnyx: "messaging_profile_id (number order or PATCH /phone_numbers/{id}/messaging)"
+        notes: "Sinch provisioning is asynchronous (scheduledProvisioning status WAITING / IN_PROGRESS / FAILED)."
+        difference: Set messaging_profile_id on the number order or via PATCH /phone_numbers/{id}/messaging; drop Sinch's async provisioning status handling.
+      - competitor: "smsConfiguration.campaignId"
+        telnyx: "POST /10dlc/phone_number_campaigns (phoneNumber, campaignId)"
+        notes: null
+        difference: null
+      - competitor: "voiceConfiguration.appId / voiceConfiguration.trunkId / voiceConfiguration.serviceId"
+        telnyx: "connection_id on the number (Call Control app, TeXML app, or SIP connection)"
+        notes: "voiceConfiguration {type: RTC, appId} / {type: EST, trunkId} / {type: FAX, serviceId}. Fax numbers map to a Telnyx fax application (not covered by a flow here)."
+        difference: Set connection_id on the number (Call Control, TeXML or SIP connection); fax numbers map to a Telnyx fax application not covered here.
+      - competitor: callbackUrl
+        telnyx: "Telnyx number order webhooks (portal/account notification settings)"
+        notes: "Sinch callbackUrl receives provisioning/deprovisioning events."
+        difference: Replace callbackUrl with Telnyx number order webhooks configured in portal/account notification settings.
+      - competitor: release
+        telnyx: "DELETE /v2/phone_numbers/{id}"
+        notes: "Numbers API :release action."
+        difference: Use DELETE /v2/phone_numbers/{id} in place of the release action.
+      - competitor: applicationkey
+        telnyx: "connection_id on the number"
+        notes: "Voice v1 configuration/numbers assigns an applicationkey per number."
+        difference: Replace the per-number applicationkey with connection_id on the number.
+    gaps:
+      - feature: "Existing Sinch numbers"
+        severity: workaround
+        workaround: "Port the numbers to Telnyx (porting order) before cutover; release only after porting completes."
+unmapped:
+  - name: "Subprojects API and Access Keys management API"
+    description: "Programmatic project hierarchy and key rotation."
+    suggested_flow: platform.auth
+  - name: "Imported / hosted numbers (Imported Numbers and Hosting Orders API) and Porting API"
+    description: "Host non-Sinch numbers for SMS, and port numbers into Sinch."
+    suggested_flow: platform.numbers
+  - name: "Fax API"
+    description: "Send/receive fax (Numbers voiceConfiguration type=FAX)."
+    suggested_flow: fax.send
+open_questions:
+  - "Which Sinch events are signed for SMS when HMAC is enabled: inbound and delivery reports both?"
+  - "Numbers API provisioning callback event types (sent to callbackUrl / event destinations) were not enumerated here."

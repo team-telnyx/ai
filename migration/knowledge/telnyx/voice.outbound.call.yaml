@@ -1,0 +1,157 @@
+flow: voice.outbound.call
+verified_on: 2026-12-07
+recommended:
+  product: TeXML outbound call (POST /texml/calls/{connection_id})
+  why: "Closest match when the competitor call carries markup instructions (Twilio calls.create with url or twiml, Bandwidth BXML answer URL). The call takes From, To and either a Url that returns TeXML or inline Texml; with neither, the TeXML application's configured URL is used."
+alternatives:
+  - product: Voice API / Call Control (client.calls.dial)
+    when: "The app is event-driven (Bandwidth Voice API callbacks, Twilio code that drives calls with REST updates) or needs per-call AMD, streaming or recording options as dial parameters and webhook-by-webhook control."
+  - product: TeXML Twilio-compatible Calls endpoint (POST /texml/Accounts/{account_sid}/Calls)
+    when: "TeXML is used and the call needs answering-machine detection (MachineDetection, DetectionMode, AsyncAmd), status callbacks or recording parameters, which the connection-scoped endpoint does not take."
+  - product: AI Assistant outbound call (texml.initiate_ai_call / scheduled events)
+    when: "The outbound call should be handled by a Telnyx AI Assistant (see voice.ai_agent)."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-fundamentals
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call
+  - https://developers.telnyx.com/docs/voice/programmable-voice/voice-api-fundamentals
+  - https://developers.telnyx.com/docs/voice/programmable-voice/answering-machine-detection
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-answering-machine
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-ai-outbound-voice-python
+  - telnyx-twilio-migration
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+examples:
+  - path: make-outbound-phone-call-python
+    description: "Places a Call Control call with client.calls.dial and handles lifecycle webhooks."
+  - path: make-outbound-phone-call-nodejs
+    description: "Express endpoint that dials with client.calls.dial and returns the call_control_id."
+  - path: text-to-speech-phone-call-nodejs
+    description: "Dials out and speaks a TTS message on call.answered (Call Control)."
+setup_steps:
+  - "Create a TeXML application (or a Voice API application for Call Control) with an Outbound Voice Profile attached; the profile controls allowed destinations and spend limits."
+  - "Use the application ID as connection_id. Caller ID (From) must be a number on the account or otherwise allowed."
+  - "Host the TeXML instructions at a public URL or pass them inline; set the application's webhook/status URLs."
+snippets:
+  python: |
+    resp = client.texml.calls.create(
+        os.environ["TELNYX_TEXML_APP_ID"],  # connection_id
+        from_="+13125550100",
+        to="+13125550199",
+        url="https://example.com/texml/outbound.xml",
+    )
+    print(resp.call_sid)
+
+    # Call Control alternative, with answering-machine detection:
+    # client.calls.dial(connection_id=..., from_=..., to=..., answering_machine_detection="premium")
+  javascript: |
+    const resp = await client.texml.calls.create(process.env.TELNYX_TEXML_APP_ID, {
+      From: '+13125550100',
+      To: '+13125550199',
+      Url: 'https://example.com/texml/outbound.xml',
+    });
+    console.log(resp.call_sid);
+
+    // Call Control alternative, with answering-machine detection:
+    // await client.calls.dial({ connection_id, from, to, answering_machine_detection: 'premium' });
+  go: |
+    resp, err := client.Texml.Calls.New(ctx, os.Getenv("TELNYX_TEXML_APP_ID"), telnyx.TexmlCallNewParams{ // connection_id
+    	From: "+13125550100",
+    	To:   "+13125550199",
+    	URL:  telnyx.String("https://example.com/texml/outbound.xml"),
+    })
+    if err != nil {
+    	return err
+    }
+    fmt.Println(resp.CallSid)
+
+    // Call Control alternative, with answering-machine detection:
+    // client.Calls.Dial(ctx, telnyx.CallDialParams{ConnectionID: ..., From: ..., To: telnyx.CallDialParamsToUnion{OfString: telnyx.String(...)},
+    //	AnsweringMachineDetection: telnyx.CallDialParamsAnsweringMachineDetectionPremium})
+  java: |
+    import com.telnyx.sdk.models.texml.calls.CallCreateParams;
+
+    var resp = client.texml().calls().create(
+        System.getenv("TELNYX_TEXML_APP_ID"), // connection_id
+        CallCreateParams.builder()
+            .from("+13125550100")
+            .to("+13125550199")
+            .url("https://example.com/texml/outbound.xml")
+            .build());
+    System.out.println(resp.callSid());
+
+    // Call Control alternative, with answering-machine detection:
+    // client.calls().dial(CallDialParams.builder().connectionId(...).from(...).to(...)
+    //     .answeringMachineDetection(CallDialParams.AnsweringMachineDetection.PREMIUM).build());
+  ruby: |
+    resp = client.texml.calls.create(
+      ENV["TELNYX_TEXML_APP_ID"], # connection_id
+      from: "+13125550100",
+      to: "+13125550199",
+      url: "https://example.com/texml/outbound.xml"
+    )
+    puts resp.call_sid
+
+    # Call Control alternative, with answering-machine detection:
+    # client.calls.dial(connection_id: ..., from: ..., to: ..., answering_machine_detection: :premium)
+  php: |
+    $resp = $client->texml->calls->create(
+        getenv('TELNYX_TEXML_APP_ID'), // connection_id
+        from: '+13125550100',
+        to: '+13125550199',
+        url: 'https://example.com/texml/outbound.xml',
+    );
+    echo $resp->callSid;
+
+    // Call Control alternative, with answering-machine detection:
+    // $client->calls->dial(connectionID: ..., from: ..., to: ..., answeringMachineDetection: 'premium');
+  csharp: |
+    // Telnyx.net 3.1.0 has no TeXML calls API, so call REST directly. Keys are case-sensitive,
+    // so send a Dictionary (System.Text.Json would camel-case an anonymous type's From/To/Url).
+    using System.Net.Http.Headers;
+    using System.Net.Http.Json;
+    using System.Text.Json;
+
+    using var http = new HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") };
+    http.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue("Bearer", Environment.GetEnvironmentVariable("TELNYX_API_KEY"));
+
+    var res = await http.PostAsJsonAsync($"texml/calls/{Environment.GetEnvironmentVariable("TELNYX_TEXML_APP_ID")}",
+        new Dictionary<string, string>
+        {
+            ["From"] = "+13125550100",
+            ["To"] = "+13125550199",
+            ["Url"] = "https://example.com/texml/outbound.xml",
+        });
+    var call = await res.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+    Console.WriteLine(call.GetProperty("call_sid").GetString());
+
+    // Call Control alternative, with answering-machine detection (Telnyx.net 3.1.0):
+    // await new CallControlService().DialAsync(new CallControlDialOptions {
+    //     ConnectionId = ..., From = ..., To = ..., AnsweringMachineDetection = AnsweringMachineEnum.Premium });
+gotchas:
+  - "The connection-scoped TeXML endpoint returns a flat call object (call_sid, from, to, status) with no data wrapper, unlike most v2 endpoints."
+  - "Request parameter names on the TeXML REST endpoints are case-sensitive (From, To, Url, Texml). The Node SDK passes them capitalized; the Python SDK takes snake_case keywords (from_, to, url) and maps them."
+  - "Call Control AMD modes differ from Twilio: detect, detect_beep, detect_words, premium, premium_ios_call_screening_detection (the enum has more values; check the dial reference). Results arrive as call.machine.detection.ended / call.machine.greeting.ended, or call.machine.premium.* for premium."
+  - "TeXML <Dial machineDetection> accepts Enable, DetectMessageEnd or Disable (default Disable); add 'amd' to statusCallbackEvent to receive the result."
+  - "After calls.dial nothing happens on the call until your webhook handler issues commands (speak, gather, bridge...) with the returned call_control_id."
+  - "Call Control dial and transfer timeout_secs accept 5-600 seconds (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "AMD results: standard detection sends call.machine.detection.ended with result human | machine | not_sure; premium sends call.machine.premium.detection.ended with human_residence | human_business | machine | silence | fax_detected | not_sure (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "The current TeXML outbound path is POST /v2/texml/calls/{connection_id}, where connection_id is the TeXML application id (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "To list calls in progress, use GET /v2/connections/{connection_id}/active_calls (telnyx-node 7.33 SDK, generated from the Telnyx OpenAPI spec)."
+  - "TeXML returns Twilio-style AnsweredBy values even with DetectionMode=Premium. Enable gives human, machine_start, fax or unknown; DetectMessageEnd gives human, machine_end_beep, machine_end_silence, machine_end_other, fax or unknown. The Call Control premium values (human_residence, etc.) do not apply to TeXML. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-answering-machine, https://developers.telnyx.com/api-reference/callbacks/texml-call-amd."
+  - "In the Python SDK (4.193.0), texml.accounts.calls.calls(account_sid, *, body=...) takes a required 'body' dict with snake_case keys (url, application_sid, async_amd ...), not params=. The SDK tests call it that way. In telnyx-node (7.33) the same method takes the fields wrapped in body, with the API's PascalCase names sent as-is: client.texml.accounts.calls.calls(accountId, { body: { ApplicationSid, To, From, Url, Timeout, MachineDetection } }). Passing the fields flat sends an empty body; do not cast the argument to any, which hides that error. Sources: https://github.com/team-telnyx/telnyx-python/blob/master/src/telnyx/resources/texml/accounts/calls/calls.py, telnyx-node resources/texml/accounts/calls/calls.d.ts."
+  - "AMD timeout defaults depend on where it is set. REST call creation (POST /v2/texml/calls/{connection_id}, the account-scoped TeXML Calls endpoint and /v2/texml/ai_calls) defaults MachineDetectionTimeout to 30000 ms in every call-create schema of the public OpenAPI spec (https://github.com/team-telnyx/openapi). The <Dial><Number machineDetectionTimeout> attribute is documented with a 3500 ms default. Values are milliseconds (500-60000), unlike Twilio's seconds: always set the value explicitly when migrating."
+  - "Telnyx has two TeXML outbound-call endpoints. The connection-scoped POST /v2/texml/calls/{connection_id} (Python texml.calls.create, Node texml.calls.create) accepts only From, To, Url, Method and Texml. The account-scoped, Twilio-compatible POST /v2/texml/Accounts/{account_sid}/Calls (Python and Node texml.accounts.calls.calls) accepts the Twilio options: ApplicationSid, UrlMethod, Timeout, StatusCallback*, MachineDetection*, AsyncAmd, Record*, SendDigits, CallerId, TimeLimit, FallbackUrl. When the Twilio code sets any of those, use the account-scoped endpoint; extra fields on the connection-scoped one are not applied. Source: telnyx-python types/texml/call_create_params.py and types/texml/accounts/call_calls_params.py."
+  - "The account-scoped POST /v2/texml/Accounts/{account_sid}/Calls response is documented as {from, to, status} only, with no call SID (OpenAPI InitiateCallResult; telnyx-python CallCallsResponse). Do not treat a missing SID as a failed call: that reports placed calls as failed and retries them, ringing the person twice. Put your own ID in the Url and StatusCallback query strings and record CallSid from the first instruction fetch or status callback. Only the connection-scoped endpoint returns call_sid directly. Source: https://developers.telnyx.com/api-reference/texml-rest-commands/initiate-an-outbound-call."
+  - "Invalid number errors when placing calls (Twilio 21211, 21217): Telnyx returns HTTP 422 with code 10002 'Invalid phone number' or 10016 'Phone number must be in +E.164 format' (source.pointer names the field, for example /To). Treat them as permanent. Source: https://developers.telnyx.com/docs/development/api-fundamentals/api-errors"
+open_questions: []

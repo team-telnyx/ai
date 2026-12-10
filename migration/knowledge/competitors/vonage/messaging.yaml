@@ -1,0 +1,382 @@
+competitor: vonage
+product: messaging
+display_name: Vonage Messages API and legacy SMS API
+docs: https://developer.vonage.com/en/messages/overview
+verified_on: 2026-12-07
+# Two send APIs coexist in Vonage codebases:
+#   Messages API  POST https://api.nexmo.com/v1/messages (regional api-eu / api-us / api-ap), JSON,
+#                 JWT or Basic auth; channel sms | mms | whatsapp | rcs | messenger | viber;
+#                 inbound/status webhooks configured on the Application (messages capability).
+#   SMS API       POST https://rest.nexmo.com/sms/json, form-encoded, api_key/api_secret (or sig);
+#                 inbound (moCallBackUrl) and delivery receipts (drCallBackUrl) configured per
+#                 account or per number; GET query parameters by default.
+# Parameter naming: Messages fields are listed as wire name / Node SDK camelCase name.
+# Legacy SMS fields keep their hyphenated wire names (status-report-req, client-ref).
+sources:
+  - https://developer.vonage.com/en/api/messages
+  - https://developer.vonage.com/api/v1/developer/api/file/messages?format=json&download=true
+  - https://developer.vonage.com/en/api/sms
+  - https://developer.vonage.com/api/v1/developer/api/file/sms?format=json&download=true
+  - https://developer.vonage.com/en/api/10dlc
+  - https://developer.vonage.com/api/v1/developer/api/file/10dlc?format=json&download=true
+  - https://developer.vonage.com/en/10-dlc/linking-numbers
+  - https://developer.vonage.com/en/api/account
+  - https://github.com/Vonage/vonage-node-sdk/tree/main/packages/messages
+  - https://github.com/Vonage/vonage-python-sdk/blob/main/messages/README.md
+  - https://github.com/Vonage/vonage-python-sdk/blob/main/sms/README.md
+  - https://developers.telnyx.com/docs/messaging/messages/send-message
+  - https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+  - https://developers.telnyx.com/api-reference/messages/send-a-message
+  - https://developers.telnyx.com/api-reference/brands/create-brand
+  - https://developers.telnyx.com/api-reference/campaign/submit-campaign
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+mappings:
+  # ================================================================== outbound
+  - flow: msg.outbound.sms
+    constructs:
+      - kind: rest
+        name: "POST https://api.nexmo.com/v1/messages (channel sms | mms)"
+        docs: https://developer.vonage.com/en/api/messages#SendMessage
+        example:
+          language: javascript
+          code: |
+            const { Vonage } = require('@vonage/server-sdk');
+            const { SMS } = require('@vonage/messages');
+            const vonage = new Vonage({ applicationId: process.env.VONAGE_APPLICATION_ID,
+                                        privateKey: process.env.VONAGE_PRIVATE_KEY_PATH });
+            const { messageUUID } = await vonage.messages.send(new SMS({
+              to: '447700900000', from: '447700900001', text: 'Hello', clientRef: 'order-42',
+            }));
+      - kind: rest
+        name: "POST https://rest.nexmo.com/sms/json (legacy SMS API)"
+        docs: https://developer.vonage.com/en/api/sms#send-an-sms
+        example:
+          language: python
+          code: |
+            from vonage import Auth, Vonage
+            from vonage_sms import SmsMessage
+            client = Vonage(Auth(api_key=os.environ["VONAGE_API_KEY"], api_secret=os.environ["VONAGE_API_SECRET"]))
+            resp = client.sms.send(SmsMessage(to="447700900000", from_="AcmeInc", text="Hello"))
+            print(resp.messages[0].message_id, resp.messages[0].status)
+      - kind: sdk
+        name: "messages.send(new SMS|MMSImage|MMSContent(...)) (Node) / messages.send(Sms(...)) (Python) / sms.send (Node, Python) / client.sms.send (Ruby)"
+        docs: https://github.com/Vonage/vonage-python-sdk/blob/main/messages/README.md
+    parameters:
+      # ---- Messages API
+      - competitor: to
+        telnyx: to
+        notes: "Vonage: E.164 without leading '+' or '00' (447700900000). Telnyx: +E.164 or short code."
+        difference: "Prefix '+'. Code that strips '+' before sending must stop doing so."
+      - competitor: from
+        telnyx: "from / messaging_profile_id"
+        notes: "Vonage: number without '+', or alphanumeric sender where allowed. Telnyx: +E.164, short code or alphanumeric sender ID; alphanumeric and number-pool sends need messaging_profile_id."
+        difference: "Prefix '+' on numbers; alphanumeric senders need a messaging profile."
+      - competitor: channel
+        telnyx: "type (SMS | MMS)"
+        notes: "Telnyx infers MMS from media_urls; type is optional. whatsapp, rcs, messenger, viber channels: see unmapped."
+        difference: Send type as SMS or MMS (optional; Telnyx infers MMS from media_urls); whatsapp, rcs, messenger and viber channels are unmapped, so flag them.
+      - competitor: message_type / messageType
+        telnyx: null
+        notes: "text, image, audio, video, file, vcard, content. Telnyx has one send shape: text plus media_urls."
+        difference: "Flatten: text -> text; image/audio/video/file/vcard url -> media_urls[]."
+      - competitor: text
+        telnyx: text
+        notes: "Vonage Messages SMS text up to 3200 characters (auto-concatenated)."
+        difference: null
+      - competitor: sms.encoding_type / encodingType
+        telnyx: encoding
+        notes: "Vonage text | unicode | auto (default auto). Telnyx auto (default) | gsm7 | ucs2."
+        difference: "unicode -> ucs2. For text, prefer omitting encoding (auto, or the profile's smart_encoding): Telnyx gsm7 rejects a message containing characters it cannot encode with a 400."
+      - competitor: sms.content_id / sms.entity_id
+        telnyx: null
+        notes: "India DLT template and principal-entity IDs. No field on the Telnyx send request."
+        difference: "No Telnyx equivalent: India DLT content_id/entity_id have no field on the Telnyx send request; drop them and flag in the migration notes."
+      - competitor: sms.pool_id
+        telnyx: messaging_profile_id
+        notes: "Vonage Number Pools pick the sender; from stays required as fallback. Telnyx number pool is a messaging profile setting (POST /messages/number_pool or messaging_profile_id without from)."
+        difference: "Configure number pool on the messaging profile."
+      - competitor: client_ref / clientRef
+        telnyx: null
+        notes: "Up to 100 characters, echoed on every status webhook. No echo field found on Telnyx /v2/messages."
+        difference: "Store the Telnyx message id (data.id) against your reference instead."
+      - competitor: webhook_url / webhookUrl
+        telnyx: webhook_url
+        notes: "Per-message status webhook override on both. Telnyx also has webhook_failover_url."
+        difference: null
+      - competitor: webhook_version / webhookVersion
+        telnyx: null
+        notes: "v0.1 vs v1 webhook formats on Vonage."
+        difference: "Handlers must be rewritten for the Telnyx event envelope anyway."
+      - competitor: ttl
+        telnyx: validity_period_secs
+        notes: "Vonage SMS API ttl is milliseconds; Messages API ttl is seconds (SMS: 20-604800 s, default 72 h attempted delivery; MMS: 300-259200 s). Telnyx: the published API reference (developers.telnyx.com/api-reference/messages/send-a-message) documents validity_period_secs in milliseconds despite the name, default 3600000 (1 hour); a message still queued past valid_until is discarded as sending_failed. telnyx-node 7.33 and telnyx-python do not type the field yet: pass it as an extra body parameter. Newly added: absent from the 1 Dec 2026 public OpenAPI spec, so test before relying on it."
+        difference: "Convert to milliseconds for validity_period_secs (despite the name); the Telnyx default is 1 hour, shorter than Vonage's 72 h."
+      - competitor: trusted_recipient / trustedRecipient (trusted_sender deprecated)
+        telnyx: null
+        notes: "Bypasses Vonage Fraud Defender rules per message."
+        difference: "No Telnyx equivalent: drop trusted_recipient, since there is no per-message fraud-rule bypass on Telnyx; flag it in the migration notes."
+      - competitor: failover
+        telnyx: null
+        notes: "Vonage sends the next message in the array (for example WhatsApp then SMS) when the previous one is rejected or not delivered in time."
+        difference: "Implement fallback in the app on message.finalized failure."
+      - competitor: image.url / audio.url / video.url / file.url / vcard.url
+        telnyx: media_urls
+        notes: "One attachment per Vonage message (or several with message_type content). Telnyx total media must be under 1 MB."
+        difference: "Check media sizes against the 1 MB total."
+      - competitor: image.caption / video.caption / file.caption
+        telnyx: text
+        notes: "Caption max 3000 characters on Vonage."
+        difference: null
+      - competitor: content.url / content.type
+        telnyx: media_urls
+        notes: null
+        difference: null
+      - competitor: mms.participants
+        telnyx: "POST /v2/messages/group_mms (to as an array)"
+        notes: "Vonage group MMS participants."
+        difference: Send group MMS via POST /v2/messages/group_mms with the recipients as a 'to' array.
+      - competitor: "response message_uuid / messageUUID"
+        telnyx: data.id
+        notes: null
+        difference: null
+      # ---- legacy SMS API
+      - competitor: "sms api_key / api_secret (form fields or Basic)"
+        telnyx: "Authorization: Bearer TELNYX_API_KEY"
+        notes: "See platform.auth."
+        difference: null
+      - competitor: "sms to / from / text"
+        telnyx: "to / from / text"
+        notes: "Same '+' difference as Messages."
+        difference: "Prefix '+'."
+      - competitor: "sms type (text | unicode | binary)"
+        telnyx: encoding
+        notes: "Binary SMS (body, udh, protocol-id) is not supported by Telnyx /v2/messages."
+        difference: Map sms type to Telnyx encoding; binary SMS (body, udh, protocol-id) is not supported by /v2/messages, so flag any binary usage.
+      - competitor: status-report-req
+        telnyx: "use_profile_webhooks / webhook_url"
+        notes: "Vonage default true. Telnyx sends delivery webhooks when a webhook URL is set."
+        difference: Drop status-report-req; Telnyx sends delivery webhooks whenever a webhook URL is set (webhook_url or profile webhooks).
+      - competitor: "sms callback"
+        telnyx: webhook_url
+        notes: "Per-message delivery-receipt URL, max 100 characters on Vonage."
+        difference: null
+      - competitor: "sms ttl"
+        telnyx: validity_period_secs
+        notes: "Milliseconds (20000-604800000, default 259200000) on the SMS API, seconds on Messages. Telnyx validity_period_secs is documented in milliseconds despite the name, default 3600000 (1 hour); newly added and not yet in the public OpenAPI spec or SDK types (see the ttl row)."
+        difference: "SMS API ttl is already milliseconds: pass it as validity_period_secs unchanged; the Telnyx default is 1 hour, shorter than Vonage's 72 h."
+      - competitor: "sms client-ref / account-ref"
+        telnyx: null
+        notes: null
+        difference: null
+      - competitor: "sms message-class / udh / body / protocol-id"
+        telnyx: null
+        notes: "Flash SMS and binary SMS options."
+        difference: "No Telnyx equivalent: drop message-class/udh/body/protocol-id (Flash and binary SMS) and flag any use in the migration notes."
+      - competitor: "sms entity-id / content-id / pool-id / trusted-number"
+        telnyx: "messaging_profile_id (pool only)"
+        notes: null
+        difference: null
+      - competitor: "VONAGE_SMS_FROM / NEXMO_SMS_FROM / sms_from"
+        telnyx: "from (TELNYX_FROM_NUMBER, app-defined)"
+        notes: "Default sender read from config by laravel/vonage-notification-channel and similar wrappers (https://laravel.com/docs/notifications#sms-notifications); it becomes the SMS from. On Telnyx set it to a +E.164 number on a messaging profile, a short code, or an alphanumeric sender ID (alphanumeric senders also need messaging_profile_id)."
+        difference: "Vonage numbers are stored without '+'; prefix '+' and make sure the number is assigned to a Telnyx messaging profile."
+      - competitor: "sms sig / timestamp (signed requests)"
+        telnyx: null
+        notes: "Request signing with the signature secret instead of api_secret."
+        difference: "Telnyx requests are authenticated with the API key only."
+      - competitor: "response messages[].status ('0' = success) / messages[].message-id / message-count"
+        telnyx: "HTTP status + data.id + data.parts"
+        notes: "The SMS API returns HTTP 200 with a per-part status code; non-'0' is an error."
+        difference: "Error handling moves from status codes in the body to HTTP errors."
+    gaps:
+      - feature: "Channel failover (failover array)"
+        severity: workaround
+        workaround: "Send the fallback message from the status-webhook handler."
+      - feature: "client_ref echoed on status webhooks"
+        severity: workaround
+        workaround: "Persist a mapping from Telnyx message id to the app's reference."
+      - feature: "Message TTL / validity period"
+        severity: workaround
+        workaround: "Not available on the send request; accept carrier defaults."
+      - feature: "Binary / flash SMS (udh, message-class, binary body)"
+        severity: blocker
+        workaround: "No Telnyx equivalent found; confirm with Telnyx support if the app depends on it."
+      - feature: "India DLT entity_id / content_id per message"
+        severity: workaround
+        workaround: "Confirm how Telnyx handles DLT registration for India traffic before migrating those sends."
+
+  # ================================================================== inbound
+  - flow: msg.inbound.sms
+    constructs:
+      - kind: webhook
+        name: "Messages API inbound webhook (application messages.webhooks.inbound_url, POST JSON)"
+        docs: https://developer.vonage.com/en/api/messages#inbound-message
+        example:
+          language: javascript
+          code: |
+            app.post('/webhooks/inbound', express.json(), (req, res) => {
+              const { from, to, text, message_uuid, channel } = req.body; // from/to without '+'
+              const keyword = req.body.sms?.keyword;
+              res.sendStatus(200);
+            });
+      - kind: webhook
+        name: "Legacy SMS inbound (moCallBackUrl / number moHttpUrl; GET query params by default)"
+        docs: https://developer.vonage.com/en/api/sms#inbound-sms
+    parameters:
+      - competitor: from
+        telnyx: data.payload.from.phone_number
+        notes: "Vonage sends numbers without '+'."
+        difference: "Telnyx numbers carry '+'; normalise before database lookups."
+      - competitor: to
+        telnyx: "data.payload.to[0].phone_number"
+        notes: null
+        difference: null
+      - competitor: text
+        telnyx: data.payload.text
+        notes: null
+        difference: null
+      - competitor: message_uuid
+        telnyx: data.payload.id
+        notes: null
+        difference: null
+      - competitor: timestamp
+        telnyx: data.payload.received_at
+        notes: null
+        difference: null
+      - competitor: channel / message_type
+        telnyx: data.payload.type
+        notes: "Telnyx type SMS or MMS."
+        difference: null
+      - competitor: image.url / video.url / audio.url / file.url / vcard.url
+        telnyx: "data.payload.media[].url"
+        notes: "Vonage sends one typed object; Telnyx an array with url and content_type."
+        difference: Replace the single typed url object with a Telnyx media array of entries carrying url and content_type under data.payload.media.
+      - competitor: sms.keyword
+        telnyx: null
+        notes: "Vonage uppercases the first word. Derive it from text."
+        difference: "Compute text.split()[0].upper() in the handler."
+      - competitor: sms.num_messages
+        telnyx: data.payload.parts
+        notes: null
+        difference: null
+      - competitor: usage.price / usage.currency (EUR)
+        telnyx: data.payload.cost
+        notes: null
+        difference: "Currency differs (Telnyx bills in USD)."
+      - competitor: "legacy msisdn"
+        telnyx: data.payload.from.phone_number
+        notes: null
+        difference: "Add '+'."
+      - competitor: "legacy messageId / message-timestamp / keyword / type"
+        telnyx: "data.payload.id / data.payload.received_at / (derive) / data.payload.encoding (unconfirmed)"
+        notes: null
+        difference: null
+      - competitor: "legacy concat / concat-ref / concat-total / concat-part"
+        telnyx: null
+        notes: "Vonage's legacy SMS API can deliver each part separately for the app to reassemble. Telnyx delivers concatenated messages as one message.received (parts count)."
+        difference: "Remove reassembly code."
+      - competitor: "legacy api-key / nonce / sig / timestamp"
+        telnyx: "telnyx-signature-ed25519 / telnyx-timestamp headers"
+        notes: "See platform.webhook_security."
+        difference: null
+    gaps:
+      - feature: "GET query-string inbound webhooks (legacy default)"
+        severity: cosmetic
+        workaround: "Telnyx always POSTs JSON; change the route method."
+
+  # ================================================================== status
+  - flow: msg.status
+    constructs:
+      - kind: webhook
+        name: "Messages API status webhook (application messages.webhooks.status_url or webhook_url)"
+        docs: https://developer.vonage.com/en/api/messages#message-status
+      - kind: webhook
+        name: "Legacy SMS delivery receipt (drCallBackUrl or per-message callback)"
+        docs: https://developer.vonage.com/en/api/sms#delivery-receipt
+    parameters:
+      - competitor: status
+        telnyx: "data.payload.to[].status (message.sent / message.finalized)"
+        notes: "Vonage Messages SMS/MMS: submitted, delivered, rejected, undeliverable (other channels add read). Telnyx: queued, sending, sent, delivered, sending_failed, delivery_failed, delivery_unconfirmed. Suggested mapping (a migration choice): submitted->sent, delivered->delivered, rejected->sending_failed, undeliverable->delivery_failed."
+        difference: "Status is per recipient on Telnyx; rewrite the switch."
+      - competitor: error.type / error.title / error.detail
+        telnyx: "data.payload.errors[] (code, title, detail)"
+        notes: "Error codes differ."
+        difference: Rewrite error handling for Telnyx data.payload.errors[] (code, title, detail); error codes differ from Vonage's error.type/title/detail.
+      - competitor: client_ref
+        telnyx: null
+        notes: null
+        difference: "Look the reference up by data.payload.id."
+      - competitor: sms.count_total / sms.segments[]
+        telnyx: data.payload.parts
+        notes: "Per-segment status is not reported by Telnyx."
+        difference: Read data.payload.parts for segment count; Telnyx does not report per-segment status, so drop any sms.segments[] handling.
+      - competitor: usage.price
+        telnyx: data.payload.cost.amount
+        notes: null
+        difference: "EUR vs USD."
+      - competitor: workflow.items_number / items_total
+        telnyx: null
+        notes: "Failover workflow position."
+        difference: "No Telnyx equivalent: drop failover workflow position fields (items_number/items_total)."
+      - competitor: "DLR status"
+        telnyx: "data.payload.to[].status"
+        notes: "Suggested mapping: accepted/buffered->sent, delivered->delivered, failed/expired->delivery_failed, rejected->sending_failed, unknown->delivery_unconfirmed."
+        difference: "Map Vonage DLR statuses to Telnyx to[].status: accepted/buffered->sent, delivered->delivered, failed/expired->delivery_failed, rejected->sending_failed, unknown->delivery_unconfirmed."
+      - competitor: "legacy err-code / scts / network-code / price / messageId / client-ref"
+        telnyx: "data.payload.errors / completed_at / to[].carrier / cost / id / null"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Per-segment delivery status"
+        severity: cosmetic
+        workaround: "Use the final per-recipient status."
+
+  # ================================================================== compliance
+  - flow: msg.compliance
+    constructs:
+      - kind: rest
+        name: "10DLC API https://api-eu.vonage.com/v1/10dlc (brands, vetting, campaigns, numbers)"
+        docs: https://developer.vonage.com/en/api/10dlc
+      - kind: config
+        name: "Dashboard: Brands and Campaigns (10DLC), number linking"
+        docs: https://developer.vonage.com/en/10-dlc/linking-numbers
+    parameters:
+      - competitor: "brands entity_type / display_name / company_name / first_name / last_name / postal_code / stock_symbol / stock_exchange / mobile_phone / verification_email"
+        telnyx: "POST /v2/10dlc/brand"
+        notes: "Field names change from snake_case to camelCase: entity_type->entityType, display_name->displayName, company_name->companyName, first_name/last_name->firstName/lastName, postal_code->postalCode, stock_symbol/stock_exchange->stockSymbol/stockExchange, mobile_phone->mobilePhone, verification_email->businessContactEmail (unconfirmed equivalence). ein, phone, street, city, state, country, email, website, vertical keep their names."
+        difference: "Vonage phone numbers have no '+'; Telnyx expects +E.164."
+      - competitor: "brands vetting"
+        telnyx: "POST /v2/10dlc/brand/{brandId}/externalVetting"
+        notes: null
+        difference: null
+      - competitor: "campaigns usecase / sub_usecases / sample_one / message_flow / help_message / opt_in_message / opt_out_message / consent_mechanisms / tc_agreed"
+        telnyx: "POST /v2/10dlc/campaignBuilder"
+        notes: "usecase, sub_usecases->subUsecases, description, sample_one..sample_five->sample1..sample5, message_flow->messageFlow, help_message->helpMessage, opt_in_message->optinMessage, opt_out_message->optoutMessage, help_keywords->helpKeywords, opt_in_keywords->optinKeywords, opt_out_keywords->optoutKeywords, embedded_link->embeddedLink, embedded_phone->embeddedPhone, age_gated->ageGated, direct_lending->directLending, privacy_policy->privacyPolicyLink, terms_and_conditions->termsAndConditionsLink, tc_agreed->termsAndConditions."
+        difference: "Vonage consent_mechanisms, message_flow_details, frequency, pricing_disclosure and carrier_disclaimer have no direct Telnyx field; fold them into messageFlow."
+      - competitor: "campaigns numbers"
+        telnyx: "POST /v2/10dlc/phone_number_campaigns {phoneNumber, campaignId}"
+        notes: "Linking is asynchronous on Vonage (Pending state)."
+        difference: null
+      - competitor: "partnercampaigns import"
+        telnyx: "POST /v2/10dlc/campaign/acceptSharing/{campaignId}"
+        notes: "Both accept campaigns shared by another CSP via TCR."
+        difference: null
+    gaps:
+      - feature: "Moving campaigns registered by Vonage as CSP to Telnyx"
+        severity: blocker
+        workaround: "Unconfirmed whether Vonage can share its CSP campaigns to Telnyx through TCR; otherwise re-register brand and campaign on Telnyx before porting numbers."
+unmapped:
+  - name: "RCS channel (channel rcs, revoke)"
+    description: "Telnyx has POST /v2/messages/rcs; agent onboarding differs."
+    suggested_flow: msg.rcs
+  - name: "Viber Business Messages and Facebook Messenger channels"
+    description: "No Telnyx equivalent found."
+    suggested_flow: msg.ott_channels
+  - name: "Email channel (Messages API)"
+    description: "Email via Messages API."
+    suggested_flow: msg.email
+  - name: "Number Pools (sms.pool_id)"
+    description: "Sender pools; closest Telnyx feature is the messaging-profile number pool."
+    suggested_flow: msg.outbound.sms
+open_questions:
+  - "Can Vonage-registered (Vonage as CSP) 10DLC campaigns be shared to Telnyx, or must they be re-registered? Partly answered from public docs (2026-12-07, low confidence): Telnyx only documents campaign sharing from an upstream CSP you control: you give Telnyx your own TCR CSP ID, then pick Telnyx as connectivity partner in the TCR CSP portal, and Telnyx accepts it (shared campaigns are then managed at the upstream CSP). Where Bandwidth, Sinch, Vonage or Twilio is the CSP, no Telnyx page says the campaign can be shared directly. Bandwidth's own guide describes a TCR 'CSP migration' to your own CSP ID as the step before any CNP move, so otherwise plan to re-register on Telnyx. Source: https://developers.telnyx.com/docs/messaging/10dlc/isv-reseller-onboarding, https://support.telnyx.com/en/articles/6339158-bring-campaigns-registered-with-the-campaign-registry-to-your-telnyx-account."

@@ -470,4 +470,4 @@ After 5 failures, the webhook is marked as failed.
 ## Resources
 
 - [Webhook API Reference](https://developers.telnyx.com/docs/api/v2/webhooks)
-- [Webhook Security](https://developers.telnyx.com/docs/webhooks/security)
+- [Webhook Security](https://developers.telnyx.com/docs/development/api-fundamentals/webhooks/receiving-webhooks)

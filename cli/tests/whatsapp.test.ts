@@ -6,7 +6,7 @@
  * those tests use the fake `telnyx` binary and assert exact flag passing.
  *
  * whatsapp-templates and setup-whatsapp now call the Telnyx REST API directly
- * (AIF-326: the pinned Go CLI built a doubled `/v2/v2/whatsapp/...` path that
+ * (the pinned Go CLI built a doubled `/v2/v2/whatsapp/...` path that
  * 404'd every whatsapp:* resource command). Those tests stand up a throwaway
  * local HTTP server as the API and assert on the requests it receives.
  */
@@ -214,7 +214,7 @@ type RouteResponder = (req: RecordedRequest) => { status?: number; json: unknown
  * Every request is recorded (method, path, query, parsed JSON body) and the
  * responder decides the reply. An unmatched route returns 404 with a
  * Telnyx-shaped error envelope so a regression to the doubled `/v2/v2` path or
- * a wrong endpoint fails loudly (this is exactly the AIF-326 symptom).
+ * a wrong endpoint fails loudly (this is exactly the doubled-path symptom).
  */
 function startMockApi(responder: RouteResponder): Promise<MockApi> {
   const requests: RecordedRequest[] = [];
@@ -307,6 +307,8 @@ describe("WhatsApp commands", () => {
     assert.ok(output.includes("whatsapp-send"), "help must list whatsapp-send");
     assert.ok(output.includes("whatsapp-templates"), "help must list whatsapp-templates");
     assert.ok(output.includes("--waba-id"), "help must document --waba-id flag");
+    assert.ok(output.includes("--template-id"), "help must document template lifecycle selection");
+    assert.ok(output.includes("--delete"), "help must document template deletion mode");
     assert.ok(output.includes("--template-name"), "help must document --template-name flag");
     assert.ok(output.includes("--interactive <json>"), "help must document rich interactive payloads");
     assert.ok(output.includes("--sticker <json>"), "help must document sticker payloads");
@@ -325,6 +327,9 @@ describe("WhatsApp commands", () => {
     assert.ok(data.api_capabilities["💬 WhatsApp"][0].actions.includes("send_whatsapp_interactive"));
     assert.ok(data.api_capabilities["💬 WhatsApp"][0].actions.includes("send_whatsapp_sticker"));
     assert.ok(data.api_capabilities["💬 WhatsApp"][0].actions.includes("send_whatsapp_contacts"));
+    assert.ok(data.api_capabilities["💬 WhatsApp"][0].actions.includes("get_whatsapp_template"));
+    assert.ok(data.api_capabilities["💬 WhatsApp"][0].actions.includes("update_whatsapp_template"));
+    assert.ok(data.api_capabilities["💬 WhatsApp"][0].actions.includes("delete_whatsapp_template"));
   });
 
   it("whatsapp-send constructs correct text message JSON and passes to Go CLI", () => {
@@ -498,7 +503,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("whatsapp-templates list GETs /v2/whatsapp/message_templates WITHOUT the broken filter[waba_id] (AIF-326)", async () => {
+  it("whatsapp-templates list GETs /v2/whatsapp/message_templates WITHOUT the broken filter[waba_id]", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "GET" && req.path === "/whatsapp/message_templates") {
         // Live API returns waba_id: null on records — the server-side filter would
@@ -513,7 +518,7 @@ describe("WhatsApp commands", () => {
       const data = JSON.parse(stdout);
       assert.equal(data.waba_id, "waba_abc");
       assert.ok(data.templates.length > 0, "should still return templates whose waba_id is null");
-      // The single request must hit the un-doubled resource path (the AIF-326 bug
+      // The single request must hit the un-doubled resource path (the old bug
       // was a doubled `/v2/v2/...`; the mock base URL already carries the /v2).
       assert.equal(mock.requests.length, 1);
       assert.equal(mock.requests[0].path, "/whatsapp/message_templates");
@@ -563,7 +568,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("whatsapp-templates list forwards filter[status] when --status is provided (AIF-326)", async () => {
+  it("whatsapp-templates list forwards filter[status] when --status is provided", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "GET" && req.path === "/whatsapp/message_templates") {
         return { json: { data: [] } };
@@ -581,7 +586,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("whatsapp-templates create POSTs /v2/whatsapp/message_templates with the components array (AIF-326)", async () => {
+  it("whatsapp-templates create POSTs /v2/whatsapp/message_templates with the components array", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "POST" && req.path === "/whatsapp/message_templates") {
         return { json: { data: { id: "tpl_new", name: (req.body?.name as string) ?? "", status: "PENDING" } } };
@@ -615,7 +620,137 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("setup-whatsapp GETs the un-doubled WABA + phone-number REST paths and picks the first WABA (AIF-326)", async () => {
+  it("whatsapp-templates retrieves one template with GET /v2/whatsapp/message_templates/:id", async () => {
+    const mock = await startMockApi((req) => {
+      if (req.method === "GET" && req.path === "/whatsapp/message_templates/tpl_get") {
+        return { json: { data: { id: "tpl_get", name: "order_ready", category: "UTILITY", status: "APPROVED", components: [{ type: "BODY", text: "Ready" }] } } };
+      }
+      return undefined;
+    });
+    try {
+      const { status, stdout } = await runCliAsync(
+        ["whatsapp-templates", "--get", "--template-id", "tpl_get", "--json"],
+        restEnv(mock),
+      );
+      assert.equal(status, 0);
+      assert.deepEqual(JSON.parse(stdout), {
+        template_id: "tpl_get",
+        template: { id: "tpl_get", name: "order_ready", category: "UTILITY", status: "APPROVED", components: [{ type: "BODY", text: "Ready" }] },
+      });
+      assert.equal(mock.requests.length, 1);
+      assert.equal(mock.requests[0].method, "GET");
+      assert.equal(mock.requests[0].path, "/whatsapp/message_templates/tpl_get");
+      assert.equal(mock.requests[0].body, undefined);
+    } finally {
+      await mock.close();
+    }
+  });
+
+  it("whatsapp-templates updates category and components with PATCH /v2/whatsapp/message_templates/:id", async () => {
+    const mock = await startMockApi((req) => {
+      if (req.method === "PATCH" && req.path === "/whatsapp/message_templates/tpl_update") {
+        return { json: { data: { id: "tpl_update", name: "order_ready", category: req.body?.category, components: req.body?.components, status: "PENDING" } } };
+      }
+      return undefined;
+    });
+    try {
+      const component = '[{"type":"BODY","text":"Your order has shipped"}]';
+      const { status, stdout } = await runCliAsync(
+        ["whatsapp-templates", "--update", "--template-id", "tpl_update", "--category", "MARKETING", "--component", component, "--json"],
+        restEnv(mock),
+      );
+      assert.equal(status, 0);
+      assert.deepEqual(JSON.parse(stdout), {
+        template_id: "tpl_update",
+        template: {
+          id: "tpl_update",
+          name: "order_ready",
+          category: "MARKETING",
+          components: [{ type: "BODY", text: "Your order has shipped" }],
+          status: "PENDING",
+        },
+      });
+      assert.equal(mock.requests.length, 1);
+      assert.equal(mock.requests[0].method, "PATCH");
+      assert.equal(mock.requests[0].path, "/whatsapp/message_templates/tpl_update");
+      assert.deepEqual(mock.requests[0].body, {
+        category: "MARKETING",
+        components: [{ type: "BODY", text: "Your order has shipped" }],
+      });
+    } finally {
+      await mock.close();
+    }
+  });
+
+  it("whatsapp-templates deletes with DELETE /v2/whatsapp/message_templates/:id only after bare --confirm", async () => {
+    const mock = await startMockApi((req) => {
+      if (req.method === "DELETE" && req.path === "/whatsapp/message_templates/tpl_delete") {
+        return { status: 204, json: {} };
+      }
+      return undefined;
+    });
+    try {
+      const rejected = await runCliAsync(
+        ["whatsapp-templates", "--delete", "--template-id", "tpl_delete", "--json"],
+        restEnv(mock),
+      );
+      assert.notEqual(rejected.status, 0);
+      assert.match(rejected.stderr, /--confirm is required/);
+      assert.equal(mock.requests.length, 0, "must not delete without --confirm");
+
+      const valuedConfirm = await runCliAsync(
+        ["whatsapp-templates", "--delete", "--template-id", "tpl_delete", "--confirm", "true", "--json"],
+        restEnv(mock),
+      );
+      assert.notEqual(valuedConfirm.status, 0);
+      assert.match(valuedConfirm.stderr, /--confirm is required/);
+      assert.equal(mock.requests.length, 0, "must require a bare --confirm");
+
+      const accepted = await runCliAsync(
+        ["whatsapp-templates", "--delete", "--template-id", "tpl_delete", "--confirm", "--json"],
+        restEnv(mock),
+      );
+      assert.equal(accepted.status, 0, accepted.stderr);
+      assert.deepEqual(JSON.parse(accepted.stdout), { template_id: "tpl_delete", deleted: true });
+      assert.equal(mock.requests.length, 1);
+      assert.equal(mock.requests[0].method, "DELETE");
+      assert.equal(mock.requests[0].path, "/whatsapp/message_templates/tpl_delete");
+      assert.equal(mock.requests[0].body, undefined);
+    } finally {
+      await mock.close();
+    }
+  });
+
+  it("whatsapp-templates validates lifecycle modes locally before making REST requests", async () => {
+    const mock = await startMockApi(() => undefined);
+    try {
+      const noUpdate = await runCliAsync(
+        ["whatsapp-templates", "--update", "--template-id", "tpl_update", "--json"],
+        restEnv(mock),
+      );
+      assert.notEqual(noUpdate.status, 0);
+      assert.match(noUpdate.stderr, /at least one of --category or --component/);
+
+      const noTemplateId = await runCliAsync(
+        ["whatsapp-templates", "--get", "--json"],
+        restEnv(mock),
+      );
+      assert.notEqual(noTemplateId.status, 0);
+      assert.match(noTemplateId.stdout, /--template-id is required/);
+
+      const conflictingModes = await runCliAsync(
+        ["whatsapp-templates", "--get", "--delete", "--template-id", "tpl_get", "--confirm", "--json"],
+        restEnv(mock),
+      );
+      assert.notEqual(conflictingModes.status, 0);
+      assert.match(conflictingModes.stdout, /mutually exclusive/);
+      assert.equal(mock.requests.length, 0, "invalid modes must not make REST requests");
+    } finally {
+      await mock.close();
+    }
+  });
+
+  it("setup-whatsapp GETs the un-doubled WABA + phone-number REST paths and picks the first WABA", async () => {
     const mock = await startMockApi(setupWhatsappResponder("connected"));
     try {
       const { status, stdout } = await runCliAsync(["setup-whatsapp", "--json"], restEnv(mock));
@@ -636,7 +771,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("setup-whatsapp with --code POSTs the verify endpoint with the code (AIF-326)", async () => {
+  it("setup-whatsapp with --code POSTs the verify endpoint with the code", async () => {
     const mock = await startMockApi(setupWhatsappResponder("pending"));
     try {
       const { status } = await runCliAsync(["setup-whatsapp", "--code", "123456", "--json"], restEnv(mock));
@@ -649,7 +784,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("setup-whatsapp with --display-name and --category PATCHes the profile (AIF-326)", async () => {
+  it("setup-whatsapp with --display-name and --category PATCHes the profile", async () => {
     const mock = await startMockApi(setupWhatsappResponder("connected"));
     try {
       const { status } = await runCliAsync(["setup-whatsapp", "--display-name", "Acme", "--category", "RETAIL", "--json"], restEnv(mock));
@@ -712,7 +847,7 @@ describe("WhatsApp commands", () => {
     }
   });
 
-  it("whatsapp-templates list parses the full data envelope (AIF-326)", async () => {
+  it("whatsapp-templates list parses the full data envelope", async () => {
     const mock = await startMockApi((req) => {
       if (req.method === "GET" && req.path === "/whatsapp/message_templates") {
         return {

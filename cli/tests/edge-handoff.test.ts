@@ -67,6 +67,26 @@ type FakeEdgeOptions = {
   customDomainCertFlag?: boolean;
   customDomainKeyFlag?: boolean;
   customDomainDeleteYes?: boolean;
+  cpuSandboxes?: boolean;
+  cpuSandboxTemplate?: boolean;
+  cpuSandboxRegion?: boolean;
+  cpuSandboxNoWait?: boolean;
+  cpuTemplateLogs?: boolean;
+  cpuTemplateLogsSource?: boolean;
+  cpuTemplateLogsFollow?: boolean;
+  cpuTemplateLogsRegion?: boolean;
+  gpuSandboxes?: boolean;
+  gpuSandboxImage?: boolean;
+  gpuSandboxGpu?: boolean;
+  gpuSandboxWait?: boolean;
+  gpuSandboxIdempotency?: boolean;
+  cpuSandboxPrivateNetwork?: boolean;
+  tunnelRun?: boolean;
+  privateNetworkTunnelRoutes?: boolean;
+  wireguardIngress?: boolean;
+  tailscaleIngress?: boolean;
+  sqlDatabaseImport?: boolean;
+  selfUpdate?: boolean;
   argLog?: boolean;
 };
 
@@ -128,6 +148,26 @@ function withFakeEdgeCli(options: FakeEdgeOptions | AuthMode = "api_key") {
   const customDomainCertFlag = config.customDomainCertFlag ?? true;
   const customDomainKeyFlag = config.customDomainKeyFlag ?? true;
   const customDomainDeleteYes = config.customDomainDeleteYes ?? true;
+  const cpuSandboxes = config.cpuSandboxes ?? true;
+  const cpuSandboxTemplate = config.cpuSandboxTemplate ?? true;
+  const cpuSandboxRegion = config.cpuSandboxRegion ?? true;
+  const cpuSandboxNoWait = config.cpuSandboxNoWait ?? true;
+  const cpuTemplateLogs = config.cpuTemplateLogs ?? true;
+  const cpuTemplateLogsSource = config.cpuTemplateLogsSource ?? true;
+  const cpuTemplateLogsFollow = config.cpuTemplateLogsFollow ?? true;
+  const cpuTemplateLogsRegion = config.cpuTemplateLogsRegion ?? true;
+  const gpuSandboxes = config.gpuSandboxes ?? true;
+  const gpuSandboxImage = config.gpuSandboxImage ?? true;
+  const gpuSandboxGpu = config.gpuSandboxGpu ?? true;
+  const gpuSandboxWait = config.gpuSandboxWait ?? true;
+  const gpuSandboxIdempotency = config.gpuSandboxIdempotency ?? true;
+  const cpuSandboxPrivateNetwork = config.cpuSandboxPrivateNetwork ?? true;
+  const tunnelRun = config.tunnelRun ?? true;
+  const privateNetworkTunnelRoutes = config.privateNetworkTunnelRoutes ?? true;
+  const wireguardIngress = config.wireguardIngress ?? true;
+  const tailscaleIngress = config.tailscaleIngress ?? true;
+  const sqlDatabaseImport = config.sqlDatabaseImport ?? true;
+  const selfUpdate = config.selfUpdate ?? true;
   const tempDir = mkdtempSync(join(tmpdir(), "telnyx-edge-fake-"));
   const binDir = join(tempDir, "bin");
   const argsLog = join(tempDir, "args.jsonl");
@@ -313,6 +353,98 @@ if (args[0] === 'actors' && args[1] === 'metrics' && args.includes('--help')) {
   process.stderr.write('unknown command "metrics"\\n');
   process.exit(1);
 }
+if (args[0] === 'sandbox-cpu' && args[1] === 'create' && args.includes('--help')) {
+  if (${cpuSandboxes}) {
+    console.log(['Create a sandbox and wait until it runs', 'Usage: telnyx-edge sandbox-cpu create [flags] [-- COMMAND [ARG...]]', ...(${cpuSandboxTemplate} ? ['      --image string  Container image reference', '      --template string  Template id or name to start from'] : ['      --image string  Container image reference']), ...(${cpuSandboxRegion} ? ['      --region string  Region to run in'] : []), ...(${cpuSandboxNoWait} ? ['      --no-wait  Return as soon as it is created'] : []), ...(${cpuSandboxPrivateNetwork} ? ['      --private-network string  Attach a Network by UUID'] : [])].join('\\n'));
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "sandbox-cpu"\\n');
+  process.exit(1);
+}
+if (args[0] === 'sandbox-cpu' && args[1] === 'batch' && args.includes('--help')) {
+  console.log(['Create a batch of sandboxes', 'Usage: telnyx-edge sandbox-cpu batch [flags]', ...(${cpuSandboxPrivateNetwork} ? ['      --private-network string  Attach a Network by UUID'] : [])].join('\\n'));
+  process.exit(0);
+}
+if (args[0] === 'sandbox-cpu' && args[1] === 'fork' && args.includes('--help')) {
+  console.log(['Fork a sandbox', 'Usage: telnyx-edge sandbox-cpu fork <sandbox> [flags]', ...(${cpuSandboxPrivateNetwork} ? ['      --private-network string  Attach a Network by UUID or use none to detach; omit to inherit'] : [])].join('\\n'));
+  process.exit(0);
+}
+if (args[0] === 'sandbox-cpu' && args[1] === 'network' && args[2] === 'set' && args.includes('--help')) {
+  console.log(['Replace outbound policy', 'Usage: telnyx-edge sandbox-cpu network set <sandbox> [flags]', '      --egress string  Outbound mode', ...(${cpuSandboxPrivateNetwork} ? ['      --private-network string  Attach or replace a Network by UUID, or use none to detach'] : [])].join('\\n'));
+  process.exit(0);
+}
+if (args[0] === 'sandbox-cpu' && args[1] === 'template' && args[2] === 'logs' && args.includes('--help')) {
+  if (${cpuTemplateLogs}) {
+    console.log(['Read template build logs or start-command output', 'Usage: telnyx-edge sandbox-cpu template logs <id|name>', ...(${cpuTemplateLogsSource} ? ['      --source string  build image logs or start command output'] : []), ...(${cpuTemplateLogsFollow} ? ['  -f, --follow  Follow the build log'] : []), ...(${cpuTemplateLogsRegion} ? ['      --region string  Region, e.g. us-east-2'] : [])].join('\\n'));
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "template"\\n');
+  process.exit(1);
+}
+if (args[0] === 'sandbox-gpu' && args[1] === 'create' && args.includes('--help')) {
+  if (${gpuSandboxes}) {
+    console.log(['Start a sandbox', 'Usage: telnyx-edge sandbox-gpu create --image <ref> --gpu <TYPE[:COUNT]> [flags]', ...(${gpuSandboxImage} ? ['      --image string  Container image (required)'] : []), ...(${gpuSandboxGpu} ? ['      --gpu string  GPUs as TYPE[:COUNT] (required)'] : []), ...(${gpuSandboxWait} ? ['      --wait  Wait until it is running'] : []), ...(${gpuSandboxIdempotency} ? ['      --idempotency-key string  Key that makes a retried request safe'] : [])].join('\\n'));
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "sandbox-gpu"\\n');
+  process.exit(1);
+}
+if (args[0] === 'tunnel' && args[1] === 'run' && args.includes('--help')) {
+  if (${tunnelRun}) {
+    console.log('Connect to the relay and keep the tunnel up\\nUsage: telnyx-edge tunnel run [flags]\\n      --token string  Tunnel token');
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "run"\\n');
+  process.exit(1);
+}
+if (args[0] === 'network' && args[1] === 'route' && args[2] === 'add' && args.includes('--help')) {
+  if (${privateNetworkTunnelRoutes}) {
+    console.log('Add a route to a network with a CIDR\\nUsage: telnyx-edge network route add <network> <cidr> [flags]\\n      --tunnel string  Tunnel name or id');
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "add"\\n');
+  process.exit(1);
+}
+if (args[0] === 'network' && args[1] === 'interface' && args[2] === 'create' && args.includes('--help')) {
+  if (${wireguardIngress}) {
+    console.log('Create a WireGuard Interface\\nUsage: telnyx-edge network interface create <network> [flags]\\n      --region string  Region code\\n      --wait  Wait until provisioned');
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "create"\\n');
+  process.exit(1);
+}
+if (args[0] === 'network' && args[1] === 'peer' && args[2] === 'create' && args.includes('--help')) {
+  if (${wireguardIngress}) {
+    console.log('Write a wg-quick config\\nUsage: telnyx-edge network peer create <interface> <name> [flags]\\n      --config string  Where to write the config');
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "create"\\n');
+  process.exit(1);
+}
+if (args[0] === 'network' && args[1] === 'router' && args[2] === 'create' && args.includes('--help')) {
+  if (${tailscaleIngress}) {
+    console.log('Create a Tailscale Subnet Router\\nUsage: telnyx-edge network router create <network> [flags]\\n      --region string\\n      --route stringArray\\n      --auth-key-file string\\n      --wait');
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "create"\\n');
+  process.exit(1);
+}
+if (args[0] === 'storage' && args[1] === 'sqldb' && args[2] === 'import' && args.includes('--help')) {
+  if (${sqlDatabaseImport}) {
+    console.log('Restore a dump in batches up to 100 MiB\\nUsage: telnyx-edge storage sqldb import <database> (--file <path> | --from-export <export_id>) [flags]\\n      --file string\\n      --from-export string\\n      --yes');
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "import"\\n');
+  process.exit(1);
+}
+if (args[0] === 'update' && args.includes('--help')) {
+  if (${selfUpdate}) {
+    console.log('Update to the latest release\\nUsage: telnyx-edge update [flags]\\n      --yes  Skip confirmation');
+    process.exit(0);
+  }
+  process.stderr.write('unknown command "update"\\n');
+  process.exit(1);
+}
 if (args.length === 1 && args[0] === '--help') {
   console.log(['Telnyx Edge CLI v0.5.0', '', 'Available Commands:', '  actors      Manage StatefulActor types', '  inspect     Show function details', '  auth        Authentication commands', '  ship        Ship a function', '  storage     Manage storage'].join('\\n'));
   process.exit(0);
@@ -436,6 +568,17 @@ describe("CLI — Edge Compute handoff", () => {
     assert.equal(data.sql_database_export_supported, true);
     assert.equal(data.sql_stdin_import_supported, true);
     assert.equal(data.custom_domains_supported, true);
+    assert.equal(data.cpu_sandboxes_supported, true);
+    assert.equal(data.cpu_template_logs_supported, true);
+    assert.equal(data.cpu_sandbox_private_network_supported, true);
+    assert.equal(data.gpu_sandboxes_supported, true);
+    assert.equal(data.gpu_sandbox_idempotency_supported, true);
+    assert.equal(data.tunnel_run_supported, true);
+    assert.equal(data.private_network_tunnel_routes_supported, true);
+    assert.equal(data.wireguard_ingress_supported, true);
+    assert.equal(data.tailscale_ingress_supported, true);
+    assert.equal(data.sql_database_import_supported, true);
+    assert.equal(data.self_update_supported, true);
   });
 
   it("edge-doctor stays unready when root status exits zero but reports a failed check", () => {
@@ -539,6 +682,90 @@ describe("CLI — Edge Compute handoff", () => {
       ["actors", "metrics", "--help"],
     ]) {
       assert.ok(calls.some((args) => JSON.stringify(args) === JSON.stringify(expected)), `missing probe ${expected.join(" ")}`);
+    }
+  });
+
+  it("detects released CPU/GPU sandbox surfaces from their own help and keeps them optional", () => {
+    const positive = withFakeEdgeCli({ auth: "api_key", argLog: true });
+    const available = JSON.parse(run(["edge-doctor", "--json"], positive.env));
+    assert.equal(available.ready, true);
+    assert.equal(available.cpu_sandboxes_supported, true);
+    assert.equal(available.cpu_template_logs_supported, true);
+    assert.equal(available.gpu_sandboxes_supported, true);
+    assert.equal(available.gpu_sandbox_idempotency_supported, true);
+    assert.ok(available.checks.some((check: { name: string; ok: boolean }) => check.name === "CPU sandboxes" && check.ok));
+    assert.ok(available.checks.some((check: { name: string; ok: boolean }) => check.name === "CPU template logs" && check.ok));
+    assert.ok(available.next_steps.some((step: string) => step.includes("sandbox-cpu create --image docker.io/library/python:3.13-slim")));
+    assert.ok(available.next_steps.some((step: string) => step.includes("sandbox-cpu template logs <id-or-name> --source build")));
+    assert.ok(available.next_steps.some((step: string) => step.includes("sandbox-gpu create --image <ref> --gpu <TYPE[:COUNT]> --wait")));
+    assert.ok(available.next_steps.some((step: string) => step.includes("--idempotency-key <key>")));
+    const calls = readFileSync(positive.argsLog, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    for (const expected of [
+      ["sandbox-cpu", "create", "--help"],
+      ["sandbox-cpu", "template", "logs", "--help"],
+      ["sandbox-gpu", "create", "--help"],
+    ]) {
+      assert.ok(calls.some((args) => JSON.stringify(args) === JSON.stringify(expected)), `missing probe ${expected.join(" ")}`);
+    }
+
+    for (const [config, capability] of [
+      [{ cpuSandboxNoWait: false }, "cpu_sandboxes_supported"],
+      [{ cpuTemplateLogsSource: false }, "cpu_template_logs_supported"],
+      [{ cpuTemplateLogsFollow: false }, "cpu_template_logs_supported"],
+      [{ gpuSandboxWait: false }, "gpu_sandboxes_supported"],
+      [{ gpuSandboxIdempotency: false }, "gpu_sandbox_idempotency_supported"],
+    ] as const) {
+      const fake = withFakeEdgeCli({ auth: "api_key", ...config });
+      const data = JSON.parse(run(["edge-doctor", "--json"], fake.env));
+      assert.equal(data.ready, true, "sandbox freshness capabilities must not block core handoffs");
+      assert.equal(data[capability], false, `partial help must not report ${capability} as supported`);
+    }
+  });
+
+  it("detects v0.8 private networking, restore, tunnel, and update surfaces independently", () => {
+    const positive = withFakeEdgeCli({ auth: "api_key", argLog: true });
+    const available = JSON.parse(run(["edge-doctor", "--json"], positive.env));
+    assert.equal(available.ready, true, "new discovery remains optional to core handoffs");
+    for (const capability of [
+      "cpu_sandbox_private_network_supported",
+      "tunnel_run_supported",
+      "private_network_tunnel_routes_supported",
+      "wireguard_ingress_supported",
+      "tailscale_ingress_supported",
+      "sql_database_import_supported",
+      "self_update_supported",
+    ]) assert.equal(available[capability], true, capability);
+    for (const step of [
+      "sandbox-cpu create --image <ref> --private-network <network-uuid>",
+      "tunnel run --token <tnl_token>",
+      "network route add <network> <cidr> --tunnel <tunnel>",
+      "network interface create <network> --region <region> --wait",
+      "network router create <network> --region <region> --route <cidr> --auth-key-file <file> --wait",
+      "storage sqldb import <database> --file ./database.sql --yes",
+      "update --yes",
+    ]) assert.ok(available.next_steps.some((step: string) => step.includes(step)), step);
+    const calls = readFileSync(positive.argsLog, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    for (const expected of [
+      ["sandbox-cpu", "create", "--help"], ["sandbox-cpu", "batch", "--help"],
+      ["sandbox-cpu", "fork", "--help"], ["sandbox-cpu", "network", "set", "--help"],
+      ["tunnel", "run", "--help"], ["network", "route", "add", "--help"],
+      ["network", "interface", "create", "--help"], ["network", "peer", "create", "--help"],
+      ["network", "router", "create", "--help"], ["storage", "sqldb", "import", "--help"], ["update", "--help"],
+    ]) assert.ok(calls.some((args) => JSON.stringify(args) === JSON.stringify(expected)), `missing probe ${expected.join(" ")}`);
+
+    for (const [config, capability] of [
+      [{ cpuSandboxPrivateNetwork: false }, "cpu_sandbox_private_network_supported"],
+      [{ tunnelRun: false }, "tunnel_run_supported"],
+      [{ privateNetworkTunnelRoutes: false }, "private_network_tunnel_routes_supported"],
+      [{ wireguardIngress: false }, "wireguard_ingress_supported"],
+      [{ tailscaleIngress: false }, "tailscale_ingress_supported"],
+      [{ sqlDatabaseImport: false }, "sql_database_import_supported"],
+      [{ selfUpdate: false }, "self_update_supported"],
+    ] as const) {
+      const fake = withFakeEdgeCli({ auth: "api_key", ...config });
+      const data = JSON.parse(run(["edge-doctor", "--json"], fake.env));
+      assert.equal(data.ready, true, `${capability} must not block MCP/webhook handoffs`);
+      assert.equal(data[capability], false, `partial or missing help must not report ${capability}`);
     }
   });
 

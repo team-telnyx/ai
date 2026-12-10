@@ -336,6 +336,147 @@ export function supportsActorMetrics(): boolean {
   }
 }
 
+/** Detect the released CPU sandbox lifecycle from its create command's own help. */
+export function supportsCpuSandboxes(): boolean {
+  try {
+    const out = runEdge(["sandbox-cpu", "create", "--help"]);
+    return /\bsandbox-cpu\s+create\b/i.test(out) &&
+      ["image", "template", "region", "no-wait"].every((flag) =>
+        new RegExp(`--${flag}\\b`, "i").test(out)
+      );
+  } catch {
+    return false;
+  }
+}
+
+/** Detect CPU template build/start log reads and build-log following directly. */
+export function supportsCpuTemplateLogs(): boolean {
+  try {
+    const out = runEdge(["sandbox-cpu", "template", "logs", "--help"]);
+    return /\bsandbox-cpu\s+template\s+logs\s+<id\|name>(?:\s|\[|$)/i.test(out) &&
+      /--source\b[^\r\n]*\bbuild\b[^\r\n]*\bstart\b/i.test(out) &&
+      /--follow\b/i.test(out) && /--region\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
+/** Detect the released GPU sandbox create surface without inferring it from CPU sandboxes. */
+export function supportsGpuSandboxes(): boolean {
+  try {
+    const out = runEdge(["sandbox-gpu", "create", "--help"]);
+    return /\bsandbox-gpu\s+create\b/i.test(out) &&
+      ["image", "gpu", "wait"].every((flag) => new RegExp(`--${flag}\\b`, "i").test(out));
+  } catch {
+    return false;
+  }
+}
+
+/** Detect caller-supplied GPU-create idempotency separately from basic GPU support. */
+export function supportsGpuSandboxIdempotency(): boolean {
+  try {
+    const out = runEdge(["sandbox-gpu", "create", "--help"]);
+    return /\bsandbox-gpu\s+create\b/i.test(out) && /--idempotency-key\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Detect CPU Sandbox private-Network attachment from every released mutation
+ * surface. Do not infer batch/fork/update support from create alone.
+ */
+export function supportsCpuSandboxPrivateNetwork(): boolean {
+  try {
+    const create = runEdge(["sandbox-cpu", "create", "--help"]);
+    const batch = runEdge(["sandbox-cpu", "batch", "--help"]);
+    const fork = runEdge(["sandbox-cpu", "fork", "--help"]);
+    const set = runEdge(["sandbox-cpu", "network", "set", "--help"]);
+    return /\bsandbox-cpu\s+create(?:\s|\[|$)/i.test(create) &&
+      /--private-network\b[^\r\n]*\bNetwork\b/i.test(create) &&
+      /\bsandbox-cpu\s+batch(?:\s|\[|$)/i.test(batch) &&
+      /--private-network\b[^\r\n]*\bNetwork\b/i.test(batch) &&
+      /\bsandbox-cpu\s+fork\s+<sandbox>(?:\s|\[|$)/i.test(fork) &&
+      /--private-network\b[^\r\n]*\bnone\b[^\r\n]*\binherit/i.test(fork) &&
+      /\bsandbox-cpu\s+network\s+set\s+<sandbox>(?:\s|\[|$)/i.test(set) &&
+      /--egress\b/i.test(set) &&
+      /--private-network\b[^\r\n]*\b(?:replace|none)\b/i.test(set);
+  } catch {
+    return false;
+  }
+}
+
+/** Detect the token-only tunnel listener; protocol forwarding itself has no flag. */
+export function supportsTunnelRun(): boolean {
+  try {
+    const out = runEdge(["tunnel", "run", "--help"]);
+    return /\btunnel\s+run(?:\s|\[|$)/i.test(out) && /--token\b/i.test(out) &&
+      /\b(?:relay|tunnel)\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
+/** Detect private-CIDR routing to a named tunnel from route add's own help. */
+export function supportsPrivateNetworkTunnelRoutes(): boolean {
+  try {
+    const out = runEdge(["network", "route", "add", "--help"]);
+    return /\bnetwork\s+route\s+add\s+<network>\s+<cidr>(?:\s|\[|$)/i.test(out) &&
+      /--tunnel\b/i.test(out) && /\b(?:CIDR|route)\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
+/** Detect WireGuard interface and peer ingress without treating either half as sufficient. */
+export function supportsWireGuardIngress(): boolean {
+  try {
+    const iface = runEdge(["network", "interface", "create", "--help"]);
+    const peer = runEdge(["network", "peer", "create", "--help"]);
+    return /\bnetwork\s+interface\s+create\s+<network>(?:\s|\[|$)/i.test(iface) &&
+      /--region\b/i.test(iface) && /--wait\b/i.test(iface) && /\bWireGuard\b/i.test(iface) &&
+      /\bnetwork\s+peer\s+create\s+<interface>\s+<name>(?:\s|\[|$)/i.test(peer) &&
+      /--config\b/i.test(peer) && /\bwg-quick\b/i.test(peer);
+  } catch {
+    return false;
+  }
+}
+
+/** Detect Tailscale subnet-router ingress from its specific create help. */
+export function supportsTailscaleIngress(): boolean {
+  try {
+    const out = runEdge(["network", "router", "create", "--help"]);
+    return /\bnetwork\s+router\s+create\s+<network>(?:\s|\[|$)/i.test(out) &&
+      /\bTailscale\s+Subnet\s+Router\b/i.test(out) &&
+      ["region", "route", "auth-key-file", "wait"].every((flag) => new RegExp(`--${flag}\\b`, "i").test(out));
+  } catch {
+    return false;
+  }
+}
+
+/** Detect the large SQL restore path rather than inferring it from export or execute. */
+export function supportsSqlDatabaseImport(): boolean {
+  try {
+    const out = runEdge(["storage", "sqldb", "import", "--help"]);
+    return /\bstorage\s+sqldb\s+import\s+<database>(?:\s|\[|\()/i.test(out) &&
+      ["file", "from-export", "yes"].every((flag) => new RegExp(`--${flag}\\b`, "i").test(out)) &&
+      /\b(?:100\s*MiB|batches)\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
+/** Detect the script-safe self-update confirmation flag on update's own help. */
+export function supportsSelfUpdate(): boolean {
+  try {
+    const out = runEdge(["update", "--help"]);
+    return /\bupdate(?:\s|\[|$)/i.test(out) && /--yes\b/i.test(out) &&
+      /\b(?:latest|release|update)\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
 export type EdgeAuthStatus = {
   authenticated: boolean;
   mode: "api_key" | "oauth" | "none" | "unknown";

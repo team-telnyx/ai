@@ -1,0 +1,146 @@
+flow: voice.media_stream
+verified_on: 2026-12-07
+recommended:
+  product: Voice API / Call Control media streaming (stream_url on dial/answer, or streaming_start)
+  why: "Call Control gives full control of the stream: track selection, bidirectional mode (mp3 or rtp) and codec, plus streaming.started/stopped webhooks and per-command client_state. The WebSocket protocol (connected, start, media, stop events; media.payload base64) is close to Twilio Media Streams, so handlers need field-level changes."
+alternatives:
+  - product: TeXML <Start><Stream> / <Connect><Stream>
+    when: "The app is migrated to TeXML and used <Start><Stream> (fork) or <Connect><Stream> (bidirectional agent) in TwiML. Attributes: url, track, codec, bidirectionalMode, bidirectionalCodec, bidirectionalSamplingRate, statusCallback, <Parameter>."
+  - product: Telnyx AI Assistant (voice.ai_agent)
+    when: "The stream only existed to plug an LLM voice agent into the call."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/connect
+  - https://developers.telnyx.com/api-reference/call-commands/streaming-start
+skills:
+  - telnyx-voice-streaming-python
+  - telnyx-voice-streaming-javascript
+  - telnyx-voice-python
+  - telnyx-voice-javascript
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-streaming-go
+  - telnyx-voice-streaming-java
+  - telnyx-voice-streaming-ruby
+  - telnyx-voice-go
+  - telnyx-voice-java
+  - telnyx-voice-ruby
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+examples:
+  - path: media-stream-custom-audio-mixer-python
+    description: "Mixes custom audio into live calls over a media-stream WebSocket (calls the REST API with requests)."
+  - path: media-stream-voice-cloak-python
+    description: "Real-time voice modification through the media streaming API."
+setup_steps:
+  - "Create a Voice API application (or TeXML application) and assign the numbers."
+  - "Run a publicly reachable wss:// endpoint. Verify each connection with the telnyx-signature-ed25519 / telnyx-timestamp headers (signed string '{timestamp}|{stream_url}') using TELNYX_PUBLIC_KEY."
+snippets:
+  python: |
+    # In the call.initiated webhook handler:
+    client.calls.actions.answer(
+        call_control_id=cid,
+        stream_url="wss://example.com/media",
+        stream_track="both_tracks",
+        stream_bidirectional_mode="rtp",      # omit for listen-only
+        stream_bidirectional_codec="PCMU",
+    )
+    # WebSocket handler: msg["event"] in connected/start/media/stop;
+    # audio = base64.b64decode(msg["media"]["payload"]); reply with
+    # {"event": "media", "media": {"payload": b64_audio}}
+  javascript: |
+    // In the call.initiated webhook handler:
+    await client.calls.actions.answer(callControlId, {
+      stream_url: 'wss://example.com/media',
+      stream_track: 'both_tracks',
+      stream_bidirectional_mode: 'rtp', // omit for listen-only
+      stream_bidirectional_codec: 'PCMU',
+    });
+    // WebSocket handler: msg.event is connected | start | media | stop;
+    // const audio = Buffer.from(msg.media.payload, 'base64'); reply with
+    // ws.send(JSON.stringify({ event: 'media', media: { payload: b64Audio } }));
+  go: |
+    // In the call.initiated webhook handler:
+    _, err := client.Calls.Actions.Answer(ctx, callControlID, telnyx.CallActionAnswerParams{
+    	StreamURL:                telnyx.String("wss://example.com/media"),
+    	StreamTrack:              telnyx.CallActionAnswerParamsStreamTrackBothTracks,
+    	StreamBidirectionalMode:  telnyx.StreamBidirectionalModeRtp, // omit for listen-only
+    	StreamBidirectionalCodec: telnyx.StreamBidirectionalCodecPcmu,
+    })
+    // WebSocket handler: msg.Event is connected | start | media | stop;
+    // audio, _ := base64.StdEncoding.DecodeString(msg.Media.Payload); reply with
+    // conn.WriteJSON(map[string]any{"event": "media", "media": map[string]string{"payload": b64Audio}})
+  java: |
+    import com.telnyx.sdk.models.calls.*;
+    import com.telnyx.sdk.models.calls.actions.*;
+
+    // In the call.initiated webhook handler:
+    client.calls().actions().answer(callControlId, ActionAnswerParams.builder()
+        .streamUrl("wss://example.com/media")
+        .streamTrack(ActionAnswerParams.StreamTrack.BOTH_TRACKS)
+        .streamBidirectionalMode(StreamBidirectionalMode.RTP) // omit for listen-only
+        .streamBidirectionalCodec(StreamBidirectionalCodec.PCMU)
+        .build());
+    // WebSocket handler: msg.get("event") is connected | start | media | stop;
+    // byte[] audio = Base64.getDecoder().decode(msg.get("media").get("payload").asText()); reply with
+    // {"event": "media", "media": {"payload": b64Audio}} as a text frame
+  ruby: |
+    # In the call.initiated webhook handler:
+    client.calls.actions.answer(
+      call_control_id,
+      stream_url: "wss://example.com/media",
+      stream_track: :both_tracks,
+      stream_bidirectional_mode: :rtp, # omit for listen-only
+      stream_bidirectional_codec: :PCMU
+    )
+    # WebSocket handler: msg["event"] is connected | start | media | stop;
+    # audio = Base64.decode64(msg["media"]["payload"]); reply with
+    # ws.send({event: "media", media: {payload: b64_audio}}.to_json)
+  php: |
+    // In the call.initiated webhook handler:
+    $client->calls->actions->answer(
+        $callControlId,
+        streamURL: 'wss://example.com/media',
+        streamTrack: 'both_tracks',
+        streamBidirectionalMode: 'rtp', // omit for listen-only
+        streamBidirectionalCodec: 'PCMU',
+    );
+    // WebSocket handler: $msg['event'] is connected | start | media | stop;
+    // $audio = base64_decode($msg['media']['payload']); reply with
+    // $conn->send(json_encode(['event' => 'media', 'media' => ['payload' => $b64Audio]]));
+  csharp: |
+    // Telnyx.net's CallControlAnswerOptions has no stream_* fields, so answer via the REST API.
+    // http: HttpClient { BaseAddress = new Uri("https://api.telnyx.com/v2/") } with a Bearer TELNYX_API_KEY header
+    // In the call.initiated webhook handler:
+    var res = await http.PostAsJsonAsync($"calls/{Uri.EscapeDataString(callControlId)}/actions/answer", new
+    {
+        stream_url = "wss://example.com/media",
+        stream_track = "both_tracks",
+        stream_bidirectional_mode = "rtp", // omit for listen-only
+        stream_bidirectional_codec = "PCMU",
+    });
+    res.EnsureSuccessStatusCode();
+    // WebSocket handler: msg.GetProperty("event") is connected | start | media | stop;
+    // var audio = Convert.FromBase64String(msg.GetProperty("media").GetProperty("payload").GetString()); reply with
+    // JsonSerializer.Serialize(new { @event = "media", media = new { payload = b64Audio } }) as a text frame
+gotchas:
+  - "Default track is inbound_track for both Call Control and TeXML <Stream>. Set both_tracks if the handler expects both sides of the call."
+  - "TeXML <Stream> codec defaults to 'default' (the call's codec when transcoding is not possible), bidirectionalMode to mp3, bidirectionalCodec to PCMU and bidirectionalSamplingRate to 8000; enableReconnect defaults to true."
+  - "Inbound media payload is base64 RTP payload without headers; the encoding and sample rate are in start.media_format (for example PCMU, 8000 Hz, 1 channel)."
+  - "Bidirectional default mode is mp3: sent media must be base64-encoded MP3 files, queued and played in order. Use stream_bidirectional_mode='rtp' to send raw audio frames (Twilio-style) in the chosen codec."
+  - "Media events can arrive out of order; reorder with sequence_number or chunk."
+  - "Send {'event': 'clear'} to flush queued playback (barge-in) and 'mark' messages to learn when playback finished."
+  - "Only one streaming/fork operation per call, and only one bidirectional RTP stream per call; starting a fork stops the WebSocket stream."
+  - "streaming_start (and answer/dial with stream_url) can be synchronous and slow; the docs advise against the 500 ms retry rule for these requests."
+  - "Field names differ from Twilio: stream_id instead of streamSid, call_control_id instead of callSid."
+  - "media.timestamp is the RTP timestamp in the codec's RTP clock units (8000 per second for PCMU/PCMA at 8 kHz), not milliseconds as on Twilio. Code that computes elapsed audio from it (for example OpenAI Realtime conversation.item.truncate audio_end_ms on barge-in) must divide by sample_rate/1000 from start.media_format, or count received media frames instead. Source: https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "Close the WebSocket with code 1000 (or 1008 for a rejected handshake) when your server ends or refuses a stream. Telnyx reconnects after any other close, including a bare ws.close() (1005), and stops only on 1000, 1007, 1008, 1011 or a 4xx answer to the upgrade. Source: https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "Reconnects open a new socket for the same stream_id, possibly while the old one is still closing. Key per-call state by stream_id and, in the old socket's close handler, clear it only if that socket is still the current one; otherwise the reconnected socket loses its session. On a close other than 1000 (no stop frame), keep downstream state such as an AI model session alive for a short grace period (Telnyx retries within about 30 seconds) and reattach it when a socket with the same stream_id sends start; end it only on the stop frame, a 1000 close or the grace timeout. Source: https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "<Parameter name/value> children of TeXML <Stream> arrive in the WebSocket 'start' frame under start.custom_parameters, keyed by parameter name. The TeXML <Stream> attribute table has no auth-token attribute. Call Control has stream_auth_token, and every stream connection is signed with telnyx-signature-ed25519 over '{timestamp}|{stream_url}'. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "No. TeXML <Stream> codec and bidirectionalCodec list PCMU, PCMA, G722, OPUS, AMR-WB and default; L16 is not listed, though bidirectionalSamplingRate accepts 8000/16000/24000. L16 is documented only for Call Control bidirectional RTP streaming, at 16 kHz. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/stream, https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "Yes. Media-stream WebSockets get a 'dtmf' event with event, stream_id, occurred_at, sequence_number and dtmf.digit. Events may arrive out of order, so order them by occurred_at. Source: https://developers.telnyx.com/docs/voice/programmable-voice/media-streaming."
+  - "Call Control dial and streaming_start accept stream_bidirectional_sampling_rate of 8000, 16000, 22050, 24000 or 48000 (default 8000). The answer command schema has no sampling-rate field; it has only stream_bidirectional_mode, codec and target_legs. Source: https://developers.telnyx.com/api-reference/call-commands/streaming-start, https://developers.telnyx.com/api-reference/call-commands/answer-call."
+open_questions:
+  - "Exact JSON envelope expected for outbound 'media' and 'mark' messages in rtp mode (whether stream_id is required) should be checked against the media-streaming page before shipping."

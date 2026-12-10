@@ -8,34 +8,24 @@ fi
 
 MISSING_KEY=false
 if [[ -n "${TELNYX_API_KEY:-}" ]]; then
+  # Commands in this session inherit TELNYX_API_KEY from Claude Code's
+  # environment, so it is never copied to the session env file on disk.
   echo "[telnyx-ai:setup] TELNYX_API_KEY found" >&2
-  if [[ -n "${CLAUDE_ENV_FILE:-}" ]]; then
-    echo "TELNYX_API_KEY=${TELNYX_API_KEY}" >> "$CLAUDE_ENV_FILE"
-  fi
 else
   MISSING_KEY=true
   echo "[telnyx-ai:setup] WARNING: TELNYX_API_KEY not set." >&2
 fi
 
 if [[ "$MISSING_KEY" == "true" ]]; then
-  USER_SHELL=$(basename "${SHELL:-/bin/bash}")
   echo ""
-  echo "[telnyx-ai] ACTION REQUIRED before making API calls:"
+  echo "[telnyx-ai] TELNYX_API_KEY is not set, so Telnyx API calls will fail."
   echo ""
-  echo "TELNYX_API_KEY is not set."
-  echo "→ Ask the user for their Telnyx API key (portal: https://portal.telnyx.com/#/app/api-keys)."
-  echo "→ WAIT for the user's response."
-  echo "→ Once the user provides it, persist it as a shell environment variable AND inject it into the current session."
-  echo "→ Run BOTH commands:"
-  if [[ "$USER_SHELL" == "fish" ]]; then
-    echo "  fish -c 'set -Ux TELNYX_API_KEY <the_key>'"
-  elif [[ "$USER_SHELL" == "zsh" ]]; then
-    echo "  echo 'export TELNYX_API_KEY=<the_key>' >> ~/.zshrc"
-  else
-    echo "  echo 'export TELNYX_API_KEY=<the_key>' >> ~/.bashrc"
-  fi
-  echo "  echo 'TELNYX_API_KEY=<the_key>' >> \$CLAUDE_ENV_FILE"
-  echo "→ The first command persists it for future sessions. The second injects it into the current session."
+  echo "Tell the user to set it themselves, outside this chat, then restart the session:"
+  echo "  1. Create or copy an API key at https://portal.telnyx.com/#/app/api-keys"
+  echo "  2. Set TELNYX_API_KEY in their own terminal or secret manager (for example: export TELNYX_API_KEY=...)"
+  echo ""
+  echo "Do not ask for or accept a Telnyx API key in chat, and do not write it to shell startup files"
+  echo "(~/.zshrc, ~/.bashrc, fish universal variables) or any other file on the user's behalf."
   echo ""
 fi
 

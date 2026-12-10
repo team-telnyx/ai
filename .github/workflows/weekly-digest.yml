@@ -1,0 +1,44 @@
+# Weekly repo health digest. See .github/MAINTAINING.md.
+#
+# Creates or updates ONE issue, "Weekly repo health digest": open/unanswered
+# PRs, stale branches, security alerts, published vs main versions and the
+# open auto-generated skills PRs. Uses GITHUB_TOKEN only; sections the token
+# can't read (for example Dependabot alerts) say so instead of failing.
+name: Weekly digest
+
+on:
+  schedule:
+    - cron: "37 6 * * 1" # Mondays 06:37 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    if: github.repository == 'team-telnyx/ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # branches, manifests
+      pull-requests: read # open PRs, reviews, comments
+      issues: write # create/update the digest issue
+      security-events: read # code-scanning alerts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Build and post the digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/weekly-digest.py

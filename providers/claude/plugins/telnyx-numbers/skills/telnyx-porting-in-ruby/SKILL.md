@@ -332,7 +332,7 @@ response = client.porting_orders.retrieve_exception_types
 puts(response)
 ```
 
-Returns: `code` (enum: ACCOUNT_NUMBER_MISMATCH, AUTH_PERSON_MISMATCH, BTN_ATN_MISMATCH, ENTITY_NAME_MISMATCH, FOC_EXPIRED, FOC_REJECTED, LOCATION_MISMATCH, LSR_PENDING, MAIN_BTN_PORTING, OSP_IRRESPONSIVE, OTHER, PASSCODE_PIN_INVALID, PHONE_NUMBER_HAS_SPECIAL_FEATURE, PHONE_NUMBER_MISMATCH, PHONE_NUMBER_NOT_PORTABLE, PORT_TYPE_INCORRECT, PORTING_ORDER_SPLIT_REQUIRED, POSTAL_CODE_MISMATCH, RATE_CENTER_NOT_PORTABLE, SV_CONFLICT, SV_UNKNOWN_FAILURE), `description` (string)
+Returns: `code` (enum: ACCOUNT_NUMBER_MISMATCH, ACCOUNT_NUMBER_MISMATCH_OR_MISSING, ACCOUNT_NUMBER_REQUIRED, ALL_DATA_MISMATCH, AUTH_PERSON_MISMATCH, BTN_ATN_MISMATCH, DOCUMENT_BLOCKED, ENTITY_NAME_MISMATCH, FOC_EXPIRED, FOC_REJECTED, INCORRECT_LOA_TEMPLATE, INCORRECT_LOSING_COMMUNICATION_PROVIDER, INCORRECT_PORT_TYPE, INVALID_OR_MISSING_INVOICE, INVALID_OR_MISSING_LOA, INVALID_SIGNATURE_ON_THE_LOA, J2_PASSCODE_PIN_INVALID, LOCATION_MISMATCH, LSR_PENDING, MAIN_BTN_PORTING, MISSING_MANDATORY_REQUIREMENT, MISSING_NUMBER_DETAILS, NUMBER_HAS_ASSOCIATED_SERVICES, ORDER_REFLOW, OSP_IRRESPONSIVE, OTHER, PASSCODE_PIN_INVALID, PHONE_NUMBER_MISMATCH, PHONE_NUMBER_NOT_PORTABLE, POSTAL_CODE_MISMATCH, RATE_CENTER_NOT_PORTABLE, RESELLER_INVALID, STRANDED_SERVICES_NEED_NEW_BTN, SV_CONFLICT, SV_UNKNOWN_FAILURE, TNS_ON_MULTIPLE_ACCOUNTS, TN_BUILD_CONFLICT, TN_DISCONNECTED, UNAUTHORIZED_PERSON_SIGNATURE), `description` (string), `remediation` (object)
 
 ## List all phone number configurations
 
@@ -520,7 +520,7 @@ page = client.porting_orders.additional_documents.list("182bd5e5-6e1a-4fe4-a799-
 puts(page)
 ```
 
-Returns: `content_type` (string), `created_at` (date-time), `document_id` (uuid), `document_type` (enum: loa, invoice, csr, other), `filename` (string), `id` (uuid), `porting_order_id` (uuid), `record_type` (string), `updated_at` (date-time)
+Returns: `content_type` (string), `created_at` (date-time), `document_id` (uuid), `document_type` (enum: loa, invoice, csr, other), `filename` (string), `id` (uuid), `porting_order_id` (uuid), `record_type` (string), `reject_details` (string | null), `reject_reason` (enum: blank_or_unreadable, unsupported_format, corrupted_file, data_mismatch, download_failed, other, None), `updated_at` (date-time), `validation_status` (enum: pending, validated, validated_with_warnings, rejected, None)
 
 ## Create a list of additional documents
 
@@ -534,7 +534,7 @@ additional_document = client.porting_orders.additional_documents.create("182bd5e
 puts(additional_document)
 ```
 
-Returns: `content_type` (string), `created_at` (date-time), `document_id` (uuid), `document_type` (enum: loa, invoice, csr, other), `filename` (string), `id` (uuid), `porting_order_id` (uuid), `record_type` (string), `updated_at` (date-time)
+Returns: `content_type` (string), `created_at` (date-time), `document_id` (uuid), `document_type` (enum: loa, invoice, csr, other), `filename` (string), `id` (uuid), `porting_order_id` (uuid), `record_type` (string), `reject_details` (string | null), `reject_reason` (enum: blank_or_unreadable, unsupported_format, corrupted_file, data_mismatch, download_failed, other, None), `updated_at` (date-time), `validation_status` (enum: pending, validated, validated_with_warnings, rejected, None)
 
 ## Delete an additional document
 
@@ -619,7 +619,7 @@ page = client.porting_orders.retrieve_requirements("182bd5e5-6e1a-4fe4-a799-aa6d
 puts(page)
 ```
 
-Returns: `field_type` (enum: document, textual), `field_value` (string), `record_type` (string), `requirement_status` (string), `requirement_type` (object)
+Returns: `field_type` (enum: document, textual, action), `field_value` (string | null), `missing` (boolean), `record_type` (string), `required` (boolean), `requirement_status` (enum: requirement-info-pending, requirement-info-under-review, requirement-info-exception, approved), `requirement_type` (object)
 
 ## Retrieve the associated V1 sub_request_id and port_request_id
 
@@ -864,4 +864,4 @@ page = client.porting_phone_numbers.list
 puts(page)
 ```
 
-Returns: `activation_status` (enum: New, Pending, Conflict, Cancel Pending, Failed, Concurred, Activate RDY, Disconnect Pending, Concurrence Sent, Old, Sending, Active, Cancelled), `phone_number` (string), `phone_number_type` (enum: landline, local, localcommercial, mobile, multipurpose, national, other, shared_cost, toll_free), `portability_status` (enum: pending, confirmed, provisional), `porting_order_id` (uuid), `porting_order_status` (enum: draft, in-process, submitted, exception, foc-date-confirmed, cancel-pending, ported, cancelled), `record_type` (string), `requirements_status` (enum: requirement-info-pending, requirement-info-under-review, requirement-info-exception, approved), `support_key` (string)
+Returns: `activation_status` (enum: New, Pending, Conflict, Cancel Pending, Failed, Concurred, Activate RDY, Disconnect Pending, Concurrence Sent, Old, Sending, Active, Cancelled), `phone_number` (string), `phone_number_type` (enum: landline, local, localcommercial, mobile, multipurpose, national, other, shared_cost, toll_free), `portability_status` (enum: pending, confirmed, provisional), `porting_order_id` (uuid), `porting_order_status` (enum: draft, in-process, submitted, exception, foc-date-confirmed, activation-in-progress, cancel-pending, ported, cancelled), `record_type` (string), `requirements_status` (enum: requirement-info-pending, requirement-info-under-review, requirement-info-exception, approved), `support_key` (string)

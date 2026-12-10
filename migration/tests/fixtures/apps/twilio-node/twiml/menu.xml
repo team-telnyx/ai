@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Gather numDigits="1" action="/menu">
+    <Say>Press 1 for sales.</Say>
+  </Gather>
+</Response>

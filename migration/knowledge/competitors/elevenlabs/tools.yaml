@@ -1,0 +1,275 @@
+competitor: elevenlabs
+product: tools
+display_name: ElevenLabs Agent Tools (webhook, client, system, MCP)
+docs: https://elevenlabs.io/docs/api-reference/tools/create
+verified_on: 2026-12-07
+sources:
+  - https://api.elevenlabs.io/openapi.json
+  - https://elevenlabs.io/docs/api-reference/tools/create
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/server-tools
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/client-tools
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools/end-call
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools/agent-transfer
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools/transfer-to-human
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools/language-detection
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools/skip-turn
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools/play-keypad-touch-tone
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools/voicemail-detection
+  - https://elevenlabs.io/docs/agents-platform/customization/tools/mcp
+  - https://elevenlabs.io/docs/agents-platform/customization/personalization/dynamic-variables
+  - https://developers.telnyx.com/api-reference/assistants/create-an-assistant
+  - https://developers.telnyx.com/docs/inference/ai-assistants/tools-library
+  - https://developers.telnyx.com/docs/inference/ai-assistants/async-tools
+  - https://developers.telnyx.com/docs/inference/ai-assistants/agent-handoff
+  - https://developers.telnyx.com/docs/inference/ai-assistants/warm-transfer-acceptance
+  - https://developers.telnyx.com/docs/development/mcp/assistant-mcp-servers
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+# ElevenLabs tools live inline in conversation_config.agent.prompt.tools (deprecated in favour of
+# tool_ids), in the workspace tool store (POST /v1/convai/tools, referenced by prompt.tool_ids),
+# or as system tools in prompt.built_in_tools. Telnyx tools live inline in assistant.tools or in the
+# Tools Library (POST /v2/ai/tools, referenced by tool_ids).
+# Import: the Telnyx guide and skill say hangup, transfer and webhook tools and MCP servers are
+# carried; client, language_detection, skip_turn, play_keypad_touch_tone, voicemail_detection and
+# transfer_to_agent are not mentioned.
+mappings:
+  - flow: voice.ai_agent
+    constructs:
+      - kind: config
+        name: "webhook tool (type webhook, api_schema: url, method, request_headers, path/query/body schemas)"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/tools/server-tools
+        example:
+          language: json
+          code: |
+            { "type": "webhook", "name": "lookup_order",
+              "description": "Look up an order by id",
+              "response_timeout_secs": 20,
+              "api_schema": { "url": "https://api.example.com/orders/{order_id}", "method": "GET",
+                "path_params_schema": { "order_id": { "type": "string", "description": "Order id" } },
+                "request_headers": { "Authorization": { "secret_id": "sec_123" } } },
+              "assignments": [{ "dynamic_variable": "order_status", "value_path": "status" }] }
+      - kind: sdk
+        name: "client tool (type client) handled in the browser/app via clientTools / ClientTools.register"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/tools/client-tools
+        example:
+          language: javascript
+          code: |
+            import { Conversation } from "@elevenlabs/client";
+            await Conversation.startSession({
+              agentId: "agent_123",
+              clientTools: { showProduct: async ({ sku }) => { render(sku); return "shown"; } },
+            });
+      - kind: config
+        name: "system tools in prompt.built_in_tools (end_call, transfer_to_agent, transfer_to_number, language_detection, skip_turn, play_keypad_touch_tone, voicemail_detection, update_state)"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools
+      - kind: config
+        name: "MCP tools (prompt.mcp_server_ids, /v1/convai/mcp-servers, approval_policy)"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/tools/mcp
+    parameters:
+      # ---------------------------------------------------------- webhook tool
+      - competitor: type=webhook
+        telnyx: "type: webhook"
+        notes: "ElevenLabs tool with type: webhook. import: carried. Both call the customer's URL directly with the model's arguments: ElevenLabs sends the body described by request_body_schema 'as the json body' (OpenAPI), Telnyx sends body_parameters as the body. No envelope on either side."
+        difference: "Handlers usually keep working. Verify the exact body on a test call because ElevenLabs constant and dynamic-variable properties (see below) must be re-created as preset fields."
+      - competitor: name / description
+        telnyx: webhook.name / webhook.description
+        notes: "Both required on both sides."
+        difference: null
+      - competitor: api_schema.url
+        telnyx: webhook.url
+        notes: "Both support {placeholder} path segments."
+        difference: null
+      - competitor: api_schema.method
+        telnyx: webhook.method
+        notes: "Both GET, POST, PUT, PATCH, DELETE."
+        difference: "ElevenLabs default GET; Telnyx default POST. Set method explicitly."
+      - competitor: api_schema.path_params_schema / api_schema.query_params_schema / api_schema.request_body_schema
+        telnyx: webhook.path_parameters / webhook.query_parameters / webhook.body_parameters
+        notes: "ElevenLabs uses its own property objects (type, description, enum, dynamic_variable, constant_value, is_omitted); Telnyx uses JSON Schema objects. Properties with only a description map directly."
+        difference: "Convert the ElevenLabs schema dialect to JSON Schema; drop ElevenLabs-only keys."
+      - competitor: constant_value
+        telnyx: webhook.preset_body_fields / webhook.preset_query_params
+        notes: "A request_body_schema property or query property with constant_value. Fields the model cannot see or set."
+        difference: Put constant values into webhook.preset_body_fields or preset_query_params, which the model cannot see or set.
+      - competitor: dynamic_variable
+        telnyx: "webhook.preset_body_fields with a {{variable}} value"
+        notes: "A schema property with dynamic_variable (value filled from a dynamic variable). Whether preset fields render mustache variables is not documented (open question). Headers do support templating."
+        difference: Use webhook.preset_body_fields with a {{variable}} value; whether preset fields render mustache variables is undocumented, though headers support templating.
+      - competitor: "allowed_values / allowed_values_dynamic_variable (server-side rejection of LLM values)"
+        telnyx: null
+        notes: "No equivalent; validate in the backend."
+        difference: "No Telnyx equivalent: drop allowed_values and validate LLM-provided values in the backend."
+      - competitor: api_schema.request_headers (static values, {secret_id} secrets, dynamic variables incl. secret__*)
+        telnyx: webhook.headers
+        notes: "Telnyx headers are name/value pairs with mustache templating. The import creates placeholder integration secrets for tool credentials; re-enter values."
+        difference: "Confirm Telnyx header values can reference integration secrets (open question)."
+      - competitor: "api_schema.auth_connection (OAuth2 client credentials, OAuth2 JWT, basic, bearer, mTLS)"
+        telnyx: null
+        notes: "No auth connections on Telnyx webhook tools."
+        difference: "OAuth2 token fetching must move into a small proxy, or use a long-lived token in a header."
+      - competitor: api_schema.content_type (application/json | application/x-www-form-urlencoded)
+        telnyx: null
+        notes: "Telnyx sends JSON. Form-encoded targets need a proxy (open question whether Telnyx supports form bodies)."
+        difference: Telnyx sends JSON only; form-encoded targets need a proxy.
+      - competitor: api_schema.response_filter
+        telnyx: null
+        notes: "No response filter; trim large responses in the backend."
+        difference: "No Telnyx equivalent: drop response_filter and trim large responses in the backend."
+      - competitor: response_timeout_secs
+        telnyx: timeout_ms
+        notes: "Telnyx timeout_ms sits at tool level (sibling of type), default 5000. ElevenLabs default 20 s, range 5–300."
+        difference: "Set timeout_ms 20000 to keep the ElevenLabs default. Telnyx maximum is 60000 per competitors/vapi/tools.yaml; longer ElevenLabs timeouts must become async tools."
+      - competitor: execution_mode (immediate | post_tool_speech | async)
+        telnyx: webhook.async (+ async_timeout_ms)
+        notes: "async -> async true; the backend posts the result later with POST /v2/calls/{call_control_id}/actions/ai_assistant_add_messages (call id in x-telnyx-call-control-id). immediate -> async false."
+        difference: "post_tool_speech (wait for the agent to finish speaking) has no equivalent."
+      - competitor: assignments [{dynamic_variable, value_path, sanitize, preserve_native_type}]
+        telnyx: webhook.store_fields_as_variables
+        notes: "Both extract values from the response by dot path into dynamic variables."
+        difference: "sanitize (hide the value from the LLM) and preserve_native_type have no documented equivalent."
+      - competitor: "pre_tool_speech (auto | force | off) / tool_call_sound (typing, elevator1-4) / tool_call_sound_behavior"
+        telnyx: "webhook.messages [request_start, request_response_delayed] / voice_settings.tool_call_audio"
+        notes: "Telnyx can speak fixed filler messages and play a predefined typing sound or an MP3 during tools."
+        difference: "Elevator sounds need an MP3 via tool_call_audio. Telnyx audio is per assistant, not per tool."
+      - competitor: interruption_mode (allow | disable_during_tool | disable_during_tool_and_turn)
+        telnyx: null
+        notes: "No per-tool interruption control."
+        difference: "No Telnyx equivalent: drop per-tool interruption_mode."
+      - competitor: tool_error_handling_mode (auto | summarized | hide ...)
+        telnyx: null
+        notes: "No equivalent."
+        difference: "No Telnyx equivalent: drop tool_error_handling_mode."
+      - competitor: follow_redirects / follow_redirects_allowed_domains
+        telnyx: null
+        notes: "Not documented on Telnyx."
+        difference: "No documented Telnyx equivalent: follow_redirects settings are not supported; flag them."
+      # ------------------------------------------------------------ client tool
+      - competitor: type=client
+        telnyx: "type: client_side_tool (name, description, parameters)"
+        notes: "ElevenLabs tool with type: client (name, description, parameters, expects_response, response_timeout_secs). Runs in the Telnyx WebRTC/widget client. Only meaningful for web or app sessions; phone calls have no client."
+        difference: "expects_response and the client-side handler API differ; the SDK code must be rewritten for the Telnyx client SDK (see web client unmapped). Import coverage not documented."
+      # ----------------------------------------------------------- system tools
+      - competitor: "built_in_tools.end_call (system_tool_type end_call)"
+        telnyx: "type: hangup (hangup.description)"
+        notes: "import: carried. An empty ElevenLabs description uses a built-in default; Telnyx also has a default description."
+        difference: null
+      - competitor: "built_in_tools.skip_turn (wait_timeout_secs default -1)"
+        telnyx: "type: skip_turn"
+        notes: "Telnyx SkipTurnTool exists (OpenAPI). Import coverage not documented."
+        difference: "wait_timeout_secs (check in after a wait) has no field; user_idle_reply_secs governs the check-in."
+      - competitor: "built_in_tools.play_keypad_touch_tone (use_out_of_band_dtmf true, suppress_turn_after_dtmf)"
+        telnyx: "type: send_dtmf"
+        notes: "Used to navigate IVRs on outbound calls."
+        difference: "Telnyx DTMF transport (RFC 2833/4733 or in-band) and a 'stay silent after DTMF' switch are not documented."
+      - competitor: "built_in_tools.language_detection (only_at_conversation_start)"
+        telnyx: "transcription.language auto | multi"
+        notes: "ElevenLabs switches ASR/TTS language via a tool call. Telnyx relies on multilingual transcription and a multilingual voice; the model replies in the caller's language if instructed."
+        difference: "No explicit switch event; language_presets greetings are lost."
+      - competitor: "built_in_tools.voicemail_detection (voicemail_message, LLM-driven)"
+        telnyx: telephony_settings.voicemail_detection.on_voicemail_detected
+        notes: "ElevenLabs: the LLM recognises a voicemail greeting, optionally leaves voicemail_message, then ends the call. Telnyx: AMD on the outbound dial (TeXML ai_calls MachineDetection=Enable, AsyncAmd=true, DetectionMode=Premium) and action leave_message_and_stop_assistant with voicemail_message {type: message | prompt}, or stop_assistant when no message."
+        difference: "Detection moves from the model to the carrier-level AMD; code that places calls must enable AMD or voicemail handling silently stops."
+      - competitor: "built_in_tools.transfer_to_agent (transfers [{agent_id, condition, transfer_message, delay_ms, enable_transferred_agent_first_message, preserve_voice_settings}])"
+        telnyx: "type: handoff (ai_assistants [{id, name}], voice_mode unified | distinct)"
+        notes: "Import every target agent first, then fill in Telnyx assistant ids (import_metadata.import_id maps ElevenLabs ids). preserve_voice_settings true -> voice_mode unified; false -> distinct. Put each condition into the handoff description."
+        difference: "transfer_message, delay_ms and first-message control have no fields. Workflow-node transfers become conversation_flow edges if the workflow import handles them."
+      - competitor: "built_in_tools.update_state / StartProcedure / EndProcedure / knowledge_base tools"
+        telnyx: "type: update_dynamic_variables / retrieval"
+        notes: "update_state-like behaviour maps to update_dynamic_variables (updatable_variables). Knowledge base tools map to retrieval."
+        difference: "Procedures have no equivalent."
+      # -------------------------------------------------------------------- mcp
+      - competitor: "prompt.mcp_server_ids + /v1/convai/mcp-servers (url, secret headers, approval_policy, tool-configs)"
+        telnyx: "mcp_servers [{id, allowed_tools}] after POST /v2/ai/mcp_servers {name, type, url, api_key_ref, allowed_tools}"
+        notes: "import: carried (guide, skill)."
+        difference: "approval_policy (require approval per tool) has no equivalent; restrict with allowed_tools instead. native_mcp_server_ids (ElevenLabs-hosted integrations) are not covered."
+      # --------------------------------------------------------- integrations
+      - competitor: "type=api_integration_webhook / smb"
+        telnyx: integrations
+        notes: "type: api_integration_webhook is for catalog integrations; type: smb for built-in business tools. Telnyx accepts catalog integrations by integration_id; coverage of ElevenLabs integrations was not checked."
+        difference: "Rebuild as webhook tools until a catalog match is confirmed."
+    gaps:
+      - feature: "OAuth2 / mTLS auth connections on webhook tools"
+        severity: workaround
+        workaround: "Proxy that fetches tokens, or a static bearer token in webhook.headers stored as an integration secret."
+      - feature: "Model-driven voicemail detection"
+        severity: workaround
+        workaround: "Enable AMD on every outbound ai_calls request and configure telephony_settings.voicemail_detection."
+      - feature: "Per-tool interruption mode, error handling mode, response filter, sanitised assignments, post_tool_speech"
+        severity: cosmetic
+        workaround: "Handle in the backend (trim responses, hide secrets) and in instructions."
+      - feature: "Subagents and procedures"
+        severity: workaround
+        workaround: "Use handoff to separate assistants or conversation_flow nodes."
+  - flow: voice.inbound.forward
+    constructs:
+      - kind: config
+        name: "built_in_tools.transfer_to_number (transfers[] or transfer_rules[])"
+        docs: https://elevenlabs.io/docs/agents-platform/customization/tools/system-tools/transfer-to-human
+        example:
+          language: json
+          code: |
+            { "type": "system", "name": "transfer_to_number",
+              "params": { "system_tool_type": "transfer_to_number",
+                "transfers": [{ "condition": "Caller asks for billing",
+                  "transfer_destination": { "type": "phone", "phone_number": "+14155550100" },
+                  "transfer_type": "conference" }],
+                "enable_client_message": true } }
+    parameters:
+      - competitor: "transfer_to_number"
+        telnyx: "type: transfer"
+        notes: "import: carried. One Telnyx transfer tool holds all targets. Caller id on transfer is implicit on ElevenLabs; Telnyx maps it to transfer.from (+ transfer.diversion): from is required on Telnyx. To show the original caller, set from {{telnyx_end_user_target}} and diversion to the Telnyx number."
+        difference: Set transfer.from, which is required on Telnyx (ElevenLabs caller id was implicit); to show the original caller set from {{telnyx_end_user_target}} and diversion to the Telnyx number.
+      - competitor: transfers.transfer_destination.phone_number
+        telnyx: transfer.targets[].to
+        notes: "transfers[].transfer_destination {type: phone, phone_number}. E.164."
+        difference: null
+      - competitor: transfers.transfer_destination.sip_uri
+        telnyx: "type: refer (targets[].sip_address, sip_auth_username, sip_auth_password)"
+        notes: "transfers[].transfer_destination {type: sip_uri, sip_uri} with transfer_type sip_refer. ElevenLabs accepts SIP URIs only for SIP REFER. Telnyx transfer targets also accept SIP URIs (bridged dial)."
+        difference: Use the refer tool for SIP REFER (sip_address, sip_auth_username, sip_auth_password) or a transfer target with a SIP URI for a bridged dial.
+      - competitor: "transfer_destination of type phone_dynamic_variable / sip_uri_dynamic_variable"
+        telnyx: "transfer.targets as a dynamic-variable string"
+        notes: "Fill the variable from the dynamic-variables webhook or an update_dynamic_variables tool."
+        difference: Fill dynamic-variable transfer targets from the dynamic-variables webhook or an update_dynamic_variables tool.
+      - competitor: transfers.condition
+        telnyx: "transfer.targets[].name + tool description"
+        notes: "transfers[].condition. Telnyx targets carry a name only; put the natural-language conditions in the tool description or instructions."
+        difference: Telnyx targets carry a name only; put the natural-language transfer conditions in the tool description or instructions.
+      - competitor: "transfer_type conference (default) / twilio_warm_conference_transfer (agent briefs the receiver)"
+        telnyx: transfer.warm_transfer_instructions / transfer.targets[].message / transfer.warm_transfer_acceptance
+        notes: "Warm briefing of the receiver. warm_transfer_acceptance (require_acceptance, timeout_secs) only for calls started with ai_assistant_start."
+        difference: Use transfer.warm_transfer_instructions or targets[].message; warm_transfer_acceptance applies only to calls started with ai_assistant_start.
+      - competitor: "transfer_type blind / twilio_cold_blind_transfer / sip_cold_conference_transfer"
+        telnyx: "transfer (default behaviour)"
+        notes: "Cold transfer is the Telnyx default."
+        difference: Cold transfer is the Telnyx default; no blind transfer_type setting is needed.
+      - competitor: "transfer_type sip_refer (custom_sip_headers max 20, uui, sip_refer_play_dialtone)"
+        telnyx: "type: refer (sip_headers User-to-User | Diversion, custom_headers)"
+        notes: "UUI maps to the User-to-User SIP header. ElevenLabs adds X-Conversation-ID and X-Caller-ID automatically."
+        difference: "sip_refer_play_dialtone has no switch. Systems reading X-Conversation-ID must read a Telnyx header instead (add one via custom_headers with {{call_control_id}})."
+      - competitor: transfers.custom_sip_headers
+        telnyx: transfer.custom_headers / refer.custom_headers
+        notes: "transfers[].custom_sip_headers. Name/value pairs; mustache values allowed on Telnyx."
+        difference: Use transfer.custom_headers or refer.custom_headers (name/value pairs; mustache values allowed).
+      - competitor: transfers.post_dial_digits
+        telnyx: transfer.targets[].extension
+        notes: "transfers[].post_dial_digits: w = 0.5 s, W = 1 s; Twilio only. Telnyx extension accepts 0-9, A-D, w, W, *, #, max 64 chars."
+        difference: "Use transfer.targets[].extension, which accepts 0-9, A-D, w, W, * and # (max 64 chars) and is not Twilio-only."
+      - competitor: enable_client_message (default true, message to the caller while waiting)
+        telnyx: null
+        notes: "No field; describe the hold line in instructions."
+        difference: "No Telnyx equivalent: drop enable_client_message and describe the hold line in instructions."
+      - competitor: transfer_rules
+        telnyx: "type: transfer / type: refer"
+        notes: "transfer_rules[] holds per-provider configs: sip_cold_refer_transfer, twilio_warm_conference_transfer, exotel_*. After migration there is one provider (Telnyx); flatten to the rule that matches the target behaviour."
+        difference: Flatten transfer_rules to a single Telnyx transfer or refer tool matching the target behavior, as only one provider remains.
+    gaps:
+      - feature: "Caller-facing hold message (enable_client_message) and per-destination transfer_message"
+        severity: cosmetic
+        workaround: "Have the assistant say the line before calling the transfer tool (instructions)."
+unmapped: []
+open_questions:
+  - "Does the Telnyx ElevenLabs import convert skip_turn, play_keypad_touch_tone, voicemail_detection, language_detection, transfer_to_agent and client tools, or only end_call, transfer_to_number and webhook tools? Partly answered from public docs (2026-12-07, medium confidence): The docs list only hangup, transfer and webhook tools (plus MCP integrations and knowledge-base retrieval) as imported. Nothing documents converting ElevenLabs skip_turn, play_keypad_touch_tone, voicemail_detection, language_detection, transfer_to_agent or client tools, or Vapi apiRequest, dtmf, query, sms or handoff tools. Exception: ElevenLabs workflow hand-offs become flow edges. Telnyx has native equivalents (skip_turn, send_dtmf, handoff, client-side tools, voicemail_detection), but you must recreate them by hand. Source: https://developers.telnyx.com/docs/inference/ai-assistants/importing."
+  - "Does the import convert ElevenLabs api_schema property dialect (constant_value, dynamic_variable) into Telnyx preset fields, and do preset_body_fields render {{variables}}? Partly answered from public docs (2026-12-07, medium confidence): The second part is answered: preset_body_fields and preset_query_params are hidden from the model and mustache-templated, so they render {{variables}} and integration secrets. They take precedence over model parameters and are dropped on GET. Whether the importer converts ElevenLabs api_schema constant_value and dynamic_variable into presets is not documented. Source: https://developers.telnyx.com/docs/inference/ai-assistants/preset-webhook-parameters, https://developers.telnyx.com/api-reference/assistants/create-an-assistant."
+  - "Telnyx webhook tool maximum timeout_ms (60000 per earlier research) and support for form-encoded bodies. Partly answered from public docs (2026-12-07, medium confidence): timeout_ms defaults to 5000 with a maximum of 60000. It must be set at tool level, not inside webhook. Async webhooks use async_timeout_ms, up to 15000. No content-type option is documented: body_parameters are described as a JSON Schema object sent as the body, and examples are JSON only. Form-encoded bodies appear unsupported but are not explicitly ruled out. Source: https://developers.telnyx.com/api-reference/assistants/create-an-assistant, https://developers.telnyx.com/docs/inference/ai-assistants/async-tools."
+  - "send_dtmf transport (RFC 2833/4733 vs in-band) on Telnyx. Partly answered from public docs (2026-12-07, low confidence): The send_dtmf tool's transport is not documented. Application-level dtmf_type sets how Telnyx sends DTMF (RFC 2833, Inband or SIP INFO; default RFC 2833) and presumably governs it, but this is inferred. Source: https://developers.telnyx.com/api-reference/call-control-applications/create-a-call-control-application."

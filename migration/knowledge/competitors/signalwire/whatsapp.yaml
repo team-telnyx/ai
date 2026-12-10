@@ -1,0 +1,92 @@
+competitor: signalwire
+product: whatsapp
+display_name: "WhatsApp messaging (REST Messages API with whatsapp: senders, templates, SWML reply)"
+docs: https://signalwire.com/docs/platform/messaging/whatsapp
+verified_on: 2026-12-08
+# POST https://{space}.signalwire.com/api/messaging/messages (Basic auth project_id:token). The
+# channel is selected by a whatsapp:-prefixed from. Content messages set message_type
+# (whatsapp_media_text, whatsapp_media_image, ..., whatsapp_interactive_*) with a typed body;
+# templates set template_id plus header/body/button_template_parameters. Inbound WhatsApp messages
+# reach a SWML messaging handler with type whatsapp; statuses include read.
+sources:
+  - https://signalwire.com/docs/apis/rest/messages/create-message
+  - https://signalwire.com/docs/apis/rest/webhooks/inbound-message-webhook
+  - https://signalwire.com/docs/platform/messaging/send-and-receive-messages
+  - https://signalwire.com/docs/platform/messaging/whatsapp/send-messages
+  - https://signalwire.com/docs/platform/messaging/whatsapp/message-templates
+  - https://signalwire.com/docs/swml/reference/messaging/reply
+  - https://developers.telnyx.com/docs/messaging/whatsapp/send-messages
+  - https://developers.telnyx.com/docs/messaging/whatsapp/quickstart
+  - https://developers.telnyx.com/api-reference/whatsapp-messaging/send-a-whatsapp-message
+mappings:
+  - flow: msg.whatsapp
+    constructs:
+      - kind: rest
+        name: "POST /api/messaging/messages with a whatsapp: from"
+        docs: https://signalwire.com/docs/apis/rest/messages/create-message
+        example:
+          language: javascript
+          code: |
+            await fetch(`https://${space}.signalwire.com/api/messaging/messages`, {
+              method: 'POST',
+              headers: { Authorization: `Basic ${btoa(`${projectId}:${token}`)}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                from: 'whatsapp:+15550001111', to: '+15552223333',
+                template_id: 'order_shipped', body_template_parameters: ['A-1042'],
+                status_callback: 'https://app.example.com/wa-status',
+              }),
+            });
+      - kind: webhook
+        name: "Inbound message webhook (type whatsapp, message_type, whatsapp_context) and message status callback"
+        docs: https://signalwire.com/docs/apis/rest/webhooks/inbound-message-webhook
+      - kind: markup
+        name: "SWML messaging reply with message_type / template_id"
+        docs: https://signalwire.com/docs/swml/reference/messaging/reply
+    parameters:
+      - competitor: from
+        telnyx: from
+        notes: "Strip the whatsapp: prefix; the Telnyx endpoint selects the channel."
+        difference: "Prefix removed."
+      - competitor: to
+        telnyx: to
+        notes: "+E.164 recipient."
+        difference: null
+      - competitor: message_type
+        telnyx: whatsapp_message.type
+        notes: "whatsapp_media_text -> text, whatsapp_media_image|audio|video|document|sticker -> image|audio|video|document|sticker, whatsapp_media_location -> location, whatsapp_media_contacts -> contacts, whatsapp_media_reaction -> reaction, whatsapp_interactive_cta|list|reply_button|location_request_message -> interactive with interactive.type cta_url|list|button|location_request_message."
+        difference: "Rename the type and move body into the matching typed object."
+      - competitor: body
+        telnyx: "whatsapp_message.text.body / whatsapp_message.image / whatsapp_message.interactive"
+        notes: "SignalWire body is a string for text and a typed object ({link | id, caption}, location, contacts, interactive) otherwise; Telnyx puts the same object under the field named by the type."
+        difference: Send the typed object under the field named by the message type (whatsapp_message.text.body, .image, .interactive) rather than SignalWire's single body.
+      - competitor: template_id
+        telnyx: whatsapp_message.template.template_id
+        notes: "SignalWire accepts its own or Meta's template id. Use the Telnyx template id or template.name + language after re-creating the template on the Telnyx-connected WABA."
+        difference: "Template ids change."
+      - competitor: "header_template_parameters / body_template_parameters / button_template_parameters"
+        telnyx: whatsapp_message.template.components
+        notes: "Positional arrays (or named objects) become [{type: header|body, parameters: [{type: text, text}]}, {type: button, sub_type: url, index, parameters: [...]}]. A media-URL header string becomes a header parameter {type: image|video|document, ...: {link}}."
+        difference: "Arrays become ordered component parameters; named parameters need checking against Telnyx support."
+      - competitor: status_callback
+        telnyx: webhook_url
+        notes: null
+        difference: null
+      - competitor: custom_variables
+        telnyx: whatsapp_message.biz_opaque_callback_data
+        notes: "SignalWire up to 20 key/value pairs; Telnyx one opaque string. Serialise the map (for example JSON) into it."
+        difference: "Map becomes one string."
+      - competitor: "status (queued, sent, delivered, read, undelivered, failed)"
+        telnyx: "message.sent / message.finalized to[].status / message.read"
+        notes: "SignalWire WhatsApp messages can move from delivered to read; Telnyx sends message.read separately."
+        difference: Handle the Telnyx message.sent, message.finalized (to[].status) and message.read events; message.read arrives as a separate event.
+      - competitor: "message_type / tag / whatsapp_context (inbound)"
+        telnyx: "payload.body.interactive / payload.body.image"
+        notes: "SignalWire inbound body carries the selected button or row id, tag its title, and whatsapp_context the media or location object; from has no leading +. Telnyx message.received has the WhatsApp object under payload.body with +E.164 from.phone_number."
+        difference: "Inbound shape changes from flat fields to the Cloud API object."
+    gaps:
+      - feature: "SWML messaging reply (reply verb returning WhatsApp content from the webhook)"
+        severity: workaround
+        workaround: "Return 200 from the Telnyx webhook and send the reply with POST /v2/messages/whatsapp."
+unmapped: []
+open_questions:
+  - "SignalWire named template parameters (objects) vs Telnyx positional components: the Telnyx send docs only show positional parameters."

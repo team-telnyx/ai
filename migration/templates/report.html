@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="@telnyx/migrate">
+<title>{{title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>{{{css}}}</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Telnyx migration report</div>
+    <h1>{{title}}</h1>
+    <p class="hero-sub">{{subtitle}}</p>
+    <div class="kpis">{{{kpis}}}</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <a href="#summary">Summary</a>
+    <a href="#costs">Costs</a>
+    <a href="#scope">What changes</a>
+    <a href="#plan">Plan</a>
+    <a href="#risks">Decisions</a>
+    <a href="#developers">For developers</a>
+  </nav>
+
+  <section id="summary" class="card lead">
+    <h2>Executive summary</h2>
+    <p>{{executive_summary}}</p>
+  </section>
+
+  <section id="costs">
+    <h2>Cost comparison</h2>
+    <p>{{savings}}</p>
+    {{{cost_table}}}
+  </section>
+
+  <section id="scope">
+    <h2>What changes</h2>
+    <p>{{migration_overview}}</p>
+    {{{flows_table}}}
+  </section>
+
+  <section id="plan">
+    <h2>Migration plan</h2>
+    <p>{{effort}}</p>
+    {{{phases}}}
+  </section>
+
+  <section id="risks">
+    <h2>Decisions and risks</h2>
+    <p>{{risks}}</p>
+    {{{risks_list}}}
+  </section>
+
+  <section id="next" class="card accent">
+    <h2>Next steps</h2>
+    {{{next_steps}}}
+  </section>
+
+  <section id="developers">
+    <h2>For developers</h2>
+    <p>{{developer_notes}}</p>
+    <pre><code>npx @telnyx/migrate plan
+# then ask your coding agent:
+# "Follow telnyx-migration/AGENT_PROMPT.md"</code></pre>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    {{{assumptions}}}
+  </div>
+</footer>
+</body>
+</html>

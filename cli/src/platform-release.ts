@@ -1,6 +1,17 @@
 import { join } from "node:path";
 
-export const TELNYX_CLI_VERSION = "0.32.0";
+export const TELNYX_CLI_VERSION = "0.40.0";
+
+/**
+ * SHA-256 of the release's `telnyx_<version>_checksums.txt` asset. Postinstall checks the downloaded
+ * checksums file against this pinned digest, then checks the archive against the line for its name in that
+ * file, so a tampered release asset cannot pass by publishing a matching checksums file next to it.
+ * Update it together with TELNYX_CLI_VERSION:
+ *   gh release download v<version> -R team-telnyx/telnyx-cli -p 'telnyx_<version>_checksums.txt' -O - | shasum -a 256
+ */
+export const TELNYX_CLI_CHECKSUMS_SHA256 = "1644dc5ad4d07cc898ca2ed1edc702e1a318f7c5ecb6be046112e9ba3bd7229f";
+
+export const TELNYX_CLI_RELEASE_BASE_URL = "https://github.com/team-telnyx/telnyx-cli/releases/download";
 
 export interface TelnyxCliRelease {
   archiveName: string;
@@ -21,7 +32,15 @@ export function getTelnyxCliRelease(platform: NodeJS.Platform, arch: string): Te
 }
 
 export function telnyxCliReleaseUrl(release: TelnyxCliRelease): string {
-  return `https://github.com/team-telnyx/telnyx-cli/releases/download/v${TELNYX_CLI_VERSION}/${release.archiveName}`;
+  return `${TELNYX_CLI_RELEASE_BASE_URL}/v${TELNYX_CLI_VERSION}/${release.archiveName}`;
+}
+
+export function telnyxCliChecksumsName(): string {
+  return `telnyx_${TELNYX_CLI_VERSION}_checksums.txt`;
+}
+
+export function telnyxCliChecksumsUrl(): string {
+  return `${TELNYX_CLI_RELEASE_BASE_URL}/v${TELNYX_CLI_VERSION}/${telnyxCliChecksumsName()}`;
 }
 
 export function vendoredTelnyxCliPath(vendorDir: string, platform: NodeJS.Platform): string {

@@ -1,0 +1,93 @@
+vendor: plivo
+currency: USD
+region: US
+verified_on: 2026-12-08
+sources:
+  - https://www.plivo.com/voice/pricing/us/
+  - https://www.plivo.com/sip-trunking/pricing/us/
+  - https://www.plivo.com/sms/pricing/us/
+  - https://www.plivo.com/verify/pricing/
+  - https://plivo.com/docs/lookup
+  - https://www.plivo.com/whatsapp/pricing/
+notes:
+  - "The Voice API page lists AMD, call recording, conference calls and multilingual TTS at '$0.0000/min', and audio streaming as 'Included'. These are recorded as 0 because that is the published figure. They were read from the page's server-rendered HTML and should be rechecked before quoting, because they materially narrow Telnyx's add-on advantage."
+  - "The SIP trunking page states 'Billing interval for the US and Canada is 6/6'. The Voice API page does not state a billing interval."
+  - "verify_sms_per_verification omitted: https://www.plivo.com/verify/pricing/ advertises a '$0 Verification fee' and 'Only pay SMS, Voice, or WhatsApp channel charges', but the US channel rate is not shown on the page without selecting a country in the page's JavaScript widget. Plivo marketing also mentions a minimum monthly commitment for Verify in the US, which the pricing page itself does not state."
+  - "ai_agent_per_min: Plivo does not publish a single per-minute AI agent price on these pages."
+rates:
+  voice_outbound_local_per_min:
+    price: 0.0115
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Local calls outbound, $0.0115/min (United States network group). Hawaii is $0.0125/min and Alaska is $0.085/min. Billing interval not stated on the Voice API page."
+  voice_inbound_local_per_min:
+    price: 0.0055
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Local calls inbound, $0.0055/min."
+  voice_inbound_tollfree_per_min:
+    price: 0.018
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Toll-free calls inbound, $0.0180/min."
+  sip_trunk_outbound_per_min:
+    price: 0.0046
+    source: https://www.plivo.com/sip-trunking/pricing/us/
+    notes: "Local outbound 'Starts at $0.0046/min' (the United States network group in the detailed table). Hawaii is $0.032/min and Alaska is $0.177/min. Billed 6/6 (6-second minimum and increment)."
+  sip_trunk_inbound_per_min:
+    price: 0.0028
+    source: https://www.plivo.com/sip-trunking/pricing/us/
+    notes: "Local inbound, $0.0028/min, billed 6/6. Toll-free inbound is $0.0120/min."
+  sms_outbound_per_segment:
+    price: 0.0077
+    source: https://www.plivo.com/sms/pricing/us/
+    notes: "Long code outbound, $0.0077/sms. 'Additional carrier surcharge fees apply' and are excluded (for example AT&T $0.0035, T-Mobile $0.0045, Verizon $0.005)."
+  sms_inbound_per_segment:
+    price: 0.0077
+    source: https://www.plivo.com/sms/pricing/us/
+    notes: "Long code inbound, $0.0077/sms. Inbound carrier surcharges excluded."
+  mms_outbound_per_message:
+    price: 0.018
+    source: https://www.plivo.com/sms/pricing/us/
+    notes: "Long code outbound MMS, $0.0180/mms. Carrier surcharges excluded."
+  mms_inbound_per_message:
+    price: 0.018
+    source: https://www.plivo.com/sms/pricing/us/
+    notes: "Long code inbound MMS, $0.0180/mms. Carrier surcharges excluded."
+  number_local_per_month:
+    price: 0.50
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Local numbers, $0.50/month (same on the SMS and SIP pages)."
+  number_tollfree_per_month:
+    price: 1.00
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Toll-free numbers, $1.00/month."
+  recording_per_min:
+    price: 0.0
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Call Recording listed at '$0.0000/min'. Recording storage is free for 90 days, then $0.0004/min per month. See notes: recheck before quoting."
+  transcription_per_min:
+    price: 0.0095
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Call Transcription, $0.0095/min. Automatic speech recognition (ASR) is billed separately at $0.02 per 15 seconds."
+  media_stream_per_min:
+    price: 0.0
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "'Audio streaming & noise cancellation: Included' for local and toll-free calls; call minutes still apply."
+  conference_per_participant_min:
+    price: 0.0
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Conference Calls listed at '$0.0000/min'; participant call legs are still billed. See notes: recheck before quoting."
+  amd_per_call:
+    price: 0.0
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "Answering Machine Detection listed at '$0.0000/min' (a per-minute unit, not per call). See notes: recheck before quoting."
+  lookup_line_type_per_request:
+    price: 0.004
+    source: https://plivo.com/docs/lookup
+    notes: "From Plivo's official Lookup API docs ('Pricing: USD 0.004 per request'), not a pricing page; no Lookup pricing page was found. The response includes carrier type (fixed, mobile, voip, toll-free)."
+  webrtc_client_per_min:
+    price: 0.0033
+    source: https://www.plivo.com/voice/pricing/us/
+    notes: "'Browser SDK and SIP Calls', $0.0033/min outbound and inbound; audio streaming and noise cancellation listed as included. The page has no separate mobile SDK row, so assume the same rate for iOS/Android SDK legs (unconfirmed). PSTN legs are billed separately. Billing interval not stated."
+  whatsapp_per_message:
+    price: 0.001
+    source: https://www.plivo.com/whatsapp/pricing/
+    notes: "Platform fee '$0.0010 per message for both inbound and outbound WhatsApp messages' (country selector: United States), same for template and session messages. Also '$10 per month for each WhatsApp Business Account' (excluded). Meta's per-message fees shown on the page (US Marketing $0.0250, Utility/Authentication/Service $0.0034) are excluded."

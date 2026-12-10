@@ -3,7 +3,7 @@
  *
  * Uses the Telnyx REST API directly: GET /v2/calls/{call_control_id}.
  *
- * Why direct REST (AIF-334):
+ * Why direct REST:
  * The Go CLI's `calls retrieve-status` and the underlying endpoint return only
  * `is_alive` (plus call/leg/session IDs) — there is NO `call_status` string in the
  * response. The previous implementation read a non-existent `call_status` field and

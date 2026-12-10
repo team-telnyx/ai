@@ -1,0 +1,149 @@
+flow: voice.conference
+verified_on: 2026-12-07
+recommended:
+  product: TeXML <Dial><Conference> plus the Twilio-compatible TeXML Conferences REST API
+  why: "Markup conferences port directly: <Conference> supports muted, startConferenceOnEnter, endConferenceOnExit, beep, waitUrl, record and status callbacks, and the TeXML REST API has Twilio-compatible conference and participant resources (list, update/mute/hold, delete, dial a new participant)."
+alternatives:
+  - product: Voice API / Call Control conferences
+    when: "Event-driven apps or features beyond the TeXML attributes: client.conferences.create from a live call, then conferences.actions join, mute/unmute, hold/unhold, play, speak, record_start, leave, and update (supervisor role) for coaching/whisper."
+docs:
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+  - https://developers.telnyx.com/docs/voice/programmable-voice/conferencing-demo
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/update-a-conference-participant
+skills:
+  - telnyx-texml-python
+  - telnyx-texml-javascript
+  - telnyx-voice-conferencing-python
+  - telnyx-voice-conferencing-javascript
+  - telnyx-voice-advanced-python
+  - telnyx-voice-advanced-javascript
+  - telnyx-texml-go
+  - telnyx-texml-java
+  - telnyx-texml-ruby
+  - telnyx-voice-conferencing-go
+  - telnyx-voice-conferencing-java
+  - telnyx-voice-conferencing-ruby
+  - telnyx-voice-advanced-go
+  - telnyx-voice-advanced-java
+  - telnyx-voice-advanced-ruby
+examples:
+  - path: build-conference-calling-python
+    description: "Flask app that dials participants with Call Control and manages a conference."
+  - path: build-conference-calling-nodejs
+    description: "Express version of the conference example."
+  - path: conference-call-with-ai-summary-python
+    description: "Multi-party conference with transcription and a post-call summary."
+setup_steps:
+  - "Create a TeXML (or Voice API) application with an Outbound Voice Profile if participants are dialed out."
+  - "Assign the dial-in numbers to the application."
+  - "Host waitUrl hold audio (MP3/WAV) at a public URL if the competitor app used custom hold music."
+snippets:
+  python: |
+    JOIN = """<Response>
+      <Dial>
+        <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                    statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                    record="record-from-start">team-standup</Conference>
+      </Dial>
+    </Response>"""
+
+    # Call Control alternative (from a live, answered call):
+    # conf = client.conferences.create(call_control_id=cid, name="team-standup")
+    # client.conferences.actions.join(conf.data.id, call_control_id=other_cid)
+    # client.conferences.actions.mute(conf.data.id)   # optional call_control_ids to target legs
+  javascript: |
+    const JOIN = `<Response>
+      <Dial>
+        <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                    statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                    record="record-from-start">team-standup</Conference>
+      </Dial>
+    </Response>`;
+
+    // Call Control alternative (from a live, answered call):
+    // const conf = await client.conferences.create({ call_control_id: cid, name: 'team-standup' });
+    // await client.conferences.actions.join(conf.data.id, { call_control_id: otherCid });
+  go: |
+    const joinTeXML = `<Response>
+      <Dial>
+        <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                    statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                    record="record-from-start">team-standup</Conference>
+      </Dial>
+    </Response>`
+
+    // Call Control alternative (from a live, answered call):
+    // conf, err := client.Conferences.New(ctx, telnyx.ConferenceNewParams{CallControlID: cid, Name: "team-standup"})
+    // client.Conferences.Actions.Join(ctx, conf.Data.ID, telnyx.ConferenceActionJoinParams{CallControlID: otherCid})
+    // client.Conferences.Actions.Mute(ctx, conf.Data.ID, telnyx.ConferenceActionMuteParams{}) // optional CallControlIDs to target legs
+  java: |
+    static final String JOIN = """
+        <Response>
+          <Dial>
+            <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                        statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                        record="record-from-start">team-standup</Conference>
+          </Dial>
+        </Response>""";
+
+    // Call Control alternative (from a live, answered call):
+    // var conf = client.conferences().create(ConferenceCreateParams.builder().callControlId(cid).name("team-standup").build());
+    // String confId = conf.data().orElseThrow().id();
+    // client.conferences().actions().join(confId, ActionJoinParams.builder().callControlId(otherCid).build());
+    // client.conferences().actions().mute(confId); // optional callControlIds to target legs
+  ruby: |
+    JOIN = <<~XML
+      <Response>
+        <Dial>
+          <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                      statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                      record="record-from-start">team-standup</Conference>
+        </Dial>
+      </Response>
+    XML
+
+    # Call Control alternative (from a live, answered call):
+    # conf = client.conferences.create(call_control_id: cid, name: "team-standup")
+    # client.conferences.actions.join(conf.data.id, call_control_id: other_cid)
+    # client.conferences.actions.mute(conf.data.id) # optional call_control_ids: to target legs
+  php: |
+    const JOIN = <<<XML
+    <Response>
+      <Dial>
+        <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                    statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                    record="record-from-start">team-standup</Conference>
+      </Dial>
+    </Response>
+    XML;
+
+    // Call Control alternative (from a live, answered call):
+    // $conf = $client->conferences->create(callControlID: $cid, name: 'team-standup');
+    // $client->conferences->actions->join($conf->data->id, callControlID: $otherCid);
+    // $client->conferences->actions->mute($conf->data->id); // optional callControlIDs: to target legs
+  csharp: |
+    const string Join = """
+        <Response>
+          <Dial>
+            <Conference startConferenceOnEnter="true" endConferenceOnExit="false"
+                        statusCallback="/texml/conf-events" statusCallbackEvent="start end join leave"
+                        record="record-from-start">team-standup</Conference>
+          </Dial>
+        </Response>
+        """;
+
+    // Call Control alternative (from a live, answered call; Telnyx.net 3.1.0):
+    // var conf = new ConferenceCommandsService().Create(new CreateConferenceOptions { CallControlId = cid, Name = "team-standup" });
+    // new JoinConferenceService().Create(conf.Id.ToString(), new JoinConferenceOptions { CallControlId = otherCid });
+    // new MuteConferenceService().Create(conf.Id.ToString(), new MuteConferenceOptions());
+gotchas:
+  - "<Conference> defaults: muted=false, startConferenceOnEnter=true, endConferenceOnExit=false, beep=true, maxParticipants=250 (range 2-250), record=do-not-record, trim=do-not-trim."
+  - "Conference recording options are do-not-record or record-from-start only."
+  - "Twilio coaching (coach / callSidToCoach) maps to Call Control supervisor roles (conferences.actions.update / calls.actions.switch_supervisor_role), not to a TeXML attribute."
+  - "Call Control conferences are created from an existing call_control_id; there is no empty-room create."
+  - "Conference resources are identified by Telnyx IDs; code that looks conferences up by FriendlyName must list and filter (client.conferences.list or the TeXML list endpoint)."
+  - "Yes. The <Conference> beep attribute accepts true, false, onEnter and onExit (default true), and the REST Participants API accepts the same values. Source: https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference."
+open_questions:
+  - "Whether TeXML <Conference> supports Twilio's coach / callSidToCoach attributes was not confirmed; the attribute list on the docs page does not include them. Partly answered from public docs (2026-12-07, medium confidence): The <Conference> noun lists no coach or callSidToCoach attribute. Coaching is documented only on the TeXML REST Participants API, as Coaching plus CallSidToCoach on create and update participant. Source: https://developers.telnyx.com/api-reference/texml-rest-commands/dial-a-new-conference-participant, https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/conference."
+  - "Exact parameter names for targeting specific legs in conferences.actions.mute (call_control_ids) were taken from the skill and not tested."

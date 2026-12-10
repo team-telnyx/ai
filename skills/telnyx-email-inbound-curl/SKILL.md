@@ -10,8 +10,6 @@ metadata:
   language: curl
 ---
 
-<!-- Auto-generated from Telnyx OpenAPI specs. Do not edit. -->
-
 # Telnyx Email Inbound - curl
 
 ## Installation

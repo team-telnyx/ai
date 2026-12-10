@@ -19,9 +19,9 @@ uv build
 
 # Publish — uses OIDC trusted publishing when PYPI_TOKEN is not set
 if [ -n "${PYPI_TOKEN:-}" ]; then
-  uv publish --token="$PYPI_TOKEN"
+  uv publish --check-url https://pypi.org/simple/ --token="$PYPI_TOKEN"
 else
-  uv publish
+  uv publish --check-url https://pypi.org/simple/
 fi
 
 # Tag the published version so PyPI releases are traceable to commits.

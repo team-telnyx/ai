@@ -1,5 +1,5 @@
 /**
- * Tests for AIF-329: setup-voice and setup-sms step 4 (assign number) via REST PATCH.
+ * Tests for setup-voice and setup-sms step 4 (assign number) via REST PATCH.
  *
  * The Go CLI's `phone-numbers update` doesn't support --force or
  * --messaging-profile-id on v0.21.0. Step 4 now uses direct REST
@@ -36,9 +36,9 @@ let mockServer: Server;
 let mockPort: number;
 let capturedRequests: CapturedRequest[] = [];
 
-// AIF-336 idempotency fixtures: when populated, the mock returns an existing
+// Idempotency fixtures: when populated, the mock returns an existing
 // agent-created messaging profile + assigned number so setup-sms can reuse
-// them. Default empty => fresh-setup path (existing AIF-329 tests unaffected).
+// them. Default empty => fresh-setup path (existing assign tests unaffected).
 let existingSmsProfiles: Array<Record<string, unknown>> = [];
 let assignedSmsNumbers: Array<Record<string, unknown>> = [];
 
@@ -55,14 +55,14 @@ function startMockServer(): Promise<void> {
         const captured: CapturedRequest = { method: req.method ?? "", path: req.url ?? "", body: parsedBody };
         capturedRequests.push(captured);
 
-        // GET /outbound_voice_profiles (setup-voice step 1 — AIF-328 flow)
+        // GET /outbound_voice_profiles (setup-voice step 1, Call Control App flow)
         if (req.method === "GET" && req.url === "/v2/outbound_voice_profiles") {
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ data: [{ id: "ovp_abc123", name: "default" }] }));
           return;
         }
 
-        // POST /call_control_applications (setup-voice step 2 — AIF-328 flow;
+        // POST /call_control_applications (setup-voice step 2, Call Control App flow;
         // setup-voice now creates a Call Control App, not a credential connection)
         if (req.method === "POST" && req.url === "/v2/call_control_applications") {
           res.writeHead(200, { "Content-Type": "application/json" });
@@ -75,14 +75,14 @@ function startMockServer(): Promise<void> {
           return;
         }
 
-        // AIF-336: GET /messaging_profiles (idempotency reuse lookup)
+        // GET /messaging_profiles (idempotency reuse lookup)
         if (req.method === "GET" && req.url?.startsWith("/v2/messaging_profiles")) {
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ data: existingSmsProfiles }));
           return;
         }
 
-        // AIF-336: GET /phone_numbers?filter[messaging_profile_id]=... (assigned number)
+        // GET /phone_numbers?filter[messaging_profile_id]=... (assigned number)
         if (req.method === "GET" && req.url?.startsWith("/v2/phone_numbers?")) {
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ data: assignedSmsNumbers }));
@@ -108,7 +108,7 @@ function startMockServer(): Promise<void> {
           return;
         }
 
-        // PATCH /phone_numbers/:id (step 4 — the AIF-329 fix)
+        // PATCH /phone_numbers/:id (step 4, REST assign)
         if (req.method === "PATCH" && req.url?.startsWith("/v2/phone_numbers/")) {
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(JSON.stringify({
@@ -218,7 +218,7 @@ function runAsync(args: string[], env: NodeJS.ProcessEnv): Promise<{ status: num
 // Tests
 // ---------------------------------------------------------------------------
 
-describe("setup-voice step 4 (AIF-329: REST PATCH instead of Go CLI)", () => {
+describe("setup-voice step 4 (REST PATCH instead of Go CLI)", () => {
   before(async () => { await startMockServer(); });
   after(async () => { await stopMockServer(); });
 
@@ -256,8 +256,8 @@ describe("setup-voice step 4 (AIF-329: REST PATCH instead of Go CLI)", () => {
     assert.equal(r.status, 0);
     const data = JSON.parse(r.stdout);
     assert.equal(data.ready, true);
-    // AIF-328 changed setup-voice to a 5-step Call Control App flow; the final
-    // step is the REST assign (AIF-329). Assert on the last step by identity
+    // setup-voice uses a 5-step Call Control App flow; the final
+    // step is the REST assign. Assert on the last step by identity
     // rather than a hard-coded count so the two fixes stay compatible.
     const last = data.steps[data.steps.length - 1];
     assert.equal(last.status, "completed");
@@ -265,7 +265,7 @@ describe("setup-voice step 4 (AIF-329: REST PATCH instead of Go CLI)", () => {
   });
 });
 
-describe("setup-sms step 4 (AIF-329: REST PATCH instead of Go CLI)", () => {
+describe("setup-sms step 4 (REST PATCH instead of Go CLI)", () => {
   before(async () => { await startMockServer(); });
   after(async () => { await stopMockServer(); });
 
@@ -309,10 +309,10 @@ describe("setup-sms step 4 (AIF-329: REST PATCH instead of Go CLI)", () => {
   });
 
   // ------------------------------------------------------------------
-  // AIF-336: idempotency — reuse existing agent resources, --force to renew
+  // Idempotency: reuse existing agent resources, --force to renew
   // ------------------------------------------------------------------
 
-  it("reuses an existing agent SMS profile + number instead of buying again (AIF-336)", async () => {
+  it("reuses an existing agent SMS profile + number instead of buying again", async () => {
     capturedRequests = [];
     existingSmsProfiles = [{ id: "prof_existing", name: "Agent SMS Profile - 2026-07-24 02:29:55" }];
     assignedSmsNumbers = [{ id: "num_existing", phone_number: "+13125558888" }];
@@ -338,7 +338,7 @@ describe("setup-sms step 4 (AIF-329: REST PATCH instead of Go CLI)", () => {
     }
   });
 
-  it("--force provisions a fresh profile + number even when an agent profile already exists (AIF-336)", async () => {
+  it("--force provisions a fresh profile + number even when an agent profile already exists", async () => {
     capturedRequests = [];
     existingSmsProfiles = [{ id: "prof_existing", name: "Agent SMS Profile - 2026-07-24 02:29:55" }];
     assignedSmsNumbers = [{ id: "num_existing", phone_number: "+13125558888" }];
@@ -413,7 +413,7 @@ describe("setup-sms step 4 (AIF-329: REST PATCH instead of Go CLI)", () => {
   });
 });
 
-describe("AIF-329 help text (unchanged)", () => {
+describe("setup assign help text (unchanged)", () => {
   it("still lists setup-voice and setup-sms in help", () => {
     let stdout = "";
     let status = 0;

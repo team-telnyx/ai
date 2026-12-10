@@ -2,13 +2,37 @@
 
 Agent-friendly CLI for Telnyx API v2 — composite setup commands that reduce multi-step portal workflows to a single command.
 
-Use Node.js 20.11 or newer for installation. Although `package.json` currently
-states Node.js 18 or newer, the ESM postinstall needs `import.meta.dirname`,
-which is available from Node.js 20.11. On older runtimes installation can finish
-without downloading the vendored Telnyx Go CLI, leaving Go-backed commands to
-require a separately installed compatible `telnyx` on `PATH`. The package's
-platform release pin is Telnyx Go CLI v0.32.0; on supported platforms, a working
-postinstall downloads that binary when a compatible local copy is unavailable.
+The package pins Telnyx Go CLI v0.40.0. On supported platforms, installation
+downloads that binary unless a compatible copy is already available.
+
+The download is verified before anything is installed: the release's
+`checksums.txt` must match a SHA-256 digest pinned in the package, and the
+archive must match its line in that file. A mismatch fails `npm install` with an
+error and deletes the downloaded files. A network failure only prints a warning;
+the CLI then uses a compatible `telnyx` on `PATH` or `TELNYX_CLI_PATH`.
+
+To skip the download (offline installs, or when you manage the Telnyx CLI
+yourself), set `TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1` before installing:
+
+```bash
+TELNYX_AGENT_CLI_SKIP_DOWNLOAD=1 npm install -g @telnyx/agent-cli
+```
+
+**npm 12 and later** block dependency install scripts by default, so the Telnyx
+CLI download does not run unless you allow it:
+
+```bash
+# Global install: allow the script for this install
+npm install -g --allow-scripts=@telnyx/agent-cli @telnyx/agent-cli
+
+# Project install: approve the script, then run it
+npm install @telnyx/agent-cli
+npm install-scripts approve @telnyx/agent-cli
+npm rebuild @telnyx/agent-cli
+```
+
+Or skip the download and put a compatible `telnyx` on `PATH` (or set
+`TELNYX_CLI_PATH`); the CLI falls back to it.
 
 ## Quick Start
 
@@ -26,9 +50,9 @@ telnyx-agent status
 telnyx-agent capabilities
 ```
 
-> **Contributors / from-source:** run the CLI with `node bin/telnyx-agent.mjs <command>`
-> (the published `bin`). The older `npx tsx bin/telnyx-agent.ts` form is dev-only and
-> is **not** what an installed user runs.
+> **Contributors / from-source:** `npm ci` (or `npm run build`) compiles the CLI to `dist/`; then run it
+> with `node bin/telnyx-agent.mjs <command>` (the published `bin`). `npx tsx bin/telnyx-agent.ts`
+> runs the TypeScript sources directly and is dev-only.
 
 ## Commands
 
@@ -102,7 +126,7 @@ capability catalog, not a substitute for this complete router inventory.
 
 Retrieves the generated WireGuard client configuration for an existing peer.
 The generated upstream action is `wireguard-peers retrieve-config --id <peer-id>`
-and first appeared in Telnyx Go CLI v0.30.0. The vendored v0.32.0 binary satisfies
+and first appeared in Telnyx Go CLI v0.30.0. The vendored v0.40.0 binary satisfies
 that requirement; each invocation still validates any selected override or PATH binary.
 
 ```bash
@@ -146,6 +170,13 @@ output. Failed requests suppress any partial response payload.
 | `email-forward` | Use this to forward a message already received by a Telnyx email inbox to new recipients. | Sends; non-idempotent; Go CLI v0.27+ |
 | `email-reply` | Use this to reply only to the Reply-To or From address of a message received by a Telnyx email inbox. | Sends; non-idempotent; Go CLI v0.27+ |
 | `email-reply-all` | Use this to reply to all de-duplicated recipients of a message received by a Telnyx email inbox. | Sends; non-idempotent; Go CLI v0.27+ |
+| `create-email-template` | Use this to create a reusable Liquid email template, optionally declaring validation requirements for its variables. | Creates; Go CLI v0.32+ |
+| `get-email-template` | Use this to retrieve one reusable Liquid email template when its ID is known. | Read-only; Go CLI v0.32+ |
+| `list-email-templates` | Use this to discover reusable Liquid email templates by name, subject, content type, or variable settings. | Read-only; Go CLI v0.32+ |
+| `update-email-template` | Use this to patch selected fields on an existing reusable Liquid email template. | Mutates; Go CLI v0.32+ |
+| `replace-email-template` | Use this when an upstream-compatible replace route is required; it has PATCH semantics and preserves unspecified fields. | Mutates; Go CLI v0.32+ |
+| `delete-email-template` | Use this to permanently delete a reusable Liquid email template by ID. | Deletes; requires `--confirm`; Go CLI v0.32+ |
+| `render-email-template` | Use this to preview a Liquid email template with a validated JSON variables object before sending. | Read-only; Go CLI v0.32+ |
 
 ### WhatsApp and RCS
 
@@ -181,6 +212,19 @@ output. Failed requests suppress any partial response payload.
 | `list-recording-transcriptions` | Use this to list transcription resources generated from recordings, filtered by recording or creation time. | Read-only; Go CLI |
 | `get-recording-transcription` | Use this to retrieve the transcript resource for one known recording-transcription ID. | Read-only; Go CLI |
 | `create-telephony-credential-token` | Use this to create a JWT for one existing on-demand telephony credential when a SIP or WebRTC client needs short-lived access. | Creates credential token; sensitive output only with `--json`; Go CLI v0.30+ |
+
+### Text-to-speech and voice clones
+
+| Command | Agent selection sentence | Operational note |
+| --- | --- | --- |
+| `tts` | Use this to synthesize speech from text using a selected provider and voice. | Creates audio; direct REST |
+| `tts-voices` | Use this to list current available TTS voices before choosing one for synthesis. | Read-only; Go CLI |
+| `list-voice-clones` | Use this to discover voice clones before selecting one to update, delete, or inspect. | Read-only; Go CLI |
+| `create-voice-clone` | Use this to create a clone from an existing voice-design request body. | Creates; Go CLI |
+| `update-voice-clone` | Use this to change a voice clone's name, gender, or language. | Mutates; Go CLI |
+| `delete-voice-clone` | Use this to permanently delete one known voice clone. | Deletes; requires bare `--confirm`; Go CLI |
+| `create-voice-clone-from-upload` | Use this to create a clone from reference audio only when the caller has rights and consent. | Creates; requires bare `--acknowledge-voice-consent`; Go CLI |
+| `download-voice-clone-sample` | Use this to download a known voice clone's creation sample into a local file. | Read-only; writes local file; Go CLI |
 
 ### Conferences
 
@@ -235,6 +279,15 @@ output. Failed requests suppress any partial response payload.
 | `update-ai-assistant` | Use this to change an assistant’s configuration and create a new assistant version. | Mutates/version-creates; Go CLI |
 | `delete-ai-assistant` | Use this to permanently delete a configured AI assistant by ID. | Deletes; requires `--confirm`; Go CLI |
 | `enhance-ai-assistant-instructions` | Use this to generate suggested improvements for one assistant's instructions before deciding whether to update that assistant. | Suggestion only; never applies or promotes instructions; raw buffered body; Go CLI v0.30+ |
+| `create-ai-collection` | Use this to provision an AI RAG collection before attaching searchable Telnyx data sources. | Creates; accepts repeatable initial `--source` objects; Go CLI v0.27+ |
+| `get-ai-collection` | Use this to retrieve one AI RAG collection by its slug. | Read-only; Go CLI v0.27+ |
+| `list-ai-collections` | Use this to discover RAG collections before selecting a slug or UUID. | Read-only; Go CLI v0.27+ |
+| `update-ai-collection` | Use this to change mutable AI RAG collection metadata by UUID. | Mutates name or description; Go CLI v0.27+ |
+| `delete-ai-collection` | Use this to soft-delete an AI RAG collection by UUID only after verifying it. | Deletes; requires `--confirm`; Go CLI v0.27+ |
+| `create-ai-collection-source` | Use this to attach and ingest a content source into an existing AI RAG collection. | Starts source ingestion; Go CLI v0.27+ |
+| `list-ai-collection-sources` | Use this to inspect sources already attached to an AI RAG collection. | Read-only; Go CLI v0.27+ |
+| `delete-ai-collection-source` | Use this to remove one source from an AI RAG collection after verifying the source ID. | Deletes; requires `--confirm`; Go CLI v0.27+ |
+| `replace-ai-collection-sources` | Use this to atomically replace an AI RAG collection's full source set. | Destructive replacement; requires `--confirm`; Go CLI v0.27+ |
 | `search-ai-collection` | Use this to retrieve ranked RAG chunks for a query or, without a query, list the collection’s document catalog. | Read-only; Go CLI v0.27+ |
 | `chat-ai-assistant` | Use this to send a live chat turn through an existing assistant conversation rather than run a stateless completion or a test. | Sends conversation turn; non-idempotent; Go CLI |
 | `send-ai-assistant-sms` | Use this to start or continue an AI assistant conversation over SMS. | Sends SMS; non-idempotent; Go CLI |
@@ -242,6 +295,10 @@ output. Failed requests suppress any partial response payload.
 | `get-ai-assistant-test-run` | Use this to retrieve detailed results for one known assistant test run. | Read-only; Go CLI |
 | `list-ai-assistant-test-runs` | Use this to inspect and filter execution history for one configured assistant test. | Read-only; Go CLI |
 | `test-ai-assistant-tool` | Use this to invoke one configured assistant webhook tool with test arguments and dynamic variables. | Executes webhook; may have external side effects; Go CLI |
+
+Collection retrieval-settings routes are intentionally deferred. The generated
+CLI exposes only raw structured-map request arguments for those endpoints; this
+package does not yet have a stable, tested agent-level settings contract.
 
 ### Web intelligence
 
@@ -342,7 +399,7 @@ telnyx-agent enhance-ai-assistant-instructions \
   --enhancement-prompt "Make escalation rules explicit"
 ```
 
-This command requires Telnyx Go CLI v0.30.0 or newer. The vendored v0.32.0 binary
+This command requires Telnyx Go CLI v0.30.0 or newer. The vendored v0.40.0 binary
 satisfies that requirement. The upstream response is not treated as
 JSON or as any particular event-stream schema. The wrapper collects stdout through
 the existing 10 MiB child-process buffer and writes the exact successful body to
@@ -637,7 +694,7 @@ telnyx-agent call-control --call-control-id <id> --action hangup
 ### `telnyx-agent create-telephony-credential-token`
 
 Creates an access-token JWT for an existing on-demand telephony credential.
-This upstream action first appeared in Telnyx Go CLI v0.30.0. The vendored v0.32.0
+This upstream action first appeared in Telnyx Go CLI v0.30.0. The vendored v0.40.0
 binary satisfies that requirement; each invocation still validates the selected binary.
 
 ```bash
@@ -693,18 +750,26 @@ What they do:
 Requests a payment quote, signs EIP-712 typed data (transferWithAuthorization / EIP-3009), and submits the payment. Without a wallet key, outputs payment requirements for external signing.
 
 ```bash
-telnyx-agent fund-account --amount 50.00                      # Get quote + payment requirements
-telnyx-agent fund-account --amount 50.00 --wallet-key 0x...   # Sign and submit (see warning below)
-telnyx-agent fund-account --amount 50.00 --json              # JSON output
+telnyx-agent fund-account --amount 50.00                       # Get quote + payment requirements
+telnyx-agent fund-account --amount 50.00 --sign                # Sign and submit with TELNYX_WALLET_PRIVATE_KEY
+my-secret-store get base-wallet | telnyx-agent fund-account --amount 50.00 --wallet-key-stdin
+telnyx-agent fund-account --amount 50.00 --json                # JSON output
 ```
 
 **Flags:**
 | Flag | Description |
 |------|-------------|
 | `--amount <usd>` | Amount to fund in USD (required) |
-| `--wallet-key <0x>` | Private key for EIP-712 signing (optional) |
+| `--sign` | Sign and submit with the private key in `TELNYX_WALLET_PRIVATE_KEY` (recommended) |
+| `--wallet-key-stdin` | Sign and submit with a private key read from stdin |
+| `--wallet-key <0x>` | Inline private key. Still supported, but prints a warning: the key ends up in shell history and the process list |
 
-**Output (with --wallet-key):**
+Signing is opt-in. Without `--sign`, `--wallet-key-stdin` or `--wallet-key`, the
+command only fetches a quote, even when `TELNYX_WALLET_PRIVATE_KEY` is set. Use
+only one signing flag at a time. The CLI never prints the private key; it shows
+only the shortened wallet address.
+
+**Output (when signing):**
 ```json
 {
   "previous_balance": "-1.59",
@@ -717,12 +782,12 @@ telnyx-agent fund-account --amount 50.00 --json              # JSON output
 }
 ```
 
-**Output (without --wallet-key):**
+**Output (without a signing flag):**
 Returns `payment_requirements` JSON for external signing by agents or wallets.
-External signing is safer because `--wallet-key` places the private key in
-process arguments and commonly in shell history. Prefer an external wallet or
-signer; if you accept that exposure for automation, keep the environment and
-history private and short-lived.
+External signing with your own wallet or signer is the safest option, because
+the private key never reaches this CLI. If you do sign here, prefer `--sign` or
+`--wallet-key-stdin` over `--wallet-key`, and keep the environment private and
+short-lived.
 
 ### `telnyx-agent tts`
 
@@ -816,7 +881,7 @@ Use bindings instead of interpolating values into SQL. Placeholder/parameter
 count mismatches are rejected by the API. The SQL text is not restricted to
 `SELECT`: statements may mutate database state. Review the statement and target
 database before execution. This command requires Telnyx Go CLI v0.27.0 or newer;
-the vendored v0.32.0 binary satisfies that requirement.
+the vendored v0.40.0 binary satisfies that requirement.
 
 
 ## Authentication
@@ -847,7 +912,10 @@ for each command.
   wrap the generated Telnyx Go CLI, or combine both transports in one workflow.
   Many command families use the Go wrapper; it is not limited to a small number
   of messaging and number operations.
-- **Go CLI dependency** — `scripts/postinstall.ts` pins Telnyx Go CLI v0.32.0.
+- **Compiled JavaScript** — `npm ci`, `npm pack` and `npm publish` bundle `bin/telnyx-agent.ts`
+  and `scripts/postinstall.ts` to `dist/` with esbuild (`scripts/build.mjs`). The
+  published package runs on plain `node` and has no TypeScript runtime dependency.
+- **Go CLI dependency** — `scripts/postinstall.ts` pins Telnyx Go CLI v0.40.0.
   Runtime resolution checks `TELNYX_CLI_PATH`, then the platform-specific binary
   under `vendor/`, then `telnyx` on `PATH`. A PATH fallback is verified with
   `telnyx --version`; missing, incompatible, or command-too-old binaries fail
@@ -866,11 +934,11 @@ for each command.
 
 ```bash
 cd cli
-npm install
+npm ci
 
 # Run directly (from source, dev mode)
 npx tsx bin/telnyx-agent.ts status
-# ...or drive the published launcher exactly as an installed user would:
+# ...or drive the published launcher (compiled to dist/ by npm ci; rebuild with npm run build:dist):
 node bin/telnyx-agent.mjs status
 
 # Print the agent CLI package version
@@ -885,32 +953,12 @@ npm run typecheck
 
 ## Testing
 
-`npm test` is the package's local suite. Most tests use mocks, local capture
-servers, and fake binaries, but the suite is not network-free:
-`status-rest.test.ts` still contacts `api.telnyx.com` with a forced invalid key,
-and `integration.test.ts` can inherit `HOME`/account config and call live
-`status`. Offline runs may therefore time out or fail. Unset `TELNYX_API_KEY`
-and use an isolated temporary `HOME` to prevent selecting real account
-credentials; this reduces credential risk but does not make the suite
-network-free.
+`npm test` runs the package's test suite. Most tests use mocks and local
+servers, but a few contact `api.telnyx.com`, so run them with network access.
+Unset `TELNYX_API_KEY` and point `HOME` at a temporary directory first, so the
+tests can't pick up your real account credentials:
 
 ```bash
-npm test
+cd cli
+env -u TELNYX_API_KEY HOME="$(mktemp -d)" npm test
 ```
-
-CI adds further live-network coverage. Inspect each job's test selection before
-treating its label as a safety boundary:
-
-- **API Read-Only Tests** runs the CLI's `help`, `status`, and `capabilities`
-  through its packaged launcher. The CLI suite does not invoke setup/funding
-  commands or perform cleanup, and partial status-query failures fail the suite.
-  Telemetry is disabled in every CLI subprocess.
-  `integration-ci-readonly.test.ts` runs this same suite against a local API
-  with an allowlisted environment and checks every request is an expected GET.
-  A preloaded TCP guard is inherited by Node descendants and fails before any
-  connection outside that server, including reporter POSTs and HTTP redirects.
-  The job also runs SDK/guide tests separately, including billable inference/lookup probes; its name is
-  not a promise of zero cost.
-- **API Write + Cleanup Tests** adds the explicitly write-gated coverage with
-  `RUN_WRITE_TESTS=true`. It creates and cleans up real resources and runs only
-  on pushes to `main` or an explicitly enabled manual workflow dispatch.

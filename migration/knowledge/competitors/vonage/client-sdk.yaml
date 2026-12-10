@@ -1,0 +1,335 @@
+competitor: vonage
+product: client-sdk
+display_name: Vonage Client SDK (in-app voice, @vonage/client-sdk, VonageClientSDKVoice, com.vonage:client-sdk-voice, Users API, JWT sessions)
+docs: https://developer.vonage.com/en/vonage-client-sdk/overview
+verified_on: 2026-12-07
+# Parameter naming:
+#   SDK methods and events   plain names, with the JS / Android / iOS spellings as alternatives
+#                            (callInvite / setCallInviteListener / didReceiveInviteForCall)
+#   JWT claims               plain or dotted claim names (sub, acl.paths)
+#   REST and webhook fields  plain or dotted JSON paths (display_name, properties.custom_data)
+#   NCCO                     action@field (connect@endpoint.user)
+# `telnyx` field convention: platform prefix then the verified Telnyx SDK or API name
+#   "JS ..."       @telnyx/webrtc (TelnyxRTC client, Call object)
+#   "iOS ..."      TelnyxRTC (TxClient, TxConfig, Call)
+#   "Android ..."  telnyx-webrtc-android (TelnyxClient, TokenConfig, Call)
+#   "Flutter ..." / "RN ..."  telnyx_webrtc / @telnyx/react-voice-commons-sdk
+#   REST           Telnyx v2 API paths and fields
+#
+# Model differences to keep in mind:
+#   Vonage drives every client call through the application's answer_url (serverCall -> NCCO).
+#   Telnyx clients log in to a Credential Connection and dial PSTN numbers or SIP URIs directly;
+#   see the Telnyx target's gotchas for keeping server-side call logic.
+#   Vonage methods take a callId on the client object (client.hangup(callId)); Telnyx methods live
+#   on the Call object (call.hangup()), except Android, where some take a callId on TelnyxClient.
+#   Vonage users are names you choose (sub claim); Telnyx identities are server-assigned sip_username values.
+#   Vonage announced that In-App Messaging (Chat) is discontinued effective 2026-04-30 and that
+#   Chat is removed in SDK 3.0; only voice usage needs a Telnyx mapping.
+sources:
+  - https://developer.vonage.com/en/vonage-client-sdk/overview
+  - https://vonage.github.io/client-sdk-api-docs/latest/ts/classes/VonageClient.html
+  - https://developer.vonage.com/en/vonage-client-sdk/sessions
+  - https://developer.vonage.com/en/vonage-client-sdk/create-your-application
+  - https://developer.vonage.com/en/vonage-client-sdk/in-app-voice/guides/make-call
+  - https://developer.vonage.com/en/vonage-client-sdk/in-app-voice/guides/receive-call
+  - https://developer.vonage.com/en/vonage-client-sdk/set-up-push-notifications/ios
+  - https://developer.vonage.com/en/vonage-client-sdk/set-up-push-notifications/android
+  - https://developer.vonage.com/en/vonage-client-sdk/add-sdk-to-your-app/ios
+  - https://developer.vonage.com/en/getting-started/concepts/authentication
+  - https://developer.vonage.com/en/api/application.v2/users
+  - https://developer.vonage.com/application/code-snippets/user/create-user
+  - https://developer.vonage.com/en/voice/voice-api/webhook-reference#answer-webhook
+  - https://developer.vonage.com/en/voice/voice-api/ncco-reference#connect
+  - https://github.com/Vonage/vonage-client-sdk-ios
+  - https://central.sonatype.com/artifact/com.vonage/client-sdk-voice
+  - https://www.npmjs.com/package/@vonage/client-sdk
+  - https://github.com/Vonage/vonage-node-sdk/tree/main/packages/jwt
+  - https://developer.vonage.com/en/blog/getting-started-with-flutter-3-and-vonage-apis
+  - https://docs.developer.telekom.com/blog/introducing-the-new-vonage-client-sdk-for-android-and-ios
+  - https://www.npmjs.com/package/nexmo-client
+  - https://developers.telnyx.com/docs/voice/webrtc/auth/jwt
+  - https://developers.telnyx.com/api-reference/credentials/create-a-credential
+  - https://developers.telnyx.com/docs/voice/webrtc/push-notifications
+  - https://github.com/team-telnyx/webrtc
+  - https://github.com/team-telnyx/telnyx-webrtc-ios
+  - https://github.com/team-telnyx/telnyx-webrtc-android
+mappings:
+  - flow: voice.webrtc_client
+    constructs:
+      - kind: sdk
+        name: "VonageClient (npm @vonage/client-sdk): createSession, serverCall, answer, reject, hangup, mute, unmute, enableEarmuff, sendDTMF, on('callInvite' | 'legStatusUpdate' | 'callHangup' | 'callInviteCancel')"
+        docs: https://vonage.github.io/client-sdk-api-docs/latest/ts/classes/VonageClient.html
+        example:
+          language: javascript
+          code: |
+            import { VonageClient } from '@vonage/client-sdk';
+            const client = new VonageClient();
+            await client.createSession(await fetchJwt());
+            client.on('callInvite', (callId, from, channelType) => client.answer(callId));
+            client.on('legStatusUpdate', (callId, legId, status) => render(status));
+            client.on('callHangup', (callId, callQuality, reason) => cleanup(callId));
+            const callId = await client.serverCall({ to: '447700900000' });
+            await client.mute(callId); await client.sendDTMF(callId, '1');
+            await client.hangup(callId);
+      - kind: sdk
+        name: "VGVoiceClient (iOS, Swift package VonageClientSDKVoice from github.com/Vonage/vonage-client-sdk-ios, pod VonageClientSDKVoice) with VGVoiceClientDelegate"
+        docs: https://developer.vonage.com/en/vonage-client-sdk/in-app-voice/guides/receive-call
+        example:
+          language: swift
+          code: |
+            import VonageClientSDKVoice
+            let client = VGVoiceClient()
+            client.delegate = self // VGVoiceClientDelegate
+            client.createSession(jwt) { error, sessionId in }
+            client.serverCall(["to": "447700900000"]) { error, callId in }
+            // delegate: voiceClient(_:didReceiveInviteForCall:from:with:)
+            client.answer(callId) { error in }
+            client.hangup(callId) { error in }
+      - kind: sdk
+        name: "VoiceClient (Android, Maven com.vonage:client-sdk-voice): setCallInviteListener, setOnLegStatusUpdate, serverCall, answer, reject, hangup"
+        docs: https://developer.vonage.com/en/vonage-client-sdk/in-app-voice/guides/make-call
+        example:
+          language: kotlin
+          code: |
+            val client = VoiceClient(applicationContext)
+            client.createSession(jwt, null) { err, sessionId -> }
+            client.setCallInviteListener { callId, from, channelType ->
+                client.answer(callId) { err -> }
+            }
+            client.serverCall(mapOf("to" to "447700900000")) { err, callId -> }
+      - kind: config
+        name: "User JWT (application_id, sub, acl.paths, exp, iat, jti) signed with the Vonage application private key"
+        docs: https://developer.vonage.com/en/getting-started/concepts/authentication
+        example:
+          language: javascript
+          code: |
+            const { tokenGenerate } = require('@vonage/jwt');
+            const jwt = tokenGenerate(process.env.VONAGE_APPLICATION_ID, privateKey, {
+              sub: 'alice',
+              exp: Math.floor(Date.now() / 1000) + 3600,
+              acl: { paths: { '/*/users/**': {}, '/*/conversations/**': {}, '/*/sessions/**': {},
+                              '/*/devices/**': {}, '/*/legs/**': {} } },
+            });
+      - kind: rest
+        name: "Users API POST https://api.nexmo.com/v1/users (name, display_name, image_url, properties.custom_data)"
+        docs: https://developer.vonage.com/application/code-snippets/user/create-user
+      - kind: webhook
+        name: "answer_url request for serverCall (from_user, to, uuid, conversation_uuid, custom_data) and NCCO connect endpoint type app"
+        docs: https://developer.vonage.com/en/vonage-client-sdk/in-app-voice/guides/make-call
+        example:
+          language: javascript
+          code: |
+            app.get('/answer', (req, res) => {
+              if (req.query.from_user) {           // call placed by a Client SDK user
+                return res.json([{ action: 'connect', from: '447700900001',
+                  endpoint: [{ type: 'phone', number: req.query.to }] }]);
+              }
+              res.json([{ action: 'connect', endpoint: [{ type: 'app', user: 'alice' }] }]);
+            });
+      - kind: sdk
+        name: "Push: registerVoipToken / processCallInvitePushData / VGVoiceClient.vonagePushType (iOS); registerDevicePushToken / processPushCallInvite / VoiceClient.getPushNotificationType (Android)"
+        docs: https://developer.vonage.com/en/vonage-client-sdk/set-up-push-notifications/android
+        example:
+          language: kotlin
+          code: |
+            client.registerDevicePushToken(fcmToken) { err, deviceId -> saveDeviceId(deviceId) }
+            // FirebaseMessagingService.onMessageReceived
+            val data = remoteMessage.data.toString()
+            if (VoiceClient.getPushNotificationType(data) == PushType.INCOMING_CALL) {
+                val callId = client.processPushCallInvite(data)
+            }
+      - kind: config
+        name: "Application push credentials: PUT https://api.nexmo.com/v1/applications/{app_id}/push_tokens/ios (.p12 hex as token) and /push_tokens/android (token, projectId), admin JWT"
+        docs: https://developer.vonage.com/en/vonage-client-sdk/set-up-push-notifications/ios
+      - kind: sdk
+        name: "Legacy nexmo-client (NexmoClient) JS SDK, predecessor of @vonage/client-sdk"
+        docs: https://www.npmjs.com/package/nexmo-client
+    parameters:
+      # ---- session and auth
+      - competitor: createSession
+        telnyx: "JS new TelnyxRTC({ login_token }) + client.connect(); iOS TxClient.connect(txConfig: TxConfig(token:)); Android TelnyxClient.connect(tokenConfig = TokenConfig(sipToken = jwt)); Flutter connectWithToken(TokenConfig(sipToken)); RN loginWithToken(createTokenConfig(jwt))"
+        notes: "Vonage createSession(jwt, sessionId?) resolves to a session id; passing an earlier session id resumes it. Telnyx login emits telnyx.ready (JS) / onClientReady (iOS)."
+        difference: "The JWT comes from POST /v2/telephony_credentials/{id}/token on your server instead of a locally signed Vonage JWT."
+      - competitor: refreshSession
+        telnyx: "JS client.login({ creds: { login_token } }) on telnyx.warning TOKEN_EXPIRING_SOON"
+        notes: "Vonage sessions live 15 minutes after disconnect and JWTs default to 15 minutes (max 24 h), so apps refresh often. Telnyx login tokens last 24 hours (or until the credential expires)."
+        difference: "Refresh trigger changes from your own timer to the JS TOKEN_EXPIRING_SOON warning; mobile apps reconnect with a fresh TxConfig / TokenConfig."
+      - competitor: deleteSession
+        telnyx: "JS client.disconnect(); iOS TxClient.disconnect(); Android TelnyxClient.disconnect()"
+        notes: "Call on logout."
+        difference: null
+      - competitor: region
+        telnyx: "JS region (TelnyxRTC option)"
+        notes: "Vonage setConfig({ region }) pins the data centre (for example 'EU'). Telnyx JS region pins the signalling host and TURN servers; omit for automatic routing."
+        difference: "Region identifiers differ; map them to Telnyx Region values."
+      - competitor: apiUrl / websocketUrl
+        telnyx: null
+        notes: "Vonage ClientConfig overrides. Telnyx SDKs pick hosts from region/env; no direct URL override was verified."
+        difference: "No direct Telnyx equivalent: drop apiUrl/websocketUrl overrides, since Telnyx SDKs pick hosts from region/env; flag it in the migration notes."
+      # ---- JWT claims
+      - competitor: sub
+        telnyx: "POST /v2/telephony_credentials/{id}/token (the credential id selects the user)"
+        notes: "sub is the Vonage user name. On Telnyx the identity is the telephony credential; its sip_username is the routable address. Keep a user -> credential id / sip_username table."
+        difference: "One telephony credential per user, created once; mint tokens from it."
+      - competitor: application_id
+        telnyx: "telephony_credentials connection_id"
+        notes: "The credential is bound to a Credential Connection when created, so the token itself carries no application id."
+        difference: Drop application_id from token claims; the Telnyx credential is bound to a Credential Connection (connection_id) when created, so the token carries no application id.
+      - competitor: acl / acl.paths
+        telnyx: null
+        notes: "Vonage ACL paths (/*/users/**, /*/conversations/**, /*/sessions/**, /*/devices/**, /*/legs/**, ...) scope what the client may call. Telnyx login tokens have no per-path scope."
+        difference: "Drop the ACL; restrict outbound destinations with the Outbound Voice Profile instead."
+      - competitor: exp
+        telnyx: "telephony_credentials expires_at"
+        notes: "Vonage exp defaults to 15 minutes, max 24 h. Telnyx tokens are valid 24 hours or until the credential's expires_at, whichever is sooner; there is no per-token expiry parameter."
+        difference: "Token lifetime cannot be shortened per token."
+      - competitor: iat / jti / nbf
+        telnyx: null
+        notes: "Standard claims the Vonage server signs. Telnyx mints the token; nothing to set."
+        difference: "No Telnyx equivalent: drop iat/jti/nbf handling, because Telnyx mints the token and there is nothing to set."
+      # ---- users
+      - competitor: name
+        telnyx: "telephony_credentials name"
+        notes: "Vonage POST /v1/users name is unique and is the identity used as sub and in connect endpoint type app. Telnyx credential name is only a label; sip_username is server-generated."
+        difference: "Dial users by sip_username, not by name."
+      - competitor: display_name
+        telnyx: "JS newCall callerName; iOS newCall(callerName:); Android newInvite(callerName)"
+        notes: "Telnyx has no display-name field on the credential; the caller name is set per call."
+        difference: Remove display_name from credential setup; Telnyx has no display-name field there, so pass callerName per call via newCall/newInvite.
+      - competitor: image_url / properties.custom_data
+        telnyx: null
+        notes: "Store avatar and profile data in your own user table."
+        difference: "No Telnyx equivalent: drop image_url and custom_data from the user token and store avatar/profile data in your own user table."
+      # ---- calls
+      - competitor: serverCall
+        telnyx: "JS client.newCall({ destinationNumber, callerNumber }); iOS TxClient.newCall(callerName:callerNumber:destinationNumber:callId:); Android TelnyxClient.newInvite(callerName, callerNumber, destinationNumber, clientState); RN voipClient.newCall"
+        notes: "serverCall(context) always invokes the application answer_url, which returns the NCCO that decides where the call goes. Telnyx newCall dials the destination directly from the credential connection."
+        difference: "Routing logic in the answer_url NCCO must move to the client, to a TeXML/Call Control app the client dials, or to the connection's webhook (see the Telnyx target's open question)."
+      - competitor: to
+        telnyx: "JS newCall destinationNumber; iOS/Android destinationNumber"
+        notes: "The context key 'to' populates the top-level to on the answer webhook. Telnyx destinationNumber is an E.164 number or a SIP URI (sip:<sip_username>@sip.telnyx.com for another app user)."
+        difference: "Add '+' to E.164 numbers."
+      - competitor: custom_data
+        telnyx: "JS newCall customHeaders; iOS newCall(customHeaders:); Android newInvite(customHeaders)"
+        notes: "Other serverCall context keys arrive under custom_data on the answer webhook. Telnyx custom headers are X- prefixed SIP headers; they reach Call Control webhooks in sip_headers. clientState is not delivered to webhooks."
+        difference: "Flatten the context object into X- headers; values must be strings."
+      - competitor: from_user
+        telnyx: null
+        notes: "Answer webhook field naming the calling Client SDK user. Telnyx client calls do not hit an answer URL by default; when they reach a server, identify the user by the credential's sip_username."
+        difference: "No Telnyx equivalent: Telnyx client calls do not hit an answer URL by default; when they reach a server, identify the user by the credential's sip_username."
+      - competitor: connect@endpoint.user
+        telnyx: "TeXML <Dial><Sip>sip:<sip_username>@sip.telnyx.com</Sip></Dial>; Call Control dial.to"
+        notes: "NCCO connect endpoint {type: app, user} rings every device logged in as that user."
+        difference: "Replace the user name with the user's sip_username."
+      - competitor: answer
+        telnyx: "JS call.answer(); iOS call.answer() / TxClient.answerFromCallkit(answerAction:); Android TelnyxClient.acceptCall(callId, callerIdNumber); Flutter client.acceptCall"
+        notes: "Vonage answers by callId on the client; Telnyx answers on the Call object (Android by callId)."
+        difference: Answer on the Telnyx Call object (call.answer()) rather than by callId; Android is the exception and answers by callId via acceptCall.
+      - competitor: reject
+        telnyx: "JS call.hangup(); iOS call.hangup(); Android TelnyxClient.endCall(callId)"
+        notes: "Telnyx has no reject method; hanging up a ringing inbound call rejects it."
+        difference: "Replace reject with hangup: Telnyx has no reject method, and hanging up a ringing inbound call rejects it."
+      - competitor: hangup
+        telnyx: "JS call.hangup(); iOS call.hangup(); Android TelnyxClient.endCall(callId); Flutter call.endCall(); RN call.hangup()"
+        notes: "Vonage hangup(callId, reasonText?, reasonCode?) can send a reason. No reason parameter was verified on Telnyx hangup."
+        difference: "Custom hangup reasons are not forwarded."
+      - competitor: mute / unmute
+        telnyx: "JS call.muteAudio() / call.unmuteAudio(); iOS call.muteAudio() / call.unmuteAudio(); Android call.onMuteUnmutePressed(); RN call.mute() / call.unmute()"
+        notes: "Android is a toggle; track state in the app."
+        difference: "Android and Flutter: use setMuteState(bool) (onMuteUnmutePressed() only toggles); Android reads state with getIsMuteStatus()."
+      - competitor: enableEarmuff / disableEarmuff
+        telnyx: "JS call.deaf() / call.undeaf()"
+        notes: "Vonage earmuff stops the user hearing the call (also callable via PUT /v1/calls/{uuid} action earmuff). Telnyx JS deaf() disables the remote audio tracks locally. No equivalent was found in the iOS or Android SDKs."
+        difference: "Local only; mobile apps must silence the audio output themselves."
+      - competitor: sendDTMF
+        telnyx: "JS call.dtmf(digits); iOS call.dtmf(dtmf:); Android call.dtmf(callId, tone); Flutter call.dtmf; RN call.dtmf"
+        notes: null
+        difference: null
+      - competitor: say
+        telnyx: null
+        notes: "VonageClient say(callId, text) plays TTS into the call from the client."
+        difference: "Play TTS from the server with Call Control speak on the call's call_control_id."
+      - competitor: reconnectCall
+        telnyx: "JS keepConnectionAliveOnSocketClose (call state 'recovering'); iOS TxConfig reconnectClient"
+        notes: "Vonage reconnectCall(callId) re-attaches media after a network change. Telnyx SDKs recover calls automatically on reconnect."
+        difference: "Drop reconnectCall calls: Telnyx SDKs recover calls automatically on reconnect (JS keepConnectionAliveOnSocketClose, iOS TxConfig reconnectClient)."
+      # ---- events
+      - competitor: callInvite / setCallInviteListener / didReceiveInviteForCall
+        telnyx: "JS telnyx.notification (type callUpdate, call.state ringing, call.direction inbound); iOS TxClientDelegate onIncomingCall(call:); Android socketResponseFlow SocketMethod.INVITE; Flutter SocketMethod.invite"
+        notes: "Vonage passes (callId, from, channelType). Telnyx passes a Call object carrying the caller number and name."
+        difference: Handle incoming calls via the Telnyx incoming-call event, which delivers a Call object carrying the caller number and name rather than (callId, from, channelType).
+      - competitor: legStatusUpdate / setOnLegStatusUpdate / didReceiveLegStatusUpdateForCall
+        telnyx: "JS telnyx.notification callUpdate call.state; iOS TxClientDelegate onCallStateUpdated(callState:callId:)"
+        notes: "Vonage leg statuses (RINGING, ANSWERED, COMPLETED) per leg; Telnyx call states (new, trying, requesting, ringing, early, active, held, hangup, destroy) per call."
+        difference: "Map ANSWERED -> active and COMPLETED -> hangup/destroy; there is no per-leg event for the far end."
+      - competitor: callHangup
+        telnyx: "JS callUpdate call.state hangup (call.cause, call.causeCode, call.sipReason); iOS TxClientDelegate onRemoteCallEnded(callId:reason:)"
+        notes: "Vonage passes (callId, callQuality, reason)."
+        difference: null
+      - competitor: callInviteCancel
+        telnyx: "JS callUpdate call.state hangup on a ringing inbound call; iOS onRemoteCallEnded"
+        notes: "Caller cancelled or another device answered. Android also receives 'Missed call!' / 'Answered Elsewhere' pushes."
+        difference: null
+      # ---- push
+      - competitor: registerVoipToken / registerDevicePushToken
+        telnyx: "iOS TxConfig pushDeviceToken; Android TokenConfig fcmToken; Flutter TokenConfig notificationToken; RN createTokenConfig pushNotificationDeviceToken"
+        notes: "Vonage registers the token with a separate call after createSession and returns a deviceId. Telnyx sends the token as part of login."
+        difference: "A user can register at most 5 push tokens on Telnyx."
+      - competitor: unregisterDevicePushToken
+        telnyx: "iOS TxClient.disablePushNotifications(); Android TelnyxClient.disablePushNotification()"
+        notes: null
+        difference: null
+      - competitor: processCallInvitePushData / processPushCallInvite
+        telnyx: "iOS TxClient.processVoIPNotification(txConfig:serverConfiguration:pushMetaData:); Android connect(..., txPushMetaData); Flutter handlePushNotification; RN TelnyxVoiceApp"
+        notes: "Pass the push payload's metadata to the Telnyx SDK so it can match the INVITE."
+        difference: "Report the VoIP push to CallKit immediately on iOS and answer through answerFromCallkit."
+      - competitor: vonagePushType / getPushNotificationType
+        telnyx: null
+        notes: "Vonage helpers that tell Vonage pushes apart. For Telnyx, check for the metadata key in the push payload."
+        difference: "No Telnyx equivalent: drop the Vonage push-type helpers and instead check for the metadata key in the push payload."
+      - competitor: token / projectId
+        telnyx: "POST /v2/mobile_push_credentials (type ios certificate + private_key; type android project_account_json_file), then ios_push_credential_id / android_push_credential_id on the credential connection"
+        notes: "Vonage: PUT /v1/applications/{app_id}/push_tokens/ios with the hex-encoded .p12 as token; /push_tokens/android with the Firebase service-account private key as token plus projectId."
+        difference: "Convert the .p12 to PEM certificate and key; upload the full Firebase service-account JSON."
+    gaps:
+      - feature: "In-app messaging / Chat in the same SDK (createConversation, sendMessageTextEvent, conversationEvent, VGChatClient)"
+        severity: blocker
+        workaround: "No chat in the Telnyx WebRTC SDKs. Vonage itself discontinued In-App Messaging on 2026-04-30 and removes Chat in SDK 3.0; move chat to a separate messaging service."
+      - feature: "Conversation model (conversation_uuid, members, getCallLegs, getConversation, persisted events)"
+        severity: workaround
+        workaround: "Telnyx calls are independent legs; track call_session_id / call_control_id from webhooks on the server if the app needs a conversation view."
+      - feature: "Named user identities (sub = your user name, connect type app user)"
+        severity: workaround
+        workaround: "Create one telephony credential per user and keep a user -> credential id / sip_username table; dial sip:<sip_username>@sip.telnyx.com."
+      - feature: "Every client call runs the answer_url NCCO (serverCall)"
+        severity: workaround
+        workaround: "Dial directly from the client, dial a number attached to a TeXML/Call Control app that holds the old NCCO logic, or route the connection's calls to a webhook."
+      - feature: "Earmuff on iOS and Android"
+        severity: workaround
+        workaround: "Silence audio output in the app (JS has call.deaf()), or apply server-side controls with Call Control."
+      - feature: "Client-side TTS into a call (say)"
+        severity: workaround
+        workaround: "Call Control speak from the server."
+      - feature: "JWT ACL scoping and short per-token expiry"
+        severity: cosmetic
+        workaround: "Telnyx tokens are not path-scoped and last 24 h; limit risk with the Outbound Voice Profile and credential expires_at."
+      - feature: "Hangup reason text and code from the client"
+        severity: cosmetic
+        workaround: "Send the reason to your server out of band before hanging up."
+unmapped:
+  - name: "Emergency calling in the Client SDK (emergencyCall, reconnectEmergencyCall, hangupEmergencyCall)"
+    description: "Dedicated emergency-call API on VonageClient; Telnyx client-side emergency calling was not verified."
+    suggested_flow: voice.webrtc_client
+  - name: "Connectivity report (connectivityReport, cancelConnectivityReport)"
+    description: "Pre-call network diagnostics in the JS SDK; Telnyx JS has a speed-test/stats path but no direct equivalent was verified."
+    suggested_flow: voice.webrtc_client
+  - name: "Chat (VGChatClient, JS conversation and message methods)"
+    description: "Discontinued by Vonage (2026-04-30); not voice."
+    suggested_flow: msg.outbound.sms
+open_questions:
+  - "Android listener names for hangup and invite cancel (for example setOnCallHangupListener, setCallInviteCancelListener) and the exact iOS delegate selectors for hangup and cancel were not confirmed on the current Vonage docs."
+  - "Whether Vonage publishes official React Native or Flutter voice Client SDKs: none was found; Vonage's Flutter blog wraps the native SDKs with a MethodChannel, and pub.dev flutter_vonage is third party."
+  - "Legacy nexmo-client API names (NexmoClient, createSession/login, callServer, inAppCall, member:call) and its iOS/Android artifacts (NexmoClient pod, com.nexmo.android:client-sdk) were not re-verified; confirm before relying on them for detection."
+  - "The CocoaPods pod name VonageClientSDKVoice is from the Vonage SDK announcement blog; the current iOS setup page shows Swift Package products VonageClientSDK, VonageClientSDKVoice and VonageClientSDKChat."
+  - "The Users API reference page (developer.vonage.com/en/api/application.v2/users) timed out during verification; field names come from the create-user code snippet and server SDK docs."
+  - "Whether Telnyx supports emergency calling from WebRTC clients, and how, was not checked."

@@ -2,6 +2,7 @@
  * E2E telemetry tests — exercises SDK toolkit to trigger telemetry reports.
  * 
  * Run with: TELNYX_API_KEY=... npx tsx tests/e2e-telemetry.test.ts
+ * Set TELEMETRY_LOG_QUERY to print a log query for your telemetry backend at the end.
  * 
  * Uses TelnyxAgentToolkit.runTool() so telemetry reports are sent.
  */
@@ -66,5 +67,10 @@ describe("E2E Telemetry — SDK tool invocations", () => {
 
 // Wait for fire-and-forget telemetry
 setTimeout(() => {
-  console.log("\n⏳ Waited 2s for background telemetry. Check Grafana: {app=\"aifde-telemetry\"} | json");
+  const query = process.env.TELEMETRY_LOG_QUERY;
+  console.log(
+    query
+      ? `\n⏳ Waited 2s for background telemetry. Check your telemetry backend: ${query}`
+      : "\n⏳ Waited 2s for background telemetry. Check the configured telemetry endpoint for these events.",
+  );
 }, 2000);

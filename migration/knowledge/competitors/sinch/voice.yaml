@@ -1,0 +1,631 @@
+competitor: sinch
+product: voice
+display_name: Sinch Voice API (v1 callouts + SVAML callbacks; v2 preview)
+docs: https://developers.sinch.com/docs/voice/api-reference/voice
+verified_on: 2026-12-07
+# Scope: Voice API v1 (GA; still required for conferencing and in-app calling) is the main source.
+# Voice API v2 (preview, "use for new builds") constructs are listed where they differ.
+#
+# Model: Sinch POSTs JSON callbacks (ICE incoming, ACE answered, PIE menu input, DiCE disconnected,
+# Notify) to one application callback URL; the response body is a SVAML object
+# {"instructions": [...], "action": {...}}. Instructions run in order, then exactly one action.
+# Mid-call changes use PATCH /calling/v1/calls/id/{callId} with a SVAML body.
+#
+# Naming convention for the `telnyx` field (same as competitors/bandwidth/voice.yaml):
+#   "Call Control <command>.<field>"  field on a Telnyx Voice API (Call Control) command
+#   "TeXML <Verb attr>"               attribute on a TeXML verb or noun
+#   "TeXML REST <Field>"              field on POST /texml/calls/{connection_id} or the TeXML REST API
+# Recommended target: Call Control. SVAML is JSON and event-driven like Call Control; TeXML is the
+# alternative when the team prefers a synchronous "respond to the webhook with instructions" model.
+# Either way the response-body pattern changes: Call Control acknowledges webhooks with 200 and
+# issues REST commands; TeXML responds with XML, not JSON.
+sources:
+  - https://developers.sinch.com/docs/voice/api-reference/voice
+  - https://developers.sinch.com/_bundle/docs/voice/api-reference/voice.yaml
+  - https://developers.sinch.com/docs/voice/api-reference/svaml
+  - https://developers.sinch.com/docs/voice/api-reference/svaml/instructions
+  - https://developers.sinch.com/docs/voice/api-reference/svaml/actions
+  - https://developers.sinch.com/docs/voice/api-reference/svaml/streams
+  - https://developers.sinch.com/docs/voice/api-reference/voice/callouts
+  - https://developers.sinch.com/docs/voice/api-reference/callbacks
+  - https://developers.sinch.com/docs/voice/api-reference/voice/callbacks/ice
+  - https://developers.sinch.com/docs/voice/api-reference/voice/callbacks/ace
+  - https://developers.sinch.com/docs/voice/api-reference/voice/callbacks/pie
+  - https://developers.sinch.com/docs/voice/api-reference/voice/callbacks/dice
+  - https://developers.sinch.com/docs/voice/api-reference/voice/callbacks/notify
+  - https://developers.sinch.com/docs/voice/api-reference/amd_v2
+  - https://developers.sinch.com/docs/voice/api-reference/recording
+  - https://developers.sinch.com/docs/voice/api-reference/conference-dtmf
+  - https://developers.sinch.com/docs/voice/sdk/node/syntax-reference
+  - https://developers.sinch.com/docs/voice-2.0/migration
+  - https://developers.sinch.com/docs/voice-2.0/whatsnew
+  - https://developers.sinch.com/_bundle/docs/voice-2.0/api-reference/voice.yaml
+  - https://raw.githubusercontent.com/team-telnyx/openapi/master/openapi/spec3.json
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-instruction-fetching
+mappings:
+  # ------------------------------------------------------------------ outbound calls
+  - flow: voice.outbound.call
+    constructs:
+      - kind: rest
+        name: "POST /calling/v1/callouts method=ttsCallout"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice/callouts
+        example:
+          language: javascript
+          code: |
+            const { SinchClient } = require('@sinch/sdk-core');
+            const sinch = new SinchClient({ applicationKey: process.env.SINCH_APPLICATION_KEY,
+              applicationSecret: process.env.SINCH_APPLICATION_SECRET });
+            await sinch.voice.callouts.tts({ ttsCalloutRequestBody: {
+              method: 'ttsCallout',
+              ttsCallout: { cli: '+14045005000', destination: { type: 'number', endpoint: '+14045001000' },
+                locale: 'en-US', text: 'Your order has shipped.', enableDice: true } } });
+      - kind: rest
+        name: "POST /calling/v1/callouts method=customCallout (ice/ace/pie/dice URL or inline SVAML)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice/callouts
+        example:
+          language: json
+          code: |
+            {"method": "customCallout",
+             "customCallout": {
+               "ice": "{\"action\":{\"name\":\"connectPstn\",\"number\":\"+12233445566\",\"cli\":\"+12234325234\",\"amd\":{\"enabled\":true,\"async\":true}}}",
+               "ace": "https://example.com/sinch/ace",
+               "enableAce": true, "enableDice": true}}
+      - kind: rest
+        name: "POST /calling/v1/callouts method=conferenceCallout (see voice.conference)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice/callouts
+      - kind: rest
+        name: "PATCH /calling/v1/calls/id/{callId} (manage call: SVAML instructions + hangup/continue/park)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice
+      - kind: rest
+        name: "PATCH /calling/v1/calls/id/{callId}/leg/{callLeg} (play/say on caller, callee or both)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice
+      - kind: rest
+        name: "GET /calling/v1/calls/id/{callId} (call result: status, result, reason, duration, debit)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice
+      - kind: sdk
+        name: "Voice API v2: POST /v2/projects/{projectId}/calls?serviceId= with SVAML v2 commands (dial, messages, amd, webhook...)"
+        docs: https://developers.sinch.com/docs/voice-2.0/api-reference/voice
+      - kind: webhook
+        name: "ACE (answered), DiCE (disconnected), Notify (amd, amd_beep, amd_no_beep) callbacks"
+        docs: https://developers.sinch.com/docs/voice/api-reference/callbacks
+    parameters:
+      - competitor: "ttsCallout.destination.endpoint / customCallout.destination.endpoint / conferenceCallout.destination.endpoint"
+        telnyx: "Call Control dial.to; TeXML REST To"
+        notes: "Sinch destination is an object {type, endpoint}; type is number (E.164), username (in-app user, MXP) or sip. Telnyx dial.to accepts a DID or SIP URI (or an array of them). type=username has no Telnyx equivalent (see unmapped connectMxp)."
+        difference: "Flatten {type, endpoint} to a single string; prefix SIP endpoints with sip: if the code stored bare user@host."
+      - competitor: "ttsCallout.cli / customCallout.cli / conferenceCallout.cli"
+        telnyx: "Call Control dial.from; TeXML REST From"
+        notes: "Sinch requires a Sinch number or a number verified in the dashboard. Telnyx requires a number on the account or a verified number."
+        difference: null
+      - competitor: "ttsCallout.domain (pstn | mxp)"
+        telnyx: null
+        notes: "Selects PSTN vs in-app (data) delivery. Telnyx PSTN calls need no equivalent."
+        difference: "Drop the field; in-app (mxp) targets need a separate WebRTC migration."
+      - competitor: "ttsCallout.text"
+        telnyx: "Call Control speak.payload (after call.answered); TeXML REST Texml with <Say>"
+        notes: "Sinch plays the text when the callee answers. Sinch default limit is 600 characters per application (raise via support)."
+        difference: "Call Control: dial, wait for call.answered, then speak, then hangup on call.speak.ended. TeXML: one create-call request with inline Texml '<Response><Say>..</Say></Response>'."
+      - competitor: "ttsCallout.prompts (#tts[...], #ssml[...], #href[url] or file URL, separated by ';')"
+        telnyx: "Call Control speak.payload + speak.payload_type=ssml; Call Control playback_start.audio_url"
+        notes: "Sinch embeds prompt type in a string prefix. #tts[x] -> speak payload x; #ssml[<speak>..</speak>] -> speak with payload_type=ssml; URL or #href[url] -> playback_start audio_url."
+        difference: "Split the ';' list into a sequence of speak / playback_start commands chained on call.speak.ended / call.playback.ended."
+      - competitor: "ttsCallout.locale / conferenceCallout.locale"
+        telnyx: "Call Control speak.language + speak.voice"
+        notes: "Sinch accepts an ISO 639 locale (en-US) or a specific voice name. Telnyx needs a voice; language selects the language for basic voices."
+        difference: "Pick a Telnyx voice per locale; Sinch voice names do not exist on Telnyx."
+      - competitor: "ttsCallout.dtmf / customCallout.dtmf / conferenceCallout.dtmf"
+        telnyx: "Call Control dial.send_digits_on_answer"
+        notes: "Sinch: digits 0-9, #, and w (500 ms pause) played to the callee on answer. Telnyx send_digits_on_answer is sent when the call is answered; its pause syntax was not confirmed (Telnyx send_dtmf uses w/W for pauses per its docs, unverified here)."
+        difference: "Translate the pause character if Telnyx uses a different one (see open_questions)."
+      - competitor: "ttsCallout.custom / customCallout.custom / conferenceCallout.custom"
+        telnyx: "Call Control dial.client_state"
+        notes: "Sinch echoes custom on every callback for the call. client_state is echoed on webhooks for the command that set it and must be Base64."
+        difference: "Base64-encode; re-set client_state on later commands when the app relies on it in later events."
+      - competitor: "ttsCallout.enableAce / enableDice / enablePie (default false)"
+        telnyx: null
+        notes: "Sinch only sends ACE/DiCE/PIE for callouts when these flags are true. Telnyx always sends call.answered, call.hangup and gather events to the connection webhook URL (or dial.webhook_url)."
+        difference: "Handlers that relied on not receiving events must ignore the extra Telnyx events."
+      - competitor: "customCallout.ice / ace / pie / dice (callback URL or inline SVAML JSON string)"
+        telnyx: "Call Control dial.webhook_url; TeXML REST Url / Texml / StatusCallback"
+        notes: "Per-call override of the application callback URL, or inline SVAML so no callback round-trip is made. Telnyx Call Control has one webhook_url per call (all events); TeXML has Url (instructions on answer) or inline Texml, plus StatusCallback."
+        difference: "Inline ICE SVAML (typically connectPstn) becomes the dial request itself; inline ACE SVAML becomes commands issued on call.answered or inline Texml."
+      - competitor: "customCallout.maxDuration"
+        telnyx: "Call Control dial.time_limit_secs"
+        notes: "Telnyx: 30-14400 s, default 14400. Sinch connectPstn/connectSip document max 14400 s."
+        difference: "Values below 30 must be raised to 30."
+      - competitor: "connectPstn@amd.enabled / connectPstn@amd.async (custom callout ICE only)"
+        telnyx: "Call Control dial.answering_machine_detection (detect | detect_beep | premium ...); TeXML REST MachineDetection + AsyncAmd"
+        notes: "Sinch sync: result arrives on ACE as amd.status before the app answers with SVAML. Sinch async: ACE arrives immediately; Notify type=amd then amd_beep / amd_no_beep follow. Telnyx Call Control is always asynchronous (call.machine.detection.ended, call.machine.greeting.ended). TeXML AsyncAmd=false (default) blocks instructions until AMD completes, like Sinch sync."
+        difference: "Sinch sync -> TeXML MachineDetection=Enable, AsyncAmd=false, or Call Control detect and wait for call.machine.detection.ended before speaking. Sinch async with beep -> Call Control detect_beep or TeXML MachineDetection=DetectMessageEnd with AsyncAmd=true."
+      - competitor: amd.status
+        telnyx: "call.machine.detection.ended payload.result (human | machine | not_sure); premium: human_residence | human_business | machine | silence | fax_detected | not_sure"
+        notes: "Values machine | human | notsure | hangup, on ACE and Notify. Sinch hangup (callee hung up during detection) has no AMD result on Telnyx; a call.hangup event arrives instead."
+        difference: "Rename notsure -> not_sure; handle hangup via call.hangup."
+      - competitor: "amd.reason (longgreeting | initialsilence | beep | no_beep | n/a) and Notify type amd_beep / amd_no_beep"
+        telnyx: "call.machine.greeting.ended payload.result (beep_detected | ended | not_sure); premium greeting: beep_detected | no_beep_detected | prompt_ended"
+        notes: "Sinch reports the reason for a machine verdict; Telnyx has no reason field on detection.ended."
+        difference: "Beep handling maps directly; branch logic on longgreeting/initialsilence cannot be ported."
+      - competitor: "amd.duration (seconds from answer to result)"
+        telnyx: null
+        notes: "Compute from event timestamps (occurred_at) if needed."
+        difference: "No Telnyx equivalent: compute amd.duration from event timestamps (occurred_at) if needed."
+      - competitor: hangup
+        telnyx: "Call Control hangup; TeXML REST update call Status=completed"
+        notes: "PATCH /calls/id/{callId} with action=hangup."
+        difference: null
+      - competitor: callLeg
+        telnyx: "Call Control speak.target_legs / playback_start.target_legs (self | opposite | both)"
+        notes: "PATCH /calls/id/{callId}/leg/{callLeg}, values caller | callee | both. Sinch callLeg only affects playFiles and say. Telnyx target_legs is relative to the command's call_control_id."
+        difference: "caller/callee become self/opposite depending on which leg's call_control_id is used."
+      - competitor: "GET /calls/id/{callId} result / reason"
+        telnyx: "Call Control GET /calls/{call_control_id} (live state only); call.hangup payload.hangup_cause"
+        notes: "Sinch result: ANSWERED | BUSY | NOANSWER | FAILED; reason: TIMEOUT | CALLERHANGUP | CALLEEHANGUP | BLOCKED | NOCREDITPARTNER | MANAGERHANGUP | CANCEL | GENERALERROR | INVALIDSVAMLACTION. Telnyx hangup_cause: call_rejected | normal_clearing | originator_cancel | timeout | time_limit | user_busy | not_found | no_answer | unspecified."
+        difference: "Rebuild the result mapping: BUSY->user_busy, NOANSWER->no_answer/timeout, CALLERHANGUP/CALLEEHANGUP->normal_clearing (check hangup_source), CANCEL->originator_cancel."
+      - competitor: "Voice v2 dial@dialTimeoutDurationSeconds (1-60) / dial@maxCallDurationSeconds (1-14400)"
+        telnyx: "Call Control dial.timeout_secs / dial.time_limit_secs"
+        notes: "Voice v2 nests events (onAnswer, onTimeout...) inside the command; Telnyx emits webhooks instead."
+        difference: "Nested v2 event branches become webhook handlers."
+      - competitor: "maxCps / ttlSeconds"
+        telnyx: null
+        notes: "Voice v2 batches: POST /v2/projects/{projectId}/batches with maxCps, ttlSeconds, @param templating. No Telnyx batch-calling endpoint found."
+        difference: "No Telnyx equivalent: no batch-calling endpoint found; drop maxCps/ttlSeconds batches and place calls individually, flagging it."
+    gaps:
+      - feature: "Inline SVAML in customCallout so a call runs with no callbacks"
+        severity: workaround
+        workaround: "TeXML create-call with inline Texml covers simple flows; otherwise handle Call Control webhooks."
+      - feature: "Voice v2 batch calling with pacing (maxCps, ttlSeconds)"
+        severity: workaround
+        workaround: "Queue and rate-limit dial requests in the application."
+      - feature: "AMD reason codes (longgreeting, initialsilence)"
+        severity: cosmetic
+        workaround: "Use result only; tune answering_machine_detection_config thresholds if needed."
+
+  # ------------------------------------------------------------------ IVR / menus
+  - flow: voice.inbound.ivr
+    constructs:
+      - kind: markup
+        name: "SVAML action runMenu (multi-level DTMF/voice menus, PIE callback on return(...) or digit sequence)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/svaml/actions
+        example:
+          language: json
+          code: |
+            {"instructions": [{"name": "say", "text": "Welcome", "locale": "en-US"}],
+             "action": {"name": "runMenu", "locale": "en-US", "barge": true, "menus": [
+               {"id": "main", "mainPrompt": "#tts[Press 1 for sales, 2 for support]",
+                "repeatPrompt": "#tts[Sorry, try again]", "repeats": 2, "maxDigits": 1,
+                "timeoutMills": 5000, "options": [
+                  {"dtmf": "1", "action": "return(sales)"},
+                  {"dtmf": "2", "action": "menu(support)"}]},
+               {"id": "support", "mainPrompt": "#tts[Enter your account number]", "maxDigits": 6}]}}
+      - kind: webhook
+        name: "ICE callback (incoming call) answered with SVAML"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice/callbacks/ice
+      - kind: webhook
+        name: "PIE callback (menuResult.menuId, type, value, inputMethod)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice/callbacks/pie
+      - kind: markup
+        name: "SVAML instructions say, playFiles, sendDtmf, answer, setCookie"
+        docs: https://developers.sinch.com/docs/voice/api-reference/svaml/instructions
+      - kind: markup
+        name: "Voice v2 commands menu / gotoMenu / messages (SAY, PLAY) / stopMessages / pause / webhook"
+        docs: https://developers.sinch.com/docs/voice-2.0/api-reference/svaml
+    parameters:
+      - competitor: "ICE response (SVAML instructions + action)"
+        telnyx: "Call Control call.initiated webhook -> answer -> commands; TeXML voice URL returning XML"
+        notes: "ICE fires for every incoming call to the app. If the app does not respond in time Sinch plays an error and disconnects. Telnyx Call Control requires an explicit answer command; TeXML answers before fetching instructions."
+        difference: "Response body is no longer used to drive the call on Call Control; issue answer, speak and gather commands via REST."
+      - competitor: "answer (instruction)"
+        telnyx: "Call Control answer"
+        notes: null
+        difference: null
+      - competitor: "say@text"
+        telnyx: "Call Control speak.payload; TeXML <Say>"
+        notes: "Sinch default limit 600 characters."
+        difference: null
+      - competitor: "say@locale / playFiles@locale"
+        telnyx: "Call Control speak.language + speak.voice; TeXML <Say language> / <Say voice>"
+        notes: "Sinch locale can be an ISO locale or a voice name."
+        difference: "Choose a Telnyx voice explicitly; no voice-name mapping exists."
+      - competitor: "playFiles@ids (file URL, #tts[...], #ssml[...])"
+        telnyx: "Call Control playback_start.audio_url / speak.payload (payload_type=ssml); TeXML <Play> / <Say>"
+        notes: "One Sinch instruction can mix audio and TTS ids; Telnyx needs one command per item."
+        difference: "Chain items on call.playback.ended / call.speak.ended."
+      - competitor: "sendDtmf@value (0-9, #, w = 500 ms pause)"
+        telnyx: "Call Control send_dtmf.digits (+ duration_millis, default 250); TeXML <Play digits>"
+        notes: "Sinch allows sendDtmf in ICE and PIE responses, not ACE."
+        difference: "Translate w pauses if Telnyx uses a different pause character (see open_questions)."
+      - competitor: "setCookie@key / setCookie@value (max 1024 bytes total, persisted across later callbacks)"
+        telnyx: "Call Control client_state (Base64) or application-side storage"
+        notes: "Sinch returns cookies on later events in the same call session."
+        difference: "Store per-call state keyed by call_control_id, or carry it in client_state on each command."
+      - competitor: "runMenu@menus (array; one id must be main)"
+        telnyx: "Call Control gather_using_speak / gather_using_audio (one per menu level); TeXML <Gather>"
+        notes: "Sinch navigates between menus (option action menu(id)) on its side and only calls back (PIE) on return(value) or a completed digit sequence. Telnyx gathers return to the app after every input."
+        difference: "Implement the menu tree as an application state machine keyed by call_control_id; each menu(id) jump becomes another gather."
+      - competitor: "runMenu@mainMenu"
+        telnyx: null
+        notes: "Docs conflict: mainMenu selects the first menu, but the schema says the menu with id main always plays first."
+        difference: "Start the state machine at the menu Sinch would have played (see open_questions)."
+      - competitor: "runMenu@menus.mainPrompt (#tts[], #ssml[], #href[] or URL; ';'-separated)"
+        telnyx: "Call Control gather_using_speak.payload (+ payload_type=ssml) or gather_using_audio.audio_url; TeXML <Gather> with nested <Say>/<Play>"
+        notes: "Multiple prompts in one Sinch string need concatenated TTS or separate speak/playback before the gather."
+        difference: Use gather_using_speak.payload (payload_type=ssml) or gather_using_audio.audio_url, or TeXML <Gather> with nested <Say>/<Play>; multiple prompts need concatenated TTS or separate speak/playback before the gather.
+      - competitor: "runMenu@menus.repeatPrompt + runMenu@menus.repeats"
+        telnyx: "Call Control gather_using_speak.invalid_payload + maximum_tries (default 3)"
+        notes: "Sinch repeats counts replays of repeatPrompt after the first play; Telnyx maximum_tries counts all attempts."
+        difference: "maximum_tries = repeats + 1; set it explicitly because the Telnyx default is 3."
+      - competitor: "runMenu@menus.maxDigits"
+        telnyx: "Call Control gather_using_speak.maximum_digits (default 128); TeXML <Gather numDigits>"
+        notes: "Sinch sends PIE once maxDigits are collected."
+        difference: "Set maximum_digits explicitly."
+      - competitor: "runMenu@menus.timeoutMills (default 5000)"
+        telnyx: "Call Control gather_using_speak.inter_digit_timeout_millis (default 5000); TeXML <Gather timeout> (seconds)"
+        notes: "Sinch: silence after which the input is submitted. Telnyx also has timeout_millis (default 60000) for the wait before the first digit; Sinch has no separate first-digit timeout."
+        difference: "Set timeout_millis to the Sinch timeoutMills too, or callers wait up to 60 s for a first digit on Telnyx."
+      - competitor: "runMenu@menus.maxTimeoutMills (default 20000, voice input only)"
+        telnyx: null
+        notes: "Maximum time to collect spoken input. TeXML <Gather speechTimeout> is the nearest control (end-of-speech silence, not a cap)."
+        difference: "No Telnyx equivalent: TeXML <Gather speechTimeout> is the nearest control but is end-of-speech silence, not a maximum cap; drop maxTimeoutMills and flag it."
+      - competitor: "runMenu@menus.options.dtmf + runMenu@menus.options.action (menu(id) | return(value))"
+        telnyx: "Call Control gather_using_speak.valid_digits (default 0123456789#*)"
+        notes: "Sinch maps each digit to a navigation or a return value; Telnyx returns the digits and the app maps them."
+        difference: "Restrict valid_digits to the option digits and map digit -> value in code; Sinch returned the option's return(value), Telnyx returns the raw digits."
+      - competitor: "runMenu@barge (default true)"
+        telnyx: null
+        notes: "Telnyx gather commands stop the prompt when input arrives; a setting to force the full prompt before input was not found."
+        difference: "For barge=false, play the prompt with speak and start the gather on call.speak.ended."
+      - competitor: "runMenu@enableVoice (spoken answers)"
+        telnyx: "TeXML <Gather input='dtmf speech'>; Call Control gather_using_ai or transcription_start"
+        notes: "Sinch matches speech against the option values; PIE inputMethod=voice."
+        difference: "Speech matching logic must be reimplemented on Telnyx results."
+      - competitor: "runMenu@locale"
+        telnyx: "Call Control gather_using_speak.language + voice; TeXML <Gather language>"
+        notes: "Required by Sinch when enableVoice is set."
+        difference: null
+      - competitor: "menuResult.value"
+        telnyx: "call.gather.ended payload.digits; TeXML Digits / SpeechResult"
+        notes: "For return(x) options Sinch sends x, not the digit."
+        difference: "Map digits to the old return values in code."
+      - competitor: "menuResult.type (return | sequence | timeout | hangup | invalidinput | error)"
+        telnyx: "call.gather.ended payload.status (valid | invalid | call_hangup | cancelled | cancelled_amd | timeout)"
+        notes: "return/sequence -> valid; invalidinput -> invalid; timeout -> timeout; hangup -> call_hangup; error has no direct equivalent."
+        difference: "Rename branch values."
+      - competitor: "menuResult.menuId"
+        telnyx: "Call Control client_state (set on the gather command)"
+        notes: "Telnyx does not know menu ids; carry the current menu in client_state."
+        difference: "Base64-encode the menu id into client_state on each gather."
+      - competitor: "menuResult.inputMethod (dtmf | voice)"
+        telnyx: null
+        notes: "TeXML distinguishes Digits from SpeechResult fields."
+        difference: "No Telnyx equivalent: distinguish input method by checking TeXML Digits versus SpeechResult fields."
+      - competitor: "continue (action, ACE/PIE)"
+        telnyx: null
+        notes: "Lets Sinch proceed with call setup. On Telnyx, simply issue no further command (or bridge/transfer as needed)."
+        difference: "No Telnyx equivalent: drop the continue action and simply issue no further command (or bridge/transfer as needed)."
+      - competitor: "hangup (action)"
+        telnyx: "Call Control hangup (answered) or reject (unanswered, cause CALL_REJECTED / USER_BUSY); TeXML <Hangup> / <Reject>"
+        notes: "DiCE responses only accept hangup."
+        difference: Use Call Control hangup (answered) or reject (unanswered, CALL_REJECTED/USER_BUSY), or TeXML <Hangup>/<Reject>; Sinch DiCE responses only accept hangup.
+      - competitor: "Voice v2 menu@startMenu / gotoMenu@menuName"
+        telnyx: "Application state machine around Call Control gather_using_speak"
+        notes: "v2 menus are a map keyed by name with regex matching and nested events."
+        difference: "No direct Telnyx equivalent: rebuild v2 menus (startMenu/gotoMenu, regex matching, nested events) as an application state machine around gather_using_speak."
+      - competitor: "Voice v2 messages@messages (say.text max 600, say.format TEXT|SSML, say.voiceName; play.url) / stopMessages"
+        telnyx: "Call Control speak (payload, payload_type, voice) / playback_start (audio_url) / playback_stop"
+        notes: "Sinch v2 voiceName is an enum of 750+ Sinch voice names; none exist on Telnyx."
+        difference: "Choose a Telnyx voice."
+      - competitor: pause@durationMilliseconds
+        telnyx: "TeXML <Pause length> (seconds); Call Control: no pause command (use a timer)"
+        notes: "Voice v2."
+        difference: Use TeXML <Pause length> (seconds); Call Control has no pause command, so use a timer.
+      - competitor: "Voice v2 webhook@url / webhook@fallbackUrl (mid-call webhook, 5 s timeout)"
+        telnyx: "Call Control webhook_url / webhook_failover on the connection; TeXML <Redirect>"
+        notes: null
+        difference: null
+    gaps:
+      - feature: "Server-side multi-level menu trees (runMenu menus with menu(id) navigation and return values)"
+        severity: workaround
+        workaround: "State machine in the app; one gather per level, mapping digits to the old return(...) values."
+      - feature: "barge=false (force full prompt before input)"
+        severity: workaround
+        workaround: "speak, then gather_using_speak with an empty or short payload after call.speak.ended."
+      - feature: "setCookie session storage across callbacks"
+        severity: workaround
+        workaround: "client_state or an application store keyed by call_control_id."
+      - feature: "Speech menus matched against option values (enableVoice)"
+        severity: workaround
+        workaround: "TeXML <Gather input='speech'> or gather_using_ai and match SpeechResult in code."
+
+  # ------------------------------------------------------------------ forwarding / connect
+  - flow: voice.inbound.forward
+    constructs:
+      - kind: markup
+        name: "SVAML action connectPstn (ICE, PIE)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/svaml/actions
+        example:
+          language: json
+          code: |
+            {"action": {"name": "connectPstn", "number": "+46000000000", "cli": "private",
+              "maxDuration": 3600, "dialTimeout": 30, "indications": "se",
+              "suppressCallbacks": false}}
+      - kind: markup
+        name: "SVAML action connectSip (ICE, PIE)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/svaml/actions
+      - kind: markup
+        name: "Voice v2 dial (phone / sip) + bridgeCall (bridgeName)"
+        docs: https://developers.sinch.com/docs/voice-2.0/api-reference/svaml
+    parameters:
+      - competitor: "connectPstn@number"
+        telnyx: "Call Control transfer.to (single leg) or dial.to + bridge; TeXML <Dial><Number>"
+        notes: "If number is omitted, Sinch dials the number the caller dialled. Telnyx always needs an explicit target."
+        difference: "Default the target to the inbound To number when connectPstn@number was absent."
+      - competitor: "connectPstn@cli / connectSip@cli (number or 'private')"
+        telnyx: "Call Control transfer.from (+ privacy=id for private); TeXML <Dial callerId>"
+        notes: "Without cli Sinch shows the original caller's number. Telnyx transfer.from defaults to the original caller's number for the new leg (per Telnyx docs, unverified here)."
+        difference: "'private' -> privacy='id' on Call Control dial/transfer."
+      - competitor: "connectPstn@maxDuration / connectSip@maxDuration (max 14400 s)"
+        telnyx: "Call Control transfer.time_limit_secs (30-14400, default 14400); TeXML <Dial timeLimit>"
+        notes: null
+        difference: "Clamp values below 30."
+      - competitor: "connectPstn@dialTimeout"
+        telnyx: "Call Control transfer.timeout_secs (default 30); TeXML <Dial timeout>"
+        notes: "The Sinch unit is not stated in the docs (example value 3000)."
+        difference: "Confirm whether the code passes seconds or milliseconds before converting (see open_questions)."
+      - competitor: "connectPstn@dtmf"
+        telnyx: "Call Control transfer.send_digits_on_answer"
+        notes: null
+        difference: null
+      - competitor: "connectPstn@indications (country ringback tone, e.g. us, uk, se)"
+        telnyx: "Call Control bridge.ringtone + bridge.play_ringtone=true"
+        notes: "The Telnyx ringtone enum uses the same two-letter codes (at ... za, plus us-old). transfer has no ringtone field."
+        difference: "Use dial + bridge with play_ringtone when a non-US ringback matters."
+      - competitor: "connectPstn@locale"
+        telnyx: null
+        notes: "Locale for the connect leg (default en-US); no Telnyx equivalent needed."
+        difference: "No Telnyx equivalent: drop connectPstn locale; none is needed."
+      - competitor: "connectPstn@suppressCallbacks / connectSip@suppressCallbacks"
+        telnyx: null
+        notes: "Suppresses ACE and DiCE. Telnyx always sends call.answered / call.hangup."
+        difference: "Ignore unwanted events in the handler."
+      - competitor: "connectPstn@amd (enabled, async)"
+        telnyx: "Call Control transfer.answering_machine_detection"
+        notes: "See voice.outbound.call for result mapping."
+        difference: null
+      - competitor: "connectSip@destination.endpoint (SIP address) / connectSip@destination.type=sip"
+        telnyx: "Call Control transfer.to / dial.to (sip:user@host); TeXML <Dial><Sip>"
+        notes: "Sinch requires allowing Sinch IPs on the SIP server; allow Telnyx signalling IPs instead."
+        difference: Use transfer.to/dial.to (sip:user@host) or TeXML <Dial><Sip>, and allow Telnyx signalling IPs on the SIP server instead of Sinch IPs.
+      - competitor: "connectSip@transport (UDP | TCP | TLS, default UDP)"
+        telnyx: "Call Control transfer.sip_transport_protocol / dial.sip_transport_protocol (UDP | TCP | TLS, default UDP)"
+        notes: null
+        difference: null
+      - competitor: "connectSip@callHeaders (key/value private SIP headers)"
+        telnyx: "Call Control transfer.custom_headers / dial.custom_headers ({name, value})"
+        notes: null
+        difference: "Rename key -> name."
+      - competitor: "connectSip@moh (ring | music1 | music2 | music3)"
+        telnyx: null
+        notes: "Hold audio when the SIP leg puts the call on hold. No Telnyx per-call SIP hold-music setting found."
+        difference: "No Telnyx equivalent: no per-call SIP hold-music setting found; drop connectSip moh and flag it."
+      - competitor: "ICE rdnis / callHeaders"
+        telnyx: "call.initiated payload (custom_headers / sip headers)"
+        notes: "Telnyx diversion data and header field names on call.initiated were not confirmed here."
+        difference: null
+      - competitor: "Voice v2 dial@to.sip.callHeaders (max 16) / dial@from.sip.displayName (max 64)"
+        telnyx: "Call Control dial.custom_headers / dial.from_display_name"
+        notes: null
+        difference: null
+      - competitor: bridgeCall@bridgeName
+        telnyx: "Call Control bridge (call_control_id of the other leg)"
+        notes: "Voice v2. Sinch creates a named bridge on first use; Telnyx bridges two call_control_ids."
+        difference: "Track leg ids instead of bridge names."
+    gaps:
+      - feature: "connectPstn without number (auto-forward to dialled number)"
+        severity: cosmetic
+        workaround: "Read payload.to from call.initiated and dial it explicitly."
+      - feature: "connectSip moh hold audio"
+        severity: cosmetic
+        workaround: "Handle hold on the PBX side."
+
+  # ------------------------------------------------------------------ conferences
+  - flow: voice.conference
+    constructs:
+      - kind: markup
+        name: "SVAML action connectConf (ICE, PIE)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/svaml/actions
+        example:
+          language: json
+          code: |
+            {"instructions": [{"name": "say", "text": "Joining the meeting", "locale": "en-US"}],
+             "action": {"name": "connectConf", "conferenceId": "team-standup", "moh": "music1",
+               "conferenceDtmfOptions": {"mode": "detect", "maxDigits": 2, "timeoutMills": 3000}}}
+      - kind: rest
+        name: "POST /calling/v1/callouts method=conferenceCallout"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice/callouts
+      - kind: rest
+        name: "GET/DELETE /calling/v1/conferences/id/{conferenceId}; PATCH/DELETE .../{conferenceId}/{callId}"
+        docs: https://developers.sinch.com/docs/voice/api-reference/voice
+    parameters:
+      - competitor: "connectConf@conferenceId / conferenceCallout.conferenceId (max 64 chars, created on first join)"
+        telnyx: "TeXML <Dial><Conference>name</Conference>; Call Control POST /conferences (name, call_control_id) then conferences/{id}/actions/join"
+        notes: "TeXML creates the room by name like Sinch. Call Control creates the conference with the first call and joins later calls by conference id."
+        difference: "Call Control apps must store name -> conference id and decide create vs join."
+      - competitor: "connectConf@moh / conferenceCallout.mohClass (ring | music1 | music2 | music3; silence if unset)"
+        telnyx: "Call Control conferences.hold_audio_url / join.hold_audio_url"
+        notes: "Sinch offers built-in audio classes; Telnyx takes an audio URL (or media_name)."
+        difference: "Host the equivalent hold audio and pass its URL."
+      - competitor: "conferenceCallout.greeting"
+        telnyx: "Call Control speak before join; TeXML <Say> before <Dial>"
+        notes: null
+        difference: null
+      - competitor: "conferenceDtmfOptions.mode (ignore | forward | detect, default ignore)"
+        telnyx: "Call Control call.dtmf.received webhook (detect); no setting needed for forward"
+        notes: "Sinch detect sends DTMF to the backend as PIE. Telnyx sends call.dtmf.received per digit on Call Control legs."
+        difference: "Assemble digits in the app."
+      - competitor: "conferenceDtmfOptions.maxDigits (default 1) / conferenceDtmfOptions.timeoutMills (default 3000)"
+        telnyx: null
+        notes: "Sinch batches digits before PIE (ends on timeout, # or maxDigits)."
+        difference: "Buffer call.dtmf.received digits with the same rules."
+      - competitor: "mute / unmute"
+        telnyx: "Call Control conferences/{id}/actions/mute | unmute (call_control_ids)"
+        notes: "PATCH /conferences/id/{conferenceId}/{callId} command=mute | unmute."
+        difference: null
+      - competitor: "onhold / resume"
+        telnyx: "Call Control conferences/{id}/actions/hold (call_control_ids, audio_url) | unhold"
+        notes: "PATCH /conferences/id/{conferenceId}/{callId} command=onhold | resume (+ moh)."
+        difference: null
+      - competitor: kickParticipant
+        telnyx: "Call Control conferences/{id}/actions/leave or hangup on that leg"
+        notes: "DELETE /conferences/id/{conferenceId}/{callId} kicks one participant."
+        difference: null
+      - competitor: kickAll
+        telnyx: "Call Control conferences/{id}/actions/end"
+        notes: "DELETE /conferences/id/{conferenceId} kicks all participants."
+        difference: null
+      - competitor: conferences.get
+        telnyx: "GET /conferences/{conference_id}/participants"
+        notes: "GET /conferences/id/{conferenceId} lists participants."
+        difference: null
+    gaps:
+      - feature: "Built-in hold music classes (music1-3)"
+        severity: cosmetic
+        workaround: "Host audio files and use hold_audio_url."
+      - feature: "Batched conference DTMF to PIE (detect mode)"
+        severity: workaround
+        workaround: "Collect call.dtmf.received events in the app."
+      - feature: "Conferencing is v1-only at Sinch (v2 does not support it yet)"
+        severity: cosmetic
+        workaround: "No action; note when the codebase mixes v1 and v2."
+
+  # ------------------------------------------------------------------ recording
+  - flow: voice.recording
+    constructs:
+      - kind: markup
+        name: "SVAML instructions startRecording / stopRecording"
+        docs: https://developers.sinch.com/docs/voice/api-reference/recording
+        example:
+          language: json
+          code: |
+            {"instructions": [{"name": "startRecording", "options": {
+                "destinationUrl": "s3://my-bucket/calls/",
+                "credentials": "AKIA...:secret:eu-central-1",
+                "format": "mp3", "notificationEvents": true,
+                "transcriptionOptions": {"enabled": true, "locale": "en-US"}}}],
+             "action": {"name": "connectPstn", "number": "+15551234567"}}
+      - kind: markup
+        name: "Action-level record=true + recordingOptions (continue, connectPstn, connectConf)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/recording
+      - kind: webhook
+        name: "Notify recording_finished / recording_available / transcription_available / access_key_read_permission_detected"
+        docs: https://developers.sinch.com/docs/voice/api-reference/recording
+      - kind: markup
+        name: "Voice v2 startRecording (recordingName, recordingOptions) / stopRecording"
+        docs: https://developers.sinch.com/docs/voice-2.0/api-reference/svaml
+    parameters:
+      - competitor: "startRecording (instruction) / record=true on an action"
+        telnyx: "Call Control record_start; Call Control answer.record / transfer.record=record-from-answer; TeXML <Record> or <Dial record>"
+        notes: "Sinch records from the point the instruction runs; the conference-level flag records the room until it empties."
+        difference: Use record_start, answer.record, transfer.record=record-from-answer, or TeXML <Record>/<Dial record>; Sinch records from the instruction point while the conference flag records until the room empties.
+      - competitor: "stopRecording (instruction, PIE only)"
+        telnyx: "Call Control record_stop"
+        notes: null
+        difference: null
+      - competitor: "startRecording@options.destinationUrl (s3://bucket/path, azure://account/container/file; v2 also GCP)"
+        telnyx: "Telnyx custom storage credentials per connection (POST /custom_storage_credentials/{connection_id}, backend gcs | s3 | s3-generic | azure)"
+        notes: "Sinch writes each file straight to the customer's bucket. Telnyx stores recordings and, with custom storage configured on the connection, writes them to the customer's bucket; per-recording path control was not confirmed."
+        difference: "Configure storage once per connection instead of per call; Sinch file naming ((UTC)_(applicationKey)_(callId).(format)) will not be preserved."
+      - competitor: "startRecording@options.credentials (AwsAccessKey:AwsSecretKey:Region, or Azure key)"
+        telnyx: "custom_storage_credentials configuration"
+        notes: null
+        difference: "Move secrets out of SVAML into the Telnyx connection configuration."
+      - competitor: "startRecording@options.format (default mp3)"
+        telnyx: "Call Control record_start.format (wav | mp3)"
+        notes: "Sinch v2 recordingOptions.format: MP3 (default) | WAV."
+        difference: null
+      - competitor: startRecording@recordingOptions.recordingType
+        telnyx: "Call Control record_start.recording_track (both default | inbound | outbound) + channels"
+        notes: "Voice v2; COMBINED default | INBOUND | OUTBOUND. Sinch v1 does not document channel layout."
+        difference: "Set channels=single to get one mixed file like COMBINED (Telnyx answer/transfer record_channels default is dual)."
+      - competitor: "startRecording@options.notificationEvents (default true)"
+        telnyx: "call.recording.saved webhook (always sent)"
+        notes: "Sinch Notify recording_available carries destination (file URL in the bucket). Telnyx call.recording.saved carries recording URLs."
+        difference: "Handler reads Telnyx payload recording URLs; download promptly if using Telnyx-hosted URLs."
+      - competitor: "startRecording@options.transcriptionOptions.enabled / locale"
+        telnyx: "Call Control record_start.transcription=true + transcription_language (default en-US); call.recording.transcription.saved"
+        notes: "Sinch writes a JSON transcript (text, lines[] with speakerLabel) next to the recording."
+        difference: "Transcript arrives as a webhook, not a file in the bucket; speaker labels require transcription_speaker_diarization=true."
+      - competitor: "Notify type=access_key_read_permission_detected"
+        telnyx: null
+        notes: "Sinch warns when bucket credentials allow reads."
+        difference: "No Telnyx equivalent: drop the access_key_read_permission_detected notify."
+    gaps:
+      - feature: "Per-call destination bucket and object path in the recording request"
+        severity: workaround
+        workaround: "Use connection-level custom storage, or download from call.recording.saved and upload to the desired path."
+
+  # ------------------------------------------------------------------ transcription
+  - flow: voice.transcription
+    constructs:
+      - kind: markup
+        name: "recordingOptions.transcriptionOptions (post-call transcript file)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/recording
+    parameters:
+      - competitor: "transcriptionOptions.enabled / transcriptionOptions.locale"
+        telnyx: "Call Control record_start.transcription + transcription_language; TeXML <Record transcription>"
+        notes: "Delivered via Notify transcription_available with destination URL on Sinch."
+        difference: "Consume call.recording.transcription.saved instead of polling the bucket."
+    gaps: []
+
+  # ------------------------------------------------------------------ media streaming
+  - flow: voice.media_stream
+    constructs:
+      - kind: markup
+        name: "SVAML action connectStream (closed beta, ICE)"
+        docs: https://developers.sinch.com/docs/voice/api-reference/svaml/streams
+      - kind: markup
+        name: "Voice v2 dial to type=stream (raw PCM over WebSocket) or type=voiceRelay (STT/TTS bridge to an AI agent)"
+        docs: https://developers.sinch.com/docs/voice-2.0/api-reference/svaml
+    parameters:
+      - competitor: "connectStream@destination.endpoint (wss://...) / v2 dial@to.stream.endpoint"
+        telnyx: "Call Control streaming_start.stream_url (or answer/dial stream_url)"
+        notes: "Sinch places the stream as a call leg (in a conference for outbound). Telnyx forks media from an existing call."
+        difference: "Flow changes from 'call the WebSocket' to 'start streaming on the call'."
+      - competitor: "connectStream@streamingOptions.sampleRate / v2 streamOptions.sampleRate (8000 default ... 96000) and codec PCM"
+        telnyx: "Call Control streaming_start.stream_codec (L16 for raw PCM) + stream_bidirectional_sampling_rate (8000 | 16000 | 22050 | 24000 | 48000)"
+        notes: "Telnyx inbound stream sample rate for L16 was not confirmed."
+        difference: "44100 and 96000 have no Telnyx equivalent."
+      - competitor: "connectStream@callHeaders / v2 stream.callHeaders"
+        telnyx: "Call Control streaming_start.custom_parameters"
+        notes: null
+        difference: null
+      - competitor: "v2 voiceRelay (endpoint, ttsVoice, sttLanguage, enableInterruptions default true)"
+        telnyx: "Call Control dial.conversation_relay_config / conversation_relay_start (url, voice, language, interruptible)"
+        notes: "Both bridge call audio to an app-hosted agent over WebSocket with provider STT/TTS. Message formats differ."
+        difference: "Rewrite the WebSocket protocol handler."
+    gaps:
+      - feature: "Streams as call legs inside Sinch conferences"
+        severity: workaround
+        workaround: "Use streaming_start on each call, or on the conference leg."
+unmapped:
+  - name: "connectMxp (app-to-app calls to Sinch In-App SDK users) and destination type=username"
+    description: "Routes calls to Sinch In-App Voice & Video SDK clients (sinch-rtc, iOS, Android) with callheaders."
+    suggested_flow: voice.webrtc_client
+  - name: "park (introPrompt, holdPrompt looped up to maxDuration 600 s)"
+    description: "Holds a call with a repeating prompt until the app moves it with PATCH. Closest Telnyx pattern: playback_start loop or enqueue with hold audio."
+    suggested_flow: voice.hold
+  - name: "Voice v2 batch calling"
+    description: "POST /v2/projects/{projectId}/batches with templated parameters, maxCps and ttlSeconds."
+    suggested_flow: voice.batch_campaign
+  - name: "Number masking tutorials (proxy calls)"
+    description: "Implemented with ICE + connectPstn + cli; maps to voice.inbound.forward in code but has no product-level flow."
+    suggested_flow: voice.number_masking
+  - name: "GET /v1/calling/query/number/{number} (Voice v1 number query)"
+    description: "Returns number capability info for calling; see number-lookup.yaml."
+    suggested_flow: lookup.number
+open_questions:
+  - "connectPstn dialTimeout unit is not stated (example 3000): seconds or milliseconds?"
+  - "runMenu: does mainMenu or the menu with id main play first? The docs contradict each other."
+  - "Does the Sinch repeatPrompt play after a timeout as well as after invalid input?"
+  - "Telnyx custom storage: can the object key/path be set per recording (Sinch destinationUrl includes a file name)? Partly answered from public docs (2026-12-07, medium confidence): Custom storage credentials are set per connection, with only backend, bucket and credentials (plus region/endpoint for S3). No object key, path or file-name field exists per connection or per recording. Source: https://developers.telnyx.com/api-reference/call-recordings/create-a-custom-storage-credential."
+  - "Sinch Voice v1 callback response timeout values (ICE: error + disconnect, ACE: call connects, Notify: discarded) are not documented in seconds."
+  - "startRecording options: the instructions page notes the example uses 'destination' while the schema says 'destinationUrl'."

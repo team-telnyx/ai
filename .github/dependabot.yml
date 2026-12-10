@@ -1,12 +1,21 @@
 # Dependabot configuration.
 #
 # Goal: as few PRs as possible. Each ecosystem is ONE entry covering every
-# directory, with a single group that spans directories and all update
-# types, so a weekly sweep is at most one PR for npm, one for uv and one for
-# GitHub Actions (plus one grouped security PR per ecosystem if needed).
+# directory, with a single group that spans directories for minor and patch
+# updates, so a weekly sweep is one grouped minor/patch PR each for npm, uv and
+# GitHub Actions (plus a grouped security PR and any majors when needed).
+# Majors arrive as their own PRs so they never hold back the grouped one, and
+# so the grouped PR can qualify for dependabot-automerge.yml. The open-PR limit
+# is 5 per ecosystem so a few pending majors can't use up every slot and block
+# the grouped minor/patch PR.
+#
+# cooldown: a new upstream release must be 7 days old before Dependabot
+# proposes it (version updates only; security updates are not delayed).
 #
 # Majors of typescript / @types/node are ignored: bump those deliberately in
 # one hand-made PR when the repo is ready, not whenever upstream tags one.
+# The other ignore entries below each say what has to happen before the
+# update can land.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -20,11 +29,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
     groups:
       npm-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -33,31 +45,61 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # @opentui/solid (0.9.x) peers on solid-js ^1.9.12; move to solid-js 2
+      # only when @opentui/solid supports it.
+      - dependency-name: "solid-js"
+        update-types: ["version-update:semver-major"]
+      # ext-apps 2.x requires the MCP TypeScript SDK 2.x split packages; the
+      # apps in tools/mcp-apps are still on @modelcontextprotocol/sdk 1.x.
+      # Upgrade both together in one deliberate migration.
+      - dependency-name: "@modelcontextprotocol/ext-apps"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "uv"
     directory: "/tools/python"
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
     groups:
       uv-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       uv-security:
         applies-to: security-updates
         patterns: ["*"]
+    ignore:
+      # httpx is pre-1.0, so a minor is breaking. crewai pins httpx ~=0.28.1;
+      # taking httpx 0.29 makes the resolver downgrade crewai, openai and
+      # pydantic. Bump httpx by hand once crewai allows a newer one.
+      - dependency-name: "httpx"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # crewai pins pydantic <2.13 and openai <3. A pydantic minor past that
+      # pin, or an openai major, makes the resolver drop crewai back to a
+      # year-old 1.6.x instead. These are lock-only (dev environment) bumps;
+      # pyproject already allows newer versions for users. Take them by hand
+      # once crewai's pins allow them.
+      - dependency-name: "pydantic"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "openai"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
     groups:
       actions-all:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
       actions-security:
         applies-to: security-updates
         patterns: ["*"]

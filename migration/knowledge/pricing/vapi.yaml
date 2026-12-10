@@ -1,0 +1,17 @@
+vendor: vapi
+currency: USD
+region: US
+verified_on: 2026-12-07
+sources:
+  - https://vapi.ai/pricing
+notes:
+  - "Vapi's $0.05/min is a platform (hosting) fee only. STT, LLM and TTS are 'pass-through at cost'; the page's calculator shows Deepgram $0.0095-$0.0099/min, OpenAI $0.0077-$0.0452/min and ElevenLabs voice $0.0146-$0.0238/min. A realistic all-in is therefore well above $0.05/min."
+  - "Telephony keys omitted. The page lists transport fees ('Vapi Telephony / SIP: Free'; 'Twilio Inbound $0.008/min'; 'Twilio Outbound $0.014/min'; 'Vonage $0.00814/min'; 'Telnyx $0.0055/min') but does not define what 'Vapi Telephony' covers or its US number pricing. The carrier rows look like Vapi's estimate of third-party carrier cost, not a Vapi charge."
+  - "Optional Success Packages (Core $29/month; Pro $999/month minimum or 10% of the hosting fee) and add-ons (extra concurrency $10/line/month; HIPAA $2,000/month) are excluded. The no-package tier is prepaid and includes 4 concurrent calls."
+  - "Billing increment not stated on the page."
+rates:
+  ai_agent_per_min:
+    includes: [orchestration]
+    price: 0.05
+    source: https://vapi.ai/pricing
+    notes: "'Pre-paid, $0.05/min Vapi hosting. Models pass-through at cost.' Platform fee only: excludes STT, LLM, TTS and telephony."

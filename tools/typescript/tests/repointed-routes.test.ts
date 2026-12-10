@@ -1,5 +1,5 @@
 /**
- * AI-3951: re-pointed tool routes and the `query_mode: "flat"` executor path.
+ * Re-pointed tool routes and the `query_mode: "flat"` executor path.
  * Run with `tsx tests/repointed-routes.test.ts` (no API key).
  */
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import { ToolkitCore } from "../src/shared/toolkit-core.js";
 
 const REMOVED = ["list_messages", "update_e911_address", "update_mission_step"];
 for (const name of REMOVED) {
-  assert.ok(!(name in TOOL_DEFINITIONS), `${name} is not restored by the AI-3974 read-only subset`);
+  assert.ok(!(name in TOOL_DEFINITIONS), `${name} is not restored by the read-only subset`);
 }
 
 const REPOINTED: Record<string, [string, string]> = {
@@ -90,7 +90,7 @@ async function assertExecutor(): Promise<void> {
   assert.deepEqual(client.requests.at(-1)?.value, { "page[size]": 1 });
 }
 
-// AI-4013: the wireless service scopes usage through filter.sim_card_id.
+// The wireless service scopes usage through filter.sim_card_id.
 {
   const tool = TOOL_DEFINITIONS.get_sim_card_data_usage;
   assert.ok(tool.parameters.required.includes("filter_sim_card_id"));
@@ -104,7 +104,7 @@ async function assertExecutor(): Promise<void> {
   });
 }
 
-// AI-4013: MDR report filter collections must remain JSON arrays.
+// MDR report filter collections must remain JSON arrays.
 {
   const props = TOOL_DEFINITIONS.create_usage_report.parameters.properties;
   for (const name of ["directions", "record_types"]) {
@@ -121,9 +121,8 @@ async function assertExecutor(): Promise<void> {
   });
 }
 
-// AI-4013: route selection must reach the real client's serialized HTTP body.
-// Source: messaging-monorepo 35a466e6 public/verifications.py:68-97,161-165;
-// schemas/verifications.py:34-51 (type is not a request-body field).
+// Route selection must reach the real client's serialized HTTP body. The
+// verification channel comes from the path; `type` is not a request-body field.
 {
   const tool = TOOL_DEFINITIONS.verify_phone;
   assert.equal(tool.method, "POST");

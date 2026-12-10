@@ -7,6 +7,6 @@
     "test:guides-api": "npx tsx --test tests/guides-api.test.ts"
   },
   "devDependencies": {
-    "tsx": "^4.23.12"
+    "tsx": "^4.23.15"
   }
 }

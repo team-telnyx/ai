@@ -178,7 +178,10 @@ async function openManager(api: TuiPluginApi): Promise<void> {
 }
 
 const tui: TuiPlugin = async (api) => {
-  api.command.register(() => [
+  // `api.command` is the legacy command API. opencode keeps it so v1 plugins
+  // can register slash commands, but types it as optional; skip registration
+  // on a host that doesn't provide it instead of crashing on load.
+  api.command?.register(() => [
     {
       title: "Manage Telnyx models",
       value: "telnyx.manage-models",

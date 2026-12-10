@@ -1,0 +1,107 @@
+{
+  "description": "Twilio media stream to an in-house pipeline for inbound calls; Vapi assistant for outbound appointment reminders.",
+  "providers": [
+    "twilio",
+    "vapi"
+  ],
+  "files": [
+    "src/inbound.js",
+    "src/outbound.js"
+  ],
+  "flows": {
+    "schema_version": 1,
+    "flows": [
+      {
+        "id": "g1",
+        "flow": "voice.media_stream",
+        "competitor": "twilio",
+        "summary": "Streams inbound caller audio to the app's WebSocket.",
+        "locations": [
+          {
+            "path": "src/inbound.js"
+          }
+        ],
+        "parameters": {
+          "track": "inbound_track"
+        },
+        "confidence": "high"
+      },
+      {
+        "id": "g2",
+        "flow": "platform.webhook_security",
+        "competitor": "twilio",
+        "summary": "twilio.webhook middleware validates the voice webhook.",
+        "locations": [
+          {
+            "path": "src/inbound.js"
+          }
+        ],
+        "confidence": "high"
+      },
+      {
+        "id": "g3",
+        "flow": "platform.auth",
+        "competitor": "vapi",
+        "summary": "Vapi client built from an API token.",
+        "locations": [
+          {
+            "path": "src/outbound.js"
+          }
+        ],
+        "confidence": "high"
+      },
+      {
+        "id": "g4",
+        "flow": "voice.ai_agent",
+        "competitor": "vapi",
+        "summary": "Appointment reminder assistant with a reschedule tool.",
+        "locations": [
+          {
+            "path": "src/outbound.js"
+          }
+        ],
+        "parameters": {
+          "firstMessage": null,
+          "endCallFunctionEnabled": true
+        },
+        "confidence": "high"
+      },
+      {
+        "id": "g5",
+        "flow": "voice.outbound.call",
+        "competitor": "vapi",
+        "summary": "Places outbound reminder calls through Vapi.",
+        "locations": [
+          {
+            "path": "src/outbound.js"
+          }
+        ],
+        "confidence": "high"
+      },
+      {
+        "id": "g6",
+        "flow": "platform.webhook_security",
+        "competitor": "vapi",
+        "summary": "Tool webhook checks the x-vapi-secret header.",
+        "locations": [
+          {
+            "path": "src/inbound.js"
+          }
+        ],
+        "confidence": "high"
+      },
+      {
+        "id": "g7",
+        "flow": "platform.webhook_payload",
+        "competitor": "vapi",
+        "summary": "Tool webhook parses Vapi's JSON tool-call message.",
+        "locations": [
+          {
+            "path": "src/inbound.js"
+          }
+        ],
+        "confidence": "high"
+      }
+    ]
+  }
+}

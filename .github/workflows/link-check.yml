@@ -1,0 +1,47 @@
+name: Link check
+
+# Pull requests check links between files in this repo (offline, so an
+# unrelated third-party site going down can't block a merge). The weekly and
+# manual runs also check external links; a failed run means a link has rotted.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lychee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          fail: true
+          # Generated skills under skills/ are out of scope: fix those upstream.
+          args: >-
+            --config .lychee.toml
+            --no-progress
+            --root-dir ${{ github.workspace }}
+            ${{ github.event_name == 'pull_request' && '--offline' || '' }}
+            README.md
+            'guides/**/*.md'
+            cli/README.md
+            'tools/**/README.md'
+            'plugins/**/README.md'
+            skills/README.md
+            --exclude-path node_modules
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

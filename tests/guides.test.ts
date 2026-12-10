@@ -187,7 +187,9 @@ describe("Meeting Bot discovery and durable alert contract", () => {
     assert.equal(capability.docs, "https://developers.telnyx.com/docs/meeting");
     assert.match(guide, /https:\/\/api\.telnyx\.com\/v2\/meeting_bot\/mcp/);
     assert.match(guide, /skills\/telnyx-meeting-bot\/SKILL\.md/);
-    assert.match(guide, /meeting-bot-service\/tree\/a9f6326bcaf7428364861290b787d5db1772e9f6/);
+    assert.match(guide, /https:\/\/developers\.telnyx\.com\/docs\/meeting/);
+    assert.doesNotMatch(guide, /meeting-bot-service/);
+    assert.doesNotMatch(skill, /meeting-bot-service/);
     assert.match(guide, /wait_seconds=2/);
     assert.match(guide, /actions\/speak/);
     assert.match(
@@ -306,7 +308,8 @@ describe("Meeting Bot discovery and durable alert contract", () => {
     assert.match(guide, /63 customer entries[\s\S]*1–128[\s\S]*2048[\s\S]*reserved/i);
     assert.match(guide, /`starting`, `connected`, `failed`, `ended`/);
     assert.match(guide, /`joined_at` is attendance evidence/);
-    assert.match(guide, /Gateway Rev2[\s\S]*normal Telnyx bearer key/);
+    assert.match(guide, /normal Telnyx API key as a bearer\s+token/);
+    assert.doesNotMatch(guide, /Gateway Rev2/);
     assert.doesNotMatch(guide, /@assistant-session\.json/);
     const assistantSection = guide.slice(guide.indexOf("### Portal Assistant REST create"));
     const assistantBash = /```bash\n([\s\S]*?)\n```/.exec(assistantSection)?.[1];
@@ -403,11 +406,11 @@ describe("Verify discovery parity", () => {
   });
 });
 
-describe("Edge Compute v0.5.2 guide regression", () => {
+describe("Edge Compute guide regression", () => {
   const guide = readFileSync(join(GUIDES_DIR, "edge-compute.md"), "utf-8");
 
   it("distinguishes released runtime logs from ship-failure logs", () => {
-    assert.match(guide, /### Runtime logs \(v0\.5\.1\)/);
+    assert.match(guide, /^### Runtime logs$/m);
     assert.match(guide, /ship-failure logs, not deployed-function runtime output/);
     assert.match(guide, /telnyx-edge logs my-function --since 10m --last 200/);
     assert.match(guide, /telnyx-edge logs my-function --json/);
@@ -415,7 +418,7 @@ describe("Edge Compute v0.5.2 guide regression", () => {
   });
 
   it("documents released SQL export and standard-input import safety boundaries", () => {
-    assert.match(guide, /### SQL export and standard-input import \(v0\.5\.1\)/);
+    assert.match(guide, /^### SQL export and standard-input import$/m);
     assert.match(guide, /storage sqldb export "\$SQLDB_ID" --remote --output \.\/database\.sql/);
     assert.match(guide, /storage sqldb export "\$SOURCE_SQLDB_ID" --remote --output -/);
     assert.match(guide, /storage sqldb execute "\$DEST_SQLDB_ID" --remote --file -/);
@@ -427,12 +430,47 @@ describe("Edge Compute v0.5.2 guide regression", () => {
   });
 
   it("documents released metrics, deployment history, and invocation logs", () => {
-    assert.match(guide, /### Observability and deployment history \(v0\.5\.2\)/);
+    assert.match(guide, /^### Observability and deployment history$/m);
     assert.match(guide, /telnyx-edge metrics my-function --since 24h/);
     assert.match(guide, /telnyx-edge metrics my-function --errors --json/);
     assert.match(guide, /telnyx-edge logs my-function --type invocations --since 10m --last 200/);
     assert.match(guide, /telnyx-edge deployments my-function --json/);
     assert.match(guide, /build failure has no revision and cannot be a rollback target/);
+  });
+
+  it("documents the released v0.8.0 private networking, tunnel, restore, and update surfaces", () => {
+    assert.match(guide, /### CPU sandboxes and private ingress$/m);
+    assert.match(guide, /sandbox-cpu create .*--private-network <network-uuid>/);
+    assert.match(guide, /sandbox-cpu batch .*--private-network <network-uuid>/);
+    assert.match(guide, /sandbox-cpu fork job --private-network none/);
+    assert.match(guide, /sandbox-cpu network set job --egress allowlist --allow-out api\.example\.com --private-network <network-uuid>/);
+    assert.match(guide, /network set.*replaces the entire egress policy.*--allow-out/s);
+    assert.match(guide, /automatic for TCP, UDP, and ICMP/);
+    assert.match(guide, /macOS reports an ICMP socket privilege error/);
+    assert.match(guide, /sudo env TELNYX_TUNNEL_TOKEN=.*telnyx-edge tunnel run/);
+    assert.match(guide, /network route add my-network 10\.20\.0\.0\/16 --tunnel local-dc/);
+    assert.match(guide, /network interface create my-network --region <cloud-vpn-region> --wait/);
+    assert.match(guide, /network peer create <interface> laptop --config \.\/laptop\.conf/);
+    assert.match(guide, /network router create my-network --region <tailscale-region> --route 172\.27\.0\.0\/24 --auth-key-file \.\/tailscale\.key --wait/);
+    assert.match(guide, /### Large SQL restore and CLI update$/m);
+    assert.match(guide, /storage sqldb import "\$SQLDB_ID" --file \.\/database\.sql --yes/);
+    assert.match(guide, /storage sqldb import "\$SQLDB_ID" --from-export <export-id> --yes/);
+    assert.match(guide, /up to 100 MiB/);
+    assert.match(guide, /telnyx-edge update --yes/);
+  });
+
+  it("documents the released v0.7.3 CPU and GPU sandbox surfaces", () => {
+    assert.match(guide, /### CPU and GPU sandboxes$/m);
+    assert.match(guide, /sandbox-cpu create --image docker\.io\/library\/python:3\.13-slim.*--region us-east-2/s);
+    assert.match(guide, /sandbox-cpu (?:list|get job|pause job|resume job|terminate job --yes)/);
+    assert.match(guide, /sandbox-cpu logs job --follow/);
+    assert.match(guide, /sandbox-cpu metrics job/);
+    assert.match(guide, /sandbox-cpu template logs py --source build --region us-east-2/);
+    assert.match(guide, /sandbox-cpu template logs py --source start --region us-east-2/);
+    assert.match(guide, /sandbox-cpu template logs py --follow --region us-east-2/);
+    assert.match(guide, /sandbox-gpu create --image vllm\/vllm-openai:v0\.19\.0 --gpu B300:8 --idempotency-key <key> --wait/);
+    assert.match(guide, /sandboxes_not_whitelisted/);
+    assert.match(guide, /enabled per account/);
   });
 });
 

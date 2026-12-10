@@ -1,0 +1,94 @@
+competitor: twilio
+product: taskrouter
+display_name: TaskRouter
+docs: https://www.twilio.com/docs/taskrouter
+verified_on: 2026-12-07
+sources:
+  - https://www.twilio.com/docs/taskrouter/api/workflow
+  - https://www.twilio.com/docs/taskrouter/workflow-configuration
+  - https://www.twilio.com/docs/taskrouter/handle-assignment-callbacks
+  - https://www.twilio.com/docs/taskrouter/api/reservations
+  - https://www.twilio.com/docs/voice/twiml/enqueue
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-verbs/enqueue
+  - https://developers.telnyx.com/api-reference/call-commands/enqueue-call
+  - https://developers.telnyx.com/api-reference/call-commands/bridge-calls
+  - https://developers.telnyx.com/api-reference/texml-rest-commands/create-a-new-queue
+  - https://developers.telnyx.com/docs/voice/texml/rest-api/queues
+  - https://developers.telnyx.com/docs/voice/programmable-voice/texml-twiml-compatibility
+  - https://developers.telnyx.com/docs/voice/webrtc/use-cases/contact-center
+mappings:
+  - flow: voice.queue
+    constructs:
+      - kind: markup
+        name: "<Enqueue workflowSid> with <Task>"
+        docs: https://www.twilio.com/docs/voice/twiml/enqueue
+        example:
+          language: xml
+          code: |
+            <Response>
+              <Enqueue workflowSid="WW0123456789abcdef0123456789abcdef">
+                <Task>{"selected_language": "es"}</Task>
+              </Enqueue>
+            </Response>
+      - kind: config
+        name: "Workflow configuration (filters, targets, expressions)"
+        docs: https://www.twilio.com/docs/taskrouter/workflow-configuration
+      - kind: webhook
+        name: "Assignment callback with instructions (dequeue, conference, call, redirect)"
+        docs: https://www.twilio.com/docs/taskrouter/handle-assignment-callbacks
+    parameters:
+      - competitor: "Enqueue@workflowSid / <Task> attributes"
+        telnyx: null
+        notes: "Not documented on Telnyx <Enqueue>."
+        difference: "Routing decision must happen in app code before or after enqueueing."
+      - competitor: "TaskQueue"
+        telnyx: "Named queue: Call Control enqueue queue_name, or TeXML Queues (POST /v2/texml/Accounts/{account_sid}/Queues)"
+        notes: "Holding queue only, no worker targeting. Call Control enqueue auto-creates the queue; max_size default 100."
+        difference: Telnyx queues are holding queues only, with no worker targeting; Call Control enqueue auto-creates the queue (max_size default 100), or use TeXML Queues at POST /v2/texml/Accounts/{account_sid}/Queues.
+      - competitor: "Task priority"
+        telnyx: null
+        notes: "Enqueue has no priority field."
+        difference: "Use separate queues per priority and dequeue in order."
+      - competitor: "Workflow.Configuration filters/targets/expressions, default_filter, TaskReservationTimeout"
+        telnyx: null
+        notes: "No Telnyx routing engine found; the Telnyx contact-center guide describes agent selection in your own code."
+        difference: "No Telnyx routing engine: drop Workflow filters/targets/expressions and implement agent selection in your own code, flagging it in the migration notes."
+      - competitor: "Worker / Activities (availability)"
+        telnyx: null
+        notes: null
+        difference: "Track agent state in the app."
+      - competitor: "ReservationStatus"
+        telnyx: null
+        notes: "Reservation accept / reject / timeout."
+        difference: "No Telnyx equivalent: reservation accept / reject / timeout must be implemented in your own code; flag it in the migration notes."
+      - competitor: "instruction=dequeue"
+        telnyx: "TeXML <Dial><Queue> or Call Control bridge with the queue field"
+        notes: "Assignment callback response instruction dequeue. Call Control bridge takes the head of the queue and removes it even if the bridge fails."
+        difference: "Dequeues FIFO head, not a specific task."
+      - competitor: "instruction=conference"
+        telnyx: "<Dial><Conference> or Call Control conference join"
+        notes: "Assignment callback response instruction conference."
+        difference: Replace instruction=conference with <Dial><Conference> or a Call Control conference join.
+      - competitor: "Assignment instruction call / redirect"
+        telnyx: "Call Control dial / transfer, or TeXML call update Url"
+        notes: "Not verified on opened pages."
+        difference: null
+    gaps:
+      - feature: "Skills-based routing engine (Workspaces, Workflows, Workers, Activities, Reservations)"
+        severity: blocker
+        workaround: "Build routing in the app (agent state store + Call Control enqueue/bridge events), or keep TaskRouter/Flex on Twilio, or adopt a third-party contact-centre router."
+      - feature: "Multichannel tasks (chat, SMS, custom tasks)"
+        severity: blocker
+        workaround: "Application-side task queue."
+      - feature: "Real-time queue statistics (TaskQueue / Workspace statistics)"
+        severity: workaround
+        workaround: "TeXML Queue resources expose current_size and average_wait_time; aggregate the rest in the app."
+unmapped:
+  - name: "TaskRouter workflow engine and worker management"
+    description: "Skills-based assignment of tasks to workers across channels; no Telnyx product."
+    suggested_flow: contact_center.routing
+  - name: "Flex"
+    description: "Contact-centre UI and platform built on TaskRouter; no Telnyx product."
+    suggested_flow: contact_center.agent_desktop
+open_questions:
+  - "Twilio Workflow target fields order_by, skip_if and known_worker_sid were not covered by the page read."

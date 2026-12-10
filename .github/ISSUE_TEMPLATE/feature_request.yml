@@ -1,6 +1,6 @@
 name: Feature request
 description: Suggest an idea for this project
-labels: ["feature-request"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
@@ -25,6 +25,23 @@ body:
     attributes:
       label: Describe alternatives you've considered
       description: A clear and concise description of any alternative solutions or features you've considered.
+    validations:
+      required: false
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which part of the repo does this affect?
+      options:
+        - Agent Toolkit (Python)
+        - Agent Toolkit (TypeScript)
+        - MCP Server
+        - Agent CLI
+        - Skills
+        - Plugins (Claude Code, Cursor, Gemini CLI)
+        - OpenCode plugin
+        - Guides
+        - Other
     validations:
       required: false
   - type: textarea

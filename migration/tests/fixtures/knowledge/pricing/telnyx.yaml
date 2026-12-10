@@ -1,0 +1,6 @@
+vendor: telnyx
+currency: USD
+verified_on: 2026-12-01
+rates:
+  voice_inbound_local_per_min: { price: 0.0035, source: https://telnyx.com/pricing/call-control }
+  sms_outbound_per_segment: { price: 0.004, source: https://telnyx.com/pricing/messaging }
