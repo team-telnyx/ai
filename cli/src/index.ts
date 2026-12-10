@@ -1294,6 +1294,7 @@ AI Sandbox Flags (Go CLI v0.39+):
   --page-after <id>  Log cursor (get-ai-sandbox-logs); snapshots only, no output streaming
   --state <state>    Repeat or comma-separate sandbox state filters (list-ai-sandboxes)
   --status <status>  Repeat or comma-separate exec status filters (list-ai-sandbox-execs)
+  --max-items <n>    Maximum sandboxes or execs kept from the selected page; -1 means all (list-ai-sandboxes, list-ai-sandbox-execs)
 
 Environment:
   TELNYX_API_KEY    API key (or configure ~/.config/telnyx/config.json)

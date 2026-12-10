@@ -29,7 +29,7 @@ function flag(name) { const index = args.indexOf(name); return index < 0 ? undef
 const resource = args[0];
 const action = args[1];
 if (resource === "ai:sandboxes" && action === "list") {
-  console.log(JSON.stringify({ data: [{ id: "sb_list", name: "trainer", state: "running" }], meta: { page_number: 2, page_size: 25 } }));
+  console.log(JSON.stringify({ data: [{ id: "sb_list", name: "trainer", state: "running" }, { id: "sb_other", name: "trainer", state: "queued" }], meta: { page_number: 2, page_size: 25 } }));
 } else if (resource === "ai:sandboxes:execs" && action === "list") {
   console.log(JSON.stringify({ data: [{ id: "exec_list", status: "running" }], meta: { page_number: 1, page_size: 20 } }));
 } else if (resource === "ai:sandboxes" && action === "retrieve-logs") {
@@ -117,7 +117,7 @@ describe("AI Sandbox lifecycle", () => {
   it("maps lifecycle reads, pagination, metrics, and exec controls to exact generated resources", () => {
     const fake = setupFakeTelnyx();
     const commands: Array<[string[], (output: any) => void]> = [
-      [["list-ai-sandboxes", "--name", "trainer", "--state", "queued", "--state", "running", "--tag", '{"project":"demo"}', "--page-number", "2", "--page-size", "25", "--max-items", "50", "--json"], (output) => assert.equal(output.sandboxes[0].id, "sb_list")],
+      [["list-ai-sandboxes", "--name", "trainer", "--state", "queued", "--state", "running", "--tag", '{"project":"demo"}', "--page-number", "2", "--page-size", "25", "--max-items", "1", "--json"], (output) => assert.deepEqual(output.sandboxes.map((sandbox: { id: string }) => sandbox.id), ["sb_list"])],
       [["get-ai-sandbox", "--sandbox-id", "sb_1", "--json"], (output) => assert.equal(output.sandbox_id, "sb_1")],
       [["wait-ai-sandbox", "--sandbox-id", "sb_1", "--timeout", "10", "--json"], (output) => assert.equal(output.sandbox.state, "running")],
       [["get-ai-sandbox-logs", "--sandbox-id", "sb_1", "--page-after", "cursor-1", "--page-size", "100", "--stream", "stdout", "--json"], (output) => assert.equal(output.meta.next_page_after, "cursor-2")],
@@ -132,14 +132,14 @@ describe("AI Sandbox lifecycle", () => {
       verify(JSON.parse(result.stdout));
     }
     assert.deepEqual(loggedArgs(fake.logPath), [
-      ["ai:sandboxes", "list", "--name", "trainer", "--page-number", "2", "--page-size", "25", "--state", "queued", "--state", "running", "--tag", '{"project":"demo"}', "--max-items", "50", "--format", "raw"],
+      ["ai:sandboxes", "list", "--name", "trainer", "--page-number", "2", "--page-size", "25", "--state", "queued", "--state", "running", "--tag", '{"project":"demo"}', "--format", "raw"],
       ["ai:sandboxes", "retrieve", "--sandbox-id", "sb_1", "--format", "json"],
       ["ai:sandboxes", "retrieve-wait", "--sandbox-id", "sb_1", "--timeout", "10", "--format", "json"],
       ["ai:sandboxes", "retrieve-logs", "--sandbox-id", "sb_1", "--page-after", "cursor-1", "--page-size", "100", "--stream", "stdout", "--format", "json"],
       ["ai:sandboxes", "retrieve-metrics", "--sandbox-id", "sb_1", "--from", "2026-12-01T00:00:00Z", "--to", "2026-12-01T01:00:00+00:00", "--format", "json"],
       ["ai:sandboxes:execs", "create", "--sandbox-id", "sb_1", "--command", '["python","check.py"]', "--env", '{"CHECK":"1"}', "--timeout", "30", "--workdir", "/workspace", "--idempotency-key", "exec-1", "--format", "json"],
       ["ai:sandboxes:execs", "retrieve", "--sandbox-id", "sb_1", "--exec-id", "exec_1", "--wait", "10", "--format", "json"],
-      ["ai:sandboxes:execs", "list", "--sandbox-id", "sb_1", "--page-number", "1", "--page-size", "20", "--status", "running", "--status", "exited", "--max-items", "-1", "--format", "raw"],
+      ["ai:sandboxes:execs", "list", "--sandbox-id", "sb_1", "--page-number", "1", "--page-size", "20", "--status", "running", "--status", "exited", "--format", "raw"],
     ]);
   });
 

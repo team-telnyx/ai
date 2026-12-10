@@ -61,11 +61,11 @@ export async function listAiSandboxesCommand(flags: Flags, occurrences?: Occurre
   addPageSize(args, flags, "page-size", jsonOutput);
   addRepeatedStrings(args, flags, occurrences, "state", jsonOutput);
   addJsonObject(args, flags, "tag", jsonOutput);
-  addMaxItems(args, flags, "max-items", jsonOutput);
+  const maxItems = parseMaxItems(flags, jsonOutput);
 
   try {
     const response = await sandboxCli(args, "raw");
-    presentSandboxList(sandboxListResult(response), jsonOutput);
+    presentSandboxList(sandboxListResult(response, maxItems), jsonOutput);
   } catch (err) {
     fail(errorMessage(err), jsonOutput);
   }
@@ -190,11 +190,11 @@ export async function listAiSandboxExecsCommand(flags: Flags, occurrences?: Occu
   addPageNumber(args, flags, "page-number", jsonOutput);
   addPageSize(args, flags, "page-size", jsonOutput);
   addRepeatedStrings(args, flags, occurrences, "status", jsonOutput);
-  addMaxItems(args, flags, "max-items", jsonOutput);
+  const maxItems = parseMaxItems(flags, jsonOutput);
   try {
     const response = await sandboxCli(args, "raw");
     const envelope = asRecord(response);
-    const execs = recordArray(Array.isArray(response) ? response : envelope.data);
+    const execs = limitItems(recordArray(Array.isArray(response) ? response : envelope.data), maxItems);
     const result = { sandbox_id: sandboxId, count: execs.length, execs, meta: asRecord(envelope.meta) };
     if (jsonOutput) outputJson(result);
     else printSuccess("AI sandbox execs retrieved!", { "Sandbox ID": sandboxId, Execs: result.count });
@@ -233,9 +233,9 @@ function execResult(response: unknown, sandboxId: string, fallbackExecId = ""): 
   return { sandbox_id: sandboxId, exec_id: stringValue(exec.id) || fallbackExecId, exec };
 }
 
-function sandboxListResult(response: unknown): { count: number; sandboxes: JsonRecord[]; meta: JsonRecord } {
+function sandboxListResult(response: unknown, maxItems = -1): { count: number; sandboxes: JsonRecord[]; meta: JsonRecord } {
   const envelope = asRecord(response);
-  const sandboxes = recordArray(Array.isArray(response) ? response : envelope.data);
+  const sandboxes = limitItems(recordArray(Array.isArray(response) ? response : envelope.data), maxItems);
   return { count: sandboxes.length, sandboxes, meta: asRecord(envelope.meta) };
 }
 
@@ -347,11 +347,19 @@ function addPageSize(args: string[], flags: Flags, name: string, jsonOutput: boo
   args.push(`--${name}`, value);
 }
 
-function addMaxItems(args: string[], flags: Flags, name: string, jsonOutput: boolean): void {
-  const value = flags[name];
-  if (value === undefined) return;
-  if (typeof value !== "string" || !/^-?\d+$/.test(value) || Number(value) < -1) fail(`--${name} must be -1 or a non-negative integer`, jsonOutput);
-  args.push(`--${name}`, value);
+// Raw list output makes the Go CLI return one page and ignore --max-items, so
+// the limit is applied here to the returned page instead of being forwarded.
+function parseMaxItems(flags: Flags, jsonOutput: boolean): number {
+  const value = flags["max-items"];
+  if (value === undefined) return -1;
+  if (typeof value !== "string" || !/^(?:-1|\d+)$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    fail("--max-items must be -1 or a non-negative integer", jsonOutput);
+  }
+  return Number(value);
+}
+
+function limitItems<T>(items: T[], maxItems: number): T[] {
+  return maxItems < 0 ? items : items.slice(0, maxItems);
 }
 
 function addRepeatedStrings(args: string[], flags: Flags, occurrences: Occurrences | undefined, name: string, jsonOutput: boolean): void {
