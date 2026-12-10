@@ -4,6 +4,7 @@
 
 ### Added
 
+- AI collection lifecycle: create, get, list, update and delete RAG collections and manage their sources (#620).
 - AI tool and AI MCP server commands, plus `add-ai-assistant-tool` and `remove-ai-assistant-tool` (#618).
 - Agent Gateway commands: create, list, get and delete gateways, list their models, and manage their APIs and MCP servers (#617).
 - `tts` takes `--voice-speed`, `--response-format` and `--sampling-rate` for Telnyx voices (#553).
