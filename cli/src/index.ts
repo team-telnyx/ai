@@ -1064,7 +1064,7 @@ AI Tool and MCP Server Flags:
   --filter-name / --filter-type <value> AI tool list filters
   --mcp-server-id <id> AI MCP server ID (get, update, delete)
   --url <url>       MCP server endpoint URL (create required; update/list filter optional)
-  --allowed-tool <value> Allowed MCP tool value (create, update)
+  --allowed-tool <json> Allowed MCP tool names as a JSON array, e.g. '["lookup_order"]' (create, update)
   --api-key-ref <id> Integration-secret reference for MCP authentication (create, update)
   --created-at <value> Upstream MCP server created-at value (update)
   --idempotency-key <key> Idempotency key (create AI tool or MCP server)
@@ -1295,7 +1295,7 @@ Examples:
   telnyx-agent create-ai-tool --display-name "Lookup order" --type function --function '{"name":"lookup_order","description":"Look up an order","parameters":{"type":"object"}}' --json
   telnyx-agent add-ai-assistant-tool --assistant-id <assistant-id> --tool-id <tool-id> --json
   telnyx-agent list-ai-tools --filter-type function --page-size 25 --json
-  telnyx-agent create-ai-mcp-server --name orders --type streamable_http --url https://mcp.example.com --allowed-tool lookup_order --json
+  telnyx-agent create-ai-mcp-server --name orders --type streamable_http --url https://mcp.example.com --allowed-tool '["lookup_order"]' --json
   telnyx-agent list-ai-mcp-servers --type streamable_http --json
   telnyx-agent list-sim-cards --status enabled,disabled --page-size 25 --json
   telnyx-agent retrieve-sim-card --id <sim-card-id> --json
