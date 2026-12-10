@@ -4,6 +4,7 @@
 
 ### Added
 
+- `whatsapp-templates --get`, `--update` and `--delete` manage one WhatsApp template by ID (#657).
 - `edge-doctor` detects Telnyx Edge CLI v0.8 sandbox, private-network, tunnel, ingress, SQL import and self-update support, and the Edge Compute guide covers them (#656).
 - Email template commands: create, get, list, update, delete and render (#638).
 - Voice clone commands: list, create, update, delete, upload and download a sample (#637).
