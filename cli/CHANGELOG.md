@@ -1,5 +1,11 @@
 # Changelog — @telnyx/agent-cli
 
+## Unreleased
+
+### Changed
+
+- Bundles Telnyx Go CLI v0.40.0 (was v0.32.0), with its pinned `checksums.txt` digest. Install refreshes an older bundled binary, and a `telnyx` on `PATH` older than v0.40.0 no longer stops the download.
+
 ## 0.6.1 - 2026-12-08
 
 ### Changed
