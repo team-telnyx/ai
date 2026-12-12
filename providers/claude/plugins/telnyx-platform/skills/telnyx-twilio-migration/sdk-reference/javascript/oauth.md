@@ -239,14 +239,16 @@ Returns: `allowed_grant_types` (array[string]), `allowed_scopes` (array[string])
 
 Updates the specified OAuth client's configuration and returns the updated client.
 
-`PUT /oauth_clients/{id}`
+`PATCH /oauth_clients/{id}`
 
 Optional: `allowed_grant_types` (array[string]), `allowed_scopes` (array[string]), `logo_uri` (uri), `name` (string), `policy_uri` (uri), `redirect_uris` (array[string]), `require_pkce` (boolean), `tos_uri` (uri)
 
 ```javascript
-const oauthClient = await client.oauthClients.update('182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e');
+const response = await client.oauthClients.update('550e8400-e29b-41d4-a716-446655440000', {
+  name: 'my-resource',
+});
 
-console.log(oauthClient.data);
+console.log(response.data);
 ```
 
 Returns: `allowed_grant_types` (array[string]), `allowed_scopes` (array[string]), `client_id` (string), `client_secret` (string | null), `client_type` (enum: public, confidential), `created_at` (date-time), `logo_uri` (uri), `name` (string), `org_id` (string), `policy_uri` (uri), `record_type` (enum: oauth_client), `redirect_uris` (array[string]), `require_pkce` (boolean), `tos_uri` (uri), `updated_at` (date-time), `user_id` (string)

@@ -95,24 +95,6 @@ curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/notif
 
 Returns: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)
 
-## Update a notification channel
-
-Updates the specified notification channel and returns the updated channel.
-
-`PATCH /notification_channels/{id}`
-
-Optional: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)
-
-```bash
-curl \
-  -X PATCH \
-  -H "Authorization: Bearer $TELNYX_API_KEY" \
-  -H "Content-Type: application/json" \
-  "https://api.telnyx.com/v2/notification_channels/550e8400-e29b-41d4-a716-446655440000"
-```
-
-Returns: `channel_destination` (string), `channel_type_id` (enum: sms, voice, email, webhook), `created_at` (date-time), `id` (string), `notification_profile_id` (string), `updated_at` (date-time)
-
 ## Delete a notification channel
 
 Deletes the specified notification channel so notifications are no longer delivered to it.
