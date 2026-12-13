@@ -89,7 +89,7 @@ Start a Conversation Relay session on an active call. Conversation Relay connect
 
 `POST /calls/{call_control_id}/actions/conversation_relay_start`
 
-Optional: `assistant` (object), `client_state` (string), `command_id` (string), `conversation_relay_dtmf_detection` (boolean), `conversation_relay_settings` (object), `conversation_relay_url` (string), `custom_parameters` (object), `dtmf_detection` (boolean), `greeting` (string), `interruptible` (enum: none, any, speech, dtmf), `interruptible_greeting` (enum: none, any, speech, dtmf), `interruption_settings` (object), `language` (string), `languages` (array[object]), `provider` (string), `structured_provider` (object), `transcription` (object), `transcription_engine` (enum: Google, Telnyx, Deepgram, Azure, xAI, AssemblyAI, Speechmatics, Soniox, A, B), `transcription_engine_config` (object), `tts_provider` (string), `url` (string), `voice` (string), `voice_settings` (object)
+Optional: `assistant` (object), `client_state` (string), `command_id` (string), `conversation_relay_dtmf_detection` (boolean), `conversation_relay_settings` (object), `conversation_relay_url` (string), `custom_parameters` (object), `dtmf_detection` (boolean), `events` (array[string]), `greeting` (string), `interruptible` (enum: none, any, speech, dtmf), `interruptible_greeting` (enum: none, any, speech, dtmf), `interruption_settings` (object), `language` (string), `languages` (array[object]), `provider` (string), `structured_provider` (object), `transcription` (object), `transcription_engine` (object), `transcription_engine_config` (object), `tts_provider` (string), `url` (string), `voice` (string), `voice_settings` (object)
 
 ```ruby
 response = client.calls.actions.start_conversation_relay("v3:550e8400-e29b-41d4-a716-446655440000_gRU1OGRkYQ")
@@ -121,7 +121,7 @@ Collect payment details from the caller using DTMF and either charge or tokenize
 
 `POST /calls/{call_control_id}/actions/pay`
 
-Optional: `amount` (number), `client_state` (string), `command_id` (string), `connector_name` (string), `currency` (enum: USD, usd), `description` (string), `inter_digit_timeout_millis` (int32), `language` (string), `max_attempts` (int32), `metadata` (object), `min_postal_code_length` (integer), `parameters` (object), `payment_method` (enum: credit-card, ach-debit), `payment_token` (string), `postal_code` (object), `prompts` (object), `service_level` (string), `timeout_millis` (int32), `transaction_type` (enum: charge, tokenize), `valid_card_types` (array[string]), `voice` (string)
+Optional: `amount` (number), `client_state` (string), `command_id` (string), `connector_name` (string), `currency` (string), `description` (string), `inter_digit_timeout_millis` (int32), `language` (string), `max_attempts` (int32), `metadata` (object), `min_postal_code_length` (integer), `parameters` (object), `payment_method` (enum: credit-card, ach-debit), `payment_token` (string), `postal_code` (object), `prompts` (object), `service_level` (string), `timeout_millis` (int32), `transaction_type` (enum: charge, tokenize), `valid_card_types` (array[string]), `voice` (string), `voice_settings` (object)
 
 ```ruby
 response = client.calls.actions.pay("v3:550e8400-e29b-41d4-a716-446655440000_gRU1OGRkYQ", connector_name: "Default")
@@ -189,9 +189,9 @@ puts(response)
 
 Returns: `result` (string)
 
-## Noise Suppression Start (BETA)
+## Noise Suppression Start
 
-Start noise suppression on an active call to reduce background noise. This feature is currently in beta.
+Start noise suppression on an active call to reduce background noise.
 
 `POST /calls/{call_control_id}/actions/suppression_start`
 
@@ -205,9 +205,9 @@ puts(response)
 
 Returns: `result` (string)
 
-## Noise Suppression Stop (BETA)
+## Noise Suppression Stop
 
-Stop noise suppression previously started on an active call. This feature is currently in beta.
+Stop noise suppression previously started on an active call.
 
 `POST /calls/{call_control_id}/actions/suppression_stop`
 
@@ -275,6 +275,7 @@ All webhooks include `telnyx-timestamp` and `telnyx-signature-ed25519` headers f
 | `callConversationCreated` | Call Conversation Created. Emitted when a conversation is created for a call, including when an AI assistant starts automatically after an `answer` command with `assistant.id` or a `dial` command with `assistant.id`, or through `ai_assistant_start` or `gather_using_ai`. Read `data.payload.conversation_id` and correlate it with `data.payload.call_control_id` |
 | `callConversationEnded` | Call Conversation Ended |
 | `callConversationInsightsGenerated` | Call Conversation Insights Generated |
+| `callConversationMessagesAdded` | Call Conversation Messages Added |
 | `callConversationStartFailed` | Call Conversation Start Failed. Emitted when an AI assistant requested with an `answer` or `dial` command (`assistant.id`) could not be started after the call was answered, for example because the assistant ID does not exist. No conversation is created, so neither `call.conversation.created` nor `call.conversation.ended` is sent for this attempt |
 | `callDtmfReceived` | Call Dtmf Received |
 | `callMachineDetectionEnded` | Call Machine Detection Ended |
@@ -355,6 +356,24 @@ All webhooks include `telnyx-timestamp` and `telnyx-signature-ed25519` headers f
 | `data.payload.calling_party_type` | enum: pstn, sip | The type of calling party connection. |
 | `data.payload.insight_group_id` | string | ID that is unique to the insight group being generated for the call. |
 | `data.payload.results` | array[object] | Array of insight results being generated for the call. |
+
+**`callConversationMessagesAdded`**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `data.record_type` | enum: event | Identifies the type of the resource. |
+| `data.event_type` | enum: call.conversation.messages_added | The type of event being delivered. |
+| `data.id` | uuid | Identifies the type of resource. |
+| `data.occurred_at` | date-time | ISO 8601 datetime of when the event occurred. |
+| `data.payload.call_control_id` | string | Call ID used to issue commands via Call Control API. |
+| `data.payload.connection_id` | string | Telnyx connection ID used in the call. |
+| `data.payload.call_leg_id` | string | ID that is unique to the call and can be used to correlate webhook events. |
+| `data.payload.call_session_id` | string | ID that is unique to the call session and can be used to correlate webhook events. |
+| `data.payload.client_state` | string | State received from a command. |
+| `data.payload.from` | string | Number or SIP URI placing the call. |
+| `data.payload.to` | string | Destination number or SIP URI of the call. |
+| `data.payload.conversation_id` | uuid | ID of the AI assistant conversation. |
+| `data.payload.messages` | array[object] | The messages added to the conversation since the previous `call.conversation.messages_added` webhook, in order. |
 
 **`callConversationStartFailed`**
 

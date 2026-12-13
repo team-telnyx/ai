@@ -9,11 +9,11 @@
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.99.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.99.0")
 ```
 
 ## Setup
@@ -75,11 +75,7 @@ Returns: `result` (string)
 
 ## Start AI Assistant
 
-Start an AI assistant on the call. **Expected Webhooks:**
-
-- [`call.conversation.created`](/api-reference/callbacks/call-conversation-created) includes `conversation_id` during startup
-- `call.conversation.ended`
-- `call.conversation_insights.generated`
+Start an AI assistant on the call.
 
 `POST /calls/{call_control_id}/actions/ai_assistant_start`
 
@@ -153,7 +149,7 @@ Gather parameters defined in the request payload using a voice assistant. You ca
 
 `POST /calls/{call_control_id}/actions/gather_using_ai` — Required: `parameters`
 
-Optional: `assistant` (object), `client_state` (string), `command_id` (string), `gather_ended_speech` (string), `greeting` (string), `interruption_settings` (object), `language` (object), `message_history` (array[object]), `send_message_history_updates` (boolean), `send_partial_results` (boolean), `transcription` (object), `user_response_timeout_ms` (integer), `voice` (string), `voice_settings` (object)
+Optional: `assistant` (object), `client_state` (string), `command_id` (string), `gather_ended_speech` (string), `greeting` (string), `interruption_settings` (object), `language` (object), `message_history` (array[object]), `pronunciation_dict_id` (uuid), `send_message_history_updates` (boolean), `send_partial_results` (boolean), `timeout_millis` (integer), `transcription` (object), `user_response_timeout_ms` (integer), `voice` (string), `voice_settings` (object)
 
 ```java
 import com.telnyx.sdk.core.JsonValue;
@@ -300,7 +296,7 @@ All webhooks include `telnyx-timestamp` and `telnyx-signature-ed25519` headers f
 | `data.payload.client_state` | string | State received from a command. |
 | `data.payload.from` | string | Number or SIP URI placing the call. |
 | `data.payload.to` | string | Destination number or SIP URI of the call. |
-| `data.payload.message_history` | array[object] | The history of the messages exchanged during the AI gather |
+| `data.payload.message_history` | array[object] | The history of the messages exchanged during the conversation so far. |
 
 **`CallAIGatherPartialResults`**
 

@@ -382,7 +382,7 @@ Creates a regulatory requirement group for a country, number type, and ordering 
 
 `POST /requirement_groups` — Required: `country_code`, `phone_number_type`, `action`
 
-Optional: `customer_reference` (string), `regulatory_requirements` (array[object])
+Optional: `customer_reference` (string), `end_user_type` (enum: company, individual), `regulatory_requirements` (array[object])
 
 ```bash
 curl \

@@ -9,11 +9,11 @@
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.99.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.99.0")
 ```
 
 ## Setup
@@ -222,21 +222,6 @@ GlobalIpAllowedPortListResponse globalIpAllowedPorts = client.globalIpAllowedPor
 
 Returns: `first_port` (integer), `id` (uuid), `last_port` (integer), `name` (string), `protocol_code` (string), `record_type` (string)
 
-## Global IP Assignment Health Check Metrics
-
-Retrieve health check metrics for your Global IP assignments.
-
-`GET /global_ip_assignment_health`
-
-```java
-import com.telnyx.sdk.models.globalipassignmenthealth.GlobalIpAssignmentHealthRetrieveParams;
-import com.telnyx.sdk.models.globalipassignmenthealth.GlobalIpAssignmentHealthRetrieveResponse;
-
-GlobalIpAssignmentHealthRetrieveResponse globalIpAssignmentHealth = client.globalIpAssignmentHealth().retrieve();
-```
-
-Returns: `global_ip` (object), `global_ip_assignment` (object), `health` (object), `timestamp` (date-time)
-
 ## List all Global IP assignments
 
 Returns a paginated list of your Global IP assignments, the links between Global IPs and the WireGuard peers that receive their traffic.
@@ -316,21 +301,6 @@ GlobalIpAssignmentDeleteResponse globalIpAssignment = client.globalIpAssignments
 ```
 
 Returns: `created_at` (string), `global_ip_id` (uuid), `id` (uuid), `is_announced` (boolean), `is_connected` (boolean), `is_in_maintenance` (boolean), `record_type` (string), `status` (enum: created, provisioning, provisioned, deleting), `updated_at` (string), `wireguard_peer_id` (uuid)
-
-## Global IP Assignment Usage Metrics
-
-Retrieve usage metrics for your Global IP assignments.
-
-`GET /global_ip_assignments_usage`
-
-```java
-import com.telnyx.sdk.models.globalipassignmentsusage.GlobalIpAssignmentsUsageRetrieveParams;
-import com.telnyx.sdk.models.globalipassignmentsusage.GlobalIpAssignmentsUsageRetrieveResponse;
-
-GlobalIpAssignmentsUsageRetrieveResponse globalIpAssignmentsUsage = client.globalIpAssignmentsUsage().retrieve();
-```
-
-Returns: `global_ip` (object), `global_ip_assignment` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
 
 ## List all Global IP Health check types
 
@@ -438,21 +408,6 @@ GlobalIpProtocolListResponse globalIpProtocols = client.globalIpProtocols().list
 ```
 
 Returns: `code` (string), `name` (string), `record_type` (string)
-
-## Global IP Usage Metrics
-
-Retrieve usage metrics for your Global IPs.
-
-`GET /global_ip_usage`
-
-```java
-import com.telnyx.sdk.models.globalipusage.GlobalIpUsageRetrieveParams;
-import com.telnyx.sdk.models.globalipusage.GlobalIpUsageRetrieveResponse;
-
-GlobalIpUsageRetrieveResponse globalIpUsage = client.globalIpUsage().retrieve();
-```
-
-Returns: `global_ip` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
 
 ## List all Global IPs
 
@@ -982,7 +937,7 @@ import com.telnyx.sdk.models.wireguardpeers.WireguardPeerListParams;
 WireguardPeerListPage page = client.wireguardPeers().list();
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Create a WireGuard Peer
 
@@ -1002,7 +957,7 @@ WireguardPeerCreateParams params = WireguardPeerCreateParams.builder()
 WireguardPeerCreateResponse wireguardPeer = client.wireguardPeers().create(params);
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve the WireGuard Peer
 
@@ -1017,7 +972,7 @@ import com.telnyx.sdk.models.wireguardpeers.WireguardPeerRetrieveResponse;
 WireguardPeerRetrieveResponse wireguardPeer = client.wireguardPeers().retrieve("6a09cdc3-8948-47f0-aa62-74ac943d6c58");
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Update the WireGuard Peer
 
@@ -1039,7 +994,7 @@ WireguardPeerUpdateParams params = WireguardPeerUpdateParams.builder()
 WireguardPeerUpdateResponse wireguardPeer = client.wireguardPeers().update(params);
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Delete the WireGuard Peer
 
@@ -1054,7 +1009,7 @@ import com.telnyx.sdk.models.wireguardpeers.WireguardPeerDeleteResponse;
 WireguardPeerDeleteResponse wireguardPeer = client.wireguardPeers().delete("6a09cdc3-8948-47f0-aa62-74ac943d6c58");
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve Wireguard config template for Peer
 
