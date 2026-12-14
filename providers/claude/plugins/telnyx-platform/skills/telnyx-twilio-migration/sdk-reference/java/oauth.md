@@ -9,11 +9,11 @@
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.99.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.99.0")
 ```
 
 ## Setup
@@ -268,15 +268,17 @@ Returns: `allowed_grant_types` (array[string]), `allowed_scopes` (array[string])
 
 Updates the specified OAuth client's configuration and returns the updated client.
 
-`PUT /oauth_clients/{id}`
+`PATCH /oauth_clients/{id}`
 
 Optional: `allowed_grant_types` (array[string]), `allowed_scopes` (array[string]), `logo_uri` (uri), `name` (string), `policy_uri` (uri), `redirect_uris` (array[string]), `require_pkce` (boolean), `tos_uri` (uri)
 
 ```java
-import com.telnyx.sdk.models.oauthclients.OAuthClientUpdateParams;
-import com.telnyx.sdk.models.oauthclients.OAuthClientUpdateResponse;
+import com.telnyx.sdk.models.oauthClients.OauthClientUpdateParams;
 
-OAuthClientUpdateResponse oauthClient = client.oauthClients().update("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e");
+OauthClientUpdateParams params = OauthClientUpdateParams.builder()
+    .name("my-resource")
+    .build();
+var response = client.oauthClients().update("id", params);
 ```
 
 Returns: `allowed_grant_types` (array[string]), `allowed_scopes` (array[string]), `client_id` (string), `client_secret` (string | null), `client_type` (enum: public, confidential), `created_at` (date-time), `logo_uri` (uri), `name` (string), `org_id` (string), `policy_uri` (uri), `record_type` (enum: oauth_client), `redirect_uris` (array[string]), `require_pkce` (boolean), `tos_uri` (uri), `updated_at` (date-time), `user_id` (string)

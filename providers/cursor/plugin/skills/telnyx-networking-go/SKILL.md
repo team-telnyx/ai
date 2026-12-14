@@ -1041,7 +1041,7 @@ Returns a paginated list of your WireGuard peers, with support for filtering.
 	fmt.Printf("%+v\n", page)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Create a WireGuard Peer
 
@@ -1061,7 +1061,7 @@ Optional: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key
 	fmt.Printf("%+v\n", wireguardPeer.Data)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve the WireGuard Peer
 
@@ -1077,7 +1077,7 @@ Returns the details of a single WireGuard peer by its identifier.
 	fmt.Printf("%+v\n", wireguardPeer.Data)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Update the WireGuard Peer
 
@@ -1101,7 +1101,7 @@ Optional: `public_key` (string)
 	fmt.Printf("%+v\n", wireguardPeer.Data)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Delete the WireGuard Peer
 
@@ -1117,7 +1117,7 @@ Deletes the specified WireGuard peer from its interface.
 	fmt.Printf("%+v\n", wireguardPeer.Data)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve Wireguard config template for Peer
 

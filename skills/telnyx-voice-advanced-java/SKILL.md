@@ -334,6 +334,7 @@ All webhooks include `telnyx-timestamp` and `telnyx-signature-ed25519` headers f
 | `callConversationCreated` | Call Conversation Created. Emitted when a conversation is created for a call, including when an AI assistant starts automatically after an `answer` command with `assistant.id` or a `dial` command with `assistant.id`, or through `ai_assistant_start` or `gather_using_ai`. Read `data.payload.conversation_id` and correlate it with `data.payload.call_control_id` |
 | `callConversationEnded` | Call Conversation Ended |
 | `callConversationInsightsGenerated` | Call Conversation Insights Generated |
+| `callConversationMessagesAdded` | Call Conversation Messages Added |
 | `callConversationStartFailed` | Call Conversation Start Failed. Emitted when an AI assistant requested with an `answer` or `dial` command (`assistant.id`) could not be started after the call was answered, for example because the assistant ID does not exist. No conversation is created, so neither `call.conversation.created` nor `call.conversation.ended` is sent for this attempt |
 | `callDtmfReceived` | Call Dtmf Received |
 | `callMachineDetectionEnded` | Call Machine Detection Ended |
@@ -414,6 +415,24 @@ All webhooks include `telnyx-timestamp` and `telnyx-signature-ed25519` headers f
 | `data.payload.calling_party_type` | enum: pstn, sip | The type of calling party connection. |
 | `data.payload.insight_group_id` | string | ID that is unique to the insight group being generated for the call. |
 | `data.payload.results` | array[object] | Array of insight results being generated for the call. |
+
+**`callConversationMessagesAdded`**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `data.record_type` | enum: event | Identifies the type of the resource. |
+| `data.event_type` | enum: call.conversation.messages_added | The type of event being delivered. |
+| `data.id` | uuid | Identifies the type of resource. |
+| `data.occurred_at` | date-time | ISO 8601 datetime of when the event occurred. |
+| `data.payload.call_control_id` | string | Call ID used to issue commands via Call Control API. |
+| `data.payload.connection_id` | string | Telnyx connection ID used in the call. |
+| `data.payload.call_leg_id` | string | ID that is unique to the call and can be used to correlate webhook events. |
+| `data.payload.call_session_id` | string | ID that is unique to the call session and can be used to correlate webhook events. |
+| `data.payload.client_state` | string | State received from a command. |
+| `data.payload.from` | string | Number or SIP URI placing the call. |
+| `data.payload.to` | string | Destination number or SIP URI of the call. |
+| `data.payload.conversation_id` | uuid | ID of the AI assistant conversation. |
+| `data.payload.messages` | array[object] | The messages added to the conversation since the previous `call.conversation.messages_added` webhook, in order. |
 
 **`callConversationStartFailed`**
 

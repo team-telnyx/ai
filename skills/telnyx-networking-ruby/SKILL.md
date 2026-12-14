@@ -874,7 +874,7 @@ page = client.wireguard_peers.list
 puts(page)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Create a WireGuard Peer
 
@@ -890,7 +890,7 @@ wireguard_peer = client.wireguard_peers.create(wireguard_interface_id: "6a09cdc3
 puts(wireguard_peer)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve the WireGuard Peer
 
@@ -904,7 +904,7 @@ wireguard_peer = client.wireguard_peers.retrieve("6a09cdc3-8948-47f0-aa62-74ac94
 puts(wireguard_peer)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Update the WireGuard Peer
 
@@ -920,7 +920,7 @@ wireguard_peer = client.wireguard_peers.update("6a09cdc3-8948-47f0-aa62-74ac943d
 puts(wireguard_peer)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Delete the WireGuard Peer
 
@@ -934,7 +934,7 @@ wireguard_peer = client.wireguard_peers.delete("6a09cdc3-8948-47f0-aa62-74ac943d
 puts(wireguard_peer)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve Wireguard config template for Peer
 
