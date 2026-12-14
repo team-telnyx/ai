@@ -269,30 +269,30 @@ wheels = [
 
 [[package]]
 name = "boto3"
-version = "1.44.15"
+version = "1.44.19"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "botocore" },
     { name = "jmespath" },
     { name = "s3transfer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/80/99/3d79148462a1164fce48a1df29c524123caa9b3f54aebea08ce653094483/boto3-1.44.15.tar.gz", hash = "sha256:578f6f3c6fa240ab822978e10824643407e18f5e8cd88d7dec0872fc37e9a5d9", size = 112733, upload-time = "2026-11-30T07:28:23.145Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/44/c7/818162a4f641b24c30e04075256817fd8f781da0b7da3fbb47c635bff433/boto3-1.44.19.tar.gz", hash = "sha256:34e1d0fd923c25435c95131e9c2da4bef1c937d2fe2655d59f200601ab53f3fd", size = 113572, upload-time = "2026-12-04T20:21:46.104Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/d8/638d3cb31dc039ecc9855d849bd0808c53f7f41b8ac93d48d553d594fa9c/boto3-1.44.15-py3-none-any.whl", hash = "sha256:1d8db9d5c4cd9a5efa7cf72ebf7652413dc2a84d46164a4e1a516618ed6fab40", size = 140173, upload-time = "2026-11-30T07:28:21.948Z" },
+    { url = "https://files.pythonhosted.org/packages/96/6c/3e29cde4d4145bc5a9b550098694d8461b7c08f9925b37c92adc4d4e8b96/boto3-1.44.19-py3-none-any.whl", hash = "sha256:44a0df026f03730a3b075c0aa21262d2d8361d1457d6d9c86a038548f7e4b537", size = 140588, upload-time = "2026-12-04T20:21:44.886Z" },
 ]
 
 [[package]]
 name = "botocore"
-version = "1.44.15"
+version = "1.44.23"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jmespath" },
     { name = "python-dateutil" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/3a/bdcfa24510e0928fd9cb154aadb85a113a80e3b66d537efe134ecf1e011e/botocore-1.44.15.tar.gz", hash = "sha256:60a9b482f0a4ba662fb9f33fd5ace3e59ef3ae6046fd6020250837554e3dbafa", size = 17526483, upload-time = "2026-11-30T07:28:18.817Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/a0/ae8430c1282830e1e8dc23f34f56b15325389fec8ee0e975b44513c1b576/botocore-1.44.23.tar.gz", hash = "sha256:839b05f77d46b7c2fda003c7274ae55bc3751516ad6213b707abf1687c3a6f4b", size = 17889125, upload-time = "2026-12-10T20:18:18.268Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/bd/54a671d6220b5a1f6b90380b3a5acad88c73ec964a9def72a0f0dae16107/botocore-1.44.15-py3-none-any.whl", hash = "sha256:60fb3d91996cce855ef9c5ae9615151cd4c674f12fae33ccc7cfe72b36abcb3d", size = 17233487, upload-time = "2026-11-30T07:28:14.29Z" },
+    { url = "https://files.pythonhosted.org/packages/60/8a/c4f06447ec238413a350937f96ad88bd00f2b820a70a0e5a98f7a6f9f7b5/botocore-1.44.23-py3-none-any.whl", hash = "sha256:881ae605df66fd9e45da8c8147ca20807a553bdf253da7432321db5c51b4bac8", size = 17595107, upload-time = "2026-12-10T20:18:14.812Z" },
 ]
 
 [[package]]
@@ -585,7 +585,7 @@ wheels = [
 
 [[package]]
 name = "crewai"
-version = "1.15.47"
+version = "1.15.50"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiofiles" },
@@ -621,14 +621,14 @@ dependencies = [
     { name = "tomli" },
     { name = "tomli-w" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/50/52/b3a47c184ab0ca022f71d2bc4f0fe74373a99ae45a231998d13b72d00422/crewai-1.15.47.tar.gz", hash = "sha256:edda7d80bb239e080b7d33eee234cf65fcf5c82455dc31e415288274efc9c153", size = 8626555, upload-time = "2026-11-30T13:43:42.976Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/61/98/801149c2ec9504510c8232ac559d216567ac16622f14182687a3c75dc970/crewai-1.15.50.tar.gz", hash = "sha256:60d49a0840d8c3020fd7d10e5860d5c2ea71051e589a1d5fbe5ace534d107b94", size = 8668548, upload-time = "2026-12-04T22:04:41.587Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/51/1d/d2c68ca7fd94f5a3036621b2fa81ed7496066f712cfe9f73f258d41bdbf3/crewai-1.15.47-py3-none-any.whl", hash = "sha256:e9bb55b29189f152f038b31701761e38c395d73ceebc381fe0ddef209733de34", size = 1576800, upload-time = "2026-11-30T13:43:40.495Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/f0/f9a31dd1024d87657deb6f14f66f0f98e88b610702f97c61905ac50eec2a/crewai-1.15.50-py3-none-any.whl", hash = "sha256:3a469212ed704ecb417ee55660c61b8c57337aeab7ce8ea0c6b645866343e80f", size = 1596246, upload-time = "2026-12-04T22:04:39.49Z" },
 ]
 
 [[package]]
 name = "crewai-cli"
-version = "1.15.47"
+version = "1.15.50"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appdirs" },
@@ -648,14 +648,14 @@ dependencies = [
     { name = "tomli-w" },
     { name = "uv" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2d/2c/fb898f7dc7206ea15d7f5f70700053d894079b4e369651bb1f70c0602d78/crewai_cli-1.15.47.tar.gz", hash = "sha256:0851e7c84e0992f304fe67f018ef1a1b00b37bcd99e1fd264c22f8cbfa3d87a3", size = 498252, upload-time = "2026-11-30T13:43:46.554Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ad/dd/462e3ac9a8de681ed9b9e2694546a2dd93de32a75a144124fa9579370a23/crewai_cli-1.15.50.tar.gz", hash = "sha256:0ea65c8c919ad07e94af680898f1596c65eafa39d273fd584142f3b49cf6cd61", size = 498237, upload-time = "2026-12-04T22:04:44.915Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/25/7b/3ba9001f58415a0eeb288bcc40991c7d1f6dd05536221077ed0bf7a6f6e3/crewai_cli-1.15.47-py3-none-any.whl", hash = "sha256:72a286079d1f8ce645770f4904322f2f0e3ab13965c145d41c6029f437b15c86", size = 304360, upload-time = "2026-11-30T13:43:45.015Z" },
+    { url = "https://files.pythonhosted.org/packages/07/4c/cae2c62351adc070c74453221fad3d606d5b06d781a563b19bed35b96000/crewai_cli-1.15.50-py3-none-any.whl", hash = "sha256:497d5cb78a005021f62978a8e1058412d3d82b01fc85a219f2e7f55a014b4c28", size = 304361, upload-time = "2026-12-04T22:04:43.568Z" },
 ]
 
 [[package]]
 name = "crewai-core"
-version = "1.15.47"
+version = "1.15.50"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appdirs" },
@@ -671,9 +671,9 @@ dependencies = [
     { name = "rich" },
     { name = "tomli" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d8/01/fb7c0a137b73cdd2daef6c23456ae9057893c7e022b962b313a926775c3c/crewai_core-1.15.47.tar.gz", hash = "sha256:ad6df8df85b7936708733278075b3abe7cc1bcdec8d974d2d6310cae6e4b1ffd", size = 1325672, upload-time = "2026-11-30T13:43:49.505Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fe/c7/09ed31a5fcc810cc7c38f39497efce6f6e8707012bc4c078452b1453487d/crewai_core-1.15.50.tar.gz", hash = "sha256:6e9b9daff88161b807aec67e43dc83ab1f2490595626e01aa65012a6843a3b6d", size = 1325942, upload-time = "2026-12-04T22:04:47.317Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7f/6e/7ad19ffb5040ba241abc04c0a865c691a7efd8c07a7ce7392d2362632c21/crewai_core-1.15.47-py3-none-any.whl", hash = "sha256:cf3fa4ad69160985056e4af10d8ee5d06f75e1d351ed39d1c74fc0f861451fbf", size = 1324066, upload-time = "2026-11-30T13:43:47.828Z" },
+    { url = "https://files.pythonhosted.org/packages/df/40/d22f21760010df7882e3652dd6792ea987fd6a90c0146ec646b9d2273cfb/crewai_core-1.15.50-py3-none-any.whl", hash = "sha256:a4de39fb1ff82811be498534b33f9eaf2986720fa81f264e6cb2f9a97c79f1de", size = 1324273, upload-time = "2026-12-04T22:04:45.852Z" },
 ]
 
 [[package]]
@@ -1475,12 +1475,13 @@ wheels = [
 
 [[package]]
 name = "langchain-core"
-version = "1.8.5"
+version = "1.9.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
     { name = "httpx" },
     { name = "jsonpatch" },
+    { name = "jsonpointer" },
     { name = "langchain-protocol" },
     { name = "langsmith" },
     { name = "packaging" },
@@ -1490,9 +1491,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "uuid-utils" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8d/6c/467e7f073aa29d8b9338f699545b8618ec6fd221ec838711dea902455246/langchain_core-1.8.5.tar.gz", hash = "sha256:f0391367c1058ccec34dc248238415d8fccfa42db1727b937357888ff1da75cb", size = 1026333, upload-time = "2026-11-25T21:52:26.149Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4e/fb/2dcac350b7613ddb3f48ab1b7078d5de1ab89380d87a34ec9ccb43e26328/langchain_core-1.9.2.tar.gz", hash = "sha256:52d852ce8265d81841e1daf577a641fd39a622f681035f22ce15c76997f17064", size = 1036845, upload-time = "2026-12-07T02:05:18.657Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b5/db/d7dcfa7e409ed07d347924d2a666e3daedef9acff9a438a2350a1aa8c3b6/langchain_core-1.8.5-py3-none-any.whl", hash = "sha256:4eb6ee72e5ef130ab0aef0d7dc3ea0f1ab8f974339c271c4c8a8b92f148fcfac", size = 591373, upload-time = "2026-11-25T21:52:24.346Z" },
+    { url = "https://files.pythonhosted.org/packages/08/c5/48edcefcb3139daf02d2758940b9705748c7142d25e93e752399080ae53c/langchain_core-1.9.2-py3-none-any.whl", hash = "sha256:db029a1725c307cc2f525d03329e1fccec32f347e0293d9ec5afb58b2f123717", size = 595724, upload-time = "2026-12-07T02:05:16.701Z" },
 ]
 
 [[package]]
