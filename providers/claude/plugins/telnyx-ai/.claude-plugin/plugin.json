@@ -1,0 +1,16 @@
+{
+  "name": "telnyx-ai",
+  "displayName": "Telnyx AI",
+  "version": "0.6.2",
+  "description": "Troubleshoot Telnyx integrations with offline examples for messaging, numbers, voice, WebRTC, email, AI and more. Compare event sequences and SDK concepts without account access.",
+  "author": { "name": "Telnyx", "url": "https://telnyx.com" },
+  "homepage": "https://developers.telnyx.com",
+  "documentationUrl": "https://developers.telnyx.com/docs/overview",
+  "supportUrl": "https://support.telnyx.com",
+  "privacyPolicyUrl": "https://telnyx.com/privacy-policy",
+  "termsOfServiceUrl": "https://telnyx.com/terms-and-conditions-of-service",
+  "icon": "./.claude-plugin/icon.png",
+  "repository": "https://github.com/team-telnyx/ai",
+  "license": "MIT",
+  "keywords": ["telnyx", "messaging", "voice", "numbers", "webrtc", "email", "assistants", "diagnostics"]
+}
