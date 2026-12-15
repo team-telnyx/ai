@@ -4,14 +4,14 @@
     "name": "Telnyx"
   },
   "metadata": {
-    "description": "Telnyx AI offline diagnostic guides",
-    "version": "0.6.2"
+    "description": "Troubleshoot Telnyx messaging, numbers, voice events and AI Assistants with ten offline guides. Compare sample configurations and interpret delivery, routing and indexing results.",
+    "version": "0.8.0"
   },
   "plugins": [
     {
       "name": "telnyx-ai",
-      "version": "0.6.2",
-      "description": "Troubleshoot Telnyx integrations with offline examples for messaging, numbers, voice, WebRTC, email, AI and more. Compare event sequences and SDK concepts without account access.",
+      "version": "0.8.0",
+      "description": "Troubleshoot Telnyx messaging, numbers, voice events and AI Assistants with ten offline guides. Compare sample configurations and interpret delivery, routing and indexing results.",
       "source": "./providers/claude/plugins/telnyx-ai"
     }
   ]

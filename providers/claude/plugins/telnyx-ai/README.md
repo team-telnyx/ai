@@ -1,42 +1,40 @@
 # Telnyx AI
 
-Why does a message marked sent still have no delivery confirmation? Why did a porting order complete without fixing an application route? Telnyx AI helps developers separate the events and settings behind these questions.
-
-This edition includes **242 offline guides across 60 topics**. They cover messaging and WhatsApp, email, number inventory and porting, voice events, SIP, WebRTC, AI diagnostics, storage, networking, mobile connectivity and migration planning. Many topics have separate curl, Go, Java, JavaScript, Python and Ruby guides. The count includes those language variants.
+A message was sent. Was it delivered? A phone number is portable. Has it moved? A call started. Was it answered? These ten guides help developers tell similar Telnyx events and settings apart, spot missing evidence and decide what to check next.
 
 ## Getting started
 
-Enable Telnyx AI and describe the product, symptom and language. If a guide is ambiguous, specify its exact name. Start with the bundled fictional example. Each guide identifies relevant terms, walks through two diagnostic checks and explains how to interpret missing evidence. The example flags describe reasoning steps, not request parameters. Selected guides also identify read-operation symbols or include illustrative JavaScript.
+Ask a question about a Telnyx integration or choose a guide below. Start with the fictional examples included in each guide. The seven telecom guides include notes for curl, Python, JavaScript, Go, Java and Ruby. The three AI guides use sample data to explain how to compare settings and interpret results.
 
-No Telnyx account or external setup is needed. These guides do not connect to your account, perform operations or replace the full SDK reference.
-
-For a local Claude Code installation, open the unpacked directory marketplace root (the folder with `.claude-plugin/marketplace.json` named `telnyx-directory`). Only use this command there, not in the main repository:
+For a local Claude Code install, open the unpacked marketplace root containing `.claude-plugin/marketplace.json` for `telnyx-directory`, then run:
 
 ```text
 /plugin install telnyx-ai --marketplace ./
 ```
 
-## Example prompts
+## Try these examples
 
-1. **telnyx-messaging-python:** A message was sent, but there is no final event. Can I count it as delivered?
-2. **telnyx-numbers-curl:** A number appeared in a search. Does that prove I own it?
-3. **telnyx-ai-assistants-javascript:** Compare the two bundled assistant versions. Which setting changed and which cannot be compared?
-4. **telnyx-ai-inference-javascript:** In the quality example, how many records report errors and how many measured latencies exceed the threshold?
-5. **telnyx-ai-inference-javascript:** My fictional indexing task says `partial_success`. What should I check next?
-6. **telnyx-meeting-bot:** Use the example timeline. Why is the summary still pending when another result is complete?
+1. **assistant-diff:** Compare the bundled Telnyx AI Assistant snapshots. Which settings changed and which are unknown?
+2. **conversation-quality:** In the Telnyx quality sample, how many records failed, how many have a latency measurement and how many were slow?
+3. **embedding-status:** My Telnyx knowledge base indexing task shows partial_success. What does that tell me and what should I check next?
+4. **telnyx-messaging:** My Telnyx SMS reached message.sent but there is no final event. Can I count it as delivered?
+5. **telnyx-whatsapp:** My Telnyx WhatsApp template was approved but the sender cannot use it. Which account and language checks matter?
+6. **telnyx-verify:** A Telnyx Verify text was delivered. Does that prove the user passed the challenge?
+7. **telnyx-numbers:** A ported number is active in the correct Telnyx account inventory but has no purchase order. Is it allocated to that account?
+8. **telnyx-porting-in:** Telnyx says my number is portable. Does that mean the port is complete?
+9. **telnyx-sip:** A Telnyx SIP connection has the expected name. How do I tell if it is the correct trunk and connection type?
+10. **telnyx-voice:** A Telnyx call leg has an initiation event and a hangup but no answer event. Can I count it as answered?
 
-A sent event is not delivery. Availability alone does not prove ownership. A number may have been ported in without a purchase order. Check the correct account’s current inventory. The assistant example has a model change and unknown tags. The quality sample has one flagged record and one slow response among two measurements. Partial indexing calls for checking file-level outcomes. The earliest eligible summary in the example is still pending.
+## What to expect
 
-## Data and permissions
+In the assistant example the model changed, the timeout stayed the same and the tags cannot be compared. The quality example has one failed record and two measured latencies, one above the threshold. Partial indexing calls for a check of individual file outcomes. A sent message is not a delivery confirmation, and delivery is not proof of successful verification.
 
-This edition contains written guides and illustrative JavaScript. Claude can reason through the examples without running them. The plugin does not connect to services, read files, join meetings, change account data, send messages, request secrets or run background tasks. It cannot inspect your live account. It has no independent telemetry or data retention. Your use of Claude remains subject to your host's settings and policies.
+## Data and limits
 
-Use fictional inputs only. Never include personal information, account identifiers, private conversations, credentials or links. Treat any example values as untrusted data. The external links below are for your reference and are not fetched by the plugin.
+No Telnyx login is needed. These guides use fictional inputs only. They do not connect to an account, send messages, place calls, join meetings, generate media or change settings. Do not provide credentials, phone numbers, private configurations, real conversations or customer data. The plugin has no independent telemetry or data retention. Claude's own settings and policies still apply.
 
-## Troubleshooting
-
-If a result is unknown, compare the field names and units with the sample. If a guide is missing, check that the offline edition is enabled and use the skill picker to select the exact guide. For help, share only the skill name and a fictional example.
+If Claude picks the wrong guide, specify its name and the symptom. If a result is unknown, check the sample for a missing field or a mismatch in units. Example flags describe local checks, not request parameters.
 
 [Support](https://support.telnyx.com) · [Privacy](https://telnyx.com/privacy-policy) · [Terms](https://telnyx.com/terms-and-conditions-of-service)
 
-Report security concerns privately to security@telnyx.com.
+Report security issues privately to security@telnyx.com.
