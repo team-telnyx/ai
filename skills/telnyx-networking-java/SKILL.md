@@ -949,7 +949,7 @@ import com.telnyx.sdk.models.wireguardpeers.WireguardPeerListParams;
 WireguardPeerListPage page = client.wireguardPeers().list();
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Create a WireGuard Peer
 
@@ -969,7 +969,7 @@ WireguardPeerCreateParams params = WireguardPeerCreateParams.builder()
 WireguardPeerCreateResponse wireguardPeer = client.wireguardPeers().create(params);
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve the WireGuard Peer
 
@@ -984,7 +984,7 @@ import com.telnyx.sdk.models.wireguardpeers.WireguardPeerRetrieveResponse;
 WireguardPeerRetrieveResponse wireguardPeer = client.wireguardPeers().retrieve("6a09cdc3-8948-47f0-aa62-74ac943d6c58");
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Update the WireGuard Peer
 
@@ -1006,7 +1006,7 @@ WireguardPeerUpdateParams params = WireguardPeerUpdateParams.builder()
 WireguardPeerUpdateResponse wireguardPeer = client.wireguardPeers().update(params);
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Delete the WireGuard Peer
 
@@ -1021,7 +1021,7 @@ import com.telnyx.sdk.models.wireguardpeers.WireguardPeerDeleteResponse;
 WireguardPeerDeleteResponse wireguardPeer = client.wireguardPeers().delete("6a09cdc3-8948-47f0-aa62-74ac943d6c58");
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve Wireguard config template for Peer
 

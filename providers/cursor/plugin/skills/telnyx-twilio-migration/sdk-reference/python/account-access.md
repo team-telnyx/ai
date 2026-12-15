@@ -170,11 +170,13 @@ response = client.addresses.actions.validate(
 print(response.data)
 ```
 
-Returns: `errors` (array[object]), `record_type` (string), `result` (enum: valid, invalid), `suggested` (object)
+Returns: `data` (object)
 
 ## Retrieve an address
 
-Retrieves the details of an existing address.
+Retrieves the details of an existing address. ### Get the emergency address for a phone number
+
+Retrieve the phone number first. If its `emergency_address_id` is set, use that value as the address ID for this request.
 
 `GET /addresses/{id}`
 
@@ -442,3 +444,17 @@ response = client.telephony_credentials.create_token("550e8400-e29b-41d4-a716-44
 )
 print(response)
 ```
+
+## Retrieve token material.
+
+Returns the material a server needs to mint login tokens for the credential locally, with no request per token: `kid`, `tel_token` and `signing_secret`. The same material is in the response of `POST /telephony_credentials`. Treat it like the SIP password.
+
+`GET /telephony_credentials/{id}/token_material`
+
+```python
+response = client.telephony_credentials.retrieve_token_material("550e8400-e29b-41d4-a716-446655440000",
+)
+print(response.data)
+```
+
+Returns: `kid` (string), `signing_secret` (string), `tel_token` (string)

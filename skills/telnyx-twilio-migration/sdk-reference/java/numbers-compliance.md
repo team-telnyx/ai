@@ -9,11 +9,11 @@
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.99.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.99.0")
 ```
 
 ## Setup
@@ -407,7 +407,7 @@ Creates a regulatory requirement group for a country, number type, and ordering 
 
 `POST /requirement_groups` — Required: `country_code`, `phone_number_type`, `action`
 
-Optional: `customer_reference` (string), `regulatory_requirements` (array[object])
+Optional: `customer_reference` (string), `end_user_type` (enum: company, individual), `regulatory_requirements` (array[object])
 
 ```java
 import com.telnyx.sdk.models.requirementgroups.RequirementGroup;

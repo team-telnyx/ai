@@ -196,18 +196,6 @@ curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/globa
 
 Returns: `first_port` (integer), `id` (uuid), `last_port` (integer), `name` (string), `protocol_code` (string), `record_type` (string)
 
-## Global IP Assignment Health Check Metrics
-
-Retrieve health check metrics for your Global IP assignments.
-
-`GET /global_ip_assignment_health`
-
-```bash
-curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/global_ip_assignment_health"
-```
-
-Returns: `global_ip` (object), `global_ip_assignment` (object), `health` (object), `timestamp` (date-time)
-
 ## List all Global IP assignments
 
 Returns a paginated list of your Global IP assignments, the links between Global IPs and the WireGuard peers that receive their traffic.
@@ -294,18 +282,6 @@ curl \
 ```
 
 Returns: `created_at` (string), `global_ip_id` (uuid), `id` (uuid), `is_announced` (boolean), `is_connected` (boolean), `is_in_maintenance` (boolean), `record_type` (string), `status` (enum: created, provisioning, provisioned, deleting), `updated_at` (string), `wireguard_peer_id` (uuid)
-
-## Global IP Assignment Usage Metrics
-
-Retrieve usage metrics for your Global IP assignments.
-
-`GET /global_ip_assignments_usage`
-
-```bash
-curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/global_ip_assignments_usage"
-```
-
-Returns: `global_ip` (object), `global_ip_assignment` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
 
 ## List all Global IP Health check types
 
@@ -399,18 +375,6 @@ curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/globa
 ```
 
 Returns: `code` (string), `name` (string), `record_type` (string)
-
-## Global IP Usage Metrics
-
-Retrieve usage metrics for your Global IPs.
-
-`GET /global_ip_usage`
-
-```bash
-curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/global_ip_usage"
-```
-
-Returns: `global_ip` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
 
 ## List all Global IPs
 
@@ -915,7 +879,7 @@ Returns a paginated list of your WireGuard peers, with support for filtering.
 curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/wireguard_peers"
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Create a WireGuard Peer
 
@@ -936,7 +900,7 @@ curl \
   "https://api.telnyx.com/v2/wireguard_peers"
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve the WireGuard Peer
 
@@ -948,7 +912,7 @@ Returns the details of a single WireGuard peer by its identifier.
 curl -H "Authorization: Bearer $TELNYX_API_KEY" "https://api.telnyx.com/v2/wireguard_peers/6a09cdc3-8948-47f0-aa62-74ac943d6c58"
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Update the WireGuard Peer
 
@@ -966,7 +930,7 @@ curl \
   "https://api.telnyx.com/v2/wireguard_peers/6a09cdc3-8948-47f0-aa62-74ac943d6c58"
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Delete the WireGuard Peer
 
@@ -981,7 +945,7 @@ curl \
   "https://api.telnyx.com/v2/wireguard_peers/6a09cdc3-8948-47f0-aa62-74ac943d6c58"
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve Wireguard config template for Peer
 
