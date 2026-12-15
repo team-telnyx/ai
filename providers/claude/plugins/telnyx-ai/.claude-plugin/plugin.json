@@ -1,8 +1,8 @@
 {
   "name": "telnyx-ai",
   "displayName": "Telnyx AI",
-  "description": "Telnyx AI \u2014 LLM inference, chat completions, embeddings, AI assistants, Meeting Bot, conversation insights",
-  "version": "0.4.3",
+  "description": "Telnyx AI \u2014 LLM inference, chat completions, embeddings, AI assistants, conversation insights, and Meeting Bot: a visible notetaker bot that tells meeting participants when it is transcribing",
+  "version": "0.4.4",
   "author": {
     "name": "Telnyx",
     "url": "https://telnyx.com"

@@ -63,6 +63,51 @@ deleting a transcript or recording each need their own confirmation. Inspect the
 connected server's tool list and schemas before using any tool; the deployed
 inventory may change independently of this package.
 
+## People in the meeting
+
+Meeting Bot listens to people other than you. This section says what it
+captures and how those people are told.
+
+- **It is always visible.** The bot joins as a participant in the meeting
+  roster and never joins hidden. Where the session accepts a custom name,
+  Claude sets one that says it is a bot and whose it is; otherwise the
+  service's default bot name is shown. It never uses a person's name. A host
+  may have to admit it and can remove it at any time.
+- **What it captures.** What every participant says, as a transcript; meeting
+  chat and participant names; and the service may keep audio or video
+  recordings of the session. There is no recording switch in the join request,
+  so treat every session as possibly recorded. These are kept in your Telnyx
+  account and are used to produce the alerts, summaries and reports you ask for.
+- **Participants are told.** On every join that Claude performs with this
+  plugin, it posts one notice in the meeting chat saying that the bot is an
+  automated notetaker, that it is transcribing and may be recording, who it is
+  working for, that the host or that person can remove it, and where the
+  privacy policy is. If you do not want the notice posted, Claude does not
+  join. People who dial in by phone or join later may not see chat, so put the
+  same notice in the invite or say it aloud.
+- **You confirm first.** Before each join Claude tells you the points above
+  and asks you to confirm that participants have been or will be told. Without
+  your yes it does not join.
+- **If the notice cannot be posted.** Some meeting platforms do not accept bot
+  chat. Claude then tells you straight away, and the bot stays only if you
+  confirm you have told participants yourself. Otherwise it leaves.
+- **If someone objects.** Claude tells you immediately and recommends leaving.
+  If a host removes the bot, it does not rejoin.
+- **Scheduled and calendar joins.** A join that happens while Claude is not
+  running cannot post the chat notice. Claude enables these only after you
+  confirm that the meeting invite itself tells participants a notetaker bot
+  will attend and transcribe.
+- **Participants' questions.** A participant can ask the host or you to remove
+  the bot, and can contact Telnyx through the privacy policy linked below.
+  Only the account holder can delete transcripts and recordings.
+- **Deepfake status.** `get_deepfake_status` reports a deepfake-detection
+  status for a session, which concerns participants' audio. Claude calls it
+  only when you ask.
+
+You are responsible for having the right to transcribe or record a meeting and
+for any consent the law requires where your participants are. To remove what
+was captured, use the transcript and recording deletion tools listed above.
+
 ## Using the guides safely
 
 Read documentation and generate code without making account changes. Account
@@ -173,6 +218,10 @@ period without confirming it for the selected operation.
 
 ## Release notes
 
-Clarified credential recipients, made the optional avatar credential explicitly
+0.4.4: Meeting Bot now tells the people in a meeting. Claude confirms with
+you before each join, the bot posts a notice in the meeting chat, and it leaves
+if the notice cannot be posted and you have not told participants yourself.
+
+0.4.3: Clarified credential recipients, made the optional avatar credential explicitly
 opt-in, and added the privacy-policy address to the manifest. No server
 implementations were changed.

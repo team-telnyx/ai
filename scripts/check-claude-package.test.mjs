@@ -111,3 +111,14 @@ test('Meeting Bot avoids identity-bearing recovery keys and default quote persis
   for (const text of ['opaque rule ID', 're-fetch', 'provider permission', 'written permission']) assert.ok(skill.includes(text), text);
   assert.match(skill, /approved\s+location/);
 });
+test('Meeting Bot tells the people in the meeting and the listing says so', () => {
+  const skill = read('skills/telnyx-meeting-bot/SKILL.md');
+  const readme = read('README.md');
+  const notice = skill.split('## Tell the People in the Meeting')[1].split('\n## ')[0];
+  for (const text of ['Never join hidden', 'explicit yes', 'send_chat', 'notice:<session_id>', 'leave_meeting', 'do not\nrejoin', 'Automatic joins']) assert.ok(notice.includes(text), text);
+  assert.match(notice, /Never use `speak` or `speak_on_enter` for the notice/);
+  assert.match(skill, /Participant notice: posted/);
+  const people = readme.split('## People in the meeting')[1].split('\n## ')[0];
+  for (const text of ['always visible', 'What it captures', 'Participants are told', 'You confirm first', 'cannot be posted', 'someone objects']) assert.ok(people.includes(text), text);
+  assert.match(manifest.description, /tells meeting participants/);
+});

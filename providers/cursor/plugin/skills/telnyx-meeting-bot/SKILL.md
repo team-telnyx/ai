@@ -3,9 +3,11 @@ name: telnyx-meeting-bot
 description: >-
   Use when an agent must join, observe, react in, transcribe, summarize, or
   follow up on a Zoom, Google Meet, Microsoft Teams, or Webex meeting with
-  Telnyx Meeting Bot. Handles vague requests, request-specific live polling,
-  name/phrase and semantic triggers, explicitly authorized speak/chat actions,
-  recovery, and all implemented transcript artifact types.
+  Telnyx Meeting Bot. The bot is a visible participant and posts a chat notice
+  telling the people in the meeting that it is transcribing. Handles vague
+  requests, request-specific live polling, name/phrase and semantic triggers,
+  explicitly authorized speak/chat actions, recovery, and all implemented
+  transcript artifact types.
 metadata:
   author: telnyx
   product: meeting-bot
@@ -16,14 +18,19 @@ metadata:
 Use this skill to attend a meeting visibly, monitor its finalized transcript,
 alert the requester, execute explicitly authorized live rules such as speaking
 one response, and produce evidence-based meeting results. The bot is
-**observe-only by default**: it must not speak, send chat, or make other
-in-meeting changes unless the requester explicitly asks for that.
+**observe-only by default**: apart from the one participant notice described
+below, it must not speak, send chat, or make other in-meeting changes unless
+the requester explicitly asks for that.
+
+The bot listens to, transcribes and may record people other than the requester.
+Those people must be told. Follow [Tell the People in the Meeting](#tell-the-people-in-the-meeting)
+before every join; a request that skips it does not authorize a join.
 
 ## Quick Workflow
 
-1. Resolve only missing essentials: meeting URL, join now versus a scheduled time, desired live/final outputs, and trigger/action rules. Reuse authorized details; do not ask again.
+1. Resolve only missing essentials: meeting URL, join now versus a scheduled time, desired live/final outputs, trigger/action rules, and the participant-notice confirmation. Reuse authorized details; do not ask again.
 2. Persist an operation record **before** creating the session and choose its transport. Ordinary sessions use MCP `join_meeting`. Any Portal Assistant or Anam avatar session uses REST `POST /v2/meeting_sessions` with the requested object(s). Persist one stable `idempotency_key`, the transport, and the exact logical create request; store only a secret reference for a write-only Anam key. REST-only sessions are immediate, so omit `join_at`; Assistant sessions also omit `barge_in`. For an ordinary session with an authorized later speech rule, set `barge_in: true` so human speech can stop bot output.
-3. Poll `get_session`, `get_transcript`, and, when available, `get_events`. Select `wait_seconds` from the request—about `2` for “as soon as,” reactive speech, or urgent mentions—and persist cursors, seen segments, outboxes, claims, and IDs for recovery.
+3. On the first non-null `joined_at`, post the participant notice once. Poll `get_session`, `get_transcript`, and, when available, `get_events`. Select `wait_seconds` from the request—about `2` for “as soon as,” reactive speech, or urgent mentions—and persist cursors, seen segments, outboxes, claims, and IDs for recovery.
 4. On each new final segment, evaluate requested literal or semantic rules; deliver mention notifications through the durable outbox, and atomically claim and execute each authorized `speak`/`send_chat` action at most once.
 5. On a terminal session, drain transcript pages, wait a bounded time for `transcript.completed`, obtain requested implemented artifact types without duplicate creation, then deliver a Markdown report.
 
@@ -41,10 +48,86 @@ not a directory exception. Silent observation does not require generated media.
 - Before joining, ensure the runtime can keep monitoring or can resume from durable background state. Do not promise end-to-end monitoring from a process that disappears without preserving and resuming the operation record.
 - Verify authorization for a visible bot. A host may need to admit it; never bypass a waiting room, password, platform policy, or consent requirement.
 - Default notification target: **this current conversation**. Do not configure a `webhook_url` merely to send requester notifications.
-- Default to observe-only. Set `summarize_on_end` to true only for a requested summary; otherwise set it to false. Do not delete recording media by default. Speaking and sending chat are opt-in.
+- Default to observe-only. Set `summarize_on_end` to true only for a requested summary; otherwise set it to false. Do not delete recording media by default. Speaking and sending chat are opt-in, except the one participant notice, which is required.
 - An explicit conditional request such as “when someone asks about lunch, say ‘I want pizza’” authorizes exactly that action. Before join, persist trigger, exact payload, one-shot/repeat policy, and latency target; do not interrupt the workflow to ask again.
 - Select monitoring cadence from the request: default immediate reactions and urgent mentions to `wait_seconds: 2`, never silently substituting a 15-second cadence for “as soon as.”
 - If the link is missing, ask for it. If timing is ambiguous, ask only now versus specified time. If “my name” is not supplied in the current request, ask for name/phrases and optional variants.
+
+## Tell the People in the Meeting
+
+A meeting has people in it who did not ask for this bot. They have a right to
+know that it is there, what it captures and for whom. Apply every rule below to
+each session, including scheduled, calendar and REST sessions.
+
+**Never join hidden.** The bot is always a visible participant in the meeting
+roster. When the create request accepts a display name (`bot_name`; check the
+connected tool's schema), set one that says it is a bot and whose it is, such
+as `Anusha's notetaker bot`. Otherwise the service's default bot name applies;
+tell the requester what the roster will show. Never use a name that could
+pass for a person, and never take a participant's or the requester's own name.
+
+**Confirm before the first create.** Before creating or scheduling a session,
+tell the requester in one short message that:
+
+- the bot joins as a visible participant;
+- it transcribes what everyone says, and the service may keep recordings,
+  transcripts, chat and participant names in the requester's Telnyx account;
+- it posts a notice to the meeting chat when it joins;
+- the requester is responsible for having the right to transcribe or record
+  this meeting and for any consent the participants' location requires.
+
+Then get the requester's explicit yes that the participants have been told or
+will be told by the notice. One yes covers one meeting. If the requester will
+not confirm, or asks for the bot to stay unannounced, do not join.
+
+**Post the notice on join.** At the first observation of a non-null
+`joined_at`, send exactly one chat message with `send_chat`:
+
+```text
+Notice: <display name> is an automated notetaker bot from Telnyx. It is
+transcribing this meeting for <requester name>. Ask the host or <requester
+name> to remove it if you do not want it here. Privacy:
+https://telnyx.com/privacy-policy
+```
+
+Chat is not shown to people who dial in by phone and may not be shown to
+people who join later. Tell the requester this in the pre-join message and ask
+them to put the same notice in the invite or say it aloud when that matters.
+
+The join request has no recording switch and the service may keep recordings,
+so say "transcribing and may be recording" unless `get_recording_status` shows
+that the session is not recording. For a session in which the bot will speak or
+chat on its own (a Portal Assistant, an avatar or an authorized reactive rule),
+replace "an automated notetaker bot" with "an automated AI assistant that may
+speak or post in this meeting". This
+notice is a required disclosure, not an optional in-meeting action: the
+requester's yes to the join covers it, so send it without a separate request.
+If the requester does not want the notice posted, do not join.
+Claim it once under `notice:<session_id>` with the same claim, dispatch and
+no-automatic-repeat rules as any other `send_chat`, and persist the outcome.
+Send it as text only. Never use `speak` or `speak_on_enter` for the notice.
+
+**When the notice cannot be posted.** If `send_chat` is unsupported on the
+platform, returns an error, or has an unknown outcome, tell the requester at
+once that the participants have not been told by the bot. Continue only if the
+requester confirms they have told the participants another way, such as the
+invite or a spoken announcement. Without that confirmation within a short
+bounded wait, call `leave_meeting`.
+
+**When someone objects.** If the transcript or chat shows a participant
+objecting to the bot or asking it to leave, tell the requester immediately with
+the timestamp and recommend leaving. Leave as soon as the requester agrees. If
+a host removes the bot or denies admission, treat that as final and do not
+rejoin that meeting.
+
+**Automatic joins.** Do not enable a calendar auto-join policy or schedule a
+join unless the requester confirms that each of those meetings carries a notice
+to its participants, for example in the invite. A session that starts while
+this workflow is not running cannot post the chat notice, so that written
+notice is required in advance.
+
+Record in the final report whether the notice was posted, failed or was
+replaced by the requester's own announcement.
 
 ## Connect to the Production MCP Server
 
@@ -122,10 +205,12 @@ ordinary session, call MCP `join_meeting` with the smallest safe argument set:
 }
 ```
 
-Omit `join_at` for an immediate join. Do not add greeting/chat/action arguments.
+Omit `join_at` for an immediate join. Do not add greeting/chat/action arguments;
+the participant notice is sent with `send_chat` after the join, not as a join argument.
 If the request contains an authorized later `speak` rule, include
 `"barge_in": true`; this lets human speech stop bot output and does not itself
-make the bot speak.
+make the bot speak. `bot_name` is the one optional addition, under the naming
+rule above.
 
 For a Portal Assistant, Anam avatar, or combined session, use REST instead and
 persist the complete sanitized body from the sections below. Omit `join_at`; when
@@ -391,6 +476,7 @@ the requested sections and minimum necessary detail:
 - +00:00 — Rule ID — `speak|send_chat` — accepted|failed|outcome unknown; trigger quote only if requested
 ## Attendance and completeness
 - Session: `mtgsess_...`
+- Participant notice: posted at +00:00 | failed, requester announced it | not posted (reason)
 - Status: `ended|failed|admission_denied`
 - Joined evidence: `joined_at` value, or “not verified”
 - Transcript: confirmed by `transcript.completed` | not confirmed (reason)
@@ -464,7 +550,7 @@ One immediate REST create can include both objects: the Assistant supplies conve
 
 For: “Join this meeting and tell me what they discussed when it ends; if they mention my name, let me know.”
 
-- If the current message includes a meeting URL and the name/variants to match, join with `summarize_on_end: true`, the stable idempotency key and no voice/chat actions, after checking the attendance and storage prerequisites above.
+- If the current message includes a meeting URL and the name/variants to match, join with `summarize_on_end: true`, the stable idempotency key and no voice/chat actions other than the participant notice, after the participant-notice confirmation and the attendance and storage prerequisites above.
 - If the link is missing, ask only for the link. If it is unclear whether the meeting is now or later, ask only for join timing. If “my name” is not known, ask for the name/phrases and optional variants.
 - Tell the requester if host admission is required; send mention alerts in this conversation; after completion, send the bounded, evidence-based report.
 
@@ -473,7 +559,7 @@ For: “Join this meeting and tell me what they discussed when it ends; if they 
 For: “Join the meeting and as soon as someone asks what we should have for lunch, please use the speak request and say I want pizza.”
 
 - Treat this as explicit authorization for one in-meeting `speak`; do not ask again when the condition occurs.
-- Subject to the directory media prerequisite, join with `summarize_on_end: false`, stable idempotency, no entrance speech/chat, and `barge_in: true`.
+- Subject to the directory media prerequisite and the participant-notice confirmation, join with `summarize_on_end: false`, stable idempotency, no entrance speech, no chat other than the participant notice, and `barge_in: true`.
 - Persist a one-shot semantic rule and use `wait_seconds: 2`. Evaluate each new final segment plus a short trailing context window; require a clear lunch-choice question rather than the isolated word “lunch.”
 - Atomically claim the first match and call `speak(id, text: "I want pizza")` with `interrupt` omitted. Mark accepted only from a non-error MCP result or REST 202; do not repeat an ambiguous dispatch.
 
@@ -481,7 +567,7 @@ For: “Join the meeting and as soon as someone asks what we should have for lun
 
 For the on-screen request: “I can't join this meeting: `<meeting URL>`. Join as Anusha's bot, tell me when you're in, and send me a TL;DR when it ends.”
 
-Join now as `Anusha's bot` with stable idempotency, `summarize_on_end: true`, and no unrequested speech/chat. Post joining/admission updates to Anusha's current conversation, then “Anusha's bot joined” only when `joined_at` is non-null. A summary-only demo may use a `10`–`20` second wait; use `2` seconds if it promises live reactions. At terminal status, drain final transcript and send the automatic `summary` with attendance, completeness, and provenance. The visible story is: Anusha cannot attend → texts her agent → colleagues see her bot join → her agent confirms attendance → she receives the TL;DR.
+After Anusha confirms the participant notice, join now as `Anusha's bot` with stable idempotency, `summarize_on_end: true`, and no unrequested speech/chat beyond the participant notice. Post the notice to the meeting chat on join. Post joining/admission updates to Anusha's current conversation, then “Anusha's bot joined” only when `joined_at` is non-null. A summary-only demo may use a `10`–`20` second wait; use `2` seconds if it promises live reactions. At terminal status, drain final transcript and send the automatic `summary` with attendance, completeness, and provenance. The visible story is: Anusha cannot attend → texts her agent → colleagues see her bot join and read its notice → her agent confirms attendance → she receives the TL;DR.
 
 ## References
 

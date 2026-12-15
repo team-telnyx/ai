@@ -13,6 +13,10 @@ a cached schema. If this guide and the API reference disagree, trust the live
 - A supported meeting URL that the requester is authorized to have a bot attend
 - Host admission when the meeting uses a waiting room
 - A durable worker or scheduler for long-running monitoring
+- Notice to the people in the meeting. The bot transcribes and may record
+  everyone present, so tell them: post a chat notice when the bot joins, give
+  the bot a name that says it is a bot, and put the notice in the invite for
+  scheduled or automatic joins. Do not run an unannounced bot.
 
 For intent parsing, crash recovery, reactive actions, and final delivery, use the
 canonical [`telnyx-meeting-bot` skill](../skills/telnyx-meeting-bot/SKILL.md).
