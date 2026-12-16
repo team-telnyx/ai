@@ -2,7 +2,7 @@
   "name": "acme-contact-center",
   "private": true,
   "dependencies": {
-    "fastify": "^4.28.1",
+    "fastify": "^5.12.10",
     "@fastify/formbody": "^7.4.0",
     "twilio": "^5.3.4"
   }
