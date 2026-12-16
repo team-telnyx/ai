@@ -787,24 +787,6 @@ console.log(siprecConnector.data);
 
 Returns: `app_subdomain` (string), `created_at` (string), `host` (string), `name` (string), `port` (integer), `record_type` (string), `updated_at` (string)
 
-## Update a SIPREC connector
-
-Updates a stored SIPREC connector configuration.
-
-`PUT /siprec_connectors/{connector_name}`
-
-```javascript
-const siprecConnector = await client.siprecConnectors.update('connector_name', {
-  host: 'siprec.telnyx.com',
-  name: 'my-siprec-connector',
-  port: 5060,
-});
-
-console.log(siprecConnector.data);
-```
-
-Returns: `app_subdomain` (string), `created_at` (string), `host` (string), `name` (string), `port` (integer), `record_type` (string), `updated_at` (string)
-
 ## Delete a SIPREC connector
 
 Deletes the stored SIPREC connector with the specified connector name.

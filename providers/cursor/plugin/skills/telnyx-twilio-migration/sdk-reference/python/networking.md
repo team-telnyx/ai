@@ -210,19 +210,6 @@ print(global_ip_allowed_ports.data)
 
 Returns: `first_port` (integer), `id` (uuid), `last_port` (integer), `name` (string), `protocol_code` (string), `record_type` (string)
 
-## Global IP Assignment Health Check Metrics
-
-Retrieve health check metrics for your Global IP assignments.
-
-`GET /global_ip_assignment_health`
-
-```python
-global_ip_assignment_health = client.global_ip_assignment_health.retrieve()
-print(global_ip_assignment_health.data)
-```
-
-Returns: `global_ip` (object), `global_ip_assignment` (object), `health` (object), `timestamp` (date-time)
-
 ## List all Global IP assignments
 
 Returns a paginated list of your Global IP assignments, the links between Global IPs and the WireGuard peers that receive their traffic.
@@ -299,19 +286,6 @@ print(global_ip_assignment.data)
 ```
 
 Returns: `created_at` (string), `global_ip_id` (uuid), `id` (uuid), `is_announced` (boolean), `is_connected` (boolean), `is_in_maintenance` (boolean), `record_type` (string), `status` (enum: created, provisioning, provisioned, deleting), `updated_at` (string), `wireguard_peer_id` (uuid)
-
-## Global IP Assignment Usage Metrics
-
-Retrieve usage metrics for your Global IP assignments.
-
-`GET /global_ip_assignments_usage`
-
-```python
-global_ip_assignments_usage = client.global_ip_assignments_usage.retrieve()
-print(global_ip_assignments_usage.data)
-```
-
-Returns: `global_ip` (object), `global_ip_assignment` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
 
 ## List all Global IP Health check types
 
@@ -410,19 +384,6 @@ print(global_ip_protocols.data)
 ```
 
 Returns: `code` (string), `name` (string), `record_type` (string)
-
-## Global IP Usage Metrics
-
-Retrieve usage metrics for your Global IPs.
-
-`GET /global_ip_usage`
-
-```python
-global_ip_usage = client.global_ip_usage.retrieve()
-print(global_ip_usage.data)
-```
-
-Returns: `global_ip` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
 
 ## List all Global IPs
 
@@ -924,7 +885,7 @@ page = page.data[0]
 print(page)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Create a WireGuard Peer
 
@@ -941,7 +902,7 @@ wireguard_peer = client.wireguard_peers.create(
 print(wireguard_peer.data)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve the WireGuard Peer
 
@@ -956,7 +917,7 @@ wireguard_peer = client.wireguard_peers.retrieve(
 print(wireguard_peer.data)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Update the WireGuard Peer
 
@@ -973,7 +934,7 @@ wireguard_peer = client.wireguard_peers.update(
 print(wireguard_peer.data)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Delete the WireGuard Peer
 
@@ -988,7 +949,7 @@ wireguard_peer = client.wireguard_peers.delete(
 print(wireguard_peer.data)
 ```
 
-Returns: `created_at` (string), `id` (uuid), `last_seen` (string), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
+Returns: `created_at` (string), `id` (uuid), `last_seen` (string | null), `private_key` (string), `public_key` (string), `record_type` (string), `updated_at` (string), `wireguard_interface_id` (uuid)
 
 ## Retrieve Wireguard config template for Peer
 
