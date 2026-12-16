@@ -11,12 +11,24 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
+
 const __dirname = typeof import.meta.dirname === "string"
   ? import.meta.dirname
   : dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const GUIDES_DIR = join(ROOT, "guides");
 const SKILLS_DIR = join(ROOT, "skills");
+
+describe("Claude plugin offline release checks", () => {
+  it("runs package and credential regressions in the existing CI guide job", () => {
+    const result = spawnSync(process.execPath, ["--test",
+      "scripts/check-claude-credential-routing.test.mjs",
+      "scripts/check-claude-mcp-declarations.test.mjs",
+      "scripts/check-claude-package.test.mjs",
+    ], { cwd: ROOT, encoding: "utf8", timeout: 30000 });
+    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  });
+});
 // agent.json lives alongside guides in the repo root (site is a separate repo)
 const AGENT_JSON_PATH = join(ROOT, "agent.json");
 
@@ -290,7 +302,7 @@ describe("Meeting Bot discovery and durable alert contract", () => {
     assert.match(skill, /retry the original create through its recorded[\s\S]*transport[\s\S]*never substitute MCP for a REST-only create/i);
     assert.match(skill, /REST is a fallback transport for ordinary sessions when MCP is unavailable[\s\S]*required for Portal Assistant and Anam avatar creates/i);
     assert.doesNotMatch(skill, /\]\(\.\.\/\.\.\/guides\/meeting-bot\.md\)/);
-    assert.match(skill, /https:\/\/github\.com\/team-telnyx\/ai\/blob\/main\/guides\/meeting-bot\.md/);
+    assert.match(skill, /references\/rest-sessions\.md/);
     assert.match(guide, /REST-only[\s\S]*absent from MCP `join_meeting`/);
     assert.match(guide, /immediate-only[\s\S]*`join_at`[\s\S]*`barge_in`/);
     assert.match(guide, /63 customer entries[\s\S]*1–128[\s\S]*2048[\s\S]*reserved/i);
@@ -314,17 +326,18 @@ describe("Meeting Bot discovery and durable alert contract", () => {
     assert.match(skill, /## Anam Avatar \(REST-only\)/);
     assert.match(guide, /write-only[\s\S]*must not be persisted, logged, or reported/i);
     assert.doesNotMatch(guide, /@anam-avatar-session\.json/);
-    assert.match(guide, /jq -n[\s\S]*api_key: env\.ANAM_API_KEY[\s\S]*\| curl/);
+    assert.match(guide, /jq -cn[\s\S]*env\.TELNYX_MEETING_BOT_ANAM_API_KEY/);
     assert.match(guide, /--data-binary @-/);
     assert.doesNotMatch(guide, /\$\{ANAM_API_KEY\}|--arg api_key/);
-    assert.match(guide, /ANAM_API_KEY[\s\S]*already exported from[\s\S]*a backend secret store/i);
+    assert.match(guide, /backend secret store[\s\S]*TELNYX_MEETING_BOT_ANAM_API_KEY/i);
     const avatarSection = guide.slice(guide.indexOf("### Anam avatar REST create"));
     assert.doesNotMatch(avatarSection, /Supported Output Media platforms/);
     const avatarBash = /```bash\n([\s\S]*?)\n```/.exec(avatarSection)?.[1];
     assert.ok(avatarBash, "Anam avatar section needs a Bash request");
     const syntax = spawnSync("bash", ["-n"], { input: avatarBash, encoding: "utf8" });
     assert.equal(syntax.status, 0, syntax.stderr);
-    assert.match(avatarBash, /Authorization: Bearer \$TELNYX_API_KEY/);
+    assert.match(avatarBash, /Authorization: Bearer %s[\s\S]*"\$TELNYX_API_KEY"/);
+    assert.doesNotMatch(avatarBash, /env\.ANAM_API_KEY\b/);
     assert.match(skill, /Send the standard bearer-token `Authorization` header\. REST responses use/);
     assert.match(guide, /`starting`, `connected`, `degraded`, `disconnected`/);
     assert.match(guide, /camera_image/);

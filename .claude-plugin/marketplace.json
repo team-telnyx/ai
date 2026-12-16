@@ -60,8 +60,8 @@
     {
       "name": "telnyx-ai",
       "source": "./providers/claude/plugins/telnyx-ai",
-      "description": "Telnyx AI — LLM inference, chat completions, embeddings, AI assistants, Meeting Bot, conversation insights",
-      "version": "0.4.2"
+      "description": "Telnyx AI — LLM inference, chat completions, embeddings, AI assistants, conversation insights, and Meeting Bot: a visible notetaker bot that tells meeting participants when it is transcribing",
+      "version": "0.4.4"
     },
     {
       "name": "telnyx-numbers",
