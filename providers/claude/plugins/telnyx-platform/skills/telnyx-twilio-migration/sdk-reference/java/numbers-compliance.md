@@ -9,11 +9,11 @@
 <dependency>
     <groupId>com.telnyx.sdk</groupId>
     <artifactId>telnyx</artifactId>
-    <version>6.95.0</version>
+    <version>6.99.0</version>
 </dependency>
 
 // Gradle
-implementation("com.telnyx.sdk:telnyx:6.95.0")
+implementation("com.telnyx.sdk:telnyx:6.99.0")
 ```
 
 ## Setup
@@ -360,6 +360,21 @@ Returns: `bundle_id` (uuid), `country_code` (string), `deadline` (date-time), `i
 
 ## Retrieve regulatory requirements for a list of phone numbers
 
+Retrieve the regulatory requirements that apply to a list of phone numbers.
+
+`GET /phone_numbers/regulatory_requirements`
+
+```java
+import com.telnyx.sdk.models.phonenumbersregulatoryrequirements.PhoneNumbersRegulatoryRequirementRetrieveParams;
+import com.telnyx.sdk.models.phonenumbersregulatoryrequirements.PhoneNumbersRegulatoryRequirementRetrieveResponse;
+
+PhoneNumbersRegulatoryRequirementRetrieveResponse phoneNumbersRegulatoryRequirement = client.phoneNumbersRegulatoryRequirements().retrieve();
+```
+
+Returns: `phone_number` (string), `phone_number_type` (string), `record_type` (string), `region_information` (array[object]), `regulatory_requirements` (array[object])
+
+## Retrieve regulatory requirements for a list of phone numbers
+
 Returns the regulatory requirements that apply to the supplied comma-separated phone numbers. The response includes the matching requirement records and pagination metadata.
 
 `GET /phone_numbers_regulatory_requirements`
@@ -407,7 +422,7 @@ Creates a regulatory requirement group for a country, number type, and ordering 
 
 `POST /requirement_groups` — Required: `country_code`, `phone_number_type`, `action`
 
-Optional: `customer_reference` (string), `regulatory_requirements` (array[object])
+Optional: `customer_reference` (string), `end_user_type` (enum: company, individual), `regulatory_requirements` (array[object])
 
 ```java
 import com.telnyx.sdk.models.requirementgroups.RequirementGroup;
