@@ -155,6 +155,11 @@ function display(path: string): string {
   const rel = relative(process.cwd(), path);
   return rel === '' ? '.' : rel.startsWith('..') ? path : rel;
 }
+function toPromptPath(path: string): string {
+  return path.replace(/\\/g, '/');
+}
+
+
 
 interface Loaded {
   plan: Plan;
@@ -475,7 +480,8 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
     writeFileSync(inventoryPath, `${JSON.stringify(inventory, null, 2)}\n`);
     // The agent runs from the repository root; the user runs from wherever they are.
     const outFromRoot = relative(root, outDir).startsWith('..') ? outDir : relative(root, outDir) || '.';
-    const agentPlan = `${self} plan${outDir === join(root, DEFAULT_OUT_DIR) ? '' : ` --out ${shellQuote(outFromRoot)}`}`;
+    const promptOutFromRoot = toPromptPath(outFromRoot);
+    const agentPlan = `${self} plan${outDir === join(root, DEFAULT_OUT_DIR) ? '' : ` --out ${shellQuote(promptOutFromRoot)}`}`;
     const where = `${values.root ? ` --root ${shellQuote(display(root))}` : ''}${values.out ? ` --out ${shellQuote(display(outDir))}` : ''}`;
     const exportedDir = join(outDir, 'provider-config');
     const exported: string[] = [];
@@ -483,11 +489,15 @@ export async function main(argv: string[], io: Io = defaultIo, deps: Deps = {}):
       for (const name of readdirSync(dir).sort()) {
         const path = join(dir, name);
         if (statSync(path).isDirectory()) collect(path);
-        else if (name.endsWith('.json')) exported.push(relative(root, path).startsWith('..') ? path : relative(root, path));
+        else if (name.endsWith('.json')) {
+          const relativePath = relative(root, path);
+          const exportedPath = relativePath.startsWith('..') ? path : relativePath;
+          exported.push(toPromptPath(exportedPath));
+        }
       }
     };
     if (existsSync(exportedDir)) collect(exportedDir);
-    writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, outFromRoot, agentPlan, exported, `${self} export`));
+    writeFileSync(promptPath, renderClassifyPrompt(inventory, knowledge, promptOutFromRoot, agentPlan, exported, `${self} export`));
     if (ui.rich) {
       spinner.succeed(`Scanned ${plural(inventory.stats.files_scanned, 'file')} in ${seconds(Date.now() - started)}`);
       if (inventory.providers.length === 0) {
