@@ -52,6 +52,9 @@ const CAPABILITIES: Record<string, Capability[]> = {
     { name: "Web Search", description: "Search the live web and retrieve clean page content", actions: ["web_search", "web_contents"] },
     { name: "Deep Research", description: "Synthesize cited answers from multiple web sources, synchronously or as a background task", actions: ["web_research", "get_web_research_status"] },
   ],
+  "🌐 Browser Sessions": [
+    { name: "Browser Sessions", description: "Create isolated browser sessions with explicit domain allowlists; navigate, poll actions, and retrieve artifact metadata (requires Telnyx Go CLI v0.35+)", actions: ["create_browser_session", "get_browser_session", "list_browser_sessions", "close_browser_session", "navigate_browser_session", "get_browser_session_action", "get_browser_session_artifact"] },
+  ],
   "🔊 Text-to-Speech": [
     { name: "Speech Synthesis", description: "Generate audio from text via Telnyx and third-party TTS providers (telnyx, aws, azure, minimax, inworld, rime, resemble, fishaudio, humain, xai); Telnyx supports voice speed, response format, and Bayan PCM sampling-rate controls", actions: ["generate_speech"] },
     { name: "Voice Catalog", description: "List available TTS voices, optionally filtered by provider (telnyx, aws, azure, minimax, inworld, rime, resemble, fishaudio, humain, xai)", actions: ["list_voices"] },
@@ -217,6 +220,13 @@ const COMPOSITE_COMMANDS = [
   { name: "telnyx-agent get-ai-sandbox-exec", description: "Retrieve an AI sandbox exec, optionally long-polling for completion" },
   { name: "telnyx-agent list-ai-sandbox-execs", description: "List sandbox execs with repeated status and pagination filters" },
   { name: "telnyx-agent kill-ai-sandbox-exec", description: "Signal an AI sandbox exec after explicit --confirm acknowledgement" },
+  { name: "telnyx-agent create-browser-session", description: "Create an isolated browser session with an explicit domain allowlist, resource limits, metadata, and retry key" },
+  { name: "telnyx-agent get-browser-session", description: "Retrieve one browser session by ID" },
+  { name: "telnyx-agent list-browser-sessions", description: "List browser sessions with an optional lifecycle status filter" },
+  { name: "telnyx-agent close-browser-session", description: "Close a browser session after explicit confirmation" },
+  { name: "telnyx-agent navigate-browser-session", description: "Navigate a browser session to an allowlisted URL and optionally return an observation" },
+  { name: "telnyx-agent get-browser-session-action", description: "Retrieve the stored status and result of a browser session action" },
+  { name: "telnyx-agent get-browser-session-artifact", description: "Retrieve browser session artifact metadata and its authenticated download URL" },
   { name: "telnyx-agent web-search", description: "Search the web with domain, country, freshness, safe-search, and live-crawl controls" },
   { name: "telnyx-agent web-contents", description: "Retrieve clean HTML, Markdown, or metadata for up to 20 URLs" },
   { name: "telnyx-agent web-research", description: "Start deep web research and return an answer or asynchronous task ID" },
