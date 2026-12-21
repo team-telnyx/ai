@@ -446,6 +446,18 @@ describe("Edge Compute guide regression", () => {
     assert.match(guide, /telnyx-edge update --yes/);
   });
 
+  it("documents the released v0.8.1 CPU auto-resume, immutable SQL region, and DNS forward-zone workflows", () => {
+    assert.match(guide, /sandbox-cpu create --image docker\.io\/library\/python:3\.13-slim.*--auto-resume/s);
+    assert.match(guide, /Pass `--auto-resume` to `create`, `batch`, or `update`/);
+    assert.match(guide, /sandbox-cpu update <ref> --auto-resume=false/);
+    assert.match(guide, /storage sqldb create --name my-app-db --region eu-west-1/);
+    assert.match(guide, /region at creation if required; it is immutable/);
+    assert.match(guide, /network dns create my-network --region <interface-region> --forward-zone corp\.example\.com=10\.60\.0\.53 --wait/);
+    assert.match(guide, /network dns forward-zone add <dns-name-or-id> lan\.example\.com=10\.61\.0\.53 --wait/);
+    assert.match(guide, /network dns forward-zone remove <dns-name-or-id> lan\.example\.com --wait/);
+    assert.match(guide, /one to three reachable private IPv4 DNS servers; public names still resolve normally/);
+  });
+
   it("documents the released v0.7.3 CPU and GPU sandbox surfaces", () => {
     assert.match(guide, /### CPU and GPU sandboxes$/m);
     assert.match(guide, /sandbox-cpu create --image docker\.io\/library\/python:3\.13-slim.*--region us-east-2/s);

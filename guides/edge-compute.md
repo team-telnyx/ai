@@ -138,10 +138,8 @@ cd my-function
 telnyx-edge ship
 telnyx-edge inspect my-function
 ```
-
 In v0.5.4, `new-func --from-dir` preserves a source `func.toml` in full, including comments and blocks such as `[[actors]]`, secrets, storage, domains, and build settings, while re-stamping only the new identity; `ship` warns when code references an undeclared actor binding such as `env.ROOM`, so add the matching `[[actors]]` block before that route reaches it.
 `inspect <function>` is the per-function detail view: deployment status, invoke URL, timestamps, and **every binding the deployed function declares**. Binding rows show the `env.<NAME>` handle, kind, target, and status; actor rows also show their owner/reference role. Probe it with `telnyx-edge inspect --help` when supporting multiple CLI releases.
-
 Before resetting a failed function, inspect the latest ship outcome: `ship status <function>` prints one actionable, stage-classified reason, and `--logs` adds the build-log or crash-output snippet when the platform supplied one. These are ship-failure logs, not deployed-function runtime output. A failed function can then be reset to `created` without changing its identity, fixed, and shipped again:
 
 ```bash
@@ -149,7 +147,6 @@ telnyx-edge ship status my-function --logs
 telnyx-edge reset-func my-function --yes
 telnyx-edge ship --from-dir=./my-function
 ```
-
 `reset-func` applies to failed states, not healthy deployments. Teardown is asynchronous.
 
 Delete a function when it is no longer needed:
@@ -157,7 +154,6 @@ Delete a function when it is no longer needed:
 ```bash
 telnyx-edge delete-func my-function --yes
 ```
-
 `delete-func` is irreversible. Use `--yes` (`-y`) in scripts, agents, and CI to skip the interactive confirmation; see [Non-interactive destructive commands](#non-interactive-destructive-commands) for the full list.
 ### Observability and deployment history
 `metrics <function>` summarizes recent request counts, HTTP status rates, latency, CPU, and memory. Use `--errors` for the current HTTP-error view and `--json` for the raw aggregate.
@@ -192,11 +188,15 @@ telnyx-edge tunnel run --token "$TELNYX_TUNNEL_TOKEN"
 # Only when ICMP forwarding needs it on macOS:
 sudo env TELNYX_TUNNEL_TOKEN="$TELNYX_TUNNEL_TOKEN" telnyx-edge tunnel run
 ```
-For direct private ingress, create a WireGuard interface and peer (the generated `wg-quick` config contains the peer key), or a Tailscale subnet router; approve Tailscale routes before use.
+For direct private ingress, create a WireGuard interface and peer (the generated `wg-quick` config contains the peer key), or a Tailscale subnet router; approve Tailscale routes before use. A DNS server needs the region of one of the network's interfaces; create it before a peer config or download the config again afterwards.
 ```bash
 telnyx-edge network interface create my-network --region <cloud-vpn-region> --wait
 telnyx-edge network peer create <interface> laptop --config ./laptop.conf
 telnyx-edge network router create my-network --region <tailscale-region> --route 172.27.0.0/24 --auth-key-file ./tailscale.key --wait
+# Forward a private zone to one to three reachable private IPv4 DNS servers; public names still resolve normally.
+telnyx-edge network dns create my-network --region <interface-region> --forward-zone corp.example.com=10.60.0.53 --wait
+telnyx-edge network dns forward-zone add <dns-name-or-id> lan.example.com=10.61.0.53 --wait
+telnyx-edge network dns forward-zone remove <dns-name-or-id> lan.example.com --wait
 ```
 ### Large SQL restore and CLI update
 `storage sqldb import` is the restore path for dumps up to 100 MiB: it validates then applies batches, so use an empty target when possible. `--from-export` reuses an export of the same database; `--yes` is required for unattended imports into a non-empty target.
@@ -209,7 +209,7 @@ telnyx-edge update --yes
 ### CPU and GPU sandboxes
 `telnyx-edge sandbox-cpu` and `sandbox-gpu` are separate products. The CPU surface creates isolated containers from an image or template; it can list, inspect, pause, resume, and terminate them.
 ```bash
-telnyx-edge sandbox-cpu create --image docker.io/library/python:3.13-slim --name job --region us-east-2 -- sleep infinity
+telnyx-edge sandbox-cpu create --image docker.io/library/python:3.13-slim --name job --region us-east-2 --auto-resume -- sleep infinity
 telnyx-edge sandbox-cpu list
 telnyx-edge sandbox-cpu get job
 telnyx-edge sandbox-cpu logs job --follow
@@ -218,7 +218,7 @@ telnyx-edge sandbox-cpu pause job
 telnyx-edge sandbox-cpu resume job
 telnyx-edge sandbox-cpu terminate job --yes
 ```
-Use `sandbox-cpu logs` for the main-process output and `metrics` for regional CPU, memory, network, and workspace-allocation data. Always terminate a sandbox that is no longer needed.
+Use `sandbox-cpu logs` for the main-process output and `metrics` for regional CPU, memory, network, and workspace-allocation data. Pass `--auto-resume` to `create`, `batch`, or `update` to wake a paused sandbox when a request reaches a port; the request waits for it to run, each wake counts against concurrent-sandbox capacity, and public port traffic lets anyone with the URL wake it. Disable it with `sandbox-cpu update <ref> --auto-resume=false`. Always terminate a sandbox that is no longer needed.
 Templates can be region-qualified. `--source build` (the default) reads image-build lines; `--source start` reads start-command output. `--follow` follows build output only, until the template is ready or fails.
 ```bash
 telnyx-edge sandbox-cpu template logs py --source build --region us-east-2
@@ -334,8 +334,8 @@ Then run `telnyx-edge types`: it generates `telnyx-env.d.ts` with KV handles typ
 ### SQL databases
 A SQL database is an account-scoped SQLite database. It exists independently of functions and can be shared by every function that binds its UUID.
 ```bash
-# Lifecycle: copy the UUID printed by create into SQLDB_ID.
-telnyx-edge storage sqldb create --name my-app-db
+# Lifecycle: pick a region at creation if required; it is immutable. Copy the UUID printed by create into SQLDB_ID.
+telnyx-edge storage sqldb create --name my-app-db --region eu-west-1
 SQLDB_ID="<uuid-from-create>"
 telnyx-edge storage sqldb list
 telnyx-edge storage sqldb get "$SQLDB_ID"
