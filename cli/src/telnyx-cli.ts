@@ -238,9 +238,10 @@ export async function telnyxCli(
     env?: Record<string, string | undefined>;
     format?: "json" | "raw";
     formatPosition?: "command" | "root";
-    stdin?: string;
+    stdin?: string | Buffer;
     minimumVersion?: string;
-    rawResponse?: boolean;
+    rawResponse?: boolean | "buffer";
+    maxBuffer?: number;
   },
 ): Promise<any> {
   const timeout = opts?.timeout ?? 60000;
@@ -253,12 +254,14 @@ export async function telnyxCli(
     const execution = execFileAsync(binary, executionArgs, {
       env: { ...process.env, ...opts?.env } as NodeJS.ProcessEnv,
       timeout,
-      maxBuffer: 10 * 1024 * 1024, // 10MB — some list responses can be large
+      maxBuffer: opts?.maxBuffer ?? 10 * 1024 * 1024, // 10MB by default; bounded raw downloads can opt in higher
+      encoding: opts?.rawResponse === "buffer" ? "buffer" : "utf8",
     });
     if (opts?.stdin !== undefined) execution.child.stdin?.end(opts.stdin);
     const { stdout } = await execution;
+    if (opts?.rawResponse === "buffer") return Buffer.isBuffer(stdout) ? stdout : Buffer.from(stdout);
     if (opts?.rawResponse) return stdout;
-    const trimmed = stdout.trim();
+    const trimmed = (typeof stdout === "string" ? stdout : stdout.toString("utf8")).trim();
     if (!trimmed) return {};
     // The Go CLI should output clean JSON with --format json, but keep the
     // findJsonStart safety net in case of unexpected prefix output.
