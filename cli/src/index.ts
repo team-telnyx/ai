@@ -229,13 +229,18 @@ import {
   rememberAiMemoryProfileCommand,
 } from "./commands/ai-memory.ts";
 import {
+  closeAiSandboxExecStdinCommand,
+  closeAiSandboxStdinCommand,
   createAiSandboxCommand,
+  createAiSandboxFileCommand,
+  deleteAllAiSandboxFilesCommand,
   getAiSandboxCommand,
   getAiSandboxExecCommand,
   getAiSandboxLogsCommand,
   getAiSandboxMetricsCommand,
   killAiSandboxExecCommand,
   listAiSandboxExecsCommand,
+  listAiSandboxFilesCommand,
   listAiSandboxesCommand,
   runAiSandboxExecCommand,
   terminateAiSandboxCommand,
@@ -482,10 +487,15 @@ Commands:
   get-ai-sandbox-logs Retrieve a paginated snapshot of main-process logs (no streaming)
   get-ai-sandbox-metrics Retrieve AI sandbox CPU, memory, disk, and network metrics
   terminate-ai-sandbox Terminate an AI sandbox (requires --confirm)
+  create-ai-sandbox-file Write a local file or stdin to an absolute sandbox path
+  list-ai-sandbox-files Download a file or list a sandbox directory
+  delete-all-ai-sandbox-files Delete a sandbox file, symlink, or directory (requires --confirm)
   run-ai-sandbox-exec Start a command in a running AI sandbox
   get-ai-sandbox-exec Retrieve an AI sandbox exec, optionally long-polling
   list-ai-sandbox-execs List AI sandbox execs with status filters and pagination
   kill-ai-sandbox-exec Signal an AI sandbox exec (requires --confirm)
+  close-ai-sandbox-exec-stdin Send EOF to an AI sandbox exec's stdin
+  close-ai-sandbox-stdin Send EOF to an AI sandbox main process's stdin
   web-search        Search the web and return structured, LLM-ready results
   web-contents      Retrieve clean content for up to 20 URLs
   web-research      Start synchronous or background deep web research
@@ -1280,8 +1290,13 @@ Storage SQL Query Flags:
                      Values use the generated CLI syntax: string, number, boolean, or null
 
 AI Sandbox Flags (Go CLI v0.39+):
-  --sandbox-id <id>  Sandbox ID (all sandbox reads/actions and exec commands)
-  --exec-id <id>     Exec ID (get-ai-sandbox-exec, kill-ai-sandbox-exec)
+  --sandbox-id <id>  Sandbox ID (all sandbox reads/actions, file, and exec commands)
+  --exec-id <id>     Exec ID (get/kill/close AI sandbox exec stdin)
+  --path <path>      Required absolute path inside an AI sandbox (file commands)
+  --body <file|->    Required local file path or stdin source for create-ai-sandbox-file
+  --directory         Create a directory at --path (create-ai-sandbox-file)
+  --list              List the directory at --path instead of downloading its file bytes
+  --recursive         Delete non-empty directory contents (delete-all-ai-sandbox-files)
   --gpu.type <type>  Required GPU type (create-ai-sandbox)
   --gpu.count <n>    Required GPU count from the type's allowed counts (create-ai-sandbox)
   --image.ref <ref>  Required public linux/amd64 container image reference (create-ai-sandbox)
@@ -1294,7 +1309,7 @@ AI Sandbox Flags (Go CLI v0.39+):
   --page-after <id>  Log cursor (get-ai-sandbox-logs); snapshots only, no output streaming
   --state <state>    Repeat or comma-separate sandbox state filters (list-ai-sandboxes)
   --status <status>  Repeat or comma-separate exec status filters (list-ai-sandbox-execs)
-  --max-items <n>    Maximum sandboxes or execs kept from the selected page; -1 means all (list-ai-sandboxes, list-ai-sandbox-execs)
+  --max-items <n>    Maximum sandboxes, execs, or directory entries kept from the selected page; -1 means all (list-ai-sandboxes, list-ai-sandbox-execs)
 
 Environment:
   TELNYX_API_KEY    API key (or configure ~/.config/telnyx/config.json)
@@ -1509,6 +1524,11 @@ Examples:
   telnyx-agent wait-ai-sandbox --sandbox-id <sandbox-id> --timeout 10 --json
   telnyx-agent get-ai-sandbox-logs --sandbox-id <sandbox-id> --stream stdout --page-size 100 --json
   telnyx-agent get-ai-sandbox-metrics --sandbox-id <sandbox-id> --from 2026-12-01T00:00:00Z --json
+  telnyx-agent create-ai-sandbox-file --sandbox-id <sandbox-id> --path /app/config.json --body ./config.json --json
+  telnyx-agent list-ai-sandbox-files --sandbox-id <sandbox-id> --path /app --list --page-size 100 --json
+  telnyx-agent delete-all-ai-sandbox-files --sandbox-id <sandbox-id> --path /app/cache --recursive --confirm --json
+  telnyx-agent close-ai-sandbox-stdin --sandbox-id <sandbox-id> --json
+  telnyx-agent close-ai-sandbox-exec-stdin --sandbox-id <sandbox-id> --exec-id <exec-id> --json
   telnyx-agent run-ai-sandbox-exec --sandbox-id <sandbox-id> --command '["python","healthcheck.py"]' --timeout 30 --json
   telnyx-agent get-ai-sandbox-exec --sandbox-id <sandbox-id> --exec-id <exec-id> --wait 10 --json
   telnyx-agent list-ai-sandbox-execs --sandbox-id <sandbox-id> --status running --json
@@ -1732,10 +1752,15 @@ const COMMANDS: Record<string, (
   "get-ai-sandbox-logs": getAiSandboxLogsCommand,
   "get-ai-sandbox-metrics": getAiSandboxMetricsCommand,
   "terminate-ai-sandbox": terminateAiSandboxCommand,
+  "create-ai-sandbox-file": createAiSandboxFileCommand,
+  "list-ai-sandbox-files": listAiSandboxFilesCommand,
+  "delete-all-ai-sandbox-files": deleteAllAiSandboxFilesCommand,
   "run-ai-sandbox-exec": runAiSandboxExecCommand,
   "get-ai-sandbox-exec": getAiSandboxExecCommand,
   "list-ai-sandbox-execs": listAiSandboxExecsCommand,
   "kill-ai-sandbox-exec": killAiSandboxExecCommand,
+  "close-ai-sandbox-exec-stdin": closeAiSandboxExecStdinCommand,
+  "close-ai-sandbox-stdin": closeAiSandboxStdinCommand,
   "chat-ai-assistant": chatAiAssistantCommand,
   "send-ai-assistant-sms": sendAiAssistantSmsCommand,
   "trigger-ai-assistant-test-run": triggerAiAssistantTestRunCommand,
@@ -1789,14 +1814,14 @@ const KNOWN_FLAGS = new Set<string>([
   "content", "content-type", "context", "conversation-channel", "conversation-id", "conversation-metadata", "count",
   "country", "country-code", "country-code-in", "crawl-timeout", "create", "created-after", "created-at", "created-before", "currency", "custom-code", "client-side-tool",
   "customer-group-reference", "customer-name", "customer-reference", "daily-spend-limit",
-  "daily-spend-limit-enabled", "deepfake-detection", "depth", "description", "direction", "cidr-allowlist",
+  "daily-spend-limit-enabled", "deepfake-detection", "depth", "description", "directory", "direction", "cidr-allowlist",
   "destination", "destination-version-id", "destinations", "digits", "dimensions", "disable-cache", "delete",
   "display-name", "document", "document-id", "document-type", "dtmf-detection", "duration-minutes",
   "dynamic-variables", "dynamic-variables-webhook-timeout-ms", "dynamic-variables-webhook-url",
   "email", "emergency-address-id", "enable-messaging", "enabled", "encoding-format", "end-time", "ends-with", "enhancement-prompt", "event-id", "filter-name", "filter-type", "function", "env",
   "exclude", "exclude-domain", "extension", "fallback-config", "fallback-destination", "fast-port-eligible", "features",
   "file", "file-base64", "file-path", "file-url", "filename", "filename-contains", "filter", "filter-model-id", "filter-name", "filter-provider", "filter-sim-card-group-id", "flag", "foc-after", "foc-before", "foc-date",
-  "foc-datetime-requested", "force", "fork-rx", "fork-stream-type", "fork-tx", "format",
+  "foc-datetime-requested", "force", "fork-rx", "fork-stream-type", "fork-tx", "format", "list",
   "forward-of-message-id", "forwarded-header", "fqdn", "freshness", "from", "from-date", "from-dir", "from-display-name", "handoff",
   "from-name", "greeting", "group-id", "guided-choice", "guided-json", "headers", "gender", "get",
   "health-webhook-url", "help", "help-message", "hold-audio-url", "hold-media-name", "host-messaging", "html",
@@ -1812,11 +1837,11 @@ const KNOWN_FLAGS = new Set<string>([
   "mode", "muted", "name", "name-contains", "namespace", "national-destination-code", "network-id",
   "new-billing-phone-number", "number-pool-settings", "number-type", "numbers", "old-provider",
   "old-provider", "on-hold", "open-to-every-key", "opt-in-method", "optin-message", "optout-message", "order", "outbound-voice-profile-id", "pay", "operation-id",
-  "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters", "page-after",
+  "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters", "path", "page-after",
   "parent-support-key", "participant", "participants", "payload", "payment-method",
   "payment-token", "phone", "phone-number", "phone-number-id", "phone-numbers", "port-type",
   "pii-redaction", "pon", "ported-out-at", "portout-id", "preview-format", "privacy", "profile-name", "promote-to-main", "prompts", "provider", "quality", "profile-id",
-  "query", "queue-name", "reaction", "reason", "record", "recording-id", "region", "queue-timeout", "readiness-probe",
+  "query", "queue-name", "reaction", "reason", "record", "recording-id", "recursive", "region", "queue-timeout", "readiness-probe",
   "remaining-numbers-action", "reply-to", "reply-to-all", "requirement-group-id",
   "research-effort", "resource-group-id", "response-format", "retrieval", "retrieval-type", "retry-interval-secs", "retry-on-timeout",
   "role", "room-id", "room-participant-id", "room-session-id", "route-to-mobile", "run-id", "rx", "rubric",

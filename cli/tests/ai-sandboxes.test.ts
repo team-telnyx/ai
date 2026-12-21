@@ -28,7 +28,23 @@ fs.appendFileSync(process.env.TELNYX_FAKE_ARGS_LOG, JSON.stringify(args) + "\\n"
 function flag(name) { const index = args.indexOf(name); return index < 0 ? undefined : args[index + 1]; }
 const resource = args[0];
 const action = args[1];
-if (resource === "ai:sandboxes" && action === "list") {
+if (resource === "ai:sandboxes:files" && action === "create") {
+  console.log(JSON.stringify({ data: { path: flag("--path"), size: 12 } }));
+} else if (resource === "ai:sandboxes:files" && action === "list") {
+  if (args.includes("--list=true")) {
+    console.log(JSON.stringify({ data: [{ path: "/app/config.json", type: "file" }, { path: "/app/cache", type: "directory" }], meta: { page_number: 1, page_size: 100 } }));
+  } else if (process.env.TELNYX_FAKE_LARGE_DOWNLOAD) {
+    process.stdout.write(Buffer.alloc(11 * 1024 * 1024, 65));
+  } else {
+    process.stdout.write(Buffer.from([0, 255, 65]));
+  }
+} else if (resource === "ai:sandboxes:files" && action === "delete-all") {
+  console.log(JSON.stringify({}));
+} else if (resource === "ai:sandboxes:execs:stdin" && action === "close") {
+  console.log(JSON.stringify({ data: { closed: true } }));
+} else if (resource === "ai:sandboxes:stdin" && action === "close") {
+  console.log(JSON.stringify({ data: { closed: true } }));
+} else if (resource === "ai:sandboxes" && action === "list") {
   console.log(JSON.stringify({ data: [{ id: "sb_list", name: "trainer", state: "running" }, { id: "sb_other", name: "trainer", state: "queued" }], meta: { page_number: 2, page_size: 25 } }));
 } else if (resource === "ai:sandboxes:execs" && action === "list") {
   console.log(JSON.stringify({ data: [{ id: "exec_list", status: "running" }], meta: { page_number: 1, page_size: 20 } }));
@@ -63,6 +79,7 @@ function runAgent(args: string[], env: NodeJS.ProcessEnv = process.env): { stdou
     encoding: "utf8",
     env,
     timeout: 30_000,
+    maxBuffer: 80 * 1024 * 1024,
   });
   return { stdout: result.stdout ?? "", stderr: result.stderr ?? "", status: result.status ?? 1 };
 }
@@ -143,10 +160,63 @@ describe("AI Sandbox lifecycle", () => {
     ]);
   });
 
+  it("maps file I/O and stdin EOF completion to exact generated resources", () => {
+    const fake = setupFakeTelnyx();
+    const create = runAgent([
+      "create-ai-sandbox-file", "--sandbox-id", "sb_1", "--path", "/app/config.json", "--body", "./config.json",
+      "--directory", "false", "--idempotency-key", "file-create-1", "--json",
+    ], fake.env);
+    const listDirectory = runAgent([
+      "list-ai-sandbox-files", "--sandbox-id", "sb_1", "--path", "/app", "--list", "--page-number", "1",
+      "--page-size", "100", "--max-items", "1", "--json",
+    ], fake.env);
+    const download = runAgent(["list-ai-sandbox-files", "--sandbox-id", "sb_1", "--path", "/app/blob.bin", "--json"], fake.env);
+    const deleteAll = runAgent([
+      "delete-all-ai-sandbox-files", "--sandbox-id", "sb_1", "--path", "/app/cache", "--recursive", "--idempotency-key", "file-delete-1", "--confirm", "--json",
+    ], fake.env);
+    const closeExec = runAgent([
+      "close-ai-sandbox-exec-stdin", "--sandbox-id", "sb_1", "--exec-id", "exec_1", "--idempotency-key", "exec-eof-1", "--json",
+    ], fake.env);
+    const closeSandbox = runAgent([
+      "close-ai-sandbox-stdin", "--sandbox-id", "sb_1", "--idempotency-key", "sandbox-eof-1", "--json",
+    ], fake.env);
+
+    for (const result of [create, listDirectory, download, deleteAll, closeExec, closeSandbox]) {
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stderr, "", "documented file/stdin flags must not warn");
+    }
+    assert.deepEqual(JSON.parse(create.stdout), { sandbox_id: "sb_1", path: "/app/config.json", file: { path: "/app/config.json", size: 12 } });
+    assert.deepEqual(JSON.parse(listDirectory.stdout).files, [{ path: "/app/config.json", type: "file" }]);
+    assert.equal(JSON.parse(download.stdout).content_base64, "AP9B");
+    assert.deepEqual(JSON.parse(deleteAll.stdout), { sandbox_id: "sb_1", path: "/app/cache", deleted: true });
+    assert.deepEqual(JSON.parse(closeExec.stdout), { sandbox_id: "sb_1", exec_id: "exec_1", stdin: { closed: true } });
+    assert.deepEqual(JSON.parse(closeSandbox.stdout), { sandbox_id: "sb_1", stdin: { closed: true } });
+    assert.deepEqual(loggedArgs(fake.logPath), [
+      ["ai:sandboxes:files", "create", "--sandbox-id", "sb_1", "--path", "/app/config.json", "--body", "./config.json", "--directory=false", "--idempotency-key", "file-create-1", "--format", "json"],
+      ["ai:sandboxes:files", "list", "--sandbox-id", "sb_1", "--path", "/app", "--list=true", "--page-number", "1", "--page-size", "100", "--format", "raw"],
+      ["ai:sandboxes:files", "list", "--sandbox-id", "sb_1", "--path", "/app/blob.bin", "--format", "raw"],
+      ["ai:sandboxes:files", "delete-all", "--sandbox-id", "sb_1", "--path", "/app/cache", "--recursive=true", "--idempotency-key", "file-delete-1", "--format", "json"],
+      ["ai:sandboxes:execs:stdin", "close", "--sandbox-id", "sb_1", "--exec-id", "exec_1", "--idempotency-key", "exec-eof-1", "--format", "json"],
+      ["ai:sandboxes:stdin", "close", "--sandbox-id", "sb_1", "--idempotency-key", "sandbox-eof-1", "--format", "json"],
+    ]);
+  });
+
+  it("preserves raw file downloads above the default 10 MiB process buffer", () => {
+    const fake = setupFakeTelnyx();
+    const result = runAgent(
+      ["list-ai-sandbox-files", "--sandbox-id", "sb_1", "--path", "/app/large.bin", "--json"],
+      { ...fake.env, TELNYX_FAKE_LARGE_DOWNLOAD: "1" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const output = JSON.parse(result.stdout);
+    assert.equal(Buffer.from(output.content_base64, "base64").byteLength, 11 * 1024 * 1024);
+  });
+
   it("requires confirmation before terminating a sandbox or killing an exec and maps confirmed actions", () => {
     for (const args of [
       ["terminate-ai-sandbox", "--sandbox-id", "sb_1", "--json"],
       ["kill-ai-sandbox-exec", "--sandbox-id", "sb_1", "--exec-id", "exec_1", "--json"],
+      ["delete-all-ai-sandbox-files", "--sandbox-id", "sb_1", "--path", "/app/cache", "--json"],
       ["terminate-ai-sandbox", "--sandbox-id", "sb_1", "--confirm", "true", "--json"],
     ]) {
       const fake = setupFakeTelnyx();
@@ -179,6 +249,11 @@ describe("AI Sandbox lifecycle", () => {
       ["create-ai-sandbox", "--gpu.type", "B300", "--gpu.count", "8", "--image.ref", "image", "--cidr-allowlist", '[""]', "--json"],
       ["get-ai-sandbox-metrics", "--sandbox-id", "sb_1", "--from", "tomorrow", "--json"],
       ["get-ai-sandbox-logs", "--sandbox-id", "sb_1", "--page-size", "101", "--json"],
+      ["create-ai-sandbox-file", "--sandbox-id", "sb_1", "--path", "relative.txt", "--body", "./input", "--json"],
+      ["create-ai-sandbox-file", "--sandbox-id", "sb_1", "--path", "/app/file", "--json"],
+      ["list-ai-sandbox-files", "--sandbox-id", "sb_1", "--path", "relative.txt", "--json"],
+      ["close-ai-sandbox-exec-stdin", "--sandbox-id", "sb_1", "--json"],
+      ["close-ai-sandbox-stdin", "--json"],
     ];
     for (const args of invalidCases) {
       const fake = setupFakeTelnyx();
@@ -213,10 +288,11 @@ describe("AI Sandbox lifecycle", () => {
     assert.equal(help.status, 0, help.stderr);
     for (const command of [
       "create-ai-sandbox", "list-ai-sandboxes", "get-ai-sandbox", "wait-ai-sandbox", "get-ai-sandbox-logs",
-      "get-ai-sandbox-metrics", "terminate-ai-sandbox", "run-ai-sandbox-exec", "get-ai-sandbox-exec",
-      "list-ai-sandbox-execs", "kill-ai-sandbox-exec",
+      "get-ai-sandbox-metrics", "terminate-ai-sandbox", "create-ai-sandbox-file", "list-ai-sandbox-files",
+      "delete-all-ai-sandbox-files", "run-ai-sandbox-exec", "get-ai-sandbox-exec", "list-ai-sandbox-execs",
+      "kill-ai-sandbox-exec", "close-ai-sandbox-exec-stdin", "close-ai-sandbox-stdin",
     ]) assert.match(help.stdout, new RegExp(command));
-    for (const flag of ["sandbox-id", "exec-id", "gpu.type", "gpu.count", "image.ref", "cidr-allowlist", "block-network", "page-after"]) {
+    for (const flag of ["sandbox-id", "exec-id", "path", "body", "directory", "list", "recursive", "gpu.type", "gpu.count", "image.ref", "cidr-allowlist", "block-network", "page-after"]) {
       assert.match(help.stdout, new RegExp(`--${flag.replace(".", "\\.")}`));
     }
     assert.match(help.stdout, /snapshot.*no output streaming/i);
@@ -227,9 +303,11 @@ describe("AI Sandbox lifecycle", () => {
     const sandboxCapability = capabilities.api_capabilities["🤖 AI"].find((entry: { name: string }) => entry.name === "AI Sandboxes");
     assert.deepEqual(sandboxCapability.actions, [
       "create_ai_sandbox", "list_ai_sandboxes", "get_ai_sandbox", "wait_ai_sandbox", "get_ai_sandbox_logs",
-      "get_ai_sandbox_metrics", "terminate_ai_sandbox", "run_ai_sandbox_exec", "get_ai_sandbox_exec",
-      "list_ai_sandbox_execs", "kill_ai_sandbox_exec",
+      "get_ai_sandbox_metrics", "terminate_ai_sandbox", "create_ai_sandbox_file", "list_ai_sandbox_files",
+      "delete_all_ai_sandbox_files", "run_ai_sandbox_exec", "get_ai_sandbox_exec", "list_ai_sandbox_execs",
+      "kill_ai_sandbox_exec", "close_ai_sandbox_exec_stdin", "close_ai_sandbox_stdin",
     ]);
     assert.ok(capabilities.composite_commands.some((entry: { name: string }) => entry.name === "telnyx-agent create-ai-sandbox"));
+    assert.ok(capabilities.composite_commands.some((entry: { name: string }) => entry.name === "telnyx-agent create-ai-sandbox-file"));
   });
 });

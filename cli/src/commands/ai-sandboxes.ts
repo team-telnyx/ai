@@ -1,9 +1,9 @@
 /**
  * AI Sandbox lifecycle actions backed by Telnyx Go CLI v0.39+.
  *
- * This wrapper deliberately exposes snapshot log retrieval only. It does not
- * claim to attach to exec WebSockets, write stdin, transfer files, or stream
- * output; use the returned sandbox/exec state and pagination cursors instead.
+ * This wrapper exposes file I/O and stdin EOF completion alongside lifecycle
+ * actions. It does not attach to exec WebSockets, write stdin, or stream
+ * output; use file actions, state, and pagination cursors instead.
  */
 
 import { telnyxCli, TelnyxCLIError } from "../telnyx-cli.ts";
@@ -219,8 +219,121 @@ export async function killAiSandboxExecCommand(flags: Flags): Promise<void> {
   }
 }
 
-async function sandboxCli(args: string[], format: "json" | "raw" = "json"): Promise<unknown> {
-  return telnyxCli(args, { ...CLI_OPTIONS, format });
+export async function createAiSandboxFileCommand(flags: Flags): Promise<void> {
+  const jsonOutput = flags.json === true;
+  const sandboxId = requiredString(flags, "sandbox-id", jsonOutput);
+  const path = requiredAbsolutePath(flags, "path", jsonOutput);
+  const body = requiredString(flags, "body", jsonOutput);
+  const args = ["ai:sandboxes:files", "create", "--sandbox-id", sandboxId, "--path", path, "--body", body];
+  addBoolean(args, flags, "directory", jsonOutput);
+  addString(args, flags, "idempotency-key", jsonOutput);
+  try {
+    const response = await sandboxCli(args, "json", body === "-" ? await readStdin() : undefined);
+    const result = { sandbox_id: sandboxId, path, file: responseDataRecord(response) };
+    if (jsonOutput) outputJson(result);
+    else printSuccess("AI sandbox file written!", { "Sandbox ID": sandboxId, Path: path });
+  } catch (err) {
+    fail(errorMessage(err), jsonOutput);
+  }
+}
+
+export async function listAiSandboxFilesCommand(flags: Flags): Promise<void> {
+  const jsonOutput = flags.json === true;
+  const sandboxId = requiredString(flags, "sandbox-id", jsonOutput);
+  const path = requiredAbsolutePath(flags, "path", jsonOutput);
+  const directoryListing = booleanFlag(flags, "list", jsonOutput);
+  const args = ["ai:sandboxes:files", "list", "--sandbox-id", sandboxId, "--path", path];
+  addBoolean(args, flags, "list", jsonOutput);
+  addPageNumber(args, flags, "page-number", jsonOutput);
+  addPageSize(args, flags, "page-size", jsonOutput);
+  const maxItems = parseMaxItems(flags, jsonOutput);
+
+  try {
+    const raw = await sandboxRawCli(args);
+    if (!directoryListing) {
+      if (jsonOutput) outputJson({ sandbox_id: sandboxId, path, content_base64: raw.toString("base64") });
+      else process.stdout.write(raw);
+      return;
+    }
+
+    let response: unknown;
+    try {
+      response = JSON.parse(raw.toString("utf8"));
+    } catch {
+      fail("Telnyx Go CLI returned a non-JSON directory listing", jsonOutput);
+    }
+    const envelope = asRecord(response);
+    const files = limitItems(recordArray(Array.isArray(response) ? response : envelope.data), maxItems);
+    const result = { sandbox_id: sandboxId, path, count: files.length, files, meta: asRecord(envelope.meta) };
+    if (jsonOutput) outputJson(result);
+    else printSuccess("AI sandbox files retrieved!", { "Sandbox ID": sandboxId, Path: path, Entries: result.count });
+  } catch (err) {
+    fail(errorMessage(err), jsonOutput);
+  }
+}
+
+export async function deleteAllAiSandboxFilesCommand(flags: Flags): Promise<void> {
+  const jsonOutput = flags.json === true;
+  const sandboxId = requiredString(flags, "sandbox-id", jsonOutput);
+  const path = requiredAbsolutePath(flags, "path", jsonOutput);
+  requireConfirm(flags, "delete AI sandbox files", jsonOutput);
+  const args = ["ai:sandboxes:files", "delete-all", "--sandbox-id", sandboxId, "--path", path];
+  addBoolean(args, flags, "recursive", jsonOutput);
+  addString(args, flags, "idempotency-key", jsonOutput);
+  try {
+    await sandboxCli(args);
+    const result = { sandbox_id: sandboxId, path, deleted: true };
+    if (jsonOutput) outputJson(result);
+    else printSuccess("AI sandbox files deleted!", { "Sandbox ID": sandboxId, Path: path });
+  } catch (err) {
+    fail(errorMessage(err), jsonOutput);
+  }
+}
+
+export async function closeAiSandboxExecStdinCommand(flags: Flags): Promise<void> {
+  const jsonOutput = flags.json === true;
+  const sandboxId = requiredString(flags, "sandbox-id", jsonOutput);
+  const execId = requiredString(flags, "exec-id", jsonOutput);
+  const args = ["ai:sandboxes:execs:stdin", "close", "--sandbox-id", sandboxId, "--exec-id", execId];
+  addString(args, flags, "idempotency-key", jsonOutput);
+  try {
+    const response = await sandboxCli(args);
+    const result = { sandbox_id: sandboxId, exec_id: execId, stdin: responseDataRecord(response) };
+    if (jsonOutput) outputJson(result);
+    else printSuccess("AI sandbox exec stdin closed!", { "Sandbox ID": sandboxId, "Exec ID": execId });
+  } catch (err) {
+    fail(errorMessage(err), jsonOutput);
+  }
+}
+
+export async function closeAiSandboxStdinCommand(flags: Flags): Promise<void> {
+  const jsonOutput = flags.json === true;
+  const sandboxId = requiredString(flags, "sandbox-id", jsonOutput);
+  const args = ["ai:sandboxes:stdin", "close", "--sandbox-id", sandboxId];
+  addString(args, flags, "idempotency-key", jsonOutput);
+  try {
+    const response = await sandboxCli(args);
+    const result = { sandbox_id: sandboxId, stdin: responseDataRecord(response) };
+    if (jsonOutput) outputJson(result);
+    else printSuccess("AI sandbox stdin closed!", { "Sandbox ID": sandboxId });
+  } catch (err) {
+    fail(errorMessage(err), jsonOutput);
+  }
+}
+
+async function sandboxCli(args: string[], format: "json" | "raw" = "json", stdin?: Buffer): Promise<unknown> {
+  return telnyxCli(args, { ...CLI_OPTIONS, format, stdin });
+}
+
+async function sandboxRawCli(args: string[]): Promise<Buffer> {
+  // The upstream file endpoint permits raw downloads up to 64 MiB. Keep a
+  // small allowance above that boundary for process-buffer bookkeeping.
+  return telnyxCli(args, {
+    ...CLI_OPTIONS,
+    format: "raw",
+    rawResponse: "buffer",
+    maxBuffer: 65 * 1024 * 1024,
+  });
 }
 
 function sandboxResult(response: unknown, fallbackId = ""): { sandbox_id: string; sandbox: JsonRecord } {
@@ -270,6 +383,12 @@ function presentExec(title: string, result: { sandbox_id: string; exec_id: strin
 function requiredString(flags: Flags, name: string, jsonOutput: boolean): string {
   const value = optionalString(flags, name);
   if (!value?.trim()) fail(`--${name} is required`, jsonOutput);
+  return value;
+}
+
+function requiredAbsolutePath(flags: Flags, name: string, jsonOutput: boolean): string {
+  const value = requiredString(flags, name, jsonOutput);
+  if (!value.startsWith("/")) fail(`--${name} must be an absolute path`, jsonOutput);
   return value;
 }
 
@@ -389,6 +508,14 @@ function addBoolean(args: string[], flags: Flags, name: string, jsonOutput: bool
   else fail(`--${name} must be true or false`, jsonOutput);
 }
 
+function booleanFlag(flags: Flags, name: string, jsonOutput: boolean): boolean {
+  const value = flags[name];
+  if (value === undefined) return false;
+  if (value === true || value === "true") return true;
+  if (value === false || value === "false") return false;
+  fail(`--${name} must be true or false`, jsonOutput);
+}
+
 function addRfc3339(args: string[], flags: Flags, name: string, jsonOutput: boolean): void {
   const value = flags[name];
   if (value === undefined) return;
@@ -435,4 +562,10 @@ function errorMessage(err: unknown): string {
   if (err instanceof TelnyxCLIError) return err.stderr || err.message;
   if (err instanceof Error) return err.message;
   return String(err);
+}
+
+async function readStdin(): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return Buffer.concat(chunks);
 }
