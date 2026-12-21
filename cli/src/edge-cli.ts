@@ -349,6 +349,23 @@ export function supportsCpuSandboxes(): boolean {
   }
 }
 
+/**
+ * Detect CPU Sandbox auto-resume across every released mutation command.
+ * Do not infer batch or update support from create alone.
+ */
+export function supportsCpuSandboxAutoResume(): boolean {
+  try {
+    const create = runEdge(["sandbox-cpu", "create", "--help"]);
+    const batch = runEdge(["sandbox-cpu", "batch", "--help"]);
+    const update = runEdge(["sandbox-cpu", "update", "--help"]);
+    return /\bsandbox-cpu\s+create(?:\s|\[|$)/i.test(create) && /--auto-resume\b/i.test(create) &&
+      /\bsandbox-cpu\s+batch(?:\s|\[|$)/i.test(batch) && /--auto-resume\b/i.test(batch) &&
+      /\bsandbox-cpu\s+update\s+<[^>]+>(?:\s|\[|$)/i.test(update) && /--auto-resume\b/i.test(update);
+  } catch {
+    return false;
+  }
+}
+
 /** Detect CPU template build/start log reads and build-log following directly. */
 export function supportsCpuTemplateLogs(): boolean {
   try {
@@ -461,6 +478,33 @@ export function supportsSqlDatabaseImport(): boolean {
     return /\bstorage\s+sqldb\s+import\s+<database>(?:\s|\[|\()/i.test(out) &&
       ["file", "from-export", "yes"].every((flag) => new RegExp(`--${flag}\\b`, "i").test(out)) &&
       /\b(?:100\s*MiB|batches)\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
+/** Detect region selection when a SQL database is created. */
+export function supportsSqlDatabaseRegion(): boolean {
+  try {
+    const out = runEdge(["storage", "sqldb", "create", "--help"]);
+    return /\bstorage\s+sqldb\s+create\b/i.test(out) && /--region\b/i.test(out);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Detect the complete DNS forward-zone lifecycle. Creation and each existing
+ * resolver mutation have independent help surfaces, so all must be present.
+ */
+export function supportsNetworkDnsForwardZones(): boolean {
+  try {
+    const create = runEdge(["network", "dns", "create", "--help"]);
+    const add = runEdge(["network", "dns", "forward-zone", "add", "--help"]);
+    const remove = runEdge(["network", "dns", "forward-zone", "remove", "--help"]);
+    return /\bnetwork\s+dns\s+create\s+<network>(?:\s|\[|$)/i.test(create) && /--forward-zone\b/i.test(create) &&
+      /\bnetwork\s+dns\s+forward-zone\s+add\s+<name\|id>\s+<zone>=<ip>/i.test(add) && /--wait\b/i.test(add) &&
+      /\bnetwork\s+dns\s+forward-zone\s+remove\s+<name\|id>\s+<zone>/i.test(remove) && /--wait\b/i.test(remove);
   } catch {
     return false;
   }
