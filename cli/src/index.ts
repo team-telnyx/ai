@@ -242,6 +242,21 @@ import {
   waitAiSandboxCommand,
 } from "./commands/ai-sandboxes.ts";
 import {
+  cancelAiMissionRunCommand,
+  createAiMissionCommand,
+  createAiMissionRunCommand,
+  deleteAiMissionCommand,
+  getAiMissionCommand,
+  getAiMissionRunCommand,
+  getAiMissionRunEventCommand,
+  listAiMissionRunEventsCommand,
+  listAiMissionRunsCommand,
+  listAiMissionsCommand,
+  pauseAiMissionRunCommand,
+  resumeAiMissionRunCommand,
+  updateAiMissionCommand,
+} from "./commands/ai-missions.ts";
+import {
   disableSimCardCommand,
   enableSimCardCommand,
   listSimCardActionsCommand,
@@ -486,6 +501,19 @@ Commands:
   get-ai-sandbox-exec Retrieve an AI sandbox exec, optionally long-polling
   list-ai-sandbox-execs List AI sandbox execs with status filters and pagination
   kill-ai-sandbox-exec Signal an AI sandbox exec (requires --confirm)
+  create-ai-mission Create an AI mission definition (Go CLI v0.40+)
+  get-ai-mission Retrieve an AI mission definition by ID
+  list-ai-missions List AI mission definitions with pagination
+  update-ai-mission Update an AI mission definition by ID
+  delete-ai-mission Delete an AI mission definition (requires --confirm)
+  create-ai-mission-run Start an AI mission run
+  get-ai-mission-run Retrieve an AI mission run by ID
+  list-ai-mission-runs List runs for an AI mission
+  pause-ai-mission-run Pause a running AI mission run
+  resume-ai-mission-run Resume a paused AI mission run
+  cancel-ai-mission-run Cancel a running or paused AI mission run
+  list-ai-mission-run-events List events for an AI mission run
+  get-ai-mission-run-event Retrieve full details for an AI mission run event
   web-search        Search the web and return structured, LLM-ready results
   web-contents      Retrieve clean content for up to 20 URLs
   web-research      Start synchronous or background deep web research
@@ -1514,6 +1542,17 @@ Examples:
   telnyx-agent list-ai-sandbox-execs --sandbox-id <sandbox-id> --status running --json
   telnyx-agent terminate-ai-sandbox --sandbox-id <sandbox-id> --confirm --json
   telnyx-agent kill-ai-sandbox-exec --sandbox-id <sandbox-id> --exec-id <exec-id> --confirm --json
+  telnyx-agent create-ai-mission --name "Triage support requests" --instructions "Classify and route each request" --execution-mode managed --metadata '{"team":"support"}' --json
+  telnyx-agent list-ai-missions --page-size 25 --json
+  telnyx-agent update-ai-mission --mission-id <mission-id> --instructions "Classify, prioritize, and route each request" --json
+  telnyx-agent create-ai-mission-run --mission-id <mission-id> --input '{"request":"Refund inquiry"}' --json
+  telnyx-agent get-ai-mission-run --mission-id <mission-id> --run-id <run-id> --json
+  telnyx-agent list-ai-mission-runs --mission-id <mission-id> --status running --json
+  telnyx-agent pause-ai-mission-run --mission-id <mission-id> --run-id <run-id> --json
+  telnyx-agent resume-ai-mission-run --mission-id <mission-id> --run-id <run-id> --json
+  telnyx-agent cancel-ai-mission-run --mission-id <mission-id> --run-id <run-id> --json
+  telnyx-agent list-ai-mission-run-events --mission-id <mission-id> --run-id <run-id> --type tool_call --json
+  telnyx-agent get-ai-mission-run-event --mission-id <mission-id> --run-id <run-id> --event-id <event-id> --json
   telnyx-agent web-search --query "latest WebRTC developments" --count 10 --freshness week --json
   telnyx-agent web-contents --url https://example.com --format markdown --json
   telnyx-agent web-research --query "Compare SIP trunking providers" --background true --json
@@ -1736,6 +1775,19 @@ const COMMANDS: Record<string, (
   "get-ai-sandbox-exec": getAiSandboxExecCommand,
   "list-ai-sandbox-execs": listAiSandboxExecsCommand,
   "kill-ai-sandbox-exec": killAiSandboxExecCommand,
+  "create-ai-mission": createAiMissionCommand,
+  "get-ai-mission": getAiMissionCommand,
+  "list-ai-missions": listAiMissionsCommand,
+  "update-ai-mission": updateAiMissionCommand,
+  "delete-ai-mission": deleteAiMissionCommand,
+  "create-ai-mission-run": createAiMissionRunCommand,
+  "get-ai-mission-run": getAiMissionRunCommand,
+  "list-ai-mission-runs": listAiMissionRunsCommand,
+  "pause-ai-mission-run": pauseAiMissionRunCommand,
+  "resume-ai-mission-run": resumeAiMissionRunCommand,
+  "cancel-ai-mission-run": cancelAiMissionRunCommand,
+  "list-ai-mission-run-events": listAiMissionRunEventsCommand,
+  "get-ai-mission-run-event": getAiMissionRunEventCommand,
   "chat-ai-assistant": chatAiAssistantCommand,
   "send-ai-assistant-sms": sendAiAssistantSmsCommand,
   "trigger-ai-assistant-test-run": triggerAiAssistantTestRunCommand,
@@ -1806,9 +1858,9 @@ const KNOWN_FLAGS = new Set<string>([
   "inter-digit-timeout-millis", "interactive", "interrupt", "invite", "invoice-document-id", "join-at",
   "json", "language", "last-message-at", "limit", "livecrawl", "loa-document-id", "locality", "location", "max-age", "last-event-id", "log-bucket",
   "max-attempts", "max-items", "max-participants", "max-retries", "max-retries-client-errors", "max-size", "max-sources", "max-tokens", "max-duration-seconds",
-  "mcp-server", "mcp-server-id", "media-encryption", "media-name", "media-url", "meeting-session-id", "meeting-url",
+  "mcp-server", "mcp-server-id", "media-encryption", "media-name", "media-url", "meeting-session-id", "meeting-url", "mission-id",
   "message", "message-flow", "message-id", "messaging-profile-id", "metadata", "method",
-  "mms-fall-back-to-sms", "mms-transcoding", "mobile-only", "model", "monochrome", "msisdn",
+  "mms-fall-back-to-sms", "mms-transcoding", "mobile-only", "model", "monochrome", "msisdn", "execution-mode",
   "mode", "muted", "name", "name-contains", "namespace", "national-destination-code", "network-id",
   "new-billing-phone-number", "number-pool-settings", "number-type", "numbers", "old-provider",
   "old-provider", "on-hold", "open-to-every-key", "opt-in-method", "optin-message", "optout-message", "order", "outbound-voice-profile-id", "pay", "operation-id",
@@ -1823,7 +1875,7 @@ const KNOWN_FLAGS = new Set<string>([
   "safesearch", "sample-message", "sample-message-2", "sample1", "sample2", "sandbox-mode", "scheduled-at-fixed-datetime", "sent-at", "server-id", "sandbox-id",
   "scheduled-at", "send-at", "service-level", "service-tier", "service-type",
   "should-create-conversation", "sign", "sim-card-group-id", "sim-card-id", "sip-address", "sip-call-id", "slug", "session-id",
-  "smart-encoding", "sole-prop", "sort", "source", "sources", "spid", "speak-on-enter", "sql", "source-id", "source-type",
+  "smart-encoding", "sole-prop", "sort", "source", "sources", "spid", "speak-on-enter", "sql", "source-id", "source-type", "step-id",
   "spec-url", "start-conference-on-create", "start-message", "start-time", "starts-with", "static-headers", "status", "status-in", "sticker", "stop",
   "stop-message", "stop-sequence", "store-media", "store-preview", "stream", "stream-type", "gpu.count", "gpu.type",
   "subject", "submit", "summarize-on-end", "system", "t38-enabled", "tag", "tags", "task-id",
