@@ -239,6 +239,19 @@ print(global_ip_assignment.data)
 
 Returns: `created_at` (string), `global_ip_id` (uuid), `id` (uuid), `is_announced` (boolean), `is_connected` (boolean), `is_in_maintenance` (boolean), `record_type` (string), `status` (enum: created, provisioning, provisioned, deleting), `updated_at` (string), `wireguard_peer_id` (uuid)
 
+## Global IP Assignment Usage Metrics
+
+Retrieve usage metrics for your Global IP assignments.
+
+`GET /global_ip_assignments/usage`
+
+```python
+response = client.global_ip_assignments_usage.retrieve()
+print(response.data)
+```
+
+Returns: `global_ip` (object), `global_ip_assignment` (object), `received` (object), `timestamp` (date-time), `transmitted` (object)
+
 ## Retrieve a Global IP assignment
 
 Returns the details of a single Global IP assignment, including the Global IP and WireGuard peer it links.
