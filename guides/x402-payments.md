@@ -12,6 +12,12 @@ Telnyx supports x402 two ways. This guide covers **authenticated account funding
 
 **USDC contract on Base:** `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`
 
+### If your USDC is on another network
+
+Check the signing wallet's balance at the Base contract above before requesting a quote. Quotes expire after five minutes. If the wallet is short, pause and let its owner fund it on Base. For example, someone holding USDC on Arbitrum can use their wallet's bridge or [Bitpont's Arbitrum to Base route](https://www.bitpont.com/bridge/arbitrum/usdc/base/usdc/). Bitpont is a third party and may charge a fee. Review the amount arriving on Base and use your own signing wallet as the destination.
+
+Once the funds arrive, request a fresh quote and check that the wallet covers `amount_crypto` in USDC base units before signing. Funding the wallet alone does not credit the Telnyx account.
+
 ## Quick Start
 
 ```bash
@@ -282,7 +288,7 @@ print(f"USDC amount: {int(quote['data']['amount_crypto']) / 1_000_000}")
 |-------|-------------|------------|
 | `amount_usd must be at least <min>` | 422 | Retry with the minimum the error states |
 | `amount_usd must not exceed <max>` | 422 | Retry with the maximum the error states |
-| `insufficient_balance` | 422 | Wallet lacks USDC |
+| `insufficient_balance` | 422 | [Check the signing wallet's Base USDC balance](#if-your-usdc-is-on-another-network) before requesting a fresh quote |
 | `expired_authorization` | 400 | Quote expired — get new one |
 | `invalid_signature` | 400 | Verify EIP-712 signing parameters |
 | `facilitator_unavailable` | 502 | Retry after a moment |
