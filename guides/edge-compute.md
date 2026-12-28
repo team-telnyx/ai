@@ -431,7 +431,7 @@ telnyx-edge inspect <function>
 The two inspect commands answer different questions:
 
 - `inspect <function>` shows one function and every declared binding (including actor owner/reference roles).
-- `actors inspect <type>` shows one account-scoped actor type, attached functions, and a best-effort live instance count. Current upstream main also adds optional `actors metrics <type> --since 24h` (or `--json`) for request, error-rate, latency, byte, CPU, and memory aggregates; probe it when supporting released CLIs.
+- `actors inspect <type>` shows one account-scoped actor type, attached functions, and a best-effort live instance count. Current upstream main also adds optional `actors metrics <type> --since 24h` (or `--json`) for request, error-rate, latency, byte, CPU, and memory aggregates; probe it when supporting released CLIs. Pin an actor type to one compute region before its first deployment by setting `home = "ap-southeast-2"` in its `[[actors]]` block. `home` accepts a public Edge region from the function hostname and controls where the type runs, not necessarily where its stored state lives. Set it before the type's first `ship`: actor state is not migrated, and the CLI refuses to change `home` for a type that is already deployed. Moving an existing type requires deleting it and shipping it again with empty state.
 ### Actor-instance support and limitations
 
 v0.2.5 added `actors instances <type>` and the instance count in `actors inspect <type>`. The instance command is intentionally limited:

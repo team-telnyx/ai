@@ -458,6 +458,14 @@ describe("Edge Compute guide regression", () => {
     assert.match(guide, /one to three reachable private IPv4 DNS servers; public names still resolve normally/);
   });
 
+  it("documents Stateful Actor regional home pinning and its non-migration constraint", () => {
+    assert.match(guide, /home = "ap-southeast-2"/);
+    assert.match(guide, /in its `\[\[actors\]\]` block/);
+    assert.match(guide, /Set it before the type's first `ship`/);
+    assert.match(guide, /actor state is not migrated/);
+    assert.match(guide, /deleting it and shipping it again with empty state/);
+  });
+
   it("documents the released v0.7.3 CPU and GPU sandbox surfaces", () => {
     assert.match(guide, /### CPU and GPU sandboxes$/m);
     assert.match(guide, /sandbox-cpu create --image docker\.io\/library\/python:3\.13-slim.*--region us-east-2/s);
