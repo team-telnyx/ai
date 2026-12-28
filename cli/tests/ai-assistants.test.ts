@@ -119,6 +119,8 @@ if (!["ai:assistants", "ai:assistants:tests", "ai:assistants:tests:runs", "ai:as
   console.log(JSON.stringify({ data: { content: "Assistant reply" } }));
 } else if (args[0] === "ai:assistants" && args[1] === "send-sms") {
   console.log(JSON.stringify({ data: { conversation_id: "conversation-sms" } }));
+} else if (args[0] === "ai:assistants" && args[1] === "whatsapp") {
+  console.log(JSON.stringify({ data: { conversation_id: "conversation-whatsapp", status: "started" } }));
 } else if (args[0] === "ai:assistants:tests:runs" && args[1] === "trigger") {
   console.log(JSON.stringify({ data: { test_id: flag("--test-id"), run_id: "run-triggered", status: "pending" } }));
 } else if (args[0] === "ai:assistants:tests:runs" && args[1] === "retrieve") {
@@ -742,6 +744,54 @@ describe("AI assistant lifecycle action commands", () => {
     assert.ok(args.includes("--should-create-conversation=false"));
   });
 
+  it("starts an assistant WhatsApp conversation with exact generated arguments", () => {
+    const fake = setupFakeTelnyx({ version: "0.33.0" });
+    const metadata = '{"customer_id":"customer-1"}';
+    const result = runAgent([
+      "send-ai-assistant-whatsapp",
+      "--id", "assistant-1",
+      "--content", "Send the login verification code 482913 to the customer.",
+      "--from", "+131****0100",
+      "--to", "+131****0101",
+      "--conversation-metadata", metadata,
+      "--idempotency-key", "whatsapp-1",
+      "--json",
+    ], fake.env);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      assistant_id: "assistant-1",
+      conversation_id: "conversation-whatsapp",
+      whatsapp: { conversation_id: "conversation-whatsapp", status: "started" },
+    });
+    assert.deepEqual(loggedArgs(fake.logPath), [[
+      "ai:assistants", "whatsapp",
+      "--assistant-id", "assistant-1",
+      "--content", "Send the login verification code 482913 to the customer.",
+      "--from", "+131****0100",
+      "--to", "+131****0101",
+      "--conversation-metadata", metadata,
+      "--idempotency-key", "whatsapp-1",
+      "--format", "json",
+    ]]);
+  });
+
+  it("requires Go CLI v0.33 before dispatching assistant WhatsApp", () => {
+    const fake = setupFakeTelnyx({ version: "0.32.0" });
+    const result = runAgent([
+      "send-ai-assistant-whatsapp",
+      "--id", "assistant-1",
+      "--content", "Send a login code",
+      "--from", "+131****0100",
+      "--to", "+131****0101",
+      "--json",
+    ], fake.env);
+
+    assert.equal(result.status, 1);
+    assert.match(JSON.parse(result.stdout).error, /requires >= 0\.33\.0/);
+    assert.deepEqual(loggedArgs(fake.logPath), []);
+  });
+
   it("triggers and retrieves assistant test runs through the generated run resource", () => {
     const triggeredFake = setupFakeTelnyx();
     const triggered = runAgent([
@@ -944,8 +994,10 @@ describe("AI assistant lifecycle action commands", () => {
   it("validates execution IDs, JSON objects, booleans, and pagination before dispatch", () => {
     const invalidCases = [
       ["chat-ai-assistant", "--id", "assistant-1", "--conversation-id", "conversation-1", "--json"],
-      ["send-ai-assistant-sms", "--id", "assistant-1", "--from", "+13125550100", "--json"],
-      ["send-ai-assistant-sms", "--id", "assistant-1", "--from", "+13125550100", "--to", "+13125550101", "--conversation-metadata", "[]", "--json"],
+      ["send-ai-assistant-sms", "--id", "assistant-1", "--from", "+131****0100", "--json"],
+      ["send-ai-assistant-sms", "--id", "assistant-1", "--from", "+131****0100", "--to", "+131****0101", "--conversation-metadata", "[]", "--json"],
+      ["send-ai-assistant-whatsapp", "--id", "assistant-1", "--content", "Hello", "--from", "+131****0100", "--conversation-metadata", "[]", "--json"],
+      ["send-ai-assistant-whatsapp", "--id", "assistant-1", "--content", "Hello", "--from", "+131****0100", "--to", "+131****0101", "--idempotency-key", "", "--json"],
       ["trigger-ai-assistant-test-run", "--json"],
       ["get-ai-assistant-test-run", "--test-id", "test-1", "--json"],
       ["list-ai-assistant-test-runs", "--test-id", "test-1", "--page-size", "0", "--json"],
@@ -988,6 +1040,7 @@ describe("AI assistant lifecycle action commands", () => {
       "enhance-ai-assistant-instructions",
       "chat-ai-assistant",
       "send-ai-assistant-sms",
+      "send-ai-assistant-whatsapp",
       "trigger-ai-assistant-test-run",
       "get-ai-assistant-test-run",
       "list-ai-assistant-test-runs",
@@ -1024,6 +1077,7 @@ describe("AI assistant lifecycle action commands", () => {
       (capability: { name: string }) => capability.name === "Assistants",
     );
     assert.match(assistantsCapability.description, /A2A delegation agents.*v0\.32/);
+    assert.match(assistantsCapability.description, /WhatsApp conversations.*v0\.33/);
     assert.match(assistantsCapability.description, /PII redaction.*v0\.34/);
     assert.match(assistantsCapability.description, /redacted assistants cannot be used for SMS\/WhatsApp/);
     const actions = assistantsCapability.actions;
@@ -1051,6 +1105,7 @@ describe("AI assistant lifecycle action commands", () => {
       "enhance_ai_assistant_instructions",
       "chat_ai_assistant",
       "send_ai_assistant_sms",
+      "send_ai_assistant_whatsapp",
       "trigger_ai_assistant_test_run",
       "get_ai_assistant_test_run",
       "list_ai_assistant_test_runs",

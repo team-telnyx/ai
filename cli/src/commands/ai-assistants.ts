@@ -43,6 +43,12 @@ export interface AiAssistantSmsResult {
   sms: JsonRecord;
 }
 
+export interface AiAssistantWhatsappResult {
+  assistant_id: string;
+  conversation_id: string;
+  whatsapp: JsonRecord;
+}
+
 export interface AiAssistantTestRunResult {
   test_id: string;
   run_id: string;
@@ -104,6 +110,7 @@ export interface AiAssistantToolTestResult {
 const AI_ASSISTANT_INSTRUCTION_ENHANCE_MINIMUM_CLI_VERSION = "0.30.0";
 const AI_ASSISTANT_V032_CONTROLS_MINIMUM_CLI_VERSION = "0.32.0";
 const AI_ASSISTANT_V034_CONTROLS_MINIMUM_CLI_VERSION = "0.34.0";
+const AI_ASSISTANT_WHATSAPP_MINIMUM_CLI_VERSION = "0.33.0";
 const INSIGHT_MODEL_VALUES = [
   "zai-org/GLM-5.3-Flash",
   "meta-llama/Llama-3.3-70B-Instruct",
@@ -348,6 +355,53 @@ export async function sendAiAssistantSmsCommand(flags: Flags): Promise<void> {
     if (jsonOutput) outputJson(result);
     else {
       printSuccess("AI assistant SMS sent!", {
+        "Assistant ID": assistantId,
+        From: from,
+        To: to,
+        "Conversation ID": result.conversation_id || "(not returned)",
+      });
+    }
+  } catch (err) {
+    fail(errorMsg(err), jsonOutput);
+  }
+}
+
+/** Start a business-initiated WhatsApp conversation through an assistant. */
+export async function sendAiAssistantWhatsappCommand(flags: Flags): Promise<void> {
+  const jsonOutput = flags.json === true;
+  const assistantId = assistantIdFlag(flags, jsonOutput);
+  const content = requiredStringFlag(flags, "content", jsonOutput);
+  const from = requiredStringFlag(flags, "from", jsonOutput);
+  const to = requiredStringFlag(flags, "to", jsonOutput);
+  const args = [
+    "ai:assistants", "whatsapp",
+    "--assistant-id", assistantId,
+    "--content", content,
+    "--from", from,
+    "--to", to,
+  ];
+  addJsonObjectFlag(
+    args,
+    flags,
+    "conversation-metadata",
+    "--conversation-metadata",
+    jsonOutput,
+  );
+  addRequiredStringFlag(args, flags, "idempotency-key", "--idempotency-key", jsonOutput);
+
+  try {
+    const response = await telnyxCli(args, {
+      minimumVersion: AI_ASSISTANT_WHATSAPP_MINIMUM_CLI_VERSION,
+    });
+    const whatsapp = responseDataRecord(response);
+    const result: AiAssistantWhatsappResult = {
+      assistant_id: assistantId,
+      conversation_id: stringValue(whatsapp.conversation_id),
+      whatsapp,
+    };
+    if (jsonOutput) outputJson(result);
+    else {
+      printSuccess("AI assistant WhatsApp conversation started!", {
         "Assistant ID": assistantId,
         From: from,
         To: to,

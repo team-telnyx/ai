@@ -172,6 +172,7 @@ import {
   listAiAssistantsCommand,
   promoteAiAssistantVersionCommand,
   sendAiAssistantSmsCommand,
+  sendAiAssistantWhatsappCommand,
   testAiAssistantToolCommand,
   triggerAiAssistantTestRunCommand,
   updateAiAssistantTestCommand,
@@ -493,6 +494,7 @@ Commands:
   storage-sql-query Run SQL against a Telnyx Storage SQL database
   chat-ai-assistant Send a chat turn to an AI assistant conversation
   send-ai-assistant-sms Send or start an assistant conversation over SMS
+  send-ai-assistant-whatsapp Start a business-initiated assistant conversation over WhatsApp (Go CLI v0.33+)
   trigger-ai-assistant-test-run Execute an existing AI assistant test
   get-ai-assistant-test-run Retrieve one AI assistant test run
   list-ai-assistant-test-runs List execution history for an AI assistant test
@@ -1222,14 +1224,16 @@ Web Intelligence Flags:
   --research-effort <level> Research depth: lite or deep
   --task-id <id>    Background research task ID (web-research-status — required)
 AI Assistant Execution Flags:
-  --id <assistant-id> Assistant ID (chat, SMS, and tool test; --assistant-id alias accepted)
-  --content <text>  User message sent to the assistant (chat required)
+  --id <assistant-id> Assistant ID (chat, SMS, WhatsApp, and tool test; --assistant-id alias accepted)
+  --content <text>  User message sent to the assistant (chat and WhatsApp required)
   --conversation-id <id> Existing conversation thread ID (chat required)
   --name <name>     Optional display name for the chat user
-  --from / --to     SMS sender and recipient in E.164 format (assistant SMS required)
+  --from / --to     SMS sender and recipient in E.164 format (assistant SMS required); WhatsApp sender
+                    and customer target (assistant WhatsApp required; E.164 or BSUID for --to)
   --text <text>     Optional initial assistant SMS text
-  --conversation-metadata <json> Conversation metadata object (assistant SMS)
+  --conversation-metadata <json> Conversation metadata object (assistant SMS or WhatsApp)
   --should-create-conversation <bool> Create a conversation when needed (assistant SMS)
+  --idempotency-key <key> Non-empty request idempotency key (assistant WhatsApp)
   --test-id <id>    Assistant test ID (trigger, get, and list test runs)
   --run-id <id>     Assistant test run ID (get required)
   --destination-version-id <id> Assistant version used by a triggered test run
@@ -1738,6 +1742,7 @@ const COMMANDS: Record<string, (
   "kill-ai-sandbox-exec": killAiSandboxExecCommand,
   "chat-ai-assistant": chatAiAssistantCommand,
   "send-ai-assistant-sms": sendAiAssistantSmsCommand,
+  "send-ai-assistant-whatsapp": sendAiAssistantWhatsappCommand,
   "trigger-ai-assistant-test-run": triggerAiAssistantTestRunCommand,
   "get-ai-assistant-test-run": getAiAssistantTestRunCommand,
   "list-ai-assistant-test-runs": listAiAssistantTestRunsCommand,
