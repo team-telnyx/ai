@@ -154,6 +154,20 @@ import {
   updateAgentGatewayMcpServerCommand,
 } from "./commands/agent-gateways.ts";
 import {
+  createAgentGatewayGuardrailCommand,
+  createAgentGatewayPolicyAttachmentCommand,
+  createAgentGatewayPolicyCommand,
+  deleteAgentGatewayGuardrailCommand,
+  deleteAgentGatewayPolicyAttachmentCommand,
+  deleteAgentGatewayPolicyCommand,
+  getAgentGatewayPolicyCommand,
+  listAgentGatewayGuardrailsCommand,
+  listAgentGatewayPolicyAttachmentsCommand,
+  listAgentGatewayPoliciesCommand,
+  updateAgentGatewayGuardrailCommand,
+  updateAgentGatewayPolicyCommand,
+} from "./commands/agent-gateway-safety.ts";
+import {
   chatAiAssistantCommand,
   createAiAssistantCommand,
   createAiAssistantTestCommand,
@@ -430,6 +444,18 @@ Commands:
   update-agent-gateway-mcp-server Update an Agent Gateway MCP server
   list-agent-gateway-mcp-servers List MCP servers on an Agent Gateway
   delete-agent-gateway-mcp-server Delete an Agent Gateway MCP server (requires --confirm)
+  create-agent-gateway-guardrail Add a safety guardrail to an Agent Gateway
+  update-agent-gateway-guardrail Update an Agent Gateway safety guardrail
+  list-agent-gateway-guardrails List Agent Gateway safety guardrails
+  delete-agent-gateway-guardrail Delete an Agent Gateway safety guardrail (requires --confirm)
+  create-agent-gateway-policy Create a named Agent Gateway guardrail policy
+  get-agent-gateway-policy Retrieve an Agent Gateway guardrail policy
+  update-agent-gateway-policy Update an Agent Gateway guardrail policy
+  list-agent-gateway-policies List Agent Gateway guardrail policies
+  delete-agent-gateway-policy Delete an Agent Gateway guardrail policy (requires --confirm)
+  create-agent-gateway-policy-attachment Apply a policy to Agent Gateway requests
+  list-agent-gateway-policy-attachments List Agent Gateway policy attachments
+  delete-agent-gateway-policy-attachment Remove an Agent Gateway policy attachment (requires --confirm)
   list-ai-assistants List AI assistant configurations
   create-ai-assistant Create an AI assistant
   get-ai-assistant  Retrieve an AI assistant by ID
@@ -851,6 +877,21 @@ Agent Gateway Flags:
   --transport <http|sse> MCP transport (create/update-agent-gateway-mcp-server)
   --page-number / --page-size Select a page of list-agent-gateways results
   --max-items <n>   Maximum gateways kept from the selected page; -1 means all (list-agent-gateways)
+Agent Gateway Safety Flags (Telnyx Go CLI v0.37+):
+  --guardrail-id <id> Agent Gateway guardrail ID (update/delete-agent-gateway-guardrail)
+  --mode <mode>     When a guardrail runs; repeat for multiple modes (guardrail create/update)
+  --always-on <bool> Run a guardrail for every request (guardrail create/update)
+  --settings <json> Guardrail type settings object (guardrail create/update)
+  --type <type>     Guardrail type, e.g. content_filter or tool_permission (create-agent-gateway-guardrail)
+  --base <name>     Base policy name (policy create/update)
+  --description <text> Policy description (policy create/update)
+  --guardrails <json> Policy add/remove guardrail object (policy create/update)
+  --pipeline <json> Ordered policy pipeline object (policy create/update)
+  --policy <name>   Policy name to attach (create-agent-gateway-policy-attachment)
+  --default <bool>  Apply an attachment only when no other attachment matches
+  --model <name>    Model condition or attachment model glob; repeat for attachment models
+  --priority <n>    Attachment priority (create-agent-gateway-policy-attachment)
+  --attachment-id <id> Agent Gateway policy attachment ID (delete-agent-gateway-policy-attachment)
 Voice Call Flags:
   --connection-id   Voice connection ID (call-dial, list-active-calls — required)
   --from             E.164 number to call from (call-dial, required)
@@ -1472,6 +1513,9 @@ Examples:
   telnyx-agent retrieve-agent-gateway-models --instance-id <instance-id> --json
   telnyx-agent create-agent-gateway-api --instance-id <instance-id> --name crm --spec-url https://example.com/openapi.json --tool getCustomer --json
   telnyx-agent create-agent-gateway-mcp-server --instance-id <instance-id> --name docs --url https://mcp.example.com --transport http --json
+  telnyx-agent create-agent-gateway-guardrail --instance-id <instance-id> --name mask-pii --type content_filter --mode before_request --always-on true --settings '{"patterns":[{"name":"email","action":"mask"}]}' --json
+  telnyx-agent create-agent-gateway-policy --instance-id <instance-id> --name baseline --guardrails '{"add":["mask-pii"],"remove":[]}' --json
+  telnyx-agent create-agent-gateway-policy-attachment --instance-id <instance-id> --policy baseline --model 'zai-org/*' --priority 10 --json
   telnyx-agent list-ai-assistants --json
   telnyx-agent create-ai-assistant --name Concierge --instructions "Help callers" --insight-model zai-org/GLM-5.3-Flash --pii-redaction redact --json
   telnyx-agent create-ai-assistant --name Concierge --instructions "Delegate specialist work" --a2a-agent '{"name":"billing","url":"https://billing.example.com"}' --fallback-destination sip:support@example.com --json
@@ -1680,6 +1724,18 @@ const COMMANDS: Record<string, (
   "update-agent-gateway-mcp-server": updateAgentGatewayMcpServerCommand,
   "list-agent-gateway-mcp-servers": listAgentGatewayMcpServersCommand,
   "delete-agent-gateway-mcp-server": deleteAgentGatewayMcpServerCommand,
+  "create-agent-gateway-guardrail": createAgentGatewayGuardrailCommand,
+  "update-agent-gateway-guardrail": updateAgentGatewayGuardrailCommand,
+  "list-agent-gateway-guardrails": listAgentGatewayGuardrailsCommand,
+  "delete-agent-gateway-guardrail": deleteAgentGatewayGuardrailCommand,
+  "create-agent-gateway-policy": createAgentGatewayPolicyCommand,
+  "get-agent-gateway-policy": getAgentGatewayPolicyCommand,
+  "update-agent-gateway-policy": updateAgentGatewayPolicyCommand,
+  "list-agent-gateway-policies": listAgentGatewayPoliciesCommand,
+  "delete-agent-gateway-policy": deleteAgentGatewayPolicyCommand,
+  "create-agent-gateway-policy-attachment": createAgentGatewayPolicyAttachmentCommand,
+  "list-agent-gateway-policy-attachments": listAgentGatewayPolicyAttachmentsCommand,
+  "delete-agent-gateway-policy-attachment": deleteAgentGatewayPolicyAttachmentCommand,
   "list-ai-assistants": listAiAssistantsCommand,
   "create-ai-assistant": createAiAssistantCommand,
   "get-ai-assistant": getAiAssistantCommand,
@@ -1774,11 +1830,11 @@ const COMMANDS: Record<string, (
 const KNOWN_FLAGS = new Set<string>([
   "texml-app-id",
   "about", "action", "action-type", "active", "actor", "administrative-area", "after", "a2a-agent", "agent-id",
-  "agent-message", "ai-assistant-id", "ai-opt-out-detection-enabled", "alpha-sender", "amount", "answering-machine-detection", "auth", "acknowledge-voice-consent",
+  "agent-message", "ai-assistant-id", "ai-opt-out-detection-enabled", "alpha-sender", "always-on", "amount", "answering-machine-detection", "attachment-id", "auth", "acknowledge-voice-consent",
   "api-id", "api-key", "api-key-ref", "area-code", "arguments", "artifact-id", "assistant", "assistant-id", "allowed-tool",
   "attachment", "audio", "audio-url", "authorized-person", "background", "barge-in", "bcc", "autoescape",
   "beep-enabled", "billing-group-id", "billing-phone", "biz-opaque-callback-data", "block-network",
-  "base-url", "black-threshold", "body", "bot-name", "brand-id", "brand-name", "bulk-sim-card-action-id",
+  "base", "base-url", "black-threshold", "body", "bot-name", "brand-id", "brand-name", "bulk-sim-card-action-id",
   "bundle-id", "call-control-id", "call-control-id-2", "call-control-id-to-bridge", "call-leg-id", "call-settings", "bucket-id",
   "call-session-id",
   "call-control-id-to-bridge-with", "camera-image", "campaign-id", "cancel", "carrier-name",
@@ -1789,7 +1845,7 @@ const KNOWN_FLAGS = new Set<string>([
   "content", "content-type", "context", "conversation-channel", "conversation-id", "conversation-metadata", "count",
   "country", "country-code", "country-code-in", "crawl-timeout", "create", "created-after", "created-at", "created-before", "currency", "custom-code", "client-side-tool",
   "customer-group-reference", "customer-name", "customer-reference", "daily-spend-limit",
-  "daily-spend-limit-enabled", "deepfake-detection", "depth", "description", "direction", "cidr-allowlist",
+  "daily-spend-limit-enabled", "deepfake-detection", "default", "depth", "description", "direction", "cidr-allowlist",
   "destination", "destination-version-id", "destinations", "digits", "dimensions", "disable-cache", "delete",
   "display-name", "document", "document-id", "document-type", "dtmf-detection", "duration-minutes",
   "dynamic-variables", "dynamic-variables-webhook-timeout-ms", "dynamic-variables-webhook-url",
@@ -1798,7 +1854,7 @@ const KNOWN_FLAGS = new Set<string>([
   "file", "file-base64", "file-path", "file-url", "filename", "filename-contains", "filter", "filter-model-id", "filter-name", "filter-provider", "filter-sim-card-group-id", "flag", "foc-after", "foc-before", "foc-date",
   "foc-datetime-requested", "force", "fork-rx", "fork-stream-type", "fork-tx", "format",
   "forward-of-message-id", "forwarded-header", "fqdn", "freshness", "from", "from-date", "from-dir", "from-display-name", "handoff",
-  "from-name", "greeting", "group-id", "guided-choice", "guided-json", "headers", "gender", "get",
+  "from-name", "greeting", "group-id", "guardrail-id", "guardrails", "guided-choice", "guided-json", "headers", "gender", "get",
   "health-webhook-url", "help", "help-message", "hold-audio-url", "hold-media-name", "host-messaging", "html",
   "html-body", "iccid", "id", "idempotency-key", "ignore-suppression", "image", "exec-id", "idle-timeout", "image.ref",
   "in-reply-to-message-id", "inbox-id", "include-domain", "include-participants", "insight-model", "inserted-at", "instance-id",
@@ -1812,7 +1868,7 @@ const KNOWN_FLAGS = new Set<string>([
   "mode", "muted", "name", "name-contains", "namespace", "national-destination-code", "network-id",
   "new-billing-phone-number", "number-pool-settings", "number-type", "numbers", "old-provider",
   "old-provider", "on-hold", "open-to-every-key", "opt-in-method", "optin-message", "optout-message", "order", "outbound-voice-profile-id", "pay", "operation-id",
-  "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters", "page-after",
+  "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters", "page-after", "pipeline", "policy", "priority",
   "parent-support-key", "participant", "participants", "payload", "payment-method",
   "payment-token", "phone", "phone-number", "phone-number-id", "phone-numbers", "port-type",
   "pii-redaction", "pon", "ported-out-at", "portout-id", "preview-format", "privacy", "profile-name", "promote-to-main", "prompts", "provider", "quality", "profile-id",
@@ -1823,7 +1879,7 @@ const KNOWN_FLAGS = new Set<string>([
   "safesearch", "sample-message", "sample-message-2", "sample1", "sample2", "sandbox-mode", "scheduled-at-fixed-datetime", "sent-at", "server-id", "sandbox-id",
   "scheduled-at", "send-at", "service-level", "service-tier", "service-type",
   "should-create-conversation", "sign", "sim-card-group-id", "sim-card-id", "sip-address", "sip-call-id", "slug", "session-id",
-  "smart-encoding", "sole-prop", "sort", "source", "sources", "spid", "speak-on-enter", "sql", "source-id", "source-type",
+  "settings", "smart-encoding", "sole-prop", "sort", "source", "sources", "spid", "speak-on-enter", "sql", "source-id", "source-type",
   "spec-url", "start-conference-on-create", "start-message", "start-time", "starts-with", "static-headers", "status", "status-in", "sticker", "stop",
   "stop-message", "stop-sequence", "store-media", "store-preview", "stream", "stream-type", "gpu.count", "gpu.type",
   "subject", "submit", "summarize-on-end", "system", "t38-enabled", "tag", "tags", "task-id",

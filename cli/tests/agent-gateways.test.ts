@@ -212,6 +212,9 @@ describe("Agent Gateway lifecycle commands", () => {
       "create_agent_gateway", "get_agent_gateway", "list_agent_gateways", "delete_agent_gateway", "retrieve_agent_gateway_models",
       "create_agent_gateway_api", "update_agent_gateway_api", "list_agent_gateway_apis", "delete_agent_gateway_api",
       "create_agent_gateway_mcp_server", "update_agent_gateway_mcp_server", "list_agent_gateway_mcp_servers", "delete_agent_gateway_mcp_server",
+      "create_agent_gateway_guardrail", "update_agent_gateway_guardrail", "list_agent_gateway_guardrails", "delete_agent_gateway_guardrail",
+      "create_agent_gateway_policy", "get_agent_gateway_policy", "update_agent_gateway_policy", "list_agent_gateway_policies", "delete_agent_gateway_policy",
+      "create_agent_gateway_policy_attachment", "list_agent_gateway_policy_attachments", "delete_agent_gateway_policy_attachment",
     ]);
     assert.ok(capabilities.composite_commands.some((entry) => entry.name === "telnyx-agent create-agent-gateway-mcp-server"));
   });
