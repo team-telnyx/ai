@@ -213,7 +213,7 @@ output. Failed requests suppress any partial response payload.
 | `get-recording-transcription` | Use this to retrieve the transcript resource for one known recording-transcription ID. | Read-only; Go CLI |
 | `create-telephony-credential-token` | Use this to create a JWT for one existing on-demand telephony credential when a SIP or WebRTC client needs short-lived access. | Creates credential token; sensitive output only with `--json`; Go CLI v0.30+ |
 
-### Text-to-speech and voice clones
+### Text-to-speech and voice assets
 
 | Command | Agent selection sentence | Operational note |
 | --- | --- | --- |
@@ -225,6 +225,18 @@ output. Failed requests suppress any partial response payload.
 | `delete-voice-clone` | Use this to permanently delete one known voice clone. | Deletes; requires bare `--confirm`; Go CLI |
 | `create-voice-clone-from-upload` | Use this to create a clone from reference audio only when the caller has rights and consent. | Creates; requires bare `--acknowledge-voice-consent`; Go CLI |
 | `download-voice-clone-sample` | Use this to download a known voice clone's creation sample into a local file. | Read-only; writes local file; Go CLI |
+| `create-voice-design` | Use this to create a prompt-based voice design or add a version to a known design. | Creates/version-creates; Go CLI |
+| `get-voice-design` | Use this to retrieve a known voice design by ID or name, optionally at a version. | Read-only; Go CLI |
+| `list-voice-designs` | Use this to discover voice designs before selecting one to rename, download, or delete. | Read-only; Go CLI |
+| `rename-voice-design` | Use this to change a voice design's name without changing its versions. | Mutates; Go CLI |
+| `download-voice-design-sample` | Use this to download a known voice design WAV sample into a local file. | Read-only; writes local file; Go CLI |
+| `delete-voice-design` | Use this to permanently delete a voice design and all its versions only after verifying it. | Deletes; requires bare `--confirm`; Go CLI |
+| `delete-voice-design-version` | Use this to permanently delete one known voice-design version only after verifying it. | Deletes; requires bare `--confirm`; Go CLI |
+| `create-pronunciation-dictionary` | Use this to create a reusable alias or phoneme pronunciation dictionary. | Creates; Go CLI |
+| `get-pronunciation-dictionary` | Use this to retrieve a known pronunciation dictionary by ID. | Read-only; Go CLI |
+| `list-pronunciation-dictionaries` | Use this to discover pronunciation dictionaries before updating or deleting one. | Read-only; Go CLI |
+| `update-pronunciation-dictionary` | Use this to change a pronunciation dictionary name and/or its items. | Mutates; Go CLI |
+| `delete-pronunciation-dictionary` | Use this to permanently delete a known pronunciation dictionary only after verifying it. | Deletes; requires bare `--confirm`; Go CLI |
 
 ### Conferences
 
@@ -828,6 +840,35 @@ telnyx-agent tts-voices --provider minimax --json
 - `--provider` — Filter by provider (default: `telnyx`)
 
 Output: `{ provider, count, voices: [...] }`
+
+### Voice designs and pronunciation dictionaries
+
+Voice designs create versioned prompt-based TTS assets. A design can be addressed
+by its UUID or name; sample downloads must name a local output file so binary WAV
+bytes are never routed through JSON or stdout. Deleting a design removes all of
+its versions, while `delete-voice-design-version` removes only the requested
+positive version. Both require a bare `--confirm` acknowledgement.
+
+```bash
+telnyx-agent create-voice-design --name "Warm narrator" \
+  --prompt "Warm and clear, with a calm pace" --text "Welcome to our service" --json
+telnyx-agent list-voice-designs --filter-name narrator --page-size 20 --json
+telnyx-agent download-voice-design-sample --id <voice-design-id> --version 1 --output warm.wav --json
+telnyx-agent delete-voice-design-version --id <voice-design-id> --version 2 --confirm --json
+```
+
+Pronunciation dictionaries contain one or more JSON item objects. Use an alias
+item for text replacement or a phoneme item for IPA pronunciation; repeat
+`--item` to pass more than one object. Updates require at least one of `--name`
+or `--item`, and deletion requires bare `--confirm`.
+
+```bash
+telnyx-agent create-pronunciation-dictionary --name "Brand terms" \
+  --item '{"text":"Telnyx","alias":"tel-nicks","type":"alias"}' --json
+telnyx-agent update-pronunciation-dictionary --id <dictionary-id> \
+  --item '{"text":"cache","phoneme":"kæʃ","type":"phoneme"}' --json
+telnyx-agent delete-pronunciation-dictionary --id <dictionary-id> --confirm --json
+```
 
 ### `telnyx-agent stt`
 

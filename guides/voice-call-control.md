@@ -253,6 +253,35 @@ def handle_ivr(call_control_id: str, digits: str):
         )
 ```
 
+## Voice design and pronunciation assets
+
+Use versioned voice designs to create prompt-based TTS assets, then attach the
+resulting voice in your speech workflow. Use pronunciation dictionaries to keep
+brand terms and domain vocabulary consistently spoken. The agent CLI forwards
+the generated Telnyx CLI flags without changing their API names.
+
+```bash
+# Create a design, then inspect and download its first WAV sample.
+telnyx-agent create-voice-design --name "Warm narrator" \
+  --prompt "Warm, clear, and measured" --text "Welcome to our service" --json
+telnyx-agent get-voice-design --id <voice-design-id> --version 1 --json
+telnyx-agent download-voice-design-sample --id <voice-design-id> --version 1 --output warm.wav --json
+
+# Keep brand pronunciation consistent; repeat --item for more terms.
+telnyx-agent create-pronunciation-dictionary --name "Brand terms" \
+  --item '{"text":"Telnyx","alias":"tel-nicks","type":"alias"}' --json
+```
+
+Samples are binary WAV files: always use `--output <path>`, not stdout. Before
+destructive actions, inspect the target with a get or list command. Deleting a
+voice design removes every version; deleting a single version or a pronunciation
+dictionary requires a bare `--confirm` acknowledgement.
+
+```bash
+telnyx-agent delete-voice-design-version --id <voice-design-id> --version 2 --confirm --json
+telnyx-agent delete-pronunciation-dictionary --id <dictionary-id> --confirm --json
+```
+
 ## Error Handling
 
 | Error | HTTP Status | Resolution |
