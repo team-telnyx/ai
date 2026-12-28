@@ -71,6 +71,9 @@ type FakeEdgeOptions = {
   cpuSandboxTemplate?: boolean;
   cpuSandboxRegion?: boolean;
   cpuSandboxNoWait?: boolean;
+  cpuSandboxAutoResume?: boolean;
+  cpuSandboxBatchAutoResume?: boolean;
+  cpuSandboxUpdateAutoResume?: boolean;
   cpuTemplateLogs?: boolean;
   cpuTemplateLogsSource?: boolean;
   cpuTemplateLogsFollow?: boolean;
@@ -86,6 +89,10 @@ type FakeEdgeOptions = {
   wireguardIngress?: boolean;
   tailscaleIngress?: boolean;
   sqlDatabaseImport?: boolean;
+  sqlDatabaseRegion?: boolean;
+  networkDnsForwardZone?: boolean;
+  networkDnsForwardZoneAddWait?: boolean;
+  networkDnsForwardZoneRemoveWait?: boolean;
   selfUpdate?: boolean;
   argLog?: boolean;
 };
@@ -152,6 +159,9 @@ function withFakeEdgeCli(options: FakeEdgeOptions | AuthMode = "api_key") {
   const cpuSandboxTemplate = config.cpuSandboxTemplate ?? true;
   const cpuSandboxRegion = config.cpuSandboxRegion ?? true;
   const cpuSandboxNoWait = config.cpuSandboxNoWait ?? true;
+  const cpuSandboxAutoResume = config.cpuSandboxAutoResume ?? true;
+  const cpuSandboxBatchAutoResume = config.cpuSandboxBatchAutoResume ?? true;
+  const cpuSandboxUpdateAutoResume = config.cpuSandboxUpdateAutoResume ?? true;
   const cpuTemplateLogs = config.cpuTemplateLogs ?? true;
   const cpuTemplateLogsSource = config.cpuTemplateLogsSource ?? true;
   const cpuTemplateLogsFollow = config.cpuTemplateLogsFollow ?? true;
@@ -167,6 +177,10 @@ function withFakeEdgeCli(options: FakeEdgeOptions | AuthMode = "api_key") {
   const wireguardIngress = config.wireguardIngress ?? true;
   const tailscaleIngress = config.tailscaleIngress ?? true;
   const sqlDatabaseImport = config.sqlDatabaseImport ?? true;
+  const sqlDatabaseRegion = config.sqlDatabaseRegion ?? true;
+  const networkDnsForwardZone = config.networkDnsForwardZone ?? true;
+  const networkDnsForwardZoneAddWait = config.networkDnsForwardZoneAddWait ?? true;
+  const networkDnsForwardZoneRemoveWait = config.networkDnsForwardZoneRemoveWait ?? true;
   const selfUpdate = config.selfUpdate ?? true;
   const tempDir = mkdtempSync(join(tmpdir(), "telnyx-edge-fake-"));
   const binDir = join(tempDir, "bin");
@@ -296,6 +310,10 @@ if (args[0] === 'storage' && args[1] === 'kv' && args.includes('--help')) {
   process.stderr.write('unknown command "kv"\\n');
   process.exit(1);
 }
+if (args[0] === 'storage' && args[1] === 'sqldb' && args[2] === 'create' && args.includes('--help')) {
+  console.log(['Create a new SQL database', 'Usage: telnyx-edge storage sqldb create --name <name>' + (${sqlDatabaseRegion} ? ' [--region <region>]' : ''), ...(${sqlDatabaseRegion} ? ['      --region string  Region to host the database in'] : [])].join('\\n'));
+  process.exit(0);
+}
 if (args[0] === 'storage' && args[1] === 'sqldb' && args[2] === 'execute' && args.includes('--help')) {
   if (${sqlDatabases}) {
     console.log(['Run SQL against a SQL database', 'Usage: telnyx-edge storage sqldb execute <database> [flags]', '--remote  --command string  --file string', ...(${sqlStdinImport} ? ['Use --file - for standard input'] : []), ...(${sqlParam} ? ['--param string'] : []), ...(${sqlParamJson} ? ['--param-json string'] : [])].join('\\n'));
@@ -355,14 +373,18 @@ if (args[0] === 'actors' && args[1] === 'metrics' && args.includes('--help')) {
 }
 if (args[0] === 'sandbox-cpu' && args[1] === 'create' && args.includes('--help')) {
   if (${cpuSandboxes}) {
-    console.log(['Create a sandbox and wait until it runs', 'Usage: telnyx-edge sandbox-cpu create [flags] [-- COMMAND [ARG...]]', ...(${cpuSandboxTemplate} ? ['      --image string  Container image reference', '      --template string  Template id or name to start from'] : ['      --image string  Container image reference']), ...(${cpuSandboxRegion} ? ['      --region string  Region to run in'] : []), ...(${cpuSandboxNoWait} ? ['      --no-wait  Return as soon as it is created'] : []), ...(${cpuSandboxPrivateNetwork} ? ['      --private-network string  Attach a Network by UUID'] : [])].join('\\n'));
+    console.log(['Create a sandbox and wait until it runs', 'Usage: telnyx-edge sandbox-cpu create [flags] [-- COMMAND [ARG...]]', ...(${cpuSandboxTemplate} ? ['      --image string  Container image reference', '      --template string  Template id or name to start from'] : ['      --image string  Container image reference']), ...(${cpuSandboxRegion} ? ['      --region string  Region to run in'] : []), ...(${cpuSandboxNoWait} ? ['      --no-wait  Return as soon as it is created'] : []), ...(${cpuSandboxAutoResume} ? ['      --auto-resume  Wake from a pause when a request reaches a port'] : []), ...(${cpuSandboxPrivateNetwork} ? ['      --private-network string  Attach a Network by UUID'] : [])].join('\\n'));
     process.exit(0);
   }
   process.stderr.write('unknown command "sandbox-cpu"\\n');
   process.exit(1);
 }
+if (args[0] === 'sandbox-cpu' && args[1] === 'update' && args.includes('--help')) {
+  console.log(['Update a sandbox', 'Usage: telnyx-edge sandbox-cpu update <id|name> [flags]', ...(${cpuSandboxUpdateAutoResume} ? ['      --auto-resume  Wake from a pause when a request reaches a port'] : [])].join('\\n'));
+  process.exit(0);
+}
 if (args[0] === 'sandbox-cpu' && args[1] === 'batch' && args.includes('--help')) {
-  console.log(['Create a batch of sandboxes', 'Usage: telnyx-edge sandbox-cpu batch [flags]', ...(${cpuSandboxPrivateNetwork} ? ['      --private-network string  Attach a Network by UUID'] : [])].join('\\n'));
+  console.log(['Create a batch of sandboxes', 'Usage: telnyx-edge sandbox-cpu batch [flags]', ...(${cpuSandboxBatchAutoResume} ? ['      --auto-resume  Wake from a pause when a request reaches a port'] : []), ...(${cpuSandboxPrivateNetwork} ? ['      --private-network string  Attach a Network by UUID'] : [])].join('\\n'));
   process.exit(0);
 }
 if (args[0] === 'sandbox-cpu' && args[1] === 'fork' && args.includes('--help')) {
@@ -396,6 +418,18 @@ if (args[0] === 'tunnel' && args[1] === 'run' && args.includes('--help')) {
   }
   process.stderr.write('unknown command "run"\\n');
   process.exit(1);
+}
+if (args[0] === 'network' && args[1] === 'dns' && args[2] === 'create' && args.includes('--help')) {
+  console.log(['Create a DNS server on a network', 'Usage: telnyx-edge network dns create <network> [flags]', ...(${networkDnsForwardZone} ? ['      --forward-zone stringArray  Zone forwarded to your own DNS'] : [])].join('\\n'));
+  process.exit(0);
+}
+if (args[0] === 'network' && args[1] === 'dns' && args[2] === 'forward-zone' && args[3] === 'add' && args.includes('--help')) {
+  console.log(['Add a forwarded zone', 'Usage: telnyx-edge network dns forward-zone add <name|id> <zone>=<ip>[,<ip>...]... [flags]', ...(${networkDnsForwardZoneAddWait} ? ['      --wait  Wait until the server is provisioned'] : [])].join('\\n'));
+  process.exit(0);
+}
+if (args[0] === 'network' && args[1] === 'dns' && args[2] === 'forward-zone' && args[3] === 'remove' && args.includes('--help')) {
+  console.log(['Remove a forwarded zone', 'Usage: telnyx-edge network dns forward-zone remove <name|id> <zone>... [flags]', ...(${networkDnsForwardZoneRemoveWait} ? ['      --wait  Wait until the server is provisioned'] : [])].join('\\n'));
+  process.exit(0);
 }
 if (args[0] === 'network' && args[1] === 'route' && args[2] === 'add' && args.includes('--help')) {
   if (${privateNetworkTunnelRoutes}) {
@@ -569,6 +603,7 @@ describe("CLI — Edge Compute handoff", () => {
     assert.equal(data.sql_stdin_import_supported, true);
     assert.equal(data.custom_domains_supported, true);
     assert.equal(data.cpu_sandboxes_supported, true);
+    assert.equal(data.cpu_sandbox_auto_resume_supported, true);
     assert.equal(data.cpu_template_logs_supported, true);
     assert.equal(data.cpu_sandbox_private_network_supported, true);
     assert.equal(data.gpu_sandboxes_supported, true);
@@ -578,6 +613,8 @@ describe("CLI — Edge Compute handoff", () => {
     assert.equal(data.wireguard_ingress_supported, true);
     assert.equal(data.tailscale_ingress_supported, true);
     assert.equal(data.sql_database_import_supported, true);
+    assert.equal(data.sql_database_region_supported, true);
+    assert.equal(data.network_dns_forward_zones_supported, true);
     assert.equal(data.self_update_supported, true);
   });
 
@@ -766,6 +803,48 @@ describe("CLI — Edge Compute handoff", () => {
       const data = JSON.parse(run(["edge-doctor", "--json"], fake.env));
       assert.equal(data.ready, true, `${capability} must not block MCP/webhook handoffs`);
       assert.equal(data[capability], false, `partial or missing help must not report ${capability}`);
+    }
+  });
+
+  it("detects v0.8.1 auto-resume, SQL regions, and DNS forward-zone surfaces independently", () => {
+    const positive = withFakeEdgeCli({ auth: "api_key", argLog: true });
+    const available = JSON.parse(run(["edge-doctor", "--json"], positive.env));
+    assert.equal(available.ready, true, "v0.8.1 discovery remains optional to core handoffs");
+    for (const capability of [
+      "cpu_sandbox_auto_resume_supported",
+      "sql_database_region_supported",
+      "network_dns_forward_zones_supported",
+    ]) assert.equal(available[capability], true, capability);
+    for (const step of [
+      "sandbox-cpu create --image <ref> --auto-resume",
+      "storage sqldb create --name <name> --region <region>",
+      "network dns create <network> --region <region> --forward-zone <zone>=<private-ip> --wait",
+    ]) assert.ok(available.next_steps.some((candidate: string) => candidate.includes(step)), step);
+    assert.ok(available.checks.some((check: { name: string; ok: boolean }) => check.name === "CPU sandbox auto-resume" && check.ok));
+    assert.ok(available.checks.some((check: { name: string; ok: boolean }) => check.name === "SQL database region selection" && check.ok));
+    assert.ok(available.checks.some((check: { name: string; ok: boolean }) => check.name === "Network DNS forward zones" && check.ok));
+    const calls = readFileSync(positive.argsLog, "utf8").trim().split("\n").map((line: string) => JSON.parse(line));
+    for (const expected of [
+      ["sandbox-cpu", "create", "--help"], ["sandbox-cpu", "batch", "--help"], ["sandbox-cpu", "update", "--help"],
+      ["storage", "sqldb", "create", "--help"],
+      ["network", "dns", "create", "--help"], ["network", "dns", "forward-zone", "add", "--help"],
+      ["network", "dns", "forward-zone", "remove", "--help"],
+    ]) assert.ok(calls.some((args: string[]) => JSON.stringify(args) === JSON.stringify(expected)), `missing probe ${expected.join(" ")}`);
+
+    for (const [config, capability, missing] of [
+      [{ cpuSandboxAutoResume: false }, "cpu_sandbox_auto_resume_supported", "CPU sandbox auto-resume"],
+      [{ cpuSandboxBatchAutoResume: false }, "cpu_sandbox_auto_resume_supported", "CPU sandbox auto-resume"],
+      [{ cpuSandboxUpdateAutoResume: false }, "cpu_sandbox_auto_resume_supported", "CPU sandbox auto-resume"],
+      [{ sqlDatabaseRegion: false }, "sql_database_region_supported", "SQL database region selection"],
+      [{ networkDnsForwardZone: false }, "network_dns_forward_zones_supported", "Network DNS forward zones"],
+      [{ networkDnsForwardZoneAddWait: false }, "network_dns_forward_zones_supported", "Network DNS forward zones"],
+      [{ networkDnsForwardZoneRemoveWait: false }, "network_dns_forward_zones_supported", "Network DNS forward zones"],
+    ] as const) {
+      const fake = withFakeEdgeCli({ auth: "api_key", ...config });
+      const data = JSON.parse(run(["edge-doctor", "--json"], fake.env));
+      assert.equal(data.ready, true, `${capability} must not block MCP/webhook handoffs`);
+      assert.equal(data[capability], false, `partial or missing help must not report ${capability}`);
+      assert.ok(data.next_steps.some((step: string) => step.includes("Optional capabilities not detected") && step.includes(missing)));
     }
   });
 

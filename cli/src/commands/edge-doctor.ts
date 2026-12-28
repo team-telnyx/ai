@@ -15,6 +15,7 @@ import {
   supportsApiKeyAuth,
   supportsCustomDomains,
   supportsCpuSandboxes,
+  supportsCpuSandboxAutoResume,
   supportsCpuSandboxPrivateNetwork,
   supportsCpuTemplateLogs,
   supportsDeployments,
@@ -26,6 +27,7 @@ import {
   supportsKvKeyManagement,
   supportsKvStorage,
   supportsNewFuncFromDir,
+  supportsNetworkDnsForwardZones,
   supportsNonInteractiveConfirmation,
   supportsResetFunc,
   supportsResetFuncNonInteractiveConfirmation,
@@ -38,6 +40,7 @@ import {
   supportsSqlBoundParameters,
   supportsSqlDatabaseExport,
   supportsSqlDatabaseImport,
+  supportsSqlDatabaseRegion,
   supportsSqlDatabases,
   supportsSqlStdinImport,
   supportsStatefulActors,
@@ -83,6 +86,7 @@ interface EdgeDoctorResult {
   sql_stdin_import_supported: boolean;
   custom_domains_supported: boolean;
   cpu_sandboxes_supported: boolean;
+  cpu_sandbox_auto_resume_supported: boolean;
   cpu_template_logs_supported: boolean;
   cpu_sandbox_private_network_supported: boolean;
   gpu_sandboxes_supported: boolean;
@@ -92,6 +96,8 @@ interface EdgeDoctorResult {
   wireguard_ingress_supported: boolean;
   tailscale_ingress_supported: boolean;
   sql_database_import_supported: boolean;
+  sql_database_region_supported: boolean;
+  network_dns_forward_zones_supported: boolean;
   self_update_supported: boolean;
   checks: Array<{ name: string; ok: boolean; detail: string }>;
   next_steps: string[];
@@ -132,6 +138,7 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
   let sqlStdinImportSupported = false;
   let customDomainsSupported = false;
   let cpuSandboxesSupported = false;
+  let cpuSandboxAutoResumeSupported = false;
   let cpuTemplateLogsSupported = false;
   let cpuSandboxPrivateNetworkSupported = false;
   let gpuSandboxesSupported = false;
@@ -141,6 +148,8 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
   let wireGuardIngressSupported = false;
   let tailscaleIngressSupported = false;
   let sqlDatabaseImportSupported = false;
+  let sqlDatabaseRegionSupported = false;
+  let networkDnsForwardZonesSupported = false;
   let selfUpdateSupported = false;
 
   try {
@@ -187,6 +196,7 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     sqlStdinImportSupported = supportsSqlStdinImport();
     customDomainsSupported = supportsCustomDomains();
     cpuSandboxesSupported = supportsCpuSandboxes();
+    cpuSandboxAutoResumeSupported = supportsCpuSandboxAutoResume();
     cpuTemplateLogsSupported = supportsCpuTemplateLogs();
     cpuSandboxPrivateNetworkSupported = supportsCpuSandboxPrivateNetwork();
     gpuSandboxesSupported = supportsGpuSandboxes();
@@ -196,6 +206,8 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     wireGuardIngressSupported = supportsWireGuardIngress();
     tailscaleIngressSupported = supportsTailscaleIngress();
     sqlDatabaseImportSupported = supportsSqlDatabaseImport();
+    sqlDatabaseRegionSupported = supportsSqlDatabaseRegion();
+    networkDnsForwardZonesSupported = supportsNetworkDnsForwardZones();
     selfUpdateSupported = supportsSelfUpdate();
 
     checks.push({
@@ -378,6 +390,13 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
         : "sandbox-cpu create --help did not advertise image/template sources, --region, and --no-wait",
     });
     checks.push({
+      name: "CPU sandbox auto-resume",
+      ok: cpuSandboxAutoResumeSupported,
+      detail: cpuSandboxAutoResumeSupported
+        ? "sandbox-cpu create, batch, and update all support --auto-resume"
+        : "sandbox-cpu help did not advertise --auto-resume on create, batch, and update",
+    });
+    checks.push({
       name: "CPU template logs",
       ok: cpuTemplateLogsSupported,
       detail: cpuTemplateLogsSupported
@@ -429,6 +448,20 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
       name: "Large SQL database restore",
       ok: sqlDatabaseImportSupported,
       detail: sqlDatabaseImportSupported ? "storage sqldb import advertises --file, --from-export, --yes, and batched restore" : "storage sqldb import --help did not advertise the complete large-restore workflow",
+    });
+    checks.push({
+      name: "SQL database region selection",
+      ok: sqlDatabaseRegionSupported,
+      detail: sqlDatabaseRegionSupported
+        ? "storage sqldb create supports --region"
+        : "storage sqldb create --help did not advertise --region",
+    });
+    checks.push({
+      name: "Network DNS forward zones",
+      ok: networkDnsForwardZonesSupported,
+      detail: networkDnsForwardZonesSupported
+        ? "network dns create and forward-zone add/remove support forwarded zones and --wait"
+        : "network dns help did not advertise create --forward-zone plus forward-zone add/remove --wait",
     });
     checks.push({
       name: "Non-interactive CLI update",
@@ -578,6 +611,9 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     if (cpuSandboxesSupported) {
       nextSteps.push("Run a CPU sandbox with: telnyx-edge sandbox-cpu create --image docker.io/library/python:3.13-slim --name job -- sleep infinity");
     }
+    if (cpuSandboxAutoResumeSupported) {
+      nextSteps.push("Wake paused CPU sandboxes on port traffic with: telnyx-edge sandbox-cpu create --image <ref> --auto-resume");
+    }
     if (cpuTemplateLogsSupported) {
       nextSteps.push("Read CPU template build output with: telnyx-edge sandbox-cpu template logs <id-or-name> --source build");
     }
@@ -605,6 +641,12 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     if (sqlDatabaseImportSupported) {
       nextSteps.push("Restore a large SQL dump with: telnyx-edge storage sqldb import <database> --file ./database.sql --yes");
     }
+    if (sqlDatabaseRegionSupported) {
+      nextSteps.push("Choose a SQL database region at creation (it cannot be changed later): telnyx-edge storage sqldb create --name <name> --region <region>");
+    }
+    if (networkDnsForwardZonesSupported) {
+      nextSteps.push("Forward private DNS zones with: telnyx-edge network dns create <network> --region <region> --forward-zone <zone>=<private-ip> --wait");
+    }
     if (selfUpdateSupported) {
       nextSteps.push("Update non-interactively with: telnyx-edge update --yes");
     }
@@ -629,6 +671,7 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
       !customDomainsSupported && "custom domains",
       !actorMetricsSupported && "actor metrics",
       !cpuSandboxesSupported && "CPU sandboxes",
+      !cpuSandboxAutoResumeSupported && "CPU sandbox auto-resume",
       !cpuTemplateLogsSupported && "CPU template logs",
       !cpuSandboxPrivateNetworkSupported && "CPU sandbox private Networks",
       !gpuSandboxesSupported && "GPU sandboxes",
@@ -638,6 +681,8 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
       !wireGuardIngressSupported && "WireGuard private ingress",
       !tailscaleIngressSupported && "Tailscale private ingress",
       !sqlDatabaseImportSupported && "large SQL database restore",
+      !sqlDatabaseRegionSupported && "SQL database region selection",
+      !networkDnsForwardZonesSupported && "Network DNS forward zones",
       !selfUpdateSupported && "update --yes",
     ].filter((value): value is string => Boolean(value));
     if (missingOptional.length > 0) {
@@ -679,6 +724,7 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     sql_stdin_import_supported: sqlStdinImportSupported,
     custom_domains_supported: customDomainsSupported,
     cpu_sandboxes_supported: cpuSandboxesSupported,
+    cpu_sandbox_auto_resume_supported: cpuSandboxAutoResumeSupported,
     cpu_template_logs_supported: cpuTemplateLogsSupported,
     cpu_sandbox_private_network_supported: cpuSandboxPrivateNetworkSupported,
     gpu_sandboxes_supported: gpuSandboxesSupported,
@@ -688,6 +734,8 @@ export async function edgeDoctorCommand(flags: Record<string, string | boolean>)
     wireguard_ingress_supported: wireGuardIngressSupported,
     tailscale_ingress_supported: tailscaleIngressSupported,
     sql_database_import_supported: sqlDatabaseImportSupported,
+    sql_database_region_supported: sqlDatabaseRegionSupported,
+    network_dns_forward_zones_supported: networkDnsForwardZonesSupported,
     self_update_supported: selfUpdateSupported,
     checks,
     next_steps: nextSteps,
