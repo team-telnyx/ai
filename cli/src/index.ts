@@ -51,6 +51,20 @@ import {
   listVoiceClonesCommand,
   updateVoiceCloneCommand,
 } from "./commands/voice-clones.ts";
+import {
+  createPronunciationDictionaryCommand,
+  createVoiceDesignCommand,
+  deletePronunciationDictionaryCommand,
+  deleteVoiceDesignCommand,
+  deleteVoiceDesignVersionCommand,
+  downloadVoiceDesignSampleCommand,
+  getPronunciationDictionaryCommand,
+  getVoiceDesignCommand,
+  listPronunciationDictionariesCommand,
+  listVoiceDesignsCommand,
+  renameVoiceDesignCommand,
+  updatePronunciationDictionaryCommand,
+} from "./commands/voice-assets.ts";
 import { setupWhatsappCommand } from "./commands/setup-whatsapp.ts";
 import { whatsappSendCommand } from "./commands/whatsapp-send.ts";
 import { whatsappTemplatesCommand } from "./commands/whatsapp-templates.ts";
@@ -334,6 +348,18 @@ Commands:
   delete-voice-clone Delete a voice clone (requires --confirm)
   create-voice-clone-from-upload Create a clone from uploaded audio (requires --acknowledge-voice-consent)
   download-voice-clone-sample Download a voice clone's WAV sample to a local file
+  create-voice-design Create a versioned voice design from a prompt and sample text
+  get-voice-design Retrieve a voice design by ID or name, optionally at a version
+  list-voice-designs List voice designs with name and pagination filters
+  rename-voice-design Rename a voice design without changing its versions
+  download-voice-design-sample Download a voice design WAV sample to a local file
+  delete-voice-design Delete a voice design and all versions (requires --confirm)
+  delete-voice-design-version Delete one voice design version (requires --confirm)
+  create-pronunciation-dictionary Create a pronunciation dictionary from one or more items
+  get-pronunciation-dictionary Retrieve a pronunciation dictionary by ID
+  list-pronunciation-dictionaries List pronunciation dictionaries with pagination
+  update-pronunciation-dictionary Update a dictionary name and/or pronunciation items
+  delete-pronunciation-dictionary Delete a pronunciation dictionary (requires --confirm)
   setup-whatsapp    Zero to WhatsApp: list WABA, buy number, verify, set profile
   whatsapp-send     Send a WhatsApp message (text, template, media, or rich payload)
   whatsapp-templates List, create, retrieve, update, or delete WhatsApp message templates
@@ -661,6 +687,28 @@ Voice Clone Flags:
   --max-items <n>   Maximum clones kept from the selected page; -1 means all (list-voice-clones)
   --output <path>   Destination file for download-voice-clone-sample (required; stdout is unsupported)
   --confirm         Required bare safety confirmation for delete-voice-clone; never forwarded
+Voice Design Flags:
+  --id <id|name>    Voice design ID or name (get, rename, delete, download, delete version — required)
+  --prompt <text>   Natural-language voice-style prompt (create-voice-design — required)
+  --text <text>     Sample text synthesized for a voice design (create-voice-design — required)
+  --language <name> Generated language value (create; default upstream: Auto)
+  --name <name>     Voice design name (create, rename; create is required upstream for a new design)
+  --provider <name> Generated provider value (create; default upstream: telnyx)
+  --max-new-tokens / --repetition-penalty / --temperature / --top-k / --top-p Generated voice-design sampling controls (create)
+  --voice-design-id <id> Add a version to an existing voice design instead of creating a new design
+  --version <n>     Positive voice-design version (get, download, delete version)
+  --filter-name <text> Case-insensitive design-name substring (list-voice-designs)
+  --page-number / --page-size / --sort Generated list controls (list-voice-designs)
+  --max-items <n>   Maximum designs kept from the selected page; -1 means all (list-voice-designs)
+  --output <path>   Destination file for download-voice-design-sample (required; stdout is unsupported)
+  --confirm         Required bare safety confirmation for voice-design deletion; never forwarded
+Pronunciation Dictionary Flags:
+  --id <id>         Pronunciation dictionary ID (get, update, delete — required)
+  --name <name>     Dictionary name (create required; update optional)
+  --item <json>     Pronunciation item JSON object; repeat for multiple alias or phoneme items (create required; update optional)
+  --page-number / --page-size Generated list controls (list-pronunciation-dictionaries)
+  --max-items <n>   Maximum dictionaries kept from the selected page; -1 means all (list-pronunciation-dictionaries)
+  --confirm         Required bare safety confirmation for pronunciation-dictionary deletion; never forwarded
 SMS Action Flags:
   --from <sender>        E.164 number or alphanumeric sender ID (send-sms); omit with
                          --messaging-profile-id to send from its number pool
@@ -1584,6 +1632,18 @@ const COMMANDS: Record<string, (
   "delete-voice-clone": deleteVoiceCloneCommand,
   "create-voice-clone-from-upload": createVoiceCloneFromUploadCommand,
   "download-voice-clone-sample": downloadVoiceCloneSampleCommand,
+  "create-voice-design": createVoiceDesignCommand,
+  "get-voice-design": getVoiceDesignCommand,
+  "list-voice-designs": listVoiceDesignsCommand,
+  "rename-voice-design": renameVoiceDesignCommand,
+  "download-voice-design-sample": downloadVoiceDesignSampleCommand,
+  "delete-voice-design": deleteVoiceDesignCommand,
+  "delete-voice-design-version": deleteVoiceDesignVersionCommand,
+  "create-pronunciation-dictionary": createPronunciationDictionaryCommand,
+  "get-pronunciation-dictionary": getPronunciationDictionaryCommand,
+  "list-pronunciation-dictionaries": listPronunciationDictionariesCommand,
+  "update-pronunciation-dictionary": updatePronunciationDictionaryCommand,
+  "delete-pronunciation-dictionary": deletePronunciationDictionaryCommand,
   "setup-whatsapp": setupWhatsappCommand,
   "whatsapp-send": whatsappSendCommand,
   "whatsapp-templates": whatsappTemplatesCommand,
@@ -1801,11 +1861,11 @@ const KNOWN_FLAGS = new Set<string>([
   "from-name", "greeting", "group-id", "guided-choice", "guided-json", "headers", "gender", "get",
   "health-webhook-url", "help", "help-message", "hold-audio-url", "hold-media-name", "host-messaging", "html",
   "html-body", "iccid", "id", "idempotency-key", "ignore-suppression", "image", "exec-id", "idle-timeout", "image.ref",
-  "in-reply-to-message-id", "inbox-id", "include-domain", "include-participants", "insight-model", "inserted-at", "instance-id",
+  "in-reply-to-message-id", "inbox-id", "include-domain", "include-participants", "insight-model", "inserted-at", "instance-id", "item",
   "include-phone-numbers", "include-sim-card-group", "inline-css", "input", "instructions", "include-mcp-servers",
   "inter-digit-timeout-millis", "interactive", "interrupt", "invite", "invoice-document-id", "join-at",
   "json", "language", "last-message-at", "limit", "livecrawl", "loa-document-id", "locality", "location", "max-age", "last-event-id", "log-bucket",
-  "max-attempts", "max-items", "max-participants", "max-retries", "max-retries-client-errors", "max-size", "max-sources", "max-tokens", "max-duration-seconds",
+  "max-attempts", "max-items", "max-new-tokens", "max-participants", "max-retries", "max-retries-client-errors", "max-size", "max-sources", "max-tokens", "max-duration-seconds",
   "mcp-server", "mcp-server-id", "media-encryption", "media-name", "media-url", "meeting-session-id", "meeting-url",
   "message", "message-flow", "message-id", "messaging-profile-id", "metadata", "method",
   "mms-fall-back-to-sms", "mms-transcoding", "mobile-only", "model", "monochrome", "msisdn",
@@ -1815,10 +1875,10 @@ const KNOWN_FLAGS = new Set<string>([
   "output", "output-file", "output-type", "page-number", "page-size", "param", "parameters", "page-after",
   "parent-support-key", "participant", "participants", "payload", "payment-method",
   "payment-token", "phone", "phone-number", "phone-number-id", "phone-numbers", "port-type",
-  "pii-redaction", "pon", "ported-out-at", "portout-id", "preview-format", "privacy", "profile-name", "promote-to-main", "prompts", "provider", "quality", "profile-id",
+  "pii-redaction", "pon", "ported-out-at", "portout-id", "preview-format", "privacy", "profile-name", "promote-to-main", "prompt", "prompts", "provider", "quality", "profile-id",
   "query", "queue-name", "reaction", "reason", "record", "recording-id", "region", "queue-timeout", "readiness-probe",
   "remaining-numbers-action", "reply-to", "reply-to-all", "requirement-group-id",
-  "research-effort", "resource-group-id", "response-format", "retrieval", "retrieval-type", "retry-interval-secs", "retry-on-timeout",
+  "research-effort", "repetition-penalty", "resource-group-id", "response-format", "retrieval", "retrieval-type", "retry-interval-secs", "retry-on-timeout",
   "role", "room-id", "room-participant-id", "room-session-id", "route-to-mobile", "run-id", "rx", "rubric",
   "safesearch", "sample-message", "sample-message-2", "sample1", "sample2", "sandbox-mode", "scheduled-at-fixed-datetime", "sent-at", "server-id", "sandbox-id",
   "scheduled-at", "send-at", "service-level", "service-tier", "service-type",
@@ -1833,7 +1893,7 @@ const KNOWN_FLAGS = new Set<string>([
   "top-p", "tool-call", "tool-call-id", "tracking-settings", "transaction-type", "transcription", "transcription-language",
   "transcription-model", "trigger-response", "ttl", "tx", "type", "update-dynamic-variables", "url", "url-shortener-settings", "update",
   "support-key", "usecase", "user", "v1-secret", "verification-id", "verify-profile-id", "version",
-  "version-name", "vertical", "video", "voice", "voice-speed", "sampling-rate", "waba-id", "wait-seconds", "wallet-key", "wallet-key-stdin", "webhook", "vision", "uuid", "version-id",
+  "version-name", "vertical", "video", "voice", "voice-design-id", "voice-speed", "sampling-rate", "waba-id", "wait-seconds", "wallet-key", "wallet-key-stdin", "webhook", "vision", "uuid", "version-id",
   "webhook-api-version", "webhook-failover-url", "webhook-url", "webhook-url-method",
   "webhook-urls", "website", "whatsapp-message", "whispering", "whitelisted-destination", "voice-clone-request", "voice-clone-upload-request",
   "whitelisted-destinations", "wireguard-interface-id",
