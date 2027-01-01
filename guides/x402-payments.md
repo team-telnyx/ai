@@ -179,7 +179,7 @@ The `payment_signature` is a base64-encoded JSON object:
       "to": "0xRecipientAddress",
       "value": "50000000",
       "validAfter": "0",
-      "validBefore": "1705312800",
+      "validBefore": "1705320300",
       "nonce": "0x..."
     }
   }
